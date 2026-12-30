@@ -69,7 +69,7 @@ export function passed(c: Ctx): Item[] {
   // somebody who isn't family gets what was in his pockets, and one good thing that he'd have wanted them to have
   const best = o.things.filter((x) => ['watch', 'ring', 'hat', 'coat'].includes(def(x).sort) && !x.pawn).sort((a, b) => def(b).show - def(a).show)[0];
   if (!kin) { for (const x of [...o.things]) if (def(x).sort !== 'gun' && x !== best) o.things.splice(o.things.indexOf(x), 1); o.rooms = {}; o.loud = 0; o.can = era(w, 40); }
-  for (const x of o.things) { x.had.push(h.id); wrote(w, x, `${dad ? `${dad.first} left it to you` : 'It was left to you'}, in ${fmtMonth(w.day)}.`); if (def(x).sex && def(x).sex !== h.sex) x.on = false; }
+  for (const x of o.things) { x.had.push(h.id); wrote(w, x, `${dad ? `${dad.first} left it to ${h.first}` : `It was left to ${h.first}`}, in ${fmtMonth(w.day)}.`); if (def(x).sex && def(x).sex !== h.sex) x.on = false; }
   o.told = {}; if (!o.things.some((x) => def(x).sort === 'hat')) add(w, 'cap', { say: 'It was on the hook by the door.' });
   // people are used to it by now, and somebody has been through the papers
   o.loud *= 0.4; return o.things.filter((x) => ['watch', 'ring', 'coat', 'car'].includes(def(x).sort) && def(x).show >= 4);

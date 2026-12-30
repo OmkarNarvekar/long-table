@@ -16,7 +16,7 @@ export interface Names { n?: Person; m?: Person; x?: string; h?: string; v?: str
 /** A line with its names in it. Every he and his is {n}'s, and a sentence begins with a capital. */
 export function say(s: string, x: Names): string {
   const t = (x.n ? about(x.n, s) : s).replace(/\{n\}/g, x.n ? nm(x.n) : 'somebody').replace(/\{m\}/g, x.m ? nm(x.m) : 'somebody').replace(/\{([xhvjkay])\}/g, (_m, k: 'x') => x[k] ?? '');
-  return cap(t).replace(/([.?!]["”]? |\n)(["“]?)([a-z])/g, (_m, a: string, q: string, d: string) => a + q + d.toUpperCase());
+  return cap(t).replace(/(^(?=["“])|[.?!]["”]? |\n)(["“]?)([a-z])/g, (_m, a: string, q: string, d: string) => a + q + d.toUpperCase());
 }
 /** The same words about a woman. */
 export const flip = (p: Person | undefined, s: string) => (p?.sex === 'f' ? s.replace(/\bhim\b/g, 'her').replace(/\bHe\b/g, 'She').replace(/\bhe\b/g, 'she').replace(/\bhis\b/g, 'her').replace(/\bHis\b/g, 'Her').replace(/\bA man\b/g, 'A woman') : s);

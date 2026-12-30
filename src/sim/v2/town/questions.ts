@@ -146,7 +146,7 @@ export function openSome(c: Ctx) {
   for (let i = 0; i < 2 && local() < 2; i++) { const q = pickOne(rng.pick(homes), false); if (q) made.push(q); }
   if (all() < 2) { const q = pickOne(p.hood, true); if (q) made.push(q); }
   if (rng.chance(0.5)) { const h = rng.pick(w.hoods.filter((x) => !homes.includes(x.id))); if (h) pickOne(h.id, false); }
-  for (const q of made) if (rng.chance(0.75) && q.hood !== undefined && homes.includes(q.hood)) teach(c, 'questions', 'What they\'re arguing about', `${askOf(w, q)}\n\nThe city always has a few of these open. Each has a day on it, and people who have a say. Every job you do pushes one of them, one way or the other, and so does what you say and whom you go to see. When the day comes, something changes hands. They're all on the page called The Talk.`);
+  for (const q of made) if (rng.chance(0.75) && q.hood !== undefined && homes.includes(q.hood)) teach(c, 'questions', 'What they\'re arguing about', `${askOf(w, q)}\n\nThe city always has a few of these open. Each has a day on it, and people who have a say. Every job you do pushes one of them, one way or the other, and so does what you say and whom you go to see. When the day comes, something changes hands. They're all in The Talk.`);
 }
 
 // ------------------------------------------------------------------ what pushes it

@@ -1,0 +1,139 @@
+/* The War Room, in both editions: the board, the smaller wars, the state's, and the ones that are over. */
+.war-line { margin: 0 0 var(--s4); font-size: var(--f4); line-height: var(--lh-ui); text-wrap: pretty; max-width: 62ch; }
+.war-how { margin: 0 0 var(--s5); }
+
+/* who against whom */
+.war-sides { display: grid; grid-template-columns: auto minmax(0, .8fr) minmax(200px, 1.2fr) minmax(0, .8fr) auto; gap: var(--s5); align-items: center; margin: var(--s4) 0 var(--s5); }
+.war-sides > .l, .war-sides > .r { display: grid; gap: var(--s3); justify-items: start; font: 500 var(--f3)/1.25 var(--cond); color: var(--ink-2); }
+.war-sides > .r { justify-items: end; text-align: right; }
+.war-sides > div > b { font: 500 var(--f6)/1.1 var(--serif); color: var(--ink); text-wrap: balance; }
+.war-sides > .mid { display: grid; gap: var(--s4); text-align: center; }
+.war-tally { display: flex; flex-wrap: wrap; gap: var(--s1); min-height: 10px; border: 0; max-width: 170px; }
+.war-sides > .r .war-tally { justify-content: flex-end; }
+.war-tally i { width: 9px; height: 9px; background: var(--blood); }
+.war-sides > .r .war-tally i { background: var(--ink-2); }
+.war-tally em { font-style: normal; }
+
+/* the board */
+.war-board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.1fr); margin: var(--s5) 0; border: 1px solid var(--rule-2); background: var(--card); }
+.war-board > section { padding: var(--s4) var(--s5) var(--s5); min-width: 0; }
+.war-board > section + section { border-left: 1px solid var(--rule-2); }
+.war-board > .street { background: var(--paper-2); }
+.war-board > section > .sub:first-child { margin-top: 0; }
+.war-board .fold .tab-label { margin-top: var(--s5); }
+.war-board .choices { grid-template-columns: minmax(0, 1fr); }
+.war-crew { border-bottom: 1px dotted var(--rule-2); }
+.war-crew .pe-row { border-bottom: 0; }
+.war-order { margin: 0 0 var(--s4) 52px; }
+.war-order > .btn { min-height: var(--h-sm); padding: var(--s1) var(--s4); }
+.war-order .pick { border-top: 1px solid var(--ink); margin: var(--s2) 0 0 -52px; }
+.war-notes { margin-top: var(--s4); font-size: var(--f3); line-height: 1.38; }
+.war-notes p { margin: 0 0 var(--s2); }
+.war-notes .blood { color: var(--blood); }
+.war-front { padding: var(--s3) 0; border-bottom: 1px dotted var(--rule-2); font-size: var(--f3); line-height: 1.3; display: grid; gap: var(--s2); justify-items: start; }
+.war-front > b { font: 500 var(--f5)/1.2 var(--serif); }
+.war-front > span { color: var(--ink-2); }
+.war-front .pull { width: 100%; margin: var(--s2) 0; }
+.war-board .war-front .pull { grid-template-columns: minmax(0, 1fr); }
+.war-board .war-front .pull > :is(:first-child, :last-child) { display: none; }
+.war-front.ours > span { color: var(--brass); }
+.war-front.theirs > span { color: var(--blood); }
+.war-group + .war-group { margin-top: var(--s5); }
+.war-group h5 { margin: 0 0 var(--s3); font: 500 var(--f3)/1.25 var(--cond); color: var(--ink-2); }
+.war-faces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s4) var(--s3); }
+.war-faces .pe-hold { justify-content: center; }
+.war-faces .pe-face.empty .blank { background: repeating-linear-gradient(45deg, var(--paper-3) 0 3px, var(--card) 3px 6px); }
+.war-faces .blood { color: var(--blood); }
+.war-card { margin-top: var(--s4); padding: var(--s4); border: 1px solid var(--ink); background: var(--paper); }
+.war-card header { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); justify-content: space-between; align-items: baseline; font: 500 var(--f3)/1.25 var(--cond); }
+.war-card header b { font: 500 var(--f5)/1.2 var(--serif); }
+.war-card header .blood { color: var(--blood); }
+.war-card p { margin: var(--s2) 0 0; font-size: var(--f3); line-height: 1.35; color: var(--ink-2); }
+.war-card .choices { margin-top: var(--s4); }
+.war-fan { display: flex; align-items: center; gap: var(--s4); margin-top: var(--s4); font-size: var(--f3); color: var(--ink-2); }
+.war-fan > span { display: flex; flex: none; padding-left: var(--s4); }
+.war-fan i { width: 24px; height: 32px; margin-left: -12px; border: 1px solid var(--rule-2); background: repeating-linear-gradient(45deg, var(--paper-3) 0 3px, var(--card) 3px 6px); }
+.war-place { border-bottom: 1px dotted var(--rule-2); }
+.war-place > button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s4); width: 100%; min-height: 44px; padding: var(--s3) 0; border: 0; background: none; color: inherit; text-align: left; font-size: var(--f3); line-height: 1.3; }
+.war-place b { font: 500 var(--f4)/1.2 var(--serif); }
+.war-place > button:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.war-place span { grid-row: 2; color: var(--ink-2); }
+.war-place i { font: 500 var(--f3)/1.25 var(--cond); color: var(--ink-2); }
+.war-place .choices { margin-bottom: var(--s4); }
+.sub + .war-orders { margin-top: var(--s3); }
+.war-orders { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: var(--s3); }
+.war-orders > .choices { display: contents; }
+.war-orders .choice.on, .war-orders > .nothing { grid-column: 1 / -1; }
+.war-orders .choice.on > .pick { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); max-height: 420px; overflow-y: auto; }
+.war-orders .choice:not(.on) .act { height: 100%; display: grid; align-content: start; }
+
+/* the smaller ones */
+.war-patience { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s7); align-items: start; margin-bottom: var(--s4); }
+.war-start .choice:only-child { grid-column: 1 / -1; }
+.war-start .choice:only-child:not(.on) .act { max-width: 420px; }
+.war-start .pick { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); max-height: 420px; overflow-y: auto; }
+.war-other h3.n { margin: 0; font: 500 var(--f6)/1.15 var(--serif); text-wrap: balance; }
+.war-other .ln, .war-other > p { margin: 0; font-size: var(--f3); line-height: 1.35; color: var(--ink-2); }
+.war-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s5); align-items: center; padding: var(--s3) 0; border-bottom: 1px dotted var(--rule-2); font-size: var(--f3); line-height: 1.35; }
+.war-row b { display: block; font: 500 var(--f5)/1.2 var(--serif); }
+.war-row span { color: var(--ink-2); }
+.war-row > i { font: 500 var(--f3)/1.25 var(--cond); color: var(--ink-2); }
+.war-row b .pe-tie { display: inline; }
+.war-pairs { row-gap: 0; }
+.war-day { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: var(--s4); padding: var(--s3) 0; border-bottom: 1px dotted var(--rule-2); font-size: var(--f3); line-height: 1.38; }
+.war-day > :first-child { justify-self: start; align-self: start; font: 400 var(--f1)/1.6 var(--type); color: var(--ink-2); }
+
+/* the state's */
+.war-crack > .columns { margin-bottom: var(--s5); }
+.war-gauges { display: grid; gap: var(--s4); align-content: start; }
+.war-gauges .war-line { margin: 0; font-size: var(--f3); color: var(--ink-2); }
+.war-crack .pe-card + .pe-card { margin-top: var(--s4); }
+
+/* the ones that are over */
+.war-ten > div { columns: 2; column-gap: var(--s7); }
+.war-ten .plain-tip { display: block; break-inside: avoid; border: 0; }
+.war-past { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: var(--s4); align-items: baseline; width: 100%; min-height: 40px; padding: var(--s3) 0 var(--s3) var(--s4); border: 0; border-left: var(--edge) solid transparent; border-bottom: 1px dotted var(--rule-2); background: none; color: inherit; text-align: left; }
+.war-past .yr { font: 400 var(--f1)/1.4 var(--type); color: var(--ink-2); }
+.war-past b { font: 500 var(--f4)/1.25 var(--serif); }
+.war-past .end { font: 500 var(--f3)/1.25 var(--cond); color: var(--ink-2); }
+.war-past:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.war-past.ours { border-left-color: var(--brass); }
+.war-one h2 { margin: var(--s3) 0 var(--s2); font: 500 var(--f7)/1.1 var(--serif); }
+.war-one > p { margin: 0 0 var(--s5); }
+.war-sum { width: 100%; border-collapse: collapse; table-layout: fixed; border-top: 1px solid var(--ink-2); font-size: var(--f4); }
+.war-sum :is(td, th) { padding: var(--s3) var(--s4) var(--s3) 0; text-align: left; vertical-align: top; border-bottom: 1px dotted var(--rule-2); }
+.war-sum tr > :first-child { width: 110px; font: 500 var(--f3)/1.4 var(--cond); color: var(--ink-2); }
+.war-sum thead th { font: 500 var(--f6)/1.15 var(--serif); }
+.war-sum thead th > span { display: block; margin-top: var(--s1); font-size: var(--f3); line-height: 1.3; color: var(--ink-2); }
+.war-sum thead th.ours { box-shadow: inset var(--edge) 0 0 var(--brass); }
+.war-sum tr > :nth-child(2) { padding-left: var(--s4); }
+.war-sum td > b { font-weight: 500; font-size: var(--f5); }
+.war-sum .blood { color: var(--blood); }
+.war-told { display: flex; justify-content: space-between; gap: var(--s5); margin: 0 0 var(--s3); font-size: var(--f4); line-height: 1.38; }
+.war-told > span { max-width: 62ch; }
+.war-told > i { flex: none; font: 400 var(--f1)/1.8 var(--type); color: var(--ink-2); }
+.war-clip { margin: var(--s4) 0; padding: var(--s3) var(--s5); border-left: var(--edge) solid var(--rule-2); background: var(--card); font-size: var(--f4); line-height: 1.45; }
+.war-clip > i { display: block; margin-bottom: var(--s2); font: 400 var(--f1)/1.4 var(--type); color: var(--ink-2); }
+
+@media (max-width: 1240px) { .war-board { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .war-board > .street { grid-column: 1 / -1; order: -1; border: 0; border-bottom: 1px solid var(--rule-2); } }
+@media (max-width: 760px) {
+  .war-sides { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--s4) var(--s3); }
+  .war-sides > .mid { grid-column: 1 / -1; grid-row: 2; }
+  .war-sides .pe-face.l .portrait { width: 64px; height: auto; }
+  .war-sides > div > b { font-size: var(--f5); }
+  .war-board { grid-template-columns: minmax(0, 1fr); }
+  .war-board > section + section { border-left: 0; border-top: 1px solid var(--rule-2); }
+  .war-board > section { padding: var(--s4); }
+  .war-patience { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .war-ten > div { columns: 1; }
+  .war-past { min-height: 44px; }
+  .war-day { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+  .war-told { display: block; }
+  .war-told > i { display: block; }
+  .war-sum tr > :first-child { width: 58px; }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  .war-ten > div { columns: 1; }
+  .war-board, .war-patience { grid-template-columns: minmax(0, 1fr); }
+  .war-board > section + section { border-left: 0; border-top: 1px solid var(--rule-2); }
+}

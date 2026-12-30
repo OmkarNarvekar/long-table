@@ -1,0 +1,9 @@
+/* The top of the ladder and the bottom of it (High.tsx). */
+.hi-where { font-size: var(--f3); line-height: 1.32; color: var(--ink-2); }
+.hi-line { margin: 0 0 var(--s4); font-size: var(--f4); line-height: var(--lh-ui); text-wrap: pretty; }
+.hi-ladder + .hi-ladder { margin-top: var(--s4); }
+.hi-rungs { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s5) 0; margin: var(--s3) 0; }
+.hi-rungs > * { width: 132px; position: relative; justify-content: center; }
+.hi-rungs > * + *::before { content: ''; position: absolute; top: 33px; left: -34px; width: 68px; border-top: 1px solid var(--rule-2); }
+.hi-fall .gauge { margin-bottom: var(--s4); }
+@media (max-width: 760px) { .hi-rungs > * { width: 33.3%; } .hi-rungs > * + *::before { left: -16px; width: 32px; } }

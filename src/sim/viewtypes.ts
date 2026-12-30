@@ -164,7 +164,7 @@ export interface AskView {
   who: PersonRef; key: string; sub?: string; label: string;
   notes: { n: number; text: string }[]; hidden: number; total: number; known: boolean;
   sweets: { key: string; label: string; n: number; hint?: string; off?: boolean; req?: string }[];
-  verdict: 'yes' | 'near' | 'no'; block?: string; what: string; hours: number;
+  verdict: 'yes' | 'near' | 'no'; tip?: string; block?: string; what: string; hours: number;
 }
 /** A room full of people, and the player in it (see gather/). */
 export interface RoomPerson { who: PersonRef; as: string; stand: string; want?: string; sore?: boolean; due?: boolean; been?: boolean; acts: import('./types').TalkMove[] }
@@ -351,7 +351,7 @@ export interface Summary {
 
 // ---------------------------------------------------------------- layer 2
 
-export interface BizView { key: string; label: string; hint: string; enabled: boolean; reason?: string; target: number; hours?: number; hard?: boolean; art?: string }
+export interface BizView { key: string; label: string; hint: string; enabled: boolean; reason?: string; target: number; hours?: number; hard?: boolean; art?: string; /** Whom it is done to, inside: a man, a guard, the place itself, himself. */ group?: string }
 
 export interface VenueView {
   id: number; hood: number; hoodName: string; kind: string; kindLabel: string; name: string; street: string;
@@ -579,10 +579,13 @@ export interface InHandView {
   known?: { label: string; hint: string }; best: number; needs: { cond: number; reg: number; months: number };
 }
 
+export interface MoneyLine { line: string; amount: number; when: string[] }
+export interface MoneyMonth { label: string; now: boolean; in: MoneyLine[]; out: MoneyLine[]; got: number; spent: number }
 export interface LedgerView {
   houses?: HousesView;
-  wealth: number; lastMonth: number;
-  lines: { date: string; line: string; amount: number }[];
+  wealth: number;
+  /** His own money by the month, the newest first. The same thing twice in a month is one line, with the days in `when`. */
+  months: MoneyMonth[];
   mine: VenueView[]; crew: VenueView[]; family: VenueView[];
   /** How tight your own crew is. */
   crewTight?: { word: string; note: string; n: number };

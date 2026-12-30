@@ -23,9 +23,9 @@ export const ASK = new AboutMoney<{ p: Person; key: string; bent: boolean; sum: 
     eyes: fill(REASON[key].eyes[bent ? 1 : 0], p, {}, { mate: person(w, p.spouse) }),
   }),
   choices: ({ w }, { sum, asked, p }) => { const short = me(w).wealth < sum; return [
-    ...(asked ? [] : [opt('look', 'Look at them before you answer', 'It doesn\'t cost anything. What you see is always true.')]),
-    { ...opt('yes', `Lend it: ${$(sum)}`, short ? 'You haven\'t got it.' : 'They\'d pay it back by the month, if they can. They\'d never be able to walk past you again.'), off: short || undefined },
-    { ...opt('half', 'Give them half, and say that it isn\'t a loan', short && me(w).wealth < sum / 2 ? 'You haven\'t got it.' : 'You\'d never see it again. They might mind that more than you.'), off: me(w).wealth < sum / 2 || undefined }, opt('no', 'Say that you can\'t', `${He(p)}'d go to somebody else. There's always somebody else.`),
+    ...(asked ? [] : [opt('look', `Look at ${him(p)} before you answer`, 'It doesn\'t cost anything. What you see is always true.')]),
+    { ...opt('yes', `Lend it: ${$(sum)}`, short ? 'You haven\'t got it.' : `${He(p)}'d pay it back by the month, if ${he(p)} can. ${He(p)}'d never be able to walk past you again.`), off: short || undefined },
+    { ...opt('half', `Give ${him(p)} half, and say that it isn't a loan`, short && me(w).wealth < sum / 2 ? 'You haven\'t got it.' : `You'd never see it again. ${He(p)} might mind that more than you.`), off: me(w).wealth < sum / 2 || undefined }, opt('no', 'Say that you can\'t', `${He(p)}'d go to somebody else. There's always somebody else.`),
   ]; },
   auto: 'no',
   chosen: ({ w, c, x }, { p, key, sum, bent, out }, k) => {

@@ -92,7 +92,7 @@ class Weather extends Live<{ s: StormV2; f: FriendV2 }> {
 }
 /** News of the sky, with something to do with the hands. */
 class Forecast extends Notice {
-  options(c: Ctx, x: Cast) { return super.options(c, x).map((o) => ({ ...o, hint: 'Everybody who\'s in your umbrella is on the page about the law.' })); }
+  options(c: Ctx, x: Cast) { return super.options(c, x).map((o) => ({ ...o, hint: 'Everybody who\'s in your umbrella is in The Department.' })); }
 }
 const SKY = { stamp: 'THE STORM', art: 'paper' } as const;
 const anybody = () => new PersonPart({ age: [0, 130], anywhere: true });

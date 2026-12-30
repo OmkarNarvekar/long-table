@@ -46,7 +46,7 @@ function hire(c: Ctx, k: string, who: Person): { grade: number; self?: boolean }
   const { w } = c; if (k === 'local') { counsel(w); const n = lawyerKept(w) ? 0 : lawyerPrice(w, era(w, PRICE.local)); if (n) pay(w, -n, `a lawyer for ${who.id === me(w).id ? 'yourself' : who.first}`); } if (k === 'best') pay(w, -era(w, PRICE.best), `${bestLawyer(w)}'s bill`);
   return { grade: GRADE[k] ?? 0, self: k === 'self' };
 }
-const COMING = 'It\'ll be heard in a few weeks. The date is on the page about the law.';
+const COMING = 'It\'ll be heard in a few weeks. The date is up in The Department.';
 
 // ---------------------------------------------------------------- the letters
 

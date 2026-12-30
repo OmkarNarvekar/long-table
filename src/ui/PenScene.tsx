@@ -2,6 +2,7 @@
 // yard itself with everybody standing where they stand. Flat colour and no portraits. Both keep their own colours, day or night.
 import type { ReactElement } from 'react';
 import type { HourView, PenView } from '../sim/pen/view';
+import type { PlaceView } from '../sim/view3';
 import type { Role } from '../sim/pen/people';
 import type { CrewKey, Spot } from '../sim/pen/types';
 
@@ -33,13 +34,19 @@ function Man({ k: L, s = SKIN[0] }: { k: Look; s?: string }) {
 
 // ---------------------------------------------------------------- the prison, cut open
 
-type Where = Role | 'cell';
-const ROOMS: [Where, string, string][] = [
+export type Where = Role | 'cell' | 'showers' | 'visiting' | 'wall';
+/** Which picture is which of the prison's own places. The yard has a drawing to itself. */
+export const ROOM_OF: Record<string, Where> = { yard: 'wall', block: 'cell', chapel: 'priest', library: 'clerk', infirmary: 'medic', mess: 'cook', commissary: 'store', laundry: 'laundry', shop: 'guard', showers: 'showers', visiting: 'visiting' };
+type Room = Exclude<Where, 'wall'>;
+const ROOMS: [Room, string, string][] = [
   ['cell', 'Your cell', '#5a5140'], ['priest', 'The chapel', '#4b4c5c'], ['clerk', 'The library', '#59452f'], ['medic', 'The infirmary', '#53625c'],
   ['cook', 'The kitchen', '#6b5334'], ['store', 'The commissary', '#4d4a3a'], ['laundry', 'The laundry', '#445a5b'], ['guard', 'The dock', '#3e474c'],
+  ['showers', 'The showers', '#4f6264'], ['visiting', 'The visiting room', '#5f5747'],
 ];
 const N = (n: number) => Array.from({ length: n }, (_, i) => i);
-const PROPS: Record<Where, ReactElement> = {
+const PROPS: Record<Room, ReactElement> = {
+  showers: <>{N(7).map((i) => <path key={i} d={`M${i * 27} 19V95`} stroke="#42534f" strokeWidth="1" />)}{N(3).map((i) => <path key={`r${i}`} d={`M0 ${38 + i * 19}H189`} stroke="#42534f" strokeWidth="1" />)}{[34, 78, 122].map((x) => <g key={x}><path d={`M${x} 19V34H${x + 10}V40`} stroke="#c9d0cb" strokeWidth="3" fill="none" /><path d={`M${x + 5} 40H${x + 15}`} stroke="#c9d0cb" strokeWidth="4" /><path d={`M${x + 6} 46l-3 40M${x + 10} 46v42M${x + 14} 46l3 40`} stroke="#9fb6bb" strokeWidth="1" strokeDasharray="5 4" /></g>)}</>,
+  visiting: <><path d="M8 70H182V77H8Z" fill="#8a6b45" /><path d="M94 26V70" stroke="#2b2a27" strokeWidth="3" /><path d="M10 28H182M10 28V70M182 28V70M10 42H182M10 56H182" stroke="#2b2a27" strokeWidth="1.2" />{[30, 52, 74, 116, 138, 160].map((x) => <path key={x} d={`M${x} 28V70`} stroke="#2b2a27" strokeWidth="1.2" />)}<path d="M22 95V84H44V95M146 95V84H168V95" stroke="#2f2318" strokeWidth="4" fill="none" /></>,
   cell: <><path d="M8 66H64V72H8Z M8 36H64V41H8Z" fill="#c8bfa7" /><path d="M10 30V98M62 30V98" stroke="#2b2a27" strokeWidth="4" /><rect x="84" y="28" width="30" height="24" fill="#16202b" /><path d="M94 28V52M104 28V52" stroke="#2b2a27" strokeWidth="3" /></>,
   priest: <><path d="M22 28H36V78H22Z" fill="#2c2d38" /><path d="M146 26V60M133 37H159" stroke="#d9b765" strokeWidth="5" /><rect x="126" y="70" width="42" height="28" fill="#c9c2b0" /><rect x="122" y="66" width="50" height="6" fill="#efe9da" /><rect x="46" y="88" width="18" height="10" fill="#7c868c" /><path d="M55 26V34M55 46V54M55 70V78" stroke="#9fb6c4" strokeWidth="2" /></>,
   clerk: <>{N(3).map((i) => <g key={i}><rect x="8" y={24 + i * 25} width="70" height="23" fill="#2f2318" />{N(8).map((j) => <rect key={j} x={11 + j * 8.2} y={27 + i * 25 + ((j * 7) % 4)} width="6" height={19 - ((j * 7) % 4)} fill={['#9a4636', '#c1a36b', '#5a7566', '#7b6a94'][(i + j * 3) % 4]} />)}</g>)}<rect x="134" y="72" width="42" height="5" fill="#2b1d12" /><path d="M138 77V98M172 77V98" stroke="#2b1d12" strokeWidth="4" /><path d="M144 72V63H166V72ZM148 63V54H162V63Z" fill="#ddd5c2" /></>,
@@ -53,27 +60,29 @@ const KEEP: Record<Role, Look> = {
   guard: { b: '#2d3f56', l: '#223044', h: '#223044', cap: true }, laundry: { b: '#8b8f8c', l: '#50565a', h: '#7c4a2a', fat: true }, cook: { b: '#f3eee2', l: '#6d6a62', h: '#2a2220', chef: true }, clerk: { b: '#a69a83', l: '#4e4c46', h: '#6b4a2b', glass: true },
   priest: { b: '#17181b', l: '#17181b', h: '#c9c3b6', robe: true }, medic: { b: '#dfe3da', l: '#4e4c46', h: '#1d1a18', coat: true }, store: { b: '#7f7357', l: '#3b382f', h: '#8b8478', fat: true, glass: true },
 };
-const AT: Record<Where, number> = { cell: 144, priest: 94, clerk: 108, medic: 108, cook: 122, store: 98, laundry: 114, guard: 62 };
+const AT: Record<Room, number> = { showers: 150, visiting: 64, cell: 144, priest: 94, clerk: 108, medic: 108, cook: 122, store: 98, laundry: 114, guard: 62 };
 const TONE = { owes: '#bcd8b8', friend: '#bcd8b8', paid: '#e6c37a', scared: '#f0a194', sore: '#f0a194' };
 
 /** The prison from the side. A room with a gold edge is one that this has to go through; at night, only the room it has reached is lit. */
-export function PrisonCut({ v, sel, onPick }: { v: PenView; sel?: Role; onPick: (r: Role) => void }) {
-  const night = v.fix?.phase === 'night', at = night ? v.fix!.at : undefined;
+export function PrisonCut({ v, pl, sel, onPick }: { v: PenView; pl?: PlaceView; sel?: Where; onPick: (r: Where) => void }) {
+  const night = v.fix?.phase === 'night', at = night ? v.fix!.at : undefined, you = pl?.sections.find((s) => s.you)?.key;
   return (
-    <svg className="pen-cut" viewBox="0 0 400 426" role="group" aria-label="The prison, cut open so that you can see into every room">
-      <rect width="400" height="426" fill="#15181a" />
+    <svg className="pen-cut" viewBox="0 0 400 530" role="group" aria-label="The prison, cut open so that you can see into every room">
+      <rect width="400" height="530" fill="#15181a" />
       {ROOMS.map(([k, name, fill], i) => {
-        const x = 7 + (i % 2) * 197, y = 6 + Math.floor(i / 2) * 104, q = v.keepers.find((z) => z.role === k), dark = night && at !== k && k !== 'cell', here = night ? at === k || (at === 'stairs' && k === 'cell') : sel === k, tag = q?.st;
+        const x = 7 + (i % 2) * 197, y = 6 + Math.floor(i / 2) * 104, q = v.keepers.find((z) => z.role === k), dark = night && at !== k && k !== 'cell', here = night ? at === k || (at === 'stairs' && k === 'cell') : sel === k, tag = q?.st, sec = pl?.sections.find((s) => ROOM_OF[s.key] === k), open = !!q || !!sec, in_ = night ? k === 'cell' : pl ? !!you && ROOM_OF[you] === k : k === 'cell', shut = !night && !!sec?.shut;
         return (
-          <g key={k} transform={`translate(${x} ${y})`} className={q ? 'pen-room' : undefined} role={q ? 'button' : undefined} tabIndex={q ? 0 : undefined} aria-label={q ? `${name}: ${q.n}${tag ? `. ${tag}` : ''}` : undefined} aria-pressed={q ? here : undefined}
-            onClick={q ? () => onPick(q.role) : undefined} onKeyDown={q ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onPick(q.role); } } : undefined}>
+          <g key={k} transform={`translate(${x} ${y})`} className={open ? 'pen-room' : undefined} role={open ? 'button' : undefined} tabIndex={open ? 0 : undefined} aria-label={open ? [name, q && `${q.n} runs it`, tag, sec?.holder && `held by ${sec.holder}`, in_ && 'you are here', shut && 'shut'].filter(Boolean).join('. ') : undefined} aria-pressed={open ? here : undefined}
+            onClick={open ? () => onPick(k) : undefined} onKeyDown={open ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onPick(k); } } : undefined}>
             <rect width="189" height="98" fill={fill} />
             {PROPS[k]}
             <rect y="95" width="189" height="3" fill="#15181a" />
-            <g transform={`translate(${AT[k]} 96)`}><g className="pen-bob" style={{ animationDelay: `-${(i * 7) % 30 / 10}s` }}><g transform={k === 'cell' ? undefined : AT[k] > 100 ? 'scale(-1 1)' : undefined}><Man k={q ? KEEP[q.role] : { b: CREW.me, l: '#3c4146', h: '#33241a', hat: true }} /></g></g></g>
-            {dark && <rect width="189" height="98" fill="#080a0c" opacity=".7" />}
+            {q && <g transform={`translate(${AT[k]} 96)`}><g className="pen-bob" style={{ animationDelay: `-${(i * 7) % 30 / 10}s` }}><g transform={AT[k] > 100 ? 'scale(-1 1)' : undefined}><Man k={KEEP[q.role]} /></g></g></g>}
+            {in_ && <g transform={`translate(${q ? AT[k] - 34 : AT[k]} 97)`}><g className="pen-bob"><Man k={{ b: CREW.me, l: '#3c4146', h: '#33241a', hat: true }} /></g></g>}
+            {(dark || shut) && <rect width="189" height="98" fill="#080a0c" opacity=".7" />}
             <rect width="189" height="19" fill="#15181a" opacity=".78" />
             <text x="6" y="14.5" className="pen-lab" fill="#fffaf0">{name}</text>
+            {!tag && !dark && (sec?.mine || shut) && <text x="183" y="14.5" textAnchor="end" className="pen-lab small" fill={shut ? '#f0a194' : '#e6c37a'}>{shut ? 'shut' : 'yours'}</text>}
             {tag && !dark && <text x="183" y="14.5" textAnchor="end" className="pen-lab small" fill={TONE[q!.stk!]}>{q!.stk === 'owes' ? 'with you' : q!.stk === 'paid' ? 'paid' : q!.stk === 'scared' ? 'hates you' : q!.stk === 'friend' ? 'a friend' : 'sore'}</text>}
             {q?.need && !dark && <rect x="1.5" y="1.5" width="186" height="95" fill="none" stroke="#d9a441" strokeWidth="3" />}
             <rect className="edge" x="1.5" y="1.5" width="186" height="95" fill="none" stroke={here ? '#fffaf0' : 'transparent'} strokeWidth="3" />

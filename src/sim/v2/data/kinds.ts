@@ -18,7 +18,7 @@ const k = (key: KindKey, label: string, lean: number, policy: PolicyKey, code: K
 
 export const KINDS: Record<KindKey, KindDef> = {
   family: k('family', 'Family', 50, 'us', 'never', 'The Office and the Street watch each other, and the boss lives on the balance.',
-    { style: 'Hits the men who give the orders, and waits.', weak: 'Slow to agree, and every capo has his own opinion.', money: 1, hit: 1.1, hold: 1 }, 'one case against the whole organisation', { how: 'The captains choose', blood: 0.35, line: 'The captains decide. A son has a claim, and a claim is a thing you can lose.' }),
+    { style: 'Hits the men who give the orders, and waits.', weak: 'Slow to agree, and every capo has his own opinion.', money: 1, hit: 1.1, hold: 1 }, 'one case against the whole organisation', { how: 'The capos choose', blood: 0.35, line: 'Everybody decides again. A son has a claim, and a claim is a thing you can lose.' }),
   combination: k('combination', 'Combination', 66, 'tell', 'never', 'Partners first. Anything that can be settled with a pencil is.',
     { style: 'Buys the other side one man at a time.', weak: 'The men it hires go home when the money does.', money: 1.5, hit: 0.9, hold: 0.8 }, 'the men from the Treasury', { how: 'The partners buy', blood: 0.25, line: 'The partners try to buy your child out, at a fair price, with a smile.' }),
   bank: k('bank', 'Bank', 70, 'tell', 'answer', 'Runs on slips, runners and trust. It pays every winner, and everybody knows it.',

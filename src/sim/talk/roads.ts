@@ -8,8 +8,8 @@ import { rankValue } from '../outfits';
 import { isFriend } from '../ties';
 import { infl } from '../kit';
 import { intelOn } from '../view';
-import { Cap, He, he, him, nm, numberWord } from '../text';
-import { sumFor } from './asks';
+import { Cap, He, him, nm, numberWord } from '../text';
+import { sumFor, tipping } from './asks';
 import { WANTS } from './kit';
 import { giversOf, waysFor } from './wants';
 import { proofToCome } from './ways';
@@ -24,7 +24,6 @@ const LINE = [
   'It can be done, and it would take some doing.', 'You could see to this.',
 ];
 const PLAIN = /^(It is (a |something)|You are asking for|You came straight out)/;
-const list = (xs: string[]) => (xs.length < 2 ? xs[0] ?? '' : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 
 /** What it would take to get it out of the one whose it is to give. */
 export function towards(w: World, me: Person, x: Person, g: Person): Toward {
@@ -35,28 +34,10 @@ export function towards(w: World, me: Person, x: Person, g: Person): Toward {
   const s = sumFor(w, me, g, 'for_him', String(x.id));
   if (!s) return { n: 1, verdict: 'near', text: `You could go and ask ${him(g)} for it.` };
   if (s.total >= 0) return { n: 3, verdict: 'yes', text: `${He(g)} would say yes if you asked ${him(g)} today.` };
-  const need = -s.total, home = g.houseId === me.houseId, now = w.player.talk, sat = !!now && !now.done && now.who === g.id;
-  const known = home || intelOn(w, g.id).level >= 2;
-  const more: { n: number; text: string }[] = [];
-  if (!sat) more.push({ n: home ? 10 : 17, text: 'a good evening first' });
-  const debt = s.sweets.find((q) => q.key.startsWith('debt:') && !q.off), word = s.sweets.find((q) => q.key === 'word' && !q.off), proof = proofToCome(w, me, x, t);
-  if (proof) more.push(proof);
-  if (debt) more.push({ n: debt.n, text: `what ${he(g)} owes you` });
-  if (word) more.push({ n: word.n, text: `your word on what ${he(g)} wants ${g.sex === 'm' ? 'himself' : 'herself'}` });
-  const envs = [{ n: 0, text: '' }, ...s.sweets.filter((q) => q.key.startsWith('cash') && !q.off).map((q) => ({ n: q.n, text: q.label.toLowerCase().replace(/ one, /, ' envelope, ').replace(/, \$/, ' of $') }))];
-  // the fewest things that would tip him
-  let best: { k: number; xs: string[] } | undefined, most = 0;
-  for (let i = 0; i < envs.length; i++) for (let m = 0; m < 1 << more.length; m++) {
-    const xs = more.filter((_, j) => m & (1 << j)), sum = envs[i].n + xs.reduce((n, q) => n + q.n, 0), k = xs.length * 1.1 + (i ? 0.8 + i * 0.1 : 0);
-    most = Math.max(most, sum);
-    if (sum >= need && (!best || k < best.k)) best = { k, xs: [...(i ? [envs[i].text] : []), ...xs.map((q) => q.text)] };
-  }
+  const known = g.houseId === me.houseId || intelOn(w, g.id).level >= 2;
+  const { xs, most, tip, verdict } = tipping(w, me, g, s.total, s.sweets, [], proofToCome(w, me, x, t));
   const why = s.notes.find((q) => q.n <= -6 && !PLAIN.test(q.text) && (known || !q.hide));
-  const tip = best ? `${Cap(list(best.xs))} ${best.xs.length === 1 && !best.xs[0].startsWith('a good evening') ? 'would' : 'might'} do it.` : `You haven't got enough to put on the scale.`;
-  return {
-    n: best ? (best.xs.length === 1 ? 3 : 2) : need - most <= 18 ? 1 : 0, verdict: best && best.xs.length < 3 ? 'near' : 'no',
-    text: `${He(g)} would say no today.${why ? ` ${why.text}.` : ''} ${tip}`,
-  };
+  return { n: xs ? (xs.length === 1 ? 3 : 2) : -s.total - most <= 18 ? 1 : 0, verdict, text: `${He(g)} would say no today.${why ? ` ${why.text}.` : ''} ${tip}` };
 }
 
 /** What it all comes to. */

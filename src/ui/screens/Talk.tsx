@@ -1,27 +1,40 @@
 // Two people at a table. The sit-down is one sheet of paper: who he is and how he is taking it on the left, what has been
 // said on the right, and under it what the player could say next. Asking for something opens the sheet of his reasons.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import type { TalkMove, TalkTone } from '../../sim/types';
-import type { AskView, TalkView } from '../../sim/viewtypes';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { TalkMove } from '../../sim/types';
+import type { AskView, PersonRef, TalkView } from '../../sim/viewtypes';
 import { sim } from '../client';
 import { play } from '../sound';
-import { Portrait, Sheet, T, useNav, LookLine } from '../components';
-import { PLACE_ART, Vignette } from '../art';
+import { LookLine, T, typo, useNav } from '../components';
+import { PLACE_ART } from '../art';
+import { Gauge, Nothing } from '../kit';
+import { Name, Sitter } from '../people';
+import { Answer, Answers, Foot, liftPrice, Sheet, Tick } from '../sheet';
+import '../talk.css';
 
-const TONE: Record<TalkTone, string> = { soft: 'kind', ask: 'ask', give: 'give', biz: 'business', hard: 'lean', out: '' };
 const HOW: Record<string, string> = { well: 'It went well.', cool: 'It was civil.', badly: 'It went badly.' };
 const LEFT = ['The cups are empty.', 'Time for one more thing.', 'Time for two more things.', 'Time for three more things.', 'There is time yet.', 'There is plenty of time.'];
 
-/** How shut he is, or how sore: ten small strokes and a word. */
-function Strokes({ label, n, word, bad }: { label: ReactNode; n: number; word: string; bad?: boolean }) {
-  const on = Math.max(0, Math.min(10, Math.round(n / 10)));
+/** What has been said, the newest at the foot of it. Whoever speaks has his name beside it; the room has none. */
+export function Said({ lines, from, className = '' }: { lines: { by: 'you' | 'him' | 'room'; who?: string; text: string }[]; from: number; className?: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    // the first new line at the top when there is more than a boxful of them, the bottom otherwise
+    const first = el.children[from] as HTMLElement | undefined;
+    el.scrollTop = from === 0 ? 0 : first ? Math.min(first.offsetTop - el.offsetTop - 8, el.scrollHeight) : el.scrollHeight;
+  }, [lines.length, from]);
   return (
-    <div className={`strokes${bad ? ' bad' : ''}`}>
-      <span className="lab">{label}</span>
-      <span className="bars" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < on ? 'on' : ''} />)}</span>
-      <span className="word">{word}</span>
+    <div className={`tk-said ${className}`} ref={box} aria-live="polite">
+      {lines.map((l, i) => <p key={i} className={`${l.by}${i >= from ? ' new' : ''}`}>{l.by !== 'room' && <span className="by">{l.by === 'you' ? 'You' : l.who}</span>}<span>{typo(l.by === 'him' ? `"${l.text}"` : l.text)}</span></p>)}
     </div>
   );
+}
+/** Something that could be said or done to a person, out of the simulation's list. */
+export function MoveAnswer({ m, busy, onPick }: { m: TalkMove; busy?: boolean; onPick: () => void }) {
+  const say = liftPrice(m.label), hint = liftPrice(m.hint ?? '');
+  return <Answer say={say.text} hint={hint.text} off={m.off ? m.req ?? true : undefined} hard={m.tone === 'hard' && !m.subs?.length} price={{ money: say.money ?? hint.money, more: m.off ? undefined : m.req }} busy={busy} onPick={onPick} />;
 }
 
 export function TalkCard() {
@@ -31,10 +44,8 @@ export function TalkCard() {
   const [asking, setAsking] = useState(false);
   const [from, setFrom] = useState(0);
   const [busy, setBusy] = useState(false);
-  const said = useRef<HTMLDivElement>(null);
   const reload = async (before?: number) => { const r = await sim.query<TalkView | null>({ q: 'talk' }); if (before !== undefined) setFrom(before); setV(r); };
   useEffect(() => { reload(0); }, []);
-  useLayoutEffect(() => { const el = said.current; if (el) el.scrollTop = el.scrollHeight; }, [v?.lines.length, picking]);
   if (!v) return null;
 
   const say = async (key: string, sub?: string) => {
@@ -47,77 +58,47 @@ export function TalkCard() {
   const move = (m: TalkMove) => { if (m.key === 'ask' && !v.waiting) setAsking(true); else if (m.subs?.length) setPicking(m); else say(m.key); };
   const close = async () => { await sim.command({ c: 'talk_close' }); nav.refresh(); };
   const him = v.who.sex === 'f' ? 'her' : 'him', he = v.who.sex === 'f' ? 'She' : 'He';
+  const list = picking ? picking.subs! : v.offer;
   return (
-    <div className="veil" role="dialog" aria-modal="true" aria-labelledby="talk-who">
-      <div className="letter talk">
-        <Vignette k={PLACE_ART[v.place]} />
-        <div className="stamp"><span>{v.at.toUpperCase()}</span><span>{sim.latest?.dateLong}</span></div>
-        <div className="talk-grid">
-          <div className="talk-who">
-            <Portrait p={v.who} size={132} live />
-            <h2 id="talk-who">{v.who.first} {v.who.last}</h2>
-            <div className="small muted">{v.who.age}, {v.who.role}{v.who.kin ? `, your ${v.who.kin}` : ''}</div>
-            <LookLine p={v.who} />
-            <p className="small ink2">{v.stand}</p>
-            {!v.done && <>
-              <Strokes label={<T k="guard">Guard</T>} n={v.guard} word={v.guardWord} />
-              <Strokes label={<T k="temper">Temper</T>} n={v.temper} word={v.temperWord} bad={v.temper >= 38} />
-              <p className="small muted talk-left">{LEFT[Math.min(LEFT.length - 1, v.left)]}{!v.private && ' There are other people in the room.'}</p>
-            </>}
-          </div>
-          <div className="talk-main">
-            <div className="talk-said" ref={said} aria-live="polite">
-              {v.lines.map((l, i) => (
-                <p key={i} className={`${l.by}${i >= from ? ' new' : ''}`}>
-                  {l.by !== 'room' && <span className="by">{l.by === 'you' ? 'You' : v.who.first}</span>}
-                  <span>{l.by === 'him' ? `“${l.text}”` : l.text}</span>
-                </p>
-              ))}
-            </div>
-            {v.done ? (
-              <div className="talk-end">
-                {v.how && <p className={`cond big${v.how === 'badly' ? ' blood' : ''}`}>{HOW[v.how]}</p>}
-                {v.got.length > 0 && <ul>{v.got.map((g, i) => <li key={i}>{g}</li>)}</ul>}
-                <div className="talk-foot"><span /><button className="btn primary" autoFocus onClick={close}>Go on</button></div>
-              </div>
-            ) : picking ? (
-              <>
-                <div className="talk-ask"><b>{picking.label}.</b> <button className="plink small" onClick={() => setPicking(undefined)}>Something else</button></div>
-                <div className="talk-moves">
-                  {picking.subs!.map((s) => (
-                    <button key={s.key} className="opt" disabled={s.off || busy} onClick={() => say(picking.key, s.key)}>
-                      <span>{s.label}{s.req && <span className="req">{s.req}</span>}</span>{s.hint && <span className="hint">{s.hint}</span>}
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <>
-                {v.waiting && <div className="talk-ask"><b>{he} is waiting for an answer.</b></div>}
-                <div className="talk-moves">
-                  {v.offer.map((m) => (
-                    <button key={m.key} className={`opt${m.tone === 'hard' ? ' hard' : ''}`} disabled={m.off || busy} onClick={() => move(m)}>
-                      <span>{m.label}{m.req && <span className="req">{m.req}</span>}</span>{!v.waiting && m.tone && TONE[m.tone] && <span className="tone">{TONE[m.tone]}</span>}{m.hint && <span className="hint">{m.hint}</span>}
-                    </button>
-                  ))}
-                </div>
-                <div className="talk-foot"><span className="small muted">{v.came ? `${he} asked for this.` : ''}</span><button className="plink" disabled={busy} onClick={() => say('up')}>{v.waiting ? 'Get up without answering' : `Thank ${him} and get up`}</button></div>
-              </>
-            )}
-          </div>
+    <Sheet size="l" className="talk" owed art={PLACE_ART[v.place]} kicker={v.at} aside={sim.latest?.dateLong} label={`Sitting down with ${v.who.first} ${v.who.last}`}
+      foot={v.done ? <Foot><button type="button" className="btn primary" autoFocus onClick={close}>Go on</button></Foot>
+        : <Foot say={`${LEFT[Math.min(LEFT.length - 1, v.left)]}${v.private ? '' : ' There are other people in the room.'}`} quiet={<button type="button" className="plink" disabled={busy} onClick={() => say('up')}>{v.waiting ? 'Get up without answering' : `Thank ${him} and get up`}</button>} />}>
+      <div className="talk-who">
+        <Sitter p={v.who} size={132} live />
+        <div>
+          <h2><Name p={v.who} /></h2>
+          <p className="small ink2">{v.who.age}, {v.who.role}{v.who.kin ? `, your ${v.who.kin}` : ''}</p>
+          <LookLine p={v.who} />
+          <p className="small ink2">{typo(v.stand)}</p>
         </div>
+        {!v.done && <div className="talk-mood">
+          <Gauge label={<T k="guard">Guard</T>} n={v.guard} word={v.guardWord} />
+          <Gauge label={<T k="temper">Temper</T>} n={v.temper} word={v.temperWord} tone={v.temper >= 38 ? 'blood' : undefined} />
+        </div>}
       </div>
-      {asking && <AskSheet id={v.who.id} inTalk onClose={async (did) => { const n = v.lines.length; setAsking(false); if (did) await reload(n); }} />}
-    </div>
+      <div className="talk-main">
+        <Said lines={v.lines.map((l) => ({ ...l, who: v.who.first }))} from={from} />
+        {v.done ? (
+          <div className="talk-end">
+            {v.how && <p className={`big${v.how === 'badly' ? ' blood' : ''}`}>{HOW[v.how]}</p>}
+            {v.got.length > 0 && <ul>{v.got.map((g, i) => <li key={i}>{typo(g)}</li>)}</ul>}
+          </div>
+        ) : (
+          <>
+            {(picking || v.waiting || v.came) && <p className="talk-ask"><span>{picking ? `${typo(picking.label)}.` : v.waiting ? `${he} is waiting for an answer.` : `${he} asked for this.`}</span>{picking && <button type="button" className="plink" onClick={() => setPicking(undefined)}>Something else</button>}</p>}
+            <Answers key={picking?.key ?? ''} cols={2}>{list.map((m) => <MoveAnswer key={m.key} m={m} busy={busy} onPick={() => (picking ? void say(picking.key, m.key) : move(m))} />)}</Answers>
+          </>
+        )}
+      </div>
+      {asking && <AskSheet id={v.who.id} who={v.who} inTalk onClose={async (did) => { const n = v.lines.length; setAsking(false); if (did) await reload(n); }} />}
+    </Sheet>
   );
 }
 
-const VERDICT: Record<AskView['verdict'], [string, string]> = {
-  yes: ['would say yes', ''], near: ['is not far from yes', 'He can be turned.'], no: ['would say no', ''],
-};
+const VERDICT: Record<AskView['verdict'], string> = { yes: 'would say yes', near: 'could be turned', no: 'would say no' };
 
 /** Ask him for something: what he weighs, with the numbers, and what the player could put on the table to tip it. */
-export function AskSheet({ id, start, sub: startSub, inTalk, onClose }: { id: number; start?: string; sub?: string; inTalk?: boolean; onClose: (did: boolean) => void }) {
+export function AskSheet({ id, who, start, sub: startSub, inTalk, onClose }: { id: number; who?: PersonRef; start?: string; sub?: string; inTalk?: boolean; onClose: (did: boolean) => void }) {
   const nav = useNav();
   const [list, setList] = useState<TalkMove[]>();
   const [key, setKey] = useState<string | undefined>(start);
@@ -132,11 +113,6 @@ export function AskSheet({ id, start, sub: startSub, inTalk, onClose }: { id: nu
     sim.query<AskView | null>({ q: 'ask', id, key, sub, on }).then((r) => { if (live) setV(r); });
     return () => { live = false; };
   }, [id, key, sub, on]);
-  useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(false); } };
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [onClose]);
   const def = list?.find((a) => a.key === key);
   const toggle = (k: string) => setOn((xs) => (xs.includes(k) ? xs.filter((x) => x !== k) : [...xs.filter((x) => !(k.startsWith('cash') && x.startsWith('cash'))), k]));
   const go = async () => {
@@ -150,54 +126,34 @@ export function AskSheet({ id, start, sub: startSub, inTalk, onClose }: { id: nu
       onClose(true);
     } finally { setBusy(false); }
   };
-  const he = v?.who.sex === 'f' ? 'She' : 'He', him = v?.who.sex === 'f' ? 'her' : 'him';
+  const x = v?.who ?? who, he = x?.sex === 'f' ? 'She' : 'He', him = x?.sex === 'f' ? 'her' : 'him', shut = () => onClose(false);
+  if (!key) return (
+    <Sheet kicker="Asking" title="What is it you want?" onClose={shut}>
+      {list && !list.length && <Nothing>There’s nothing you could ask for just now.</Nothing>}
+      <Answers>{list?.map((a) => <MoveAnswer key={a.key} m={{ ...a, subs: undefined, tone: undefined }} onPick={() => { setKey(a.key); setSub(a.subs?.find((s) => !s.off)?.key); setOn([]); }} />)}</Answers>
+    </Sheet>
+  );
+  if (!v) return <Sheet kicker="Asking" label="Asking for something" onClose={shut}><p className="muted">Thinking about it…</p></Sheet>;
   return (
-    <Sheet><div className="veil over" role="dialog" aria-modal="true" aria-label="Asking for something" onClick={(e) => { if (e.target === e.currentTarget) onClose(false); }}>
-      <div className="letter asksheet">
-        <div className="stamp"><span>{key ? 'WHAT HE WEIGHS'.replace('HE', v?.who.sex === 'f' ? 'SHE' : 'HE') : 'ASKING'}</span><button className="plink" onClick={() => onClose(false)}>Not today</button></div>
-        {!key && <>
-          <h2>What is it you want?</h2>
-          {list && !list.length && <p className="muted">There is nothing you could ask for just now.</p>}
-          <div className="opts">
-            {list?.map((a) => (
-              <button key={a.key} className="opt" disabled={a.off} onClick={() => { setKey(a.key); setSub(a.subs?.find((s) => !s.off)?.key); setOn([]); }}>
-                {a.label}{a.req && <span className="req">{a.req}</span>}{a.hint && <span className="hint">{a.hint}</span>}
-              </button>
-            ))}
-          </div>
-        </>}
-        {key && v && <>
-          <h2>Ask {him} to {v.label}</h2>
-          {def?.subs && def.subs.length > 1 && (
-            <label className="ask-sub"><span className="small muted">About</span>
-              <select className="wide" value={v.sub ?? ''} onChange={(e) => { setSub(e.target.value); setOn([]); }}>
-                {def.subs.map((s) => <option key={s.key} value={s.key} disabled={s.off}>{s.label}{s.off && s.req ? `  · ${s.req}` : ''}</option>)}
-              </select>
-            </label>
-          )}
-          {v.what && <p className="small ink2">{v.what}</p>}
-          <div className="weigh">
-            {v.notes.map((n, i) => <div key={i} className={n.n < 0 ? 'against' : 'for'}><span>{n.text}</span><b>{n.n > 0 ? '+' : ''}{n.n}</b></div>)}
-            {v.hidden > 0 && <div className="hid"><span>{v.hidden === 1 ? 'Something else' : `${v.hidden} other things`} that you do not know about</span><b>?</b></div>}
-            {on.map((k) => { const s = v.sweets.find((q) => q.key === k); return s ? <div key={k} className="for put"><span>{s.label}</span><b>+{s.n}</b></div> : null; })}
-            <div className="sum"><span>{he} {VERDICT[v.verdict][0]}{v.known ? '' : ', as far as you can tell'}.</span><b className={v.total < 0 ? 'blood' : ''}>{v.total > 0 ? '+' : ''}{v.total}</b></div>
-          </div>
-          {v.sweets.length > 0 && <>
-            <h4 className="who-h">What you could put on the table with it</h4>
-            {v.sweets.map((s) => (
-              <label key={s.key} className={`sweet${s.off ? ' off' : ''}`}>
-                <input type="checkbox" checked={on.includes(s.key)} disabled={s.off} onChange={() => toggle(s.key)} />
-                <span>{s.label}{(s.req ?? s.hint) && <span className="small muted">{s.req ?? s.hint}</span>}</span><b>+{s.n}</b>
-              </label>
-            ))}
-          </>}
-          {v.block && <p className="blood small">{v.block}</p>}
-          <div className="talk-foot">
-            {start ? <span /> : <button className="plink" onClick={() => { setKey(undefined); setOn([]); }}>Something else</button>}
-            <button className="btn primary" disabled={!!v.block || busy} onClick={go}>Ask {him}{v.hours ? ` · ${v.hours}h` : ''}</button>
-          </div>
-        </>}
+    <Sheet kicker={`What ${he} weighs`} title={`Ask ${him} to ${v.label}`} onClose={shut} className="asking"
+      foot={<Foot price={{ hours: v.hours }} say={v.block} quiet={!start && <button type="button" className="plink" onClick={() => { setKey(undefined); setOn([]); }}>Something else</button>}>
+        <button type="button" className="btn primary" disabled={!!v.block || busy} onClick={go}>Ask {him}</button>
+      </Foot>}>
+      {def?.subs && def.subs.length > 1 && <div className="ask-about" role="group" aria-label="About">{def.subs.map((s) => <button key={s.key} type="button" className="btn" aria-pressed={s.key === v.sub} disabled={s.off} title={s.off ? s.req : undefined} onClick={() => { setSub(s.key); setOn([]); }}>{typo(s.label)}</button>)}</div>}
+      {v.what && <p className="ink2">{typo(v.what)}</p>}
+      <div className="weigh">
+        {v.notes.map((n, i) => <div key={i} className={n.n < 0 ? 'against' : 'for'}><span>{typo(n.text)}</span><b>{signed(n.n)}</b></div>)}
+        {v.hidden > 0 && <div className="hid"><span>{v.hidden === 1 ? 'Something else' : `${v.hidden} other things`} that you don’t know about</span><b>?</b></div>}
+        {on.map((k) => { const s = v.sweets.find((q) => q.key === k); return s ? <div key={k} className="for put"><span>{typo(s.label)}</span><b>{signed(s.n)}</b></div> : null; })}
+        <div className="sum"><span>{he} {VERDICT[v.verdict]}{v.known ? '' : ', as far as you can tell'}.{v.tip && <small>{typo(v.tip)}</small>}</span><b className={v.total < 0 ? 'blood' : ''}>{signed(v.total)}</b></div>
       </div>
-    </div></Sheet>
+      {v.sweets.length > 0 && <>
+        <h4 className="sub">What you could put on the table with it</h4>
+        {v.sweets.map((s) => (
+          <Tick key={s.key} on={on.includes(s.key)} set={() => toggle(s.key)} say={s.label} hint={s.hint} off={s.off ? s.req ?? true : undefined} end={signed(s.n)} />
+        ))}
+      </>}
+    </Sheet>
   );
 }
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');

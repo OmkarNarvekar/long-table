@@ -201,7 +201,7 @@ export function dossier(w: World, id: number): Dossier | undefined {
     const assoc: { rel: string; q: Person }[] = [];
     const seen = new Set<number>([p.id]);
     const add = (q: Person | undefined, rel: string) => { if (q && isAlive(q) && !seen.has(q.id) && assoc.length < 8) { seen.add(q.id); assoc.push({ rel, q }); } };
-    add(P(w, p.capo), here ? 'answers to' : 'answered to');
+    add(P(w, p.capo), 'the capo');
     if (p.outfitId !== null && w.outfits[p.outfitId]) add(P(w, w.outfits[p.outfitId].boss), 'the boss');
     for (const q of crewOf(w, p.id)) add(q, 'in his crew');
     // runs with: only the men who have done several jobs with him. The game counts that for the player alone.

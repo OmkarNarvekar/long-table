@@ -11,7 +11,7 @@ import type { Skills } from '../../types';
 import { age, bumpGen } from '../../world';
 import { He, he, him, his, nm } from '../../text';
 import { gameOf } from '../small';
-import { bornTo, era, free, isAlive, lim, me, P, raise, v2, type Ctx, type Person, type World, type Z } from '../kit';
+import { bornTo, era, free, isAlive, lim, me, P, raise, v2, yearOf, type Ctx, type Person, type World, type Z } from '../kit';
 import type { LifeKey, LivesV2 } from './types';
 
 export interface Rung { at: number; label: string; line: string }
@@ -59,7 +59,7 @@ export abstract class Life<K extends LifeKey = LifeKey> {
   /** The better he already is, the harder it is to be thought better. */
   talk(w: World, n: number) { const b = this.of(w); if (b) b.name = lim(b.name + (n > 0 ? n * Math.max(0.05, 1 - b.name / 104) * 0.6 : n)); }
   rung(w: World): number { const n = this.of(w)?.name ?? 0; return this.rungs.reduce((a, x, i) => (n >= x.at ? i : a), 0); }
-  head(w: World) { const r = this.rung(w), b = this.of(w)!; return { key: this.key, label: this.rungs[r].label, line: this.rungs[r].line, next: this.rungs[r + 1]?.label, name: Math.round(b.name), log: [...b.log].reverse().slice(0, 12) }; }
+  head(w: World) { const r = this.rung(w), b = this.of(w)!; return { year: yearOf(w.day), key: this.key, label: this.rungs[r].label, line: this.rungs[r].line, next: this.rungs[r + 1]?.label, name: Math.round(b.name), log: [...b.log].reverse().slice(0, 12) }; }
   /** So many days since something last happened. */
   since(w: World, k: string) { return w.day - (this.of(w)?.had[k] ?? -99999); }
   mark(w: World, k: string) { this.of(w)!.had[k] = w.day; }

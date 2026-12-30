@@ -1,130 +1,138 @@
-// The Work in v2. Everything there is to do, large or small, is a lead: somebody told you, somebody loses by it, and you go and do it
-// yourself, send a man, or leave it. Under it, what the last jobs left behind.
-import { Ladders } from './High';
-import { useState } from 'react';
-import type { JobCard, WorkView } from '../../sim/view3';
+// The Work: what somebody has told you about, what is under way, what the last jobs left behind, and how good you all are at it.
+import { useEffect, useState } from 'react';
+import type { WorkView } from '../../sim/view3';
 import type { workView } from '../../sim/v2/workpage';
 import { sim } from '../client';
-import { Fold, Hover, Loading, money, PersonLink, Portrait, T, typo, useNav } from '../components';
+import { Hover, Loading, money, typo, useNav } from '../components';
 import { useQuery } from '../hooks';
-import { ARCH_DESC, Deniables, payLine, PlanJob, Said, Trades, wordOf } from '../screens/Work';
-import { Acts, cap, Card, count, Gauge, Log, usePage, W } from './bits';
-import { Craft, Regard } from './Craft';
+import { Name, Names, PersonCard, PersonRow } from '../people';
+import { PlanJob } from '../screens/Work';
+import { Acts, cap, count, Gauge, Log, Nothing, Notice, PageHead, Section, Tabs, usePage, useTab, W } from './bits';
+import { Craft, Regard, TheTrades } from './Craft';
+import { deedOf, Deeds } from '../Deeds';
+import { Ladders } from './High';
+import { LeadCard, LeadSheet, ofFind, ofJob, type V } from './Lead';
 import { Cases, LooseCard, Robbed } from './Trail';
+import './work.css';
 
-type V = NonNullable<ReturnType<typeof usePage<ReturnType<typeof workView>>>>;
-type Face = V['faces'][number];
-type Find = V['finds'][number];
+type Tab = 'heard' | 'on' | 'trail' | 'crew';
+/** Parts of the third tab that a link can name by themselves. */
+const LEFT = ['after', 'robbed'];
+const NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 
 export function V2Work() {
-  const nav = useNav(), b = useQuery<WorkView>({ q: 'work' }), v = usePage<ReturnType<typeof workView>>('work'), [plan, setPlan] = useState<number>();
+  const nav = useNav(), [tab, setTab] = useTab<Tab>('work', 'heard'), b = useQuery<WorkView>({ q: 'work' }), v = usePage<ReturnType<typeof workView>>('work');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (nav.spot?.some((x) => LEFT.includes(x))) setTab('trail'); }, [nav.spot]);
   if (!b || !v) return <Loading what="Asking around" />;
-  const r = v.refs, planning = b.board.find((j) => j.id === plan && !j.score);
-  const say = async (cmd: Parameters<typeof sim.command>[0], ok = '') => { const x = await sim.command<string>(cmd); if (x || ok) nav.toast(x || ok); nav.refresh(); };
-  const idea = async (key: string, hood: number) => { const x = await sim.command<string | { job: number; score?: boolean }>({ c: 'job_own', key, hood }); if (typeof x === 'string') { nav.toast(x); return; } nav.refresh(); if (x.score) nav.score(x.job); else await sim.command({ c: 'ext', act: 'do', arg: { key: `out.go:${x.job}` } }).then((no) => { if (no) { nav.toast(`${String(no)} It's on your list now.`); } nav.refresh(); }); };
-  const n = b.board.length + v.finds.length, other = v.loose.filter((l) => !v.cases.some((k) => k.job === l.job));
+  const n = b.board.length + v.finds.length, tonight = b.hand.find((x) => x.days <= 1), owed = sim.latest?.calls?.work;
+  const line = !b.you.canLead && b.you.why ? b.you.why : tonight ? `${tonight.label} is ${tonight.days <= 0 ? 'tonight' : 'tomorrow night'}.` : n === 1 ? 'One thing that belongs to somebody else.' : n ? `${NUMBER[n] ?? n} things that belong to somebody else.` : 'Nobody has told you anything lately, and they won’t say why.';
   return (
-    <div className="work v2-work">
-      <h1>The Work</h1>
-      <p className="ink2">Everything here came from somebody, and takes something from somebody. Go yourself, send a man, or leave it alone. It can be anywhere in the city.</p>
-      <div className="you-strip">
-        <div><span className="k">What you are</span><span className="v"><Hover tip={ARCH_DESC[b.you.archetype] ?? ''}>{b.you.word}</Hover></span></div>
-        <div><span className="k"><T k="trades">Good at</T></span><span className="v">{b.you.specialities.join(', ') || 'nothing yet'}</span></div>
-        <div><span className="k"><Hover tip="Going out on a job takes three hours, a small night takes two.">Hours today</Hover></span><span className="v">{b.you.hours} of {b.you.dayHours}</span></div>
-      </div>
-
-      {v.robbed && <Robbed v={v.robbed} />}
-      <Ladders v={v} />
-      {(v.cases.length > 0 || v.low !== undefined) && <Cases v={v} />}
-      {other.length > 0 && <><div className="tab-label blood"><span><W k="loose">NOT OVER YET</W></span></div>
-        <div className="desk-grid v2-grid">{other.map((l) => <LooseCard key={l.id} l={l} r={r} about />)}</div></>}
-
-      {v.hauls.length > 0 && <><div className="tab-label"><span><W k="cellar">IN THE CELLAR</W></span></div>
-        <div className="desk-grid v2-grid">{v.hauls.map((h) => <Card key={h.id} refs={r} top={h.since < 1 ? 'Since this month' : `For ${count(h.since, 'month')}`} name={typo(h.label)} rows={[{ k: 'Worth', v: money(h.worth) }]} acts={h.acts} art="car" tabs="What to do with it"><Gauge label="How badly it's wanted" n={h.hot} tone="law" word={h.word} tip="The better buyers won't touch a thing until this has come down. It comes down by itself, in weeks." /></Card>)}</div></>}
-
-      {b.hand.length > 0 && <><div className="tab-label"><span>IN HAND</span></div>{b.hand.map((x) => <div key={x.id} className="run-row hand"><div><b>{x.label}</b> <span className="muted">in {x.hood}</span></div><div className="small">{x.days <= 0 ? 'It is tonight' : x.days === 1 ? 'Tomorrow night' : `${x.night}, in ${x.days} days`}.</div><button className="btn primary" onClick={() => nav.score(x.id)}>Open the file</button></div>)}</>}
-      {b.running.length > 0 && <><div className="tab-label"><span>UNDER WAY</span></div>{b.running.map((x) => <div key={x.id} className="run-row"><div><b>{x.label}</b> <span className="muted">in {x.hood}, {x.approach.toLowerCase()}</span></div><div className="small">{x.mine ? 'Your job' : <>Led by <PersonLink p={x.leader} /></>}{x.crew.map((c, i) => <span key={c.id}>{i ? ', ' : ', with '}<PersonLink p={c} /></span>)}. {x.due && <span className="muted">Happens {x.due}.</span>}</div></div>)}</>}
-
-      <div className="tab-label"><span>WHAT YOU'VE HEARD</span><span>{n ? count(n, 'lead') : ''}</span></div>
-      {!b.you.canLead && b.you.why && <div className="notice">{b.you.why}</div>}
-      {n === 0 && <p className="muted">Nobody has told you anything lately. Go and look for it.</p>}
-      <div className="jobs">
-        {b.board.map((j) => <Lead key={j.id} j={j} f={v.faces[j.id]} r={r} you={b.you} onPlan={() => (j.score ? nav.score(j.id) : setPlan(j.id))} onSend={() => void say({ c: 'job_send', job: j.id }, 'It is set.')} onDrop={() => void say({ c: 'job_drop', job: j.id })} />)}
-        {v.finds.map((f) => <Small key={f.id} f={f} r={r} />)}
-      </div>
-      <div className="columns v2-look"><div><div className="tab-label"><span><W k="lookwork">LOOK FOR MORE</W></span></div>
-        {v.looking.map((l) => <p key={l.hood} className="notice calm">You're asking about in {l.hood}. You should hear something in {count(l.days, 'day')} or so.</p>)}
-        <Acts list={v.look} art="street" /></div>
-        <div><div className="tab-label"><span><W k="knowing">WHERE YOU KNOW YOUR WAY</W></span></div>{v.known.map((h) => <Gauge key={h.name} label={h.name} n={h.n} />)}</div></div>
-
-      <div className="columns"><div><Craft v={v} /></div><div><Regard v={v} /></div></div>
-
-      {b.ideas.length > 0 && <Fold id="v2-ideas" title="YOUR OWN IDEAS" aside="an hour to put together"><div className="ideas">{b.ideas.map((x) => <div key={`${x.key}-${x.hoodId}`} className="idea"><div className="top"><span className="cat">{x.cat}</span>{x.fit && <span className="fit">{x.fit}</span>}</div><div className="l">{x.label}</div><div className="h">{x.blurb}</div><div className="foot"><span className="muted small">{x.hood}</span><button className="btn" disabled={!b.you.canLead || b.you.hours < 1} onClick={() => void idea(x.key, x.hoodId)}>Put it together</button></div></div>)}</div></Fold>}
-
-      <div className="columns">
-        <div>
-          <div className="tab-label"><span><W k="buyer">WHO BUYS FROM YOU</W></span></div>
-          {v.buyers.length === 0 && <p className="muted small">Nobody yet. You'll meet them.</p>}
-          {v.buyers.map((x) => <div key={x.who} className="mem"><span>{r[x.who] && <PersonLink p={r[x.who]} />} <span className="muted small">{x.label}. {typo(x.line)}</span></span><span className="wt"><Hover tip="What you get for each dollar's worth.">{x.rate}¢</Hover></span></div>)}
-          {(v.secrets.length > 0 || v.told.length > 0) && <><div className="tab-label"><span><W k="secrets">WHAT NOBODY KNOWS</W></span></div>
-            {v.secrets.map((s, i) => <div key={i} className="mem"><span>{typo(s.label)} <span className="muted small">{s.months} months more, and it's safe</span></span><span className="wt">{money(s.take)}</span></div>)}
-            {v.told.map((d, i) => <div key={i} className="mem"><span>{typo(d.label)} <span className="muted small">{d.claimed ? 'Everybody knows that it was you.' : d.blamed ? `They blame ${d.blamed} for it.` : 'Nobody ever found out.'}</span></span><span className="wt">{money(d.take)}</span></div>)}
-            <Acts list={v.claim} art="car" /></>}
-        </div>
-        <div>
-          <div className="tab-label"><span>DONE</span></div>
-          {b.done.length === 0 && <p className="muted small">Nothing yet.</p>}
-          {b.done.map((d) => <Hover key={d.id} as="div" className={`done-row ${d.result}`} tip={<div className="small">{d.text}</div>}><span className="yr">{d.date}</span>{d.score ? <button className="plink" onClick={() => nav.score(d.id)}>{d.label}</button> : <span>{d.label}</span>}<span className={`res ${d.result}`}>{d.result === 'clean' ? (d.take ? money(d.take) : 'clean') : d.result}</span></Hover>)}
-          {v.gone.length > 0 && <><div className="tab-label"><span><Hover tip="Leads that you left alone. Somebody else may have wanted them more.">WHAT BECAME OF THE REST</Hover></span></div><Log rows={v.gone} /></>}
-        </div>
-      </div>
-      {b.set.length > 0 && <Fold id="v2-set" title="PEOPLE YOU'VE WORKED WITH" aside={count(b.set.length, 'name')}>{b.set.map((x) => <div key={x.ref.id} className="mem"><span><PersonLink p={x.ref} /> <span className="muted small">{x.roles.join(', ')}</span></span><span className="wt">{count(x.jobs, 'job')}</span></div>)}</Fold>}
-      <Trades v={b} />
-      {b.deniables.length > 0 && <Deniables v={b} />}
-      {planning && <PlanJob j={planning} onClose={() => setPlan(undefined)} />}
+    <div className="wk">
+      <PageHead art="truck" line={line} tip="Everything here came from somebody, and takes something from somebody. Go yourself, send a man, or leave it alone. It can be anywhere in the city, whoever holds it."
+        tabs={<Tabs label="The work" on={tab} set={setTab} list={[{ key: 'heard', label: 'Leads' }, { key: 'on', label: 'Under way' }, { key: 'trail', label: 'Loose ends', n: owed?.n, soon: owed?.soon }, { key: 'crew', label: 'The crew' }]} />} />
+      {tab === 'heard' ? <Leads b={b} v={v} /> : tab === 'on' ? <UnderWay b={b} v={v} /> : tab === 'trail' ? <Left v={v} /> : <Crew b={b} v={v} />}
     </div>
   );
 }
 
-const Chip = ({ f }: { f: { whose: string; short: string; tip?: string; tip2?: string } }) => <span className={`v2-whose ${f.whose}`}><Hover tip={<><h5>{f.short}</h5><div>{f.tip2 ?? f.tip}</div></>}>{f.short}</Hover></span>;
+// ---------------------------------------------------------------- what somebody told you
 
-/** One job. The same shape whatever it is: where, who told you, who loses, what you know, and what to do about it. */
-function Lead({ j, f, r, you, onPlan, onSend, onDrop }: { j: JobCard; f?: Face; r: V['refs']; you: WorkView['you']; onPlan: () => void; onSend: () => void; onDrop: () => void }) {
-  const best = j.approaches.find((a) => a.key === j.def) ?? j.approaches[0], pay = j.usual?.pay ?? best?.pay, by = f?.by !== undefined ? r[f.by] : undefined, who = f?.who !== undefined ? r[f.who] : undefined, mine = f?.acts.some((a) => a.key.startsWith('out.go'));
-  return (
-    <article className={`jobcard ${j.cat} v2-leadcard`}>
-      <div className="top"><span className="cat">{f?.night ? <Hover tip={<><h5>{f.night.label}</h5><div>{f.night.tip}</div></>}>{f.night.label}</Hover> : j.catLabel}</span>{f && <Chip f={f} />}</div>
-      <div className="l">{typo(j.label)}</div>
-      <div className="small muted">{j.venue ? `${j.venue}, ` : ''}{j.hood}{f && <>: <W k="knowing">{f.home ? 'home' : f.knowWord}</W></>}. Until {j.expires}.</div>
-      <p className="h">{typo(j.blurb)}</p>
-      {f?.asked !== undefined && r[f.asked] && <div className="job-mark small"><PersonLink p={r[f.asked]} /> <W k="asked">asked for you</W>.</div>}
-      {j.meant && <div className="job-mark small">This was put aside for <PersonLink p={j.meant} />'s crew.</div>}
-      {j.eye && <div className="job-mark small"><PersonLink p={j.eye.by} />'s crew will have it on {j.eye.until}, if you don't.</div>}
-      {by && <div className="v2-from"><Portrait p={by} size={38} /><div className="small">{f?.how ? typo(f.how) : <><PersonLink p={by} /> wants it done.</>} {f?.wants && <span className="ink2">{typo(f.wants)}</span>}</div></div>}
-      {f && (who || f.firm) && <div className="small"><b><W k="whosemoney">Who loses</W>:</b> {who ? <PersonLink p={who} /> : cap(f.firm!)}. <span className="ink2">{typo(f.line)}</span></div>}
-      {j.word && <div className="small"><b><Said word={j.word} />:</b> {wordOf(j.word)}.</div>}
-      {f?.moves.map((m) => <div key={m} className="small ink2">{typo(m)}</div>)}
-      {f && (f.seen.length > 0 || f.more) && <div className="v2-known small"><b><W k="scouting">What you've seen</W>:</b> {f.seen.length === 0 ? 'nothing yet.' : ''}{f.seen.length > 0 && <ul>{f.seen.map((s) => <li key={s.title}><Hover tip={s.text}>{s.title}</Hover>{s.id !== undefined && r[s.id] && <>: <PersonLink p={r[s.id]} /></>}{s.helps.length > 0 && <span className="muted"> (somebody for {s.helps.join(', or ')})</span>}</li>)}</ul>}{f.known ? ' There are no more surprises in it.' : ''}</div>}
-      <dl className="figures">{pay && <div><dt><Hover tip="What it should bring in, before anybody is paid.">Pays</Hover></dt><dd>{payLine(pay)}</dd></div>}<div><dt><Hover tip="How rough it gets for whoever is there if it goes wrong.">Risk</Hover></dt><dd>{j.danger}</dd></div></dl>
-      <Acts list={f?.acts} art="alley" />
-      <div className="foot"><button className="btn" onClick={onDrop}>Let it go</button>
-        {j.send && !f?.acts.some((a) => a.key.startsWith('up.')) && <button className="btn" disabled={you.hours < 1} title={`${j.send.n} does it, and about ${money(j.send.pay[0])} to ${money(j.send.pay[1])} comes up to you. The risk is his.`} onClick={onSend}>Send {j.send.n.split(' ')[0]}</button>}
-        {(j.score || !mine) && <button className="btn primary" disabled={!you.canLead || !j.fits} title={j.fits ? undefined : j.noFit} onClick={onPlan}>{j.score ? 'Open the file' : 'Set it up'}</button>}</div>
-    </article>
-  );
+function Leads({ b, v }: { b: WorkView; v: V }) {
+  const nav = useNav(), r = v.refs, [plan, setPlan] = useState<number>(), [more, setMore] = useState<number>();
+  const jobs = b.board.map((j) => ({ x: ofJob(j, v.faces[j.id], r, b.you), j })), finds = v.finds.map((find) => ({ x: ofFind(find, r), find }));
+  const all: { x: ReturnType<typeof ofJob>; j?: WorkView['board'][number]; find?: V['finds'][number] }[] = [...jobs, ...finds].sort((p, q) => Number(!!q.x.score) - Number(!!p.x.score));
+  const offs = all.map((q) => q.x.off).filter((o): o is string => !!o), once = offs.find((o) => offs.filter((y) => y === o).length >= 2);
+  const planning = b.board.find((j) => j.id === plan && !j.score), open = all.find((q) => q.x.id === more);
+  const idea = async (key: string, hood: number) => {
+    const x = await sim.command<string | { job: number; score?: boolean }>({ c: 'job_own', key, hood });
+    nav.refresh();
+    if (typeof x === 'string') nav.letter({ title: 'Not this one', text: x, art: 'alley' }); else if (x.score) nav.score(x.job); else setMore(x.job);
+  };
+  return <>
+    <Section title="What you’ve heard" aside={all.length ? count(all.length, 'lead') : undefined}>
+      {all.length === 0 && <Nothing>Nothing yet. Somebody has to go and ask.</Nothing>}
+      {once && <Notice tone="calm">{once}</Notice>}
+      <div className="wk-leads">{all.map(({ x }) => <LeadCard key={x.id} x={x} r={r} once={once} onPlan={() => setPlan(x.id)} onMore={() => setMore(x.id)} />)}</div>
+    </Section>
+    <Section title={<W k="lookwork">Look for more</W>}>
+      {v.looking.map((l) => <p key={l.hood} className="wk-line">You’re asking about in {l.hood}. You should hear something in {count(l.days, 'day')} or so.</p>)}
+      <div className="wk-look"><Acts list={v.look} art="street" wide /></div>
+      {v.known.length > 0 && <p className="wk-line">You <W k="knowing">know your way</W> about {v.known.map((h, i) => <span key={h.name}>{i === 0 ? '' : i === v.known.length - 1 ? ' and ' : ', '}<Hover tip={`${h.n} of 100. The better you know the streets, the better every night there goes.`}>{h.name}</Hover></span>)}.</p>}
+    </Section>
+    {b.ideas.length > 0 && <Section title="Your own ideas"><div className="wk-ideas">
+      <Deeds wide run={(k) => { const [key, hood] = k.split('@'); return idea(key, Number(hood)); }} list={b.ideas.map((x) => ({ key: `${x.key}@${x.hoodId}`, label: x.label, hint: x.blurb, hours: 1, odds: x.hood, off: !b.you.canLead ? b.you.why : b.you.hours < 1 ? 'Not enough hours left today.' : undefined }))} />
+    </div></Section>}
+    {open && <LeadSheet x={open.x} j={open.j} f={open.j && v.faces[open.j.id]} find={open.find} r={r} you={b.you} onClose={() => setMore(undefined)} onPlan={() => { setMore(undefined); setPlan(open.x.id); }} />}
+    {planning && <PlanJob j={planning} onClose={() => setPlan(undefined)} />}
+  </>;
 }
-function Small({ f, r }: { f: Find; r: V['refs'] }) {
-  const by = f.by !== undefined ? r[f.by] : undefined;
-  return (
-    <article className="jobcard v2-leadcard small-lead">
-      <div className="top"><span className="cat"><Hover tip="Quick work for a small crew. A few choices, and home by two.">A small night</Hover></span><Chip f={f} /></div>
-      <div className="l">{typo(cap(f.place))}</div>
-      <div className="small muted">{f.hood}: <W k="knowing">{f.home ? 'home' : f.knowWord}</W>. For {count(f.days, 'more day')}.</div>
-      <p className="h">{typo(f.line)} <b>{cap(f.prize)}.</b> {typo(f.about)}</p>
-      <div className="small ink2">In the way: {f.way}. {typo(f.wayLine)}</div>
-      {by && <div className="v2-from"><Portrait p={by} size={38} /><div className="small"><PersonLink p={by} /> heard about it.</div></div>}
-      <dl className="figures"><div><dt>About</dt><dd>{money(f.pay)}</dd></div><div><dt>Risk</dt><dd>{f.risk}</dd></div></dl>
-      <Acts list={f.acts} art="alley" />
-    </article>
-  );
+
+// ---------------------------------------------------------------- what is going on
+
+const RESULT: Record<string, string> = { clean: 'Clean', messy: 'Messy', failed: 'Came to nothing', busted: 'Caught' };
+function UnderWay({ b, v }: { b: WorkView; v: V }) {
+  const nav = useNav(), r = v.refs, idle = !b.hand.length && !b.running.length;
+  return <>
+    <Section title="Jobs">
+      {idle && <Nothing>Nobody is out on anything.</Nothing>}
+      {b.hand.map((x) => <div key={x.id} className="wk-row yours"><div><b>{typo(x.label)}</b><span>{x.hood}. {x.days <= 0 ? <span className="blood">It’s tonight.</span> : x.days === 1 ? <span className="blood">Tomorrow night.</span> : `${x.night}, in ${x.days} days.`}{x.crew.length > 0 && <> With <Names list={x.crew} max={4} />.</>}</span></div><button type="button" className="btn" onClick={() => nav.score(x.id)}>Open the file</button></div>)}
+      {b.running.map((x) => <div key={x.id} className={`wk-row${x.mine ? ' yours' : ''}`}><div><b>{typo(x.label)}</b><span>{x.hood}, {typo(x.approach.toLowerCase())}. {x.mine ? 'You lead it' : <><Name p={x.leader} quiet /> leads it</>}{x.crew.length > 0 && <>, with <Names list={x.crew} max={4} /></>}.</span></div>{x.due && <i>{cap(x.due)}</i>}</div>)}
+    </Section>
+    {(v.hauls.length > 0 || v.buyers.length > 0) && <div className="columns">
+      {v.hauls.length > 0 && <Section title={<W k="cellar">In the cellar</W>}>{v.hauls.map((h) => (
+        <article key={h.id} className="desk wk-haul">
+          <header><div><h3 className="n">{typo(cap(h.label))}</h3><div className="wk-where">Worth {money(h.worth)}. {h.since < 1 ? 'Here since this month.' : `Here for ${count(h.since, 'month')}.`}</div></div></header>
+          <Gauge label="Wanted" n={h.hot} tone="law" word={h.word} tip="The better buyers won’t touch a thing until this has come down. It comes down by itself, in weeks." />
+          <Acts list={h.acts} refs={r} art="car" />
+        </article>))}</Section>}
+      {v.buyers.length > 0 && <Section title={<W k="buyer">Who buys</W>}>{v.buyers.map((x) => r[x.who] && <PersonRow key={x.who} p={r[x.who]} line={`${x.label}. ${x.line}`} end={<Hover tip="What you get for each dollar’s worth.">{x.rate}¢</Hover>} />)}</Section>}
+    </div>}
+    <div className="columns">
+      <Section title="Done">
+        {b.done.length === 0 && <Nothing>Nothing yet.</Nothing>}
+        {b.done.map((d) => <div key={d.id} className={`wk-done ${d.result}`}><span className="yr">{d.date}</span><Hover tip={typo(d.text)}>{d.score ? <button type="button" className="plink" onClick={() => nav.score(d.id)}>{typo(d.label)}</button> : typo(d.label)}</Hover><span className={d.result === 'busted' ? 'end blood' : 'end'}>{d.result === 'clean' && d.take ? money(d.take) : RESULT[d.result] ?? cap(d.result)}</span></div>)}
+      </Section>
+      {v.gone.length > 0 && <Section title={<Hover tip="Leads that you left alone. Somebody else may have wanted them more.">What you left</Hover>}><Log rows={v.gone} /></Section>}
+    </div>
+  </>;
+}
+
+// ---------------------------------------------------------------- what it left behind
+
+function Left({ v }: { v: V }) {
+  const r = v.refs, other = v.loose.filter((l) => !v.cases.some((k) => k.job === l.job)), known = v.cases.length > 0 || v.low !== undefined, quiet = v.secrets.length > 0 || v.told.length > 0;
+  return <>
+    {!v.robbed && !v.ladders.length && !known && !other.length && <Section title={<W k="trails">What they have</W>}><Nothing>Nothing. Nobody has so much as a hat.</Nothing></Section>}
+    {v.robbed && <Robbed v={v.robbed} />}
+    <Ladders v={v} />
+    {known && <Cases v={v} id={other.length ? undefined : 'after'} />}
+    {other.length > 0 && <Section id="after" tone="blood" title={<W k="loose">Not over yet</W>}><div className="v2-grid">{other.map((l) => <LooseCard key={l.id} l={l} r={r} about />)}</div></Section>}
+    {quiet && <Section title={<W k="secrets">What nobody knows</W>}>
+      {v.secrets.map((s, i) => <div key={i} className="wk-done"><span>{typo(cap(s.label))} <span className="ink2">safe in {count(s.months, 'month')}</span></span><span className="end">{money(s.take)}</span></div>)}
+      {v.told.map((d, i) => <div key={i} className="wk-done"><span>{typo(cap(d.label))} <span className="ink2">{d.claimed ? 'Everybody knows that it was you.' : d.blamed ? `They blame ${d.blamed} for it.` : 'Nobody ever found out.'}</span></span><span className="end">{money(d.take)}</span></div>)}
+      <Acts list={v.claim} art="car" wide />
+    </Section>}
+  </>;
+}
+
+// ---------------------------------------------------------------- who does it
+
+function Crew({ b, v }: { b: WorkView; v: V }) {
+  const nav = useNav();
+  const run = async (d: WorkView['deniables'][number], k: string) => {
+    const a = d.actions.find((x) => k.startsWith(`${x.key}:`)); if (!a) return;
+    const t = await sim.command<string>({ c: 'cutout', key: a.key, target: a.target }); nav.refresh();
+    if (t) nav.letter({ title: `${a.label.replace(/ \(.*\)$/, '')}: ${d.ref.first}`, text: t, art: a.key === 'silence' ? 'car' : a.key === 'away' ? 'piers' : a.key === 'stand' ? 'court' : 'alley' });
+  };
+  return <>
+    <div className="columns">
+      <div><Craft v={v} you={b.you} /><Regard v={v} /></div>
+      <div><TheTrades v={b} />{b.set.length > 0 && <Section title="Worked with you">{b.set.map((x) => <PersonRow key={x.ref.id} p={x.ref} line={cap(x.roles.join(', '))} end={count(x.jobs, 'job')} />)}</Section>}</div>
+    </div>
+    <Section title={<Hover tip="When a family owes yours enough, you can call the debt in by putting one of theirs to work: a baker’s boy, a cousin, a man with a debt. They carry, watch, drive, burn, and take the fall. Nobody can connect them to you, until somebody does. You ask from their file.">Off the books</Hover>}>
+      {b.deniables.length === 0 && <Nothing>Nobody. It takes a family that owes you.</Nothing>}
+      <div className="v2-grid">{b.deniables.map((d) => <PersonCard key={d.ref.id} p={d.ref} line={`${count(d.jobs, 'job')}${d.busy ? ', on one now' : ''}`} flag={d.caught ? 'Held for trial.' : undefined} soon quirk={d.line} deeds={<Deeds list={d.actions.map((a) => deedOf({ ...a, hard: a.key === 'silence' }))} run={(k) => run(d, k)} />}><Gauge label="Nerves" tip="How close they are to cracking." n={d.nerves} tone={d.nerves >= 70 ? 'blood' : undefined} /></PersonCard>)}</div>
+    </Section>
+  </>;
 }

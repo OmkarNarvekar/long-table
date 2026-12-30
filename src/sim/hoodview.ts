@@ -16,7 +16,7 @@ import type { Person, World } from './types';
 
 const RANK_ORDER: Record<string, number> = { boss: 0, underboss: 1, consigliere: 2, capo: 3 };
 const LEAD = new Set(['boss', 'underboss', 'consigliere', 'capo']);
-const coverWord = (v: number) => (v >= 0.8 ? 'ours' : v >= 0.4 ? 'leaning your way' : v > 0.05 ? 'a friend or two' : v < -0.3 ? 'against you' : 'nobody');
+const coverWord = (v: number) => (v >= 0.8 ? 'yours' : v >= 0.4 ? 'leaning your way' : v > 0.05 ? 'a friend or two' : v < -0.3 ? 'against you' : 'nobody');
 
 export function hoodView(w: World, id: number): HoodHub | undefined {
   const h = w.hoods[id];

@@ -1,78 +1,83 @@
 // A night at the courthouse: the cage, what the police wrote down, the three who'll put up money, and so many calls until morning. The sim
 // keeps to itself which line is the mistake. This page shows the papers, and in the morning lets them out one at a time.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Mood } from '../../../sim/face';
+import { useState } from 'react';
 import type { nightView } from '../../../sim/v2/bail/view';
 import type { Page } from '../../../sim/v2/named';
-import type { PersonRef } from '../../../sim/viewtypes';
-import { sim } from '../../client';
-import { Hover, money, Portrait, typo, useNav } from '../../components';
+import { Hover, money, typo } from '../../components';
+import { Tabs } from '../../kit';
 import { cap, count, W } from '../bits';
-import { room } from '../court/sound';
-import '../court/court.css';
-import '../books/books.css';
+import { room } from '../../stage/room';
+import { StAnswer, StAnswers, StCame, StFace, StPips, StSaid, StSeats, StTold, Stage, usePlay, Waiting, type Playing } from '../../stage/Stage';
 import './bail.css';
 
 type V = Page<NonNullable<ReturnType<typeof nightView>>>;
 type Man = V['men'][number];
 type Said = { t: string; good?: boolean; stamp?: string; who?: number };
-const get = () => sim.query<V | null>({ q: 'ext', page: 'bailnight' });
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const Face = ({ p, mood, size }: { p?: PersonRef; mood?: Mood; size: number }) => (p ? <Portrait p={mood && p.face ? { ...p, face: { ...p.face, mood } } : p} size={size} /> : null);
+type Tab = 'sheet' | 'word' | 'bond' | 'friend';
 const KNOWS = ['Knows nothing that matters', 'Knows a street and a day', 'Knows your name, and what you do', 'Knows all of it'];
-const Pips = ({ n, of }: { n: number; of: number }) => <span className="pips" role="img" aria-label={`${n} of ${of} calls left`}>{Array.from({ length: of }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</span>;
+const END = { home: ['Home', 'good'], held: ['Held', undefined], talked: ['Talked', 'bad'] } as const;
+
+/** The wall at the back, the clock on it, and the bench that they've been sitting on since nine. */
+const Cage = ({ at }: { at: number }) => { const a = (at * 30 - 90) * (Math.PI / 180); return (
+  <svg className="bn-back" viewBox="0 0 900 700" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <path className="w" d="M0 0H900V700H0Z" />{Array.from({ length: 12 }, (_, r) => <path key={r} className="t" d={`M0 ${r * 56 + 20}H900${Array.from({ length: 11 }, (_x, i) => `M${i * 90 + (r % 2) * 45} ${r * 56 + 20}V${r * 56 + 76}`).join('')}`} />)}
+    <circle className="dial" cx="450" cy="120" r="62" />{Array.from({ length: 12 }, (_, i) => { const b = i * 30 * (Math.PI / 180); return <path key={i} className="tick" d={`M${450 + Math.cos(b) * 50} ${120 + Math.sin(b) * 50}L${450 + Math.cos(b) * 56} ${120 + Math.sin(b) * 56}`} />; })}<path className="hand" d={`M450 120V76M450 120L${450 + Math.cos(a) * 30} ${120 + Math.sin(a) * 30}`} />
+    <path className="lamp" d="M130 0V60M94 98L112 60H148L166 98ZM770 0V60M734 98L752 60H788L806 98Z" /><path className="bench" d="M0 470H900V494H0Z" />
+  </svg>); };
+const Bars = () => <i className="bn-bars" />;
 
 export function NightCourt() {
-  const nav = useNav(), [v, setV] = useState<V | null>(), [on, setOn] = useState<number>(), [tab, setTab] = useState<'sheet' | 'word' | 'bond' | 'friend'>('sheet'), [line, setLine] = useState<string>(), [lend, setLend] = useState<number>(), [said, setSaid] = useState<Said>(), [busy, setBusy] = useState(false), [sure, setSure] = useState<'dawn' | 'lawyer'>(), [out, setOut] = useState(99), [sound, setSound] = useState(room.on), live = useRef(true), root = useRef<HTMLElement>(null), skip = useRef<() => void>(undefined);
-  const wait = (ms: number) => new Promise<void>((done) => { if (!live.current || still()) { done(); return; } const t = setTimeout(done, ms); skip.current = () => { clearTimeout(t); done(); }; });
-  const fresh = async () => { const x = await get(); if (live.current) setV(x); return x; };
-  useEffect(() => { live.current = true; void fresh().then((x) => { if (x?.stage === 'night') room.music('hush'); root.current?.focus({ preventScroll: true }); }); return () => { live.current = false; room.music(''); }; }, []);
-  useEffect(() => { const key = (e: KeyboardEvent) => { if (!e.metaKey && !e.ctrlKey && !e.altKey) e.stopImmediatePropagation(); }; window.addEventListener('keydown', key, true); return () => window.removeEventListener('keydown', key, true); }, []);
-  if (v === undefined) return <div className="veil ct-veil" />;
-  if (!v) return null;
-  const r = v.refs, send = (arg: unknown) => sim.command<Said | undefined>({ c: 'ext', act: 'bail', arg }), man = v.men.find((m) => m.id === on) ?? v.men.find((m) => !m.out) ?? v.men[0], p = r[man.id];
-  const go = async (arg: unknown, loud = false) => {
-    if (busy) return; setBusy(true); setSure(undefined);
-    try { room.play(loud ? 'heart' : 'ask'); if (loud) await wait(650); const x = await send(arg); if (!x) return; if (x.good) room.play(loud ? 'gavel' : 'page'); else { room.play('slam'); if (!still()) root.current?.animate(['0,0', '-6px,4px', '6px,-4px', '0,0'].map((t) => ({ transform: `translate(${t})` })), { duration: 260 }); } setSaid(x); setLine(undefined); setLend(undefined); setOn(man.id); await fresh(); } finally { setBusy(false); }
-  };
-  const dawn = async (k: 'dawn' | 'lawyer') => { if (busy) return; setBusy(true); setSure(undefined); setOut(0); room.music(''); try { room.play('shut'); await send({ k }); const x = await fresh(); await wait(900); for (let i = 0; i < (x?.men.length ?? 0); i++) { const m = x!.men[i]; if (m.end?.k === 'talked') { room.play('heart'); await wait(700); room.play('slam'); } else room.play(m.end?.k === 'home' ? 'page' : 'shut'); if (!live.current) return; setOut(i + 1); await wait(m.end?.k === 'talked' ? 1900 : 1300); } setOut(99); room.play(x?.men.some((m) => m.end?.k === 'talked') ? 'lose' : 'win'); } finally { setBusy(false); } };
-  const home = async () => { if (busy) return; setBusy(true); room.play('page'); await send({ k: 'home' }); nav.refresh(); };
-  const pick = (id: number) => { room.play('ask'); setOn(id); setLine(undefined); setLend(undefined); setSure(undefined); };
-  const snd = <button className="ct-snd" aria-pressed={sound} onClick={() => setSound(room.toggle())}>{sound ? 'Sound on' : 'Sound off'}</button>;
-  const top = (t: string, sub: string): ReactNode => <header className="ct-top bk-top"><div><b>{typo(t)}</b><span>{typo(sub)}</span></div>{snd}</header>;
-  const shell = (x: ReactNode) => <div className="veil ct-veil"><section ref={root} tabIndex={-1} className="ct bk bn" role="dialog" aria-modal="true" aria-label={v.title} onClickCapture={() => { if (out < 99) skip.current?.(); }}>{x}</section></div>;
-  if (v.stage === 'dawn') { const all = out >= v.men.length; return shell(
-    <div className="bk-floor bn-dawn">{top('In the morning', `${v.hood}, ${v.year}`)}
-      <div className="bk-scroll">{v.men.slice(0, Math.min(out, v.men.length)).map((m) => <div key={m.id} className={`bn-end is-${m.end?.k}`}><Face p={r[m.id]} mood={m.mood} size={92} /><div><b>{r[m.id]?.first} {r[m.id]?.last}</b><span className="stamp">{m.end?.k === 'home' ? 'Home' : m.end?.k === 'talked' ? 'Talked' : 'Held'}</span><p>{typo(m.end?.t ?? '')}</p></div></div>)}</div>
-      {all && <div className="bk-foot"><p className="bn-sum">{tally(v)}</p><button className="ct-go" disabled={busy} onClick={() => void home()}>Go home yourself</button></div>}
-    </div>); }
-  const none = v.left < 1, away = !!man.out, him = p?.sex === 'f' ? 'her' : 'him', TABS = [['sheet', 'The sheet'], ['word', `Talk to ${him}`], ['bond', 'Bail'], ...(v.help.length ? [['friend', 'A friend']] : [])] as [typeof tab, string][], at = tab === 'friend' && !v.help.length ? 'sheet' : tab, lender = man.ways.find((x) => x.id === lend);
-  return shell(
-    <div className="bk-floor">
-      {top(v.title, `${v.hood}, ${v.year}`)}
-      <div className="bn-cage" role="tablist" aria-label="Who's in there">{v.men.map((m) => <button key={m.id} role="tab" aria-selected={m.id === man.id} className={`${m.out ? 'free' : ''}`} onClick={() => pick(m.id)}><Face p={r[m.id]} mood={m.mood} size={74} /><i aria-hidden="true" /><span>{r[m.id]?.first}</span>{m.out && <em>Out</em>}</button>)}</div>
-      <div className="bk-lamp bn-calls"><W k="bncalls">Calls until morning</W><Pips n={v.left} of={v.of} /><b>{v.men.filter((m) => !m.out).length} still in there</b></div>
-      <div className="bk-scroll">
-        <div className="bn-man"><div><b>{p?.first} {p?.last}, {p?.age}</b><small><W k="bnknows">{KNOWS[man.knows]}</W>{man.nature && <> · <Hover tip="Whoever runs the Ear told you this on the way in. Say the thing that suits it.">{typo(man.nature)}</Hover></>}</small></div>{!away && <span><small><W k="bnsum">Bail</W></small>{money(man.sum)}</span>}</div>
-        <p className="bk-quote bn-says">{typo(man.word?.t ?? man.says)}</p>
-        {away ? <p className="bn-gone">{man.out!.how === 'paper' ? 'Dismissed. There was a mistake in the paper, and you found it.' : man.out!.how === 'friend' ? 'The sheet has been mislaid.' : `Out on a bond, against ${typo(man.out!.on ?? 'something')}.`}</p> : <>
-          <div className="bn-tabs">{TABS.map(([k, t]) => <button key={k} aria-pressed={at === k} onClick={() => { room.play('blip', 260); setTab(k); setSaid(undefined); }}>{t}</button>)}</div>
-          {at === 'sheet' && <>
-            <div className="bn-paper war"><b><W k="bnwarrant">The warrant</W></b><dl>{v.warrant.map((l) => <div key={l.key}><dt>{l.label}</dt><dd>{typo(l.t)}</dd></div>)}</dl></div>
-            <div className="bn-paper"><b><W k="bnsheet">What they wrote about {him}</W></b>{man.sheet.map((l) => { const was = man.tried.includes(l.key); return <button key={l.key} className={`${line === l.key ? 'on' : ''}${was ? ' was' : ''}`} disabled={busy || was || none} aria-pressed={line === l.key} onClick={() => { room.play('blip', 340); setLine(line === l.key ? undefined : l.key); setSaid(undefined); }}><span>{l.label}</span><span>{typo(l.t)}</span></button>; })}</div></>}
-          {at === 'word' && (man.word ? <p className="bn-gone">You've said what you had to say to {him}.</p> : v.words.map((x) => <button key={x.key} className="ct-opt no" disabled={busy || none} onClick={() => void go({ k: 'word', who: man.id, word: x.key })}><span>{typo(x.label)}<small>{typo(x.hint)}</small></span></button>))}
-          {at === 'bond' && (lender ? <><button className="ct-opt" aria-pressed onClick={() => setLend(undefined)}><Face p={r[lender.id]} size={56} /><span>{r[lender.id]?.first} {r[lender.id]?.last}, {money(lender.fee)}<small>Ask somebody else</small></span></button><p className="bn-lead"><W k="bnagainst">What will you put up against it?</W></p>{lender.on.map((x) => <button key={x.key} className="ct-opt no" disabled={busy || none || !!x.block} onClick={() => void go({ k: 'bond', who: man.id, by: lender.id, on: x.key })}><span>{typo(x.label)}{x.key !== 'name' && x.key !== 'ring' && <>: {typo(x.t)}</>}<small>{typo(x.block ?? x.hint)}</small></span></button>)}</>
-            : man.ways.map((x) => <button key={x.id} className="ct-opt" disabled={busy || none || !!x.wont} onClick={() => { room.play('ask'); setLend(x.id); }}><Face p={r[x.id]} size={62} /><span>{r[x.id]?.first} {r[x.id]?.last}, {money(x.fee)}<small>{typo(cap(x.kind))}. {typo(x.wont ?? x.tip)}</small></span></button>))}
-          {at === 'friend' && v.help.map((x) => <button key={x.key} className="ct-opt" disabled={busy || none} onClick={() => void go({ k: 'friend', who: man.id, key: x.key })}><Face p={r[x.who]} size={62} /><span>{r[x.who]?.first} {r[x.who]?.last}<small>{typo(x.how)}</small></span></button>)}
-        </>}
-        {v.dirty && <p className="bn-gone">The court has asked where the bail money came from, and somebody wrote down what you said.</p>}
-      </div>
-      <div className="bk-foot">
-        <div className={`bk-said${said ? (said.good ? ' ok' : ' near') : ''}`} role="status">{said?.stamp && <span className="stamp">{said.stamp}</span>}<p>{said ? typo(said.t) : none ? 'It\'s nearly light. There\'s nobody left to ring.' : v.first && at === 'sheet' ? 'Read the warrant, and then the sheet. If they don\'t agree about something, touch the line, and show it to the magistrate.' : 'If you can\'t get somebody out, say something that\'ll help them through it.'}</p></div>
-        {at === 'sheet' && line && !away ? <button className="ct-go" disabled={busy || none} onClick={() => void go({ k: 'show', who: man.id, line }, true)}>“This isn't right”<small>If there's nothing wrong with it, everybody's bail goes up.</small></button>
-          : <button className={`ct-go${none ? '' : ' alt'}`} disabled={busy} onClick={() => (none || v.men.every((m) => m.out) || sure === 'dawn' ? void dawn('dawn') : setSure('dawn'))}>{sure === 'dawn' ? `Leave ${count(v.men.filter((m) => !m.out).length, 'person', 'people')} in there?` : 'Wait for the morning'}<small>{v.men.every((m) => m.out) ? 'They\'re all out.' : 'Whoever\'s still in there will be asked about you.'}</small></button>}
-        {v.men.some((m) => !m.out) && !none && <button className="bk-quit" disabled={busy} onClick={() => (sure === 'lawyer' ? void dawn('lawyer') : setSure('lawyer'))}>{sure === 'lawyer' ? 'He\'ll use your money, and one call fewer. Let him?' : 'Let your lawyer see to it'}</button>}
-      </div>
-    </div>);
+  const { v, ...s } = usePlay<V>({ page: 'bailnight', act: 'bail', home: { k: 'home' } });
+  if (v === undefined) return <Waiting />;
+  return v && <Tonight v={v} {...s} />;
 }
-function tally(v: V) { const n = (k: 'home' | 'held' | 'talked') => v.men.filter((m: Man) => m.end?.k === k).length, h = n('home'), t = n('talked'); return t ? `${count(t, 'person', 'people')} talked. You'll hear about it.` : h === v.men.length ? 'Everybody\'s home, and nobody said a word.' : `${h} home, ${n('held')} held, and nobody said a word.`; }
+function Tonight({ v, go, home, busy, wait, touch, quake, send, fresh }: Playing<V>) {
+  const [on, setOn] = useState<number>(), [tab, setTab] = useState<Tab>('sheet'), [line, setLine] = useState<string>(), [lend, setLend] = useState<number>(), [said, setSaid] = useState<Said>(), [out, setOut] = useState(99), [slow, setSlow] = useState(false);
+  const r = v.refs, man = v.men.find((m) => m.id === on) ?? v.men.find((m) => !m.out) ?? v.men[0], p = r[man.id], still = v.men.filter((m) => !m.out).length;
+  const clear = () => { setLine(undefined); setLend(undefined); };
+  const act = async (arg: unknown, loud = false) => {
+    if (slow || busy) return; setSlow(true);
+    try { if (loud) { room.play('heart'); await wait(650); } const x = await go<Said | undefined>(arg, 'ask'); if (!x) return; room.play(x.good ? (loud ? 'gavel' : 'page') : 'slam'); if (!x.good) quake(); setSaid(x); clear(); setOn(man.id); } finally { setSlow(false); }
+  };
+  const dawn = async (k: 'dawn' | 'lawyer') => {
+    if (slow || busy) return; setSlow(true); setOut(0); setSaid(undefined); room.music('');
+    try { room.play('shut'); await send({ k }); const x = await fresh(); await wait(900); for (let i = 0; i < (x?.men.length ?? 0); i++) { const m = x!.men[i]; if (m.end?.k === 'talked') { room.play('heart'); await wait(700); room.play('slam'); quake(); } else room.play(m.end?.k === 'home' ? 'page' : 'shut'); setOut(i + 1); await wait(m.end?.k === 'talked' ? 1900 : 1300); } room.play(x?.men.some((m) => m.end?.k === 'talked') ? 'lose' : 'win'); } finally { setOut(99); setSlow(false); }
+  };
+  const pick = (id: number) => { room.play('ask'); setOn(id); clear(); setSaid(undefined); };
+  const strip = <StPips label={<W k="bncalls">Calls until morning</W>} n={v.stage === 'dawn' ? 0 : v.left} of={v.of} />;
+  if (v.stage === 'dawn') { const all = out >= v.men.length; return (
+    <Stage title={v.title} sub={`${v.hood}, ${v.year}`} strip={strip} end="Morning" view="dawn" onTouch={touch} className="bn"
+      set={<><Cage at={7} /><StSeats label="Who was in there" list={v.men.map((m, i) => ({ p: r[m.id], mood: m.mood, gone: i < out && m.end?.k === 'home', stamp: i < out && m.end ? END[m.end.k][0] : undefined, tone: m.end ? END[m.end.k][1] : undefined, mark: i < out && m.end?.k === 'held' ? <Bars /> : undefined }))} /></>}
+      foot={all ? { go: { label: 'Go home yourself', on: () => void home() } } : undefined}>
+      <StTold>{all ? tally(v) : 'They let them out one at a time.'}</StTold>
+      {v.men.slice(0, Math.min(out, v.men.length)).map((m) => <StCame key={m.id} good={m.end?.k === 'held' ? undefined : m.end?.k === 'home'} label={`${r[m.id]?.first} ${r[m.id]?.last}`}>{m.end?.t ?? ''}</StCame>)}
+    </Stage>); }
+  const none = v.left < 1, away = !!man.out, him = p?.sex === 'f' ? 'her' : 'him', TABS = [{ key: 'sheet' as Tab, label: 'The sheet' }, { key: 'word' as Tab, label: `Talk to ${him}` }, { key: 'bond' as Tab, label: 'Bail' }, ...(v.help.length ? [{ key: 'friend' as Tab, label: 'A friend' }] : [])], at = tab === 'friend' && !v.help.length ? 'sheet' : tab, lender = man.ways.find((x) => x.id === lend), held = busy || slow;
+  const night = none ? 'Nobody left to ring.' : undefined;
+  return (
+    <Stage title={v.title} sub={`${v.hood}, ${v.year}`} strip={strip} end={still ? <><b>{still}</b> still in there</> : 'They’re all out'} view={`${man.id}${at}${lend ?? ''}`} busy={held} onTouch={touch} onEscape={clear} className="bn"
+      set={<><Cage at={9 + (1 - v.left / Math.max(1, v.of)) * 9} /><StSeats label="Who’s in there" on={man.id} onPick={pick} list={v.men.map((m) => ({ p: r[m.id], mood: m.mood, note: money(m.sum), stamp: m.out ? 'Out' : undefined, tone: 'good', mark: <i className={`bn-bars${m.out ? ' up' : ''}`} /> }))} /></>}
+      foot={at === 'sheet' && line && !away ? { go: { label: '“This isn’t right.”', hint: 'If there’s nothing wrong with it, everybody’s bail goes up.', on: () => void act({ k: 'show', who: man.id, line }, true) }, quiet: { label: 'Put it back', on: () => setLine(undefined) } }
+        : { go: { label: 'Wait for the morning', hint: still ? 'Whoever’s still in there will be asked about you.' : 'They’re all out.', sure: still && !none ? `Leave ${count(still, 'person', 'people')} in there?` : undefined, on: () => void dawn('dawn') }, leave: still && !none ? { on: () => void dawn('lawyer'), label: 'Leave it to your lawyer', sure: 'He’ll use your money, and one call fewer. Let him?', tip: 'He does what he can with the calls that are left, and pays with your money. Then it’s morning.' } : undefined }}>
+      <header className="bn-man"><div><h3>{p?.first} {p?.last}, {p?.age}</h3><p><W k="bnknows">{KNOWS[man.knows]}</W>{man.nature && <> · <Hover tip={<div>Whoever runs the Ear told you this on the way in. Say the thing that suits it.</div>}>{typo(man.nature)}</Hover></>}</p></div></header>
+      {said ? <StCame good={!!said.good} label={said.stamp}>{said.t}</StCame> : <StSaid>{man.word?.t ?? man.says}</StSaid>}
+      {away ? <StCame good>{man.out!.how === 'paper' ? 'Dismissed. There was a mistake in the paper, and you found it.' : man.out!.how === 'friend' ? 'The sheet has been mislaid.' : `Out on a bond, against ${man.out!.on ?? 'something'}.`}</StCame> : <>
+        <Tabs list={TABS} on={at} set={(k) => { room.play('blip', 260); setTab(k); clear(); setSaid(undefined); }} label="What to try" />
+        {at === 'sheet' && <><div className="bn-papers">
+          <div className="bn-paper war"><b><W k="bnwarrant">THE WARRANT</W></b><dl>{v.warrant.map((l) => <div key={l.key}><dt>{l.label}</dt><dd>{typo(l.t)}</dd></div>)}</dl></div>
+          <div className="bn-paper"><b><W k="bnsheet">WHAT THEY WROTE ABOUT {him.toUpperCase()}</W></b>{man.sheet.map((l) => { const was = man.tried.includes(l.key); return <button key={l.key} type="button" className={`${line === l.key ? 'on' : ''}${was ? ' was' : ''}`} disabled={held || was || none} aria-pressed={line === l.key} onClick={() => { room.play('blip', 340); setLine(line === l.key ? undefined : l.key); setSaid(undefined); }}><span>{l.label}</span><span>{typo(l.t)}</span></button>; })}</div></div>
+          {v.first && !line && !said && <p className="small muted">If the two of them don’t agree about a line, show that line to the magistrate.</p>}</>}
+        {at === 'word' && (man.word ? <p className="nothing">You’ve said what you had to say to {him}.</p> : <StAnswers>{v.words.map((x) => <StAnswer key={x.key} say={x.label} hint={x.hint} off={night} busy={held} onPick={() => void act({ k: 'word', who: man.id, word: x.key })} />)}</StAnswers>)}
+        {at === 'bond' && <div className="tab-label"><span><W k="bnsum">WHAT THE COURT WANTS</W></span><span>{money(man.sum)}</span></div>}
+        {at === 'bond' && (lender ? <><div className="bn-lender"><StFace p={r[lender.id]} size="m" /><div><b>{r[lender.id]?.first} {r[lender.id]?.last}</b><span>{cap(lender.kind)}, {money(lender.fee)}</span><button type="button" className="plink" onClick={() => setLend(undefined)}>Ask somebody else</button></div></div>
+            <div className="tab-label"><span><W k="bnagainst">WHAT YOU PUT UP</W></span></div>
+            <StAnswers label="What you put up">{lender.on.map((x) => <StAnswer key={x.key} say={x.key !== 'name' && x.key !== 'ring' ? `${x.label}: ${x.t}` : x.label} hint={x.hint} off={x.block ?? night} busy={held} onPick={() => void act({ k: 'bond', who: man.id, by: lender.id, on: x.key })} />)}</StAnswers></>
+          : <div className="bn-ways"><StAnswers label="Who puts up the money">{man.ways.map((x) => <StAnswer key={x.id} say={<><StFace p={r[x.id]} size="s" /><span>{r[x.id]?.first} {r[x.id]?.last}</span></>} hint={`${cap(x.kind)}. ${x.tip}`} price={{ money: x.fee }} off={x.wont ?? night} busy={held} onPick={() => { room.play('ask'); setLend(x.id); setSaid(undefined); }} />)}</StAnswers></div>)}
+        {at === 'friend' && <div className="bn-ways"><StAnswers label="Which friend">{v.help.map((x) => <StAnswer key={x.key} say={<><StFace p={r[x.who]} size="s" /><span>{r[x.who]?.first} {r[x.who]?.last}</span></>} hint={x.how} off={night} busy={held} onPick={() => void act({ k: 'friend', who: man.id, key: x.key })} />)}</StAnswers></div>}
+      </>}
+      {none && <p>It’s nearly light. There’s nobody left to ring.</p>}
+      {v.dirty && <StCame good={false}>The court has asked where the bail money came from, and somebody wrote down what you said.</StCame>}
+    </Stage>
+  );
+}
+function tally(v: V) { const n = (k: 'home' | 'held' | 'talked') => v.men.filter((m: Man) => m.end?.k === k).length, h = n('home'), t = n('talked'); return t ? `${t === 1 ? 'Somebody' : count(t, 'person', 'people')} talked. You’ll hear about it.` : h === v.men.length ? 'Everybody’s home, and nobody said a word.' : `${h} home, ${n('held')} held, and nobody said a word.`; }

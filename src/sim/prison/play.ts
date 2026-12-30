@@ -69,7 +69,7 @@ export function prisonActionsAuto(c: Ctx): BizView[] {
 }
 
 export function prisonActions(c: Ctx): BizView[] {
-  return offersOf(c).map(({ move, offer }) => ({ key: move.key, target: offer.target ?? 0, label: offer.label, hint: offer.hint, enabled: offer.enabled !== false, reason: offer.reason ?? '', hard: offer.hard, art: offer.art ?? move.art } as BizView));
+  return offersOf(c).map(({ move, offer }) => ({ group: move.group, hours: move.hours, key: move.key, target: offer.target ?? 0, label: offer.label, hint: offer.hint, enabled: offer.enabled !== false, reason: offer.reason ?? '', hard: offer.hard, art: offer.art ?? move.art } as BizView));
 }
 
 function pick(c: Ctx, bs: Branch[]): Branch | undefined {

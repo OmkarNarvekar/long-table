@@ -13,7 +13,7 @@ export interface TOpt { key: string; label: string; hint?: string; req?: string;
 /** A turn of a story. Built from the thread's state alone (no dice, no side effects): it is built more than once. */
 export interface Beat { stamp: string; art: string; title: string; text: string; opts: TOpt[]; /** The player is asked; otherwise the people in it choose. */ me?: boolean }
 /** Something the player may do about a story whenever he likes, from the Threads page. */
-export interface TAct { key: string; label: string; hint: string; req?: string; off?: boolean; hours?: number; run: (c: Ctx) => string }
+export interface TAct { key: string; label: string; hint: string; req?: string; off?: boolean; hours?: number; price?: number; run: (c: Ctx) => string }
 
 export interface Arc {
   kind: ThreadKind;

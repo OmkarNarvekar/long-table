@@ -1,75 +1,61 @@
-// The page for somebody who practises law: who is on the stairs, what's in the drawer, what he has been told, and whose telephone it is.
+// The page for somebody who practises law: who is on the stairs, who else is in it, a month of it, and what's in the drawer.
 import { useEffect } from 'react';
 import type { practiceView } from '../../../sim/v2/practice/view';
-import { Hover, Loading, money, PersonLink, Portrait, typo, useNav } from '../../components';
-import { Acts, cap, Card, count, Gauge, Log, Tabs, usePage, useTab, W } from '../bits';
+import { Hover, Loading, money, PersonLink, useNav } from '../../components';
+import { PersonCard, PersonRow } from '../../people';
+import { Acts, cap, count, Gauge, Nothing, Notice, PageHead, Section, usePage, W } from '../bits';
+import { Drawer, Halves, Line, Month, said, Trade, wordsOf } from '../trade/Trade';
+import { PracticeFront } from '../trade/windows';
 
 type V = NonNullable<ReturnType<typeof usePage<NonNullable<ReturnType<typeof practiceView>>>>>;
-type Tab = 'stairs' | 'drawer' | 'told' | 'phone';
 export function ToThePractice() { const nav = useNav(); useEffect(() => nav.go('practice'), []); return <Loading what="Climbing the stairs" />; }
 
 export function V2Practice() {
-  const v = usePage<NonNullable<ReturnType<typeof practiceView>>>('practice'), [tab, setTab] = useTab<Tab>('practice', 'stairs');
+  const v = usePage<NonNullable<ReturnType<typeof practiceView>>>('practice');
   if (v === undefined) return <Loading what="Climbing the stairs" />;
-  if (v === null) return <p className="muted">You don't practise law.</p>;
-  const tabs: { key: Tab; label: string; n?: number }[] = [{ key: 'stairs', label: 'The stairs', n: v.waiting.length }, { key: 'drawer', label: 'The drawer', n: v.deals.length }, { key: 'told', label: 'What you were told', n: v.told.length }, ...(v.family ? [{ key: 'phone' as Tab, label: 'The telephone' }] : [])], on = tabs.some((t) => t.key === tab) ? tab : 'stairs';
+  if (v === null) return <><PageHead /><Nothing>You don’t practise law.</Nothing></>;
+  const m = v.money, f = v.family, r = v.refs, full = (id?: number) => (id !== undefined && r[id] ? `${r[id].first} ${r[id].last}` : 'Somebody');
   return (
-    <div className="v2-books">
-      <header className="corner-head"><div><h1>{typo(v.rung.label)}</h1><p className="ink2">{typo(v.rung.line)}</p></div></header>
-      {v.shut && <p className="notice">You can't practise until {v.shut.y}. It's about {count(v.shut.left, 'month')}.</p>}
-      <Tabs label="Your practice" on={on} set={setTab} list={tabs} />
-      {on === 'stairs' && <Stairs v={v} />}
-      {on === 'drawer' && <Drawer v={v} />}
-      {on === 'told' && <Told v={v} />}
-      {on === 'phone' && v.family && <Phone v={v} f={v.family} />}
-    </div>
+    <Trade page="practice" kicker={v.rung.label} line={v.rung.line} log={v.log} waiting={v.waiting.length}
+      tip={<>People come up <W k="prstairs">the stairs</W>. What you write for them goes in <W k="prdrawer">the drawer</W>, and one day somebody reads it out.</>}
+      notice={v.shut && <Notice tone="law">You can’t practise until {v.shut.y}. It’s about {count(v.shut.left, 'month')}.</Notice>}
+      window={(go) => <PracticeFront go={go} p={{ year: v.year, room: v.room, waiting: v.waiting.map((x) => ({ who: full(x.who), about: `${x.label}. ${money(x.fee)}, and will wait ${count(x.left, 'month')}.` })), deals: v.deals.length, phone: f ? `${cap(f.name ?? 'A family')} can ring it at any hour. That’s ${money(f.fee)} a month.` : undefined, clerks: v.clerks.length, shut: !!v.shut, grand: v.name > 65 }} />}
+      figures={[
+        { k: <W k="prmonth">A month</W>, v: money(m.net), word: 'If nothing changes', tone: m.net < 0 ? 'blood' : undefined },
+        { k: <W k="prname">What people say</W>, v: said(v.name), word: v.rung.next ? `Next: ${v.rung.next.charAt(0).toLowerCase()}${v.rung.next.slice(1)}` : 'There’s nobody above you' },
+        { k: <W k="prbar">The Bar</W>, v: v.bar > 50 ? 'Asking' : v.bar > 20 ? 'Listening' : 'Quiet', word: wordsOf(v.bar, [[21, 'They think that you’re dull'], [51, 'They’ve heard your name'], [76, 'Somebody has asked for your file'], [101, 'They’ve got a letter ready']]), tone: v.bar > 55 ? 'blood' : undefined },
+      ]}
+      tabs={{
+        today: <>
+          <Section title={<W k="prstairs">On the stairs</W>} aside={`${v.waiting.length} of ${count(v.room, 'chair')}`}>
+            {v.waiting.length ? <div className="tr-cards">{v.waiting.map((x) => <PersonCard key={x.k} p={r[x.who]} top={x.label} quirk={x.t} open deeds={<Acts list={x.acts} refs={r} art={x.kind === 'case' ? 'court' : 'papers'} />} end={money(x.fee)}
+              rows={[...(x.other !== undefined && r[x.other] ? [{ k: 'With', v: <PersonLink p={r[x.other]} /> }] : []), { k: 'Will wait', v: count(x.left, 'month') }]} />)}</div> : <Nothing>There’s nobody on the stairs. You can hear the ovens.</Nothing>}
+          </Section>
+          {v.cases.length > 0 && <Section title={<W k="prcases">On the court’s list</W>}><div className="tr-cards">{v.cases.map((x) => <PersonCard key={x.k} p={r[x.who]} top={`About ${x.crime}`} open deeds={x.acts.length ? <Acts list={x.acts} refs={r} art="court" /> : undefined} rows={[{ k: 'It’s heard in', v: count(x.days, 'day') }, ...(x.seated ? [{ k: 'Your six', v: x.seated }] : [])]} />)}</div></Section>}
+          <Section title="The desk"><Acts list={v.deskActs} refs={r} art="papers" wide /></Section>
+        </>,
+        people: <>
+          {f && <Section title="The telephone" aside={f.name}><PersonCard p={r[f.boss.id]} line={f.inside ? 'Inside, for now.' : undefined} rows={[{ k: <W k="prphone">For it</W>, v: `${money(f.fee)} a month` }, { k: 'Since', v: `${f.since}` }]} open deeds={<Acts list={f.acts} refs={r} art="papers" wide />}>
+            <Gauge label={<W k="prfam">What they think of you</W>} n={f.trust} tone={f.trust < 25 ? 'blood' : undefined} word={f.trust > 70 ? 'You’d be asked to sit down' : f.trust > 40 ? 'You’re useful' : 'You’re watched'} />
+          </PersonCard></Section>}
+          <Halves>
+            <Section title={<W k="prclerks">Clerks</W>}>{v.clerks.map((x) => r[x.id] && <PersonRow key={x.id} p={r[x.id]} line={x.craft} />)}{!v.clerks.length && <Nothing>Nobody. You type your own letters.</Nothing>}</Section>
+            <Section title={<W k="prfoes">Opposite you</W>}>{v.foes.map((x) => r[x.id] && <PersonRow key={x.id} p={r[x.id]} line={<Hover tip={x.tip}>{x.nature}</Hover>} end={`You ${x.you}, them ${x.them}`} />)}{!v.foes.length && <Nothing>You haven’t sat opposite anybody yet.</Nothing>}</Section>
+          </Halves>
+        </>,
+        money: <Section title={<W k="prmonth">A month of it</W>}><Month left={m.net} rows={[{ k: <><W k="prsmall">Small work</W>, {m.small} of them</>, n: m.smallPay }, m.family > 0 && { k: 'The telephone', n: m.family }, m.bench > 0 && { k: 'Tuesdays, in a robe', n: m.bench }, { k: 'The room', n: -m.rent }, m.wages > 0 && { k: 'Clerks', n: -m.wages }]} /></Section>,
+        kept: <>
+          <Section title={<W k="prdrawer">The drawer</W>} aside={v.read > 0 ? <W k="prheld">{`Read out ${count(v.read, 'time')}, held ${v.held === v.read ? 'every time' : v.held}`}</W> : undefined}>{v.deals.map((d) => <Deal key={d.k} v={v} d={d} />)}{!v.deals.length && <Nothing>The drawer is empty. It sticks, as well.</Nothing>}</Section>
+          {v.past.length > 0 && <Section title="Finished with">{v.past.map((d) => <Deal key={d.k} v={v} d={d} />)}</Section>}
+          <Section title={<W k="prtold">Told with the door shut</W>}>{v.told.length ? <div className="tr-cards">{v.told.map((x, i) => <PersonCard key={i} p={r[x.id]} top={`${x.y}`} line={x.by !== undefined && r[x.by] ? <>Told by <PersonLink p={r[x.by]} /></> : undefined} quirk={x.t} deeds={x.acts.length ? <Acts list={x.acts} refs={r} art="papers" /> : undefined} />)}</div> : <Nothing>Nobody has told you anything yet that you’d have to forget.</Nothing>}</Section>
+        </>,
+      }} />
   );
 }
-
-function Stairs({ v }: { v: V }) {
-  const m = v.money;
-  return <>
-    <div className="v2-gauges">
-      <Gauge label={<W k="prname">What people say about you</W>} n={v.name} word={v.rung.next ? `Next: ${v.rung.next.charAt(0).toLowerCase()}${v.rung.next.slice(1)}` : 'There\'s nobody above you'} />
-      <Gauge label={<W k="prbar">What the Bar thinks</W>} n={v.bar} tone={v.bar > 55 ? 'blood' : undefined} word={v.bar > 75 ? 'They\'ve got a letter ready' : v.bar > 50 ? 'Somebody has asked for your file' : v.bar > 20 ? 'They\'ve heard your name' : 'They think that you\'re dull'} />
-    </div>
-    <div className="tab-label"><span><W k="prstairs">ON THE STAIRS</W></span><span>{v.waiting.length} of {count(v.room, 'chair')}</span></div>
-    {v.waiting.length ? <div className="desk-grid v2-grid">{v.waiting.map((x) => <Card key={x.k} p={v.refs[x.who]} refs={v.refs} name={v.refs[x.who] ? <PersonLink p={v.refs[x.who]} /> : undefined} top={x.label} quirk={x.t} art={x.kind === 'case' ? 'court' : 'papers'} acts={x.acts}
-      rows={[{ k: 'Would pay', v: money(x.fee) }, ...(x.other !== undefined && v.refs[x.other] ? [{ k: 'With', v: `${v.refs[x.other].first} ${v.refs[x.other].last}` }] : []), { k: 'Will wait', v: count(x.left, 'month') }]} />)}</div> : <p className="muted">There's nobody on the stairs. You can hear the ovens.</p>}
-    {v.cases.length > 0 && <><div className="tab-label"><span><W k="prcases">ON THE COURT'S LIST</W></span></div><div className="desk-grid v2-grid">{v.cases.map((x) => <Card key={x.k} p={v.refs[x.who]} refs={v.refs} top={`About ${x.crime}`} rows={[{ k: 'It\'s heard in', v: count(x.days, 'day') }, ...(x.seated ? [{ k: 'Your six', v: x.seated }] : [])]} acts={x.acts} art="court" />)}</div></>}
-    <Acts list={v.deskActs} refs={v.refs} art="papers" />
-    <div className="columns"><div>
-      <div className="small muted"><W k="prmonth">A month of it</W></div>
-      <dl className="v2-need"><div><dt><W k="prsmall">Small work</W>, {m.small} of them</dt><dd>{money(m.smallPay)}</dd></div>{m.family > 0 && <div><dt>The telephone</dt><dd>{money(m.family)}</dd></div>}{m.bench > 0 && <div><dt>Tuesdays, in a robe</dt><dd>{money(m.bench)}</dd></div>}<div><dt>The room</dt><dd>{money(-m.rent)}</dd></div>{m.wages > 0 && <div><dt>Clerks</dt><dd>{money(-m.wages)}</dd></div>}<div><dt><b>Yours</b></dt><dd><b>{money(m.net)}</b></dd></div></dl>
-    </div><div>
-      <div className="small muted"><W k="prclerks">Who else has a desk</W></div>
-      {v.clerks.length ? <div className="v2-mates">{v.clerks.map((x) => v.refs[x.id] && <div key={x.id}><Portrait p={v.refs[x.id]} size={42} /><div><PersonLink p={v.refs[x.id]} /><div className="small muted">{x.craft}</div></div></div>)}</div> : <p className="muted">Nobody. You type your own letters.</p>}
-      {v.foes.length > 0 && <><div className="small muted"><W k="prfoes">Who sits opposite you</W></div><div className="v2-mates">{v.foes.map((x) => v.refs[x.id] && <div key={x.id}><Portrait p={v.refs[x.id]} size={42} /><div><PersonLink p={v.refs[x.id]} /><div className="small muted"><Hover tip={typo(x.tip)}>{x.nature}</Hover>. You {x.you}, them {x.them}</div></div></div>)}</div></>}
-    </div></div>
-    {v.log.length > 0 && <><div className="tab-label"><span>LATELY</span></div><Log rows={v.log} /></>}
-  </>;
-}
-type Deal = V['deals'][number];
-function DealCard({ v, d }: { v: V; d: Deal }) {
-  const a = v.refs[d.who], b = v.refs[d.other];
-  return <details className="v2-deal"><summary><b>{typo(d.label)}</b>, for {a ? `${a.first} ${a.last}` : 'somebody'}{b ? `, with ${b.first} ${b.last}` : ''}. {d.y}{d.until ? ` to ${d.until}` : ''}{d.past.map((x, i) => <span key={i} className={`small ${x.bad ? 'blood' : 'muted'}`}> {x.how}, {x.y}.</span>)}{d.clerk && <span className="small muted"> A clerk wrote it.</span>}</summary>
-    <dl>{d.lines.map((l) => <div key={l.label}><dt>{typo(l.label)}{!l.theirs && <span className="small"> (yours)</span>}</dt><dd>{typo(l.t)}</dd></div>)}</dl></details>;
-}
-function Drawer({ v }: { v: V }) {
-  return <>
-    {v.read > 0 && <p className="ink2"><W k="prheld">Read out</W>: {count(v.read, 'time')}. It held {v.held === v.read ? 'every time' : count(v.held, 'time')}.</p>}
-    <div className="tab-label"><span><W k="prdrawer">STILL RUNNING</W></span></div>
-    {v.deals.length ? v.deals.map((d) => <DealCard key={d.k} v={v} d={d} />) : <p className="muted">The drawer is empty. It sticks, as well.</p>}
-    {v.past.length > 0 && <><div className="tab-label"><span>FINISHED WITH</span></div>{v.past.map((d) => <DealCard key={d.k} v={v} d={d} />)}</>}
-  </>;
-}
-function Told({ v }: { v: V }) {
-  return <>
-    <div className="tab-label"><span><W k="prtold">SAID WITH THE DOOR SHUT</W></span></div>
-    {v.told.length ? <div className="desk-grid v2-grid">{v.told.map((x, i) => <Card key={i} p={v.refs[x.id]} refs={v.refs} top={`${x.y}`} line={x.by !== undefined && v.refs[x.by] ? <>Told by <PersonLink p={v.refs[x.by]} /></> : undefined} quirk={x.t} acts={x.acts} art="papers" />)}</div> : <p className="muted">Nobody has told you anything yet that you'd have to forget.</p>}
-  </>;
-}
-function Phone({ v, f }: { v: V; f: NonNullable<V['family']> }) {
-  return <div className="columns"><div><Card p={v.refs[f.boss.id]} refs={v.refs} top={cap(f.name ?? 'A family')} line={f.inside ? 'Inside, for now.' : undefined} rows={[{ k: <W k="prphone">For the telephone</W>, v: `${money(f.fee)} a month` }, { k: 'Since', v: `${f.since}` }]} acts={f.acts} art="papers" /></div>
-    <div><div className="v2-gauges"><Gauge label={<W k="prfam">What they think of you</W>} n={f.trust} tone={f.trust < 25 ? 'blood' : undefined} word={f.trust > 70 ? 'You\'d be asked to sit down' : f.trust > 40 ? 'You\'re useful' : 'You\'re watched'} /></div></div></div>;
+function Deal({ v, d }: { v: V; d: V['deals'][number] }) {
+  const a = v.refs[d.who], b = v.refs[d.other], last = d.past[d.past.length - 1];
+  return <Drawer title={`${d.label}, for ${a ? `${a.first} ${a.last}` : 'somebody'}${b ? `, with ${b.first} ${b.last}` : ''}`} aside={`${last ? `${last.how}. ` : ''}${d.y}${d.until ? ` to ${d.until}` : ''}`}>
+    {d.past.map((x, i) => <Line key={i}>{`${x.how}, ${x.y}.`}</Line>)}{d.clerk && <Line>A clerk wrote it.</Line>}
+    <dl className="kv-rows">{d.lines.map((l) => <div key={l.label}><dt>{l.label}{!l.theirs && <> <em>yours</em></>}</dt><dd>{l.t}</dd></div>)}</dl>
+  </Drawer>;
 }

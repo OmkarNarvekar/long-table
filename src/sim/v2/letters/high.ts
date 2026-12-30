@@ -105,7 +105,7 @@ export const HIGH_LETTERS = [
     gone: 'By the Monday it had been forgotten.',
     auto: 'yes',
     answers: {
-      yes: { is: 'do', say: '"I\'ll see to it."', hint: 'It\'s on The Chairs page, with the day on it.', tells: asked((s, a) => say(anew(s.c, 'v2:orderyes', YES), names(s.w, a))) },
+      yes: { is: 'do', say: '"I\'ll see to it."', hint: 'It\'s in The Family, with the day on it.', tells: asked((s, a) => say(anew(s.c, 'v2:orderyes', YES), names(s.w, a))) },
       slow: { is: 'dodge', say: 'Say yes, and see how you feel', hint: '{by.He} may never ask. If {by.he} does, {by.he}\'ll know what you did.', tells: asked((s, a) => { a.slow = true; return say(anew(s.c, 'v2:order:slow', SLOW), names(s.w, a)); }) },
       no: { is: 'refuse', say: '"I can\'t."', hint: '{by.He} won\'t like it.', tells: asked((s) => refuse(s.c)) },
     },

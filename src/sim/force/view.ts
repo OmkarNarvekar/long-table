@@ -10,6 +10,7 @@ import { intelOn, ref, sources } from '../view';
 import { members } from '../outfits';
 import { crackdownOn } from '../crackdown';
 import { ownerOf, payFor } from '../seats';
+import { patternOf } from '../view2';
 import { seatReach } from '../view3';
 import {
   answersFor, BREATH, calmUntil, cap, chair, chairSide, dealOf, desks, handles, headcount, holderOf, house9, LADDER, mine, money, needWord, oweLine, pad, placesOn, quirkOf, rungOf, running,
@@ -33,6 +34,12 @@ export interface DeskView {
   places?: string; rows: { k: string; v: string; tone?: 'blood' | 'law'; tip?: string }[]; trust?: { n: number; word: string; tip?: string }; notes: string[]; groups: DeskGroup[];
   /** The other people in what he is asking. */
   cast?: CastRow[];
+  /** What the office can do, for whoever doesn't know. */
+  does?: string;
+  /** He takes nothing from anybody. */
+  clean?: boolean;
+  /** Whether he is the player's, or whose he is: the name, and the pattern on the map. */
+  yours?: boolean; whose?: { id: number; name: string; pattern: number };
 }
 export interface ForceView {
   /** Why there is nothing he can do on this page today. */
@@ -94,7 +101,9 @@ function deskView(w: World, m: Mine, s: Seat, src: Set<number>, home: boolean): 
   if (s.kind === 'captain' && all.length) v.places = `${cap(numberWord(all.length))} of ${m.top ? 'your' : 'the family\'s'} places${!m.top && mine9.length ? `, ${mine9.length === all.length ? 'all yours' : `${numberWord(mine9.length)} of them yours`}` : ''}${shut ? `, ${numberWord(shut)} padlocked` : yours ? '' : ', none open'}`;
   const pays = s.kind === 'captain' ? d?.pay : s.payroll[m.o.id], theirs = own !== undefined && own !== m.o.id ? w.outfits[own]?.name : undefined;
   if (kin) v.notes.push(`${He(h)} is one of yours.`);
-  else v.rows.push({ k: 'Takes', v: pays ? `${money(pays)} a month from you` : theirs ? `An envelope from ${theirs}` : side === 'school' ? 'Nothing, from anybody' : 'Nothing from you', tone: !pays && theirs ? 'blood' : undefined });
+  else if (pays || theirs) v.rows.push({ k: 'Takes', v: pays ? `${money(pays)} a month from you` : `An envelope from ${theirs}`, tone: pays ? undefined : 'blood' });
+  v.yours = kin || !!pays || !!d; v.clean = !kin && !pays && !theirs && side === 'school';
+  if (!v.yours && theirs) v.whose = { id: own!, name: theirs, pattern: patternOf(w).get(own!) ?? 0 };
   if (d) {
     v.rows.push({ k: `Won't have`, v: d.rules.map((r) => RULE[r].short).join('. ') || 'Anything stupid' });
     if (d.strikes) v.rows.push({ k: 'Holds against you', v: `${cap(numberWord(d.strikes))} ${d.strikes === 1 ? 'thing' : 'things'}. The third is the last`, tone: 'blood' });
@@ -136,8 +145,10 @@ export function forceView(w: World): ForceView {
     wall: (w.force?.dead ?? []).slice(-6).reverse().map((x) => ({ when: fmtMonth(x.day), text: `${cap(x.rank)} ${x.name}, in ${w.hoods[x.hood]?.name ?? 'the city'}.${x.how ? ` ${x.how}` : ''}` })),
     log: (w.force?.log ?? []).slice(-8).reverse().map((x) => ({ when: fmtMonth(x.day), text: x.text })),
   };
+  const restOf = (list: ReturnType<typeof desks>) => list.map((s) => { const q = holderOf(w, s); return { id: s.id, house: s.kind === 'captain' ? cap(house9(s)) : s.title, area: s.area, who: q ? ref(w, q, src) : undefined, side: q ? SIDE[sideOf(q)].one : '' }; });
   if (top && boss) v.chair = { who: seen(w, boss, src), called: `${race ? 'Acting commissioner' : 'Commissioner'} ${boss.last}`, side: race ? undefined : side, line: race ? 'An old man is minding the chair, and has been told not to touch anything.' : WEATHER[side].line, since: String(yearOf(top.since ?? w.day)) };
   if (!m) { v.shut = !p || p.outfitId === null ? 'You need an outfit behind you before the police will bother with you.' : 'You can look at it from in here. You can\'t do anything about it.'; }
+  if (!o && p) { const r = rungOf(p.heat ?? 0); v.stand = { rung: r, rungs: LADDER.map((x) => x.label), line: LADDER[r].line, calm: '' }; }
   if (m && !handles(w)) v.left = 'You have left the police to somebody else to answer. Their letters go to him, and you hear about it afterwards.';
   if (m) {
     const heat = m.o.heat ?? 0, r = rungOf(heat), until = calmUntil(w), sore = soreOf(w, m.o.id);
@@ -164,8 +175,10 @@ export function forceView(w: World): ForceView {
     const g = cardsOn(w, m), near = new Set(g.map((x) => x.s.id));
     v.ground = g.map((x) => deskView(w, m, x.s, src, x.home));
     for (const k of ['commissioner', 'detectives', 'vice'] as const) { const s = seatsOf(w).find((x) => x.kind === k); if (s && !(k === 'commissioner' && race)) v.downtown.push(deskView(w, m, s, src, false)); }
-    v.rest = desks(w).filter((s) => !near.has(s.id)).map((s) => { const q = holderOf(w, s); return { id: s.id, house: cap(house9(s)), area: s.area, who: q ? ref(w, q, src) : undefined, side: q ? SIDE[sideOf(q)].one : '' }; });
+    v.rest = restOf(desks(w).filter((s) => !near.has(s.id)));
   }
+  // whoever has no outfit deals with none of them, and can still see who they are
+  else v.rest = restOf(seatsOf(w).filter((s) => s.kind === 'commissioner' || desks(w).includes(s)));
   return v;
 }
 export { BREATH };

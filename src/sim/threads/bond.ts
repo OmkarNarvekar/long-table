@@ -982,9 +982,9 @@ const bondArc: Arc = {
     if (!k) return [];
     const { p, b } = k, sum = asked(c.w, p, 250), away = !free(c.w, b), recent = c.w.day - num(t, 'seen', num(t, 'last', -999)) < 45;
     return [
-      { key: 'evening', label: fill(k, `Spend an evening with {B}`), hint: 'Dinner, a drive, a ball game. A bond is mostly time. 3h.', hours: 3, off: away || recent, req: away ? fill(k, `{He} is away`) : recent ? fill(k, `You saw {him} lately`) : undefined,
+      { key: 'evening', label: fill(k, `Spend an evening with {B}`), hint: 'Dinner, a drive, a ball game. A bond is mostly time.', hours: 3, off: away || recent, req: away ? fill(k, `{He} is away`) : recent ? fill(k, `You saw {him} lately`) : undefined,
         run: (c2) => { t.vars.seen = c2.w.day; bump(t, 'warm', 4); remember(c2.w, p.id, b.id, { kind: 'bond', act: 'long_evenings', w: 5, stack: 120 }); remember(c2.w, b.id, p.id, { kind: 'bond', act: 'long_evenings', w: 5, stack: 120 }); return end(c2, k, 'evening', EVENINGS); } },
-      { key: 'gift', label: fill(k, `Put something in {B}'s hand`), hint: `${money(sum)}, for no reason. Nobody forgets an envelope from family. 1h.`, hours: 1, off: away || p.wealth < sum, req: away ? fill(k, `{He} is away`) : p.wealth < sum ? money(sum) : undefined,
+      { key: 'gift', label: fill(k, `Put something in {B}'s hand`), hint: 'For no reason. Nobody forgets an envelope from family.', hours: 1, price: sum, off: away || p.wealth < sum, req: away ? fill(k, `{He} is away`) : p.wealth < sum ? money(sum) : undefined,
         run: (c2) => { p.wealth -= sum; bump(t, 'warm', 3); owes(c2.w, b, p, 'came_through', 6); return end(c2, k, 'gift', GIFTS); } },
     ] satisfies TAct[];
   },

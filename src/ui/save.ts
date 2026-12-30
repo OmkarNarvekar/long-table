@@ -1,5 +1,6 @@
 // Saves live in the browser's IndexedDB, with export and import as a file.
 import type { World } from '../sim/types';
+import type { PersonRef } from '../sim/viewtypes';
 import { edition } from '../edition/ui';
 
 // read when it is needed: an edition's screens are still being loaded when this file is
@@ -17,7 +18,7 @@ function open(): Promise<IDBDatabase> {
   });
 }
 
-export interface SaveMeta { slot: string; house: string; name: string; date: string; day: number; savedAt: number }
+export interface SaveMeta { slot: string; house: string; name: string; date: string; day: number; savedAt: number; /** His picture, for the title page. */ who?: PersonRef }
 
 export async function saveWorld(slot: string, world: World, meta: Omit<SaveMeta, 'slot' | 'savedAt'>): Promise<boolean> {
   try {

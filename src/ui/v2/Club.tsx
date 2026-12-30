@@ -1,53 +1,76 @@
-// The house your outfit lives in, cut open: the boss and the Office at the top, the club under them, the street at the bottom.
-// Corner boys have a step and a lamp. Floors are added as the outfit grows. Everybody in it can be pressed.
+// The house your outfit lives in, cut open: the boss and the Office at the top, the club under them, the street at the bottom. Corner boys
+// have a step. Everybody is in it. The lamp over a man says how he is, and it says so in words only when somebody points at it.
 import type { ReactNode } from 'react';
-import type { clubView } from '../../sim/v2/views';
+import type { clubView, CrewAt, Sitting } from '../../sim/v2/clubhouse';
 import type { PersonRef } from '../../sim/viewtypes';
-import { Hover, Portrait, useNav } from '../components';
+import { Hover, typo } from '../components';
+import { PersonTip, Sitter } from '../people';
 import { cap, count, W } from './bits';
+import { OutfitName } from './Outfits';
 
 export type Club = NonNullable<ReturnType<typeof clubView>>;
 type Refs = Record<number, PersonRef>;
+interface Room { r: Refs; on?: number; pick: (id: number) => void; /** Corner boys go by first names. */ first: boolean; /** Surnames that two of them have. */ twice: Set<string> }
 
-function Seat({ p, what, me, big }: { p?: PersonRef; what: ReactNode; me?: boolean; big?: boolean }) {
-  const nav = useNav();
+const Hat = () => <svg className="cl-hat" viewBox="0 0 40 20" width="34" height="17" aria-hidden="true"><path d="M1 17Q8 13 9 12L11 4Q15 1 19 3 25 1 29 4L31 12Q33 14 39 16 28 20 20 19 10 20 1 17Z" /><path className="band" d="M9 12Q20 15 31 12L30.4 9Q20 12 9.7 9Z" /></svg>;
+/** An empty chair, seen from the table. */
+const Chair = ({ size }: { size: number }) => <svg className="cl-chair" viewBox="0 0 48 58" width={size} height={size * 1.2} aria-hidden="true"><path d="M11 8V56M37 8V56M11 12H37M11 24H37M8 38H40V43H8Z" /></svg>;
+/** The back of a chair with somebody in it who has stopped facing the table. */
+const Back = () => <svg className="cl-back" viewBox="0 0 48 34" aria-hidden="true"><path d="M3 2H45V34H40V8H34V34H30V8H18V34H14V8H8V34H3Z" /></svg>;
+const Man = ({ how }: { how: string }) => <svg className={how} viewBox="0 0 16 40" width="11" height="28" aria-hidden="true"><path d="M3 40 4 18Q2 9 8 8 14 9 12 18L13 40H9L8 25 7 40Z" /><path d="M0 3.5H16L13 1.5H12L11-1H5L4 1.5H3Z" transform="translate(0 1)" /><circle cx="8" cy="5.5" r="3" /></svg>;
+
+function Seat({ s, big, room }: { s: Sitting; big?: boolean; room: Room }) {
+  const p = s.id !== undefined ? room.r[s.id] : undefined, size = big ? 62 : 48, what: ReactNode = s.what === 'The Pencil' ? <W k="pencil">The Pencil</W> : s.what;
+  const cls = `cl-seat ${s.lamp}${big ? ' big' : ''}${s.me ? ' me' : ''}${s.line ? ' line' : ''}${s.turned ? ' turned' : ''}${room.on !== undefined && room.on === s.id ? ' on' : ''}`;
+  if (!p) return <div className={`${cls} bare`}><span className="lamp" aria-hidden="true" /><span className="pic"><Chair size={size} /></span>{what && <small>{what}</small>}</div>;
+  const name = s.me ? 'You' : room.first ? p.first : room.twice.has(p.last) ? `${p.first[0]}. ${p.last}` : p.last;
   return (
-    <div className={`v2-seat${p ? '' : ' empty'}${me ? ' me' : ''}${big ? ' big' : ''}`}>
+    <div className={cls}>
       <span className="lamp" aria-hidden="true" />
-      {p ? <button onClick={() => nav.go('dossier', p.id)} aria-label={p.name}><Portrait p={p} size={big ? 66 : 50} /><b>{me ? 'You' : p.last}</b></button> : <span className="chair" aria-hidden="true" />}
-      <small>{what}</small>
+      <Hover className="cl-hold" tip={() => <><PersonTip p={p} />{!s.me && <div className="cl-why">{typo(s.why)}</div>}{s.wants && <div className={s.soon ? 'blood' : 'brass'}>{typo(s.wants)}</div>}</>}>
+        <button type="button" aria-pressed={room.on === s.id} aria-label={`${p.name}. ${s.me ? '' : s.why}${s.wants ? ` ${s.wants}` : ''}`} onClick={() => room.pick(p.id)}>
+          <span className="pic">{s.hat ? <><Chair size={size} /><Hat /></> : <Sitter p={p} size={size} />}{s.turned && !s.hat && <Back />}{s.wants && <i className={`cl-note${s.soon ? ' soon' : ''}`} aria-hidden="true" />}</span><b>{name}</b>
+        </button>
+      </Hover>
+      {what && <small>{what}</small>}
     </div>
   );
 }
-const Man = () => <svg viewBox="0 0 16 40" width="11" height="28" aria-hidden="true"><path d="M3 40 4 18Q2 9 8 8 14 9 12 18L13 40H9L8 25 7 40Z" /><path d="M0 3.5H16L13 1.5H12L11-1H5L4 1.5H3Z" transform="translate(0 1)" /><circle cx="8" cy="5.5" r="3" /></svg>;
-function Corner({ p, men, line, me }: { p?: PersonRef; men: number; line: string; me: boolean }) {
-  return <div className="v2-lamp"><Seat p={p} me={me} what={line} /><div className="men" aria-label={count(men, 'man', 'men')}>{Array.from({ length: Math.min(10, men) }, (_, i) => <Man key={i} />)}{men > 10 && <span>+{men - 10}</span>}</div></div>;
-}
 
-export function ClubHouse({ v, r }: { v: Club; r: Refs }) {
-  const is = (id?: number) => id !== undefined && id === v.me, big = v.tier <= 2;
+const SHOWN = 12;
+/** Men standing about. The ones with something against somebody stand in the dark, and the ones who aren't here are only an outline. */
+function Men({ men, tail }: { men: CrewAt['men']; tail?: string }) {
+  if (!men.n) return null;
+  const how = [...Array<string>(men.n - men.sore - men.gone).fill('ok'), ...Array<string>(men.sore).fill('sore'), ...Array<string>(men.gone).fill('gone')], shown = men.n > SHOWN + 1 ? how.filter((_, i) => i % Math.ceil(men.n / SHOWN) === 0).slice(0, SHOWN) : how;
+  return <Hover className="cl-men" tip={<>{count(men.n, 'man', 'men')}{tail ?? ''}.{men.sore > 0 && ` ${men.sore} of them ${men.sore === 1 ? 'isn’t' : 'aren’t'} happy.`}{men.gone > 0 && ` ${men.gone} ${men.gone === 1 ? 'is' : 'are'} away or inside.`}</>}>{shown.map((h, i) => <Man key={i} how={h} />)}{men.n > shown.length && <em>{men.n}</em>}</Hover>;
+}
+function Crew({ k, you, room }: { k: CrewAt; you?: Sitting; room: Room }) {
+  return <div className="cl-crew"><div className="cl-lead"><Seat s={k} room={room} />{k.me2 && you && <Seat s={you} room={room} />}</div><Men men={k.men} /></div>;
+}
+const Stairs = ({ lit }: { lit?: boolean }) => <svg className={`cl-stairs${lit ? ' lit' : ''}`} viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true"><path d="M4 100V86H12V72H20V58H28V44H36V30H28V18H20V8H12V0" vectorEffect="non-scaling-stroke" /></svg>;
+
+export function ClubHouse({ v, r, on, pick }: { v: Club; r: Refs; on?: number; pick: (id: number) => void }) {
+  const last = [...v.top, ...v.up, ...v.hall, ...v.capos].flatMap((s) => (s.id !== undefined && r[s.id] ? [r[s.id].last] : []));
+  const room: Room = { r, on, pick, first: v.tier === 4, twice: new Set(last.filter((x, i) => last.indexOf(x) !== i)) }, lit = (xs: Sitting[]) => xs.some((s) => s.line), has = { top: lit(v.top), up: lit(v.up), hall: lit(v.hall) || v.lost.some((l) => l.me2), street: lit(v.capos) || !!v.you };
+  // the stairs are lit from the floor that the player is on up to the boss's
+  const at = v.leads ? -1 : has.street ? 3 : has.hall ? 2 : has.up ? 1 : 0, way = (n: number) => at > 0 && n <= at;
+  const floor = (n: number, cls: string, tag: ReactNode, body: ReactNode) => <div className={`cl-floor ${cls}`}><span className="tag">{tag}</span><div className="cl-room">{body}</div>{v.tier < 4 && (n > 0 || at > 0) ? <Stairs lit={way(n)} /> : null}</div>;
   return (
-    <figure className={`v2-club t${v.tier}`} aria-label={`${v.name}, floor by floor`}>
-      {v.tier <= 3 && <div className="roof" aria-hidden="true" />}
-      {v.tier <= 3 && (
-        <div className="floor top"><span className="tag"><Hover tip="Where it's decided. The boss has the underboss at one hand and the consigliere at the other.">The back room</Hover></span>
-          <Seat p={r[v.under!]} me={is(v.under)} what="Underboss" /><Seat p={r[v.boss!]} me={is(v.boss)} big what="The boss" />{(big || v.cons !== undefined) && <Seat p={r[v.cons!]} me={is(v.cons)} what="Consigliere" />}</div>
-      )}
-      {(big || v.desks.length > 0 || v.pencil !== undefined) && (
-        <div className="floor desks-up"><span className="tag"><W k="upstairs">Upstairs</W></span>
-          <Seat p={r[v.pencil!]} me={is(v.pencil)} what={<W k="pencil">The Pencil</W>} />
-          {v.desks.map((d) => <Seat key={d.id} p={r[d.id]} me={is(d.id)} what={d.desk ?? 'No desk yet'} />)}
-          {Array.from({ length: Math.min(4, v.empty) }, (_, i) => <Seat key={`e${i}`} what="An empty desk" />)}</div>
-      )}
-      {v.tier <= 3 && (
-        <div className="floor hall"><span className="tag">{v.place ? cap(v.place) : 'The front room'}</span>
-          {v.loose.map((id) => <Seat key={id} p={r[id]} me={is(id)} what="" />)}{!v.loose.length && <p>Two old men and a card table. Everybody else is out working.</p>}</div>
-      )}
-      <div className="floor pavement"><span className="tag">{v.tier === 4 ? `The step, ${v.hood}` : 'The street'}</span>
-        {v.tier === 4 ? <>{<Seat p={r[v.boss!]} me={is(v.boss)} big what={is(v.boss) ? '' : 'Runs it'} />}{v.loose.filter((id) => id !== v.boss).map((id) => <Seat key={id} p={r[id]} me={is(id)} what="" />)}</>
-          : v.capos.map((k) => <Corner key={k.id} p={r[k.id]} men={k.men} me={is(k.id)} line={k.hood} />)}
-        {v.tier < 4 && !v.capos.length && <p>No capos yet. Everybody comes straight to the boss.</p>}
-        {v.gangs.length > 0 && <div className="kerb"><span className="tag"><W k="patron">Gangs who answer here</W></span>{v.gangs.map((g) => <Hover key={g.gang} as="div" className="g" tip={`${count(g.men, 'of them', 'of them')}.${g.who !== undefined && r[g.who] ? ` They go to ${r[g.who].name}.` : ''}`}>{cap(g.name)}</Hover>)}</div>}
+    <figure className={`cl-house night t${v.tier}`} aria-label={`${v.name}, floor by floor`}>
+      {v.tier < 4 && <div className="roof" aria-hidden="true" />}
+      {v.top.length > 0 && floor(0, 'top', <Hover tip="Where it’s decided. The boss has the underboss at one hand and the consigliere at the other.">The back room</Hover>, v.top.map((s, i) => <Seat key={s.id ?? `t${i}`} s={s} big={s.what === 'The boss'} room={room} />))}
+      {v.up.length > 0 && floor(1, 'up', <W k="upstairs">Upstairs</W>, v.up.map((s, i) => <Seat key={s.id ?? `u${i}`} s={s} room={room} />))}
+      {v.tier < 4 && floor(2, 'hall', v.place ? cap(v.place) : 'The front room', <>
+        {v.hall.map((s) => <Seat key={s.id} s={s} room={room} />)}
+        {v.more && <div className="cl-crew"><Men men={v.more} tail=" with nobody over them" /></div>}
+        {v.lost.map((l) => <div key={l.who} className="cl-crew"><div className="cl-lead"><div className={`cl-seat out left${on === l.who ? ' on' : ''}`}><span className="lamp" aria-hidden="true" /><Hover className="cl-hold" tip={`${l.name} is dead, and nobody has been given his chair. ${count(l.men.n, 'man', 'men')} of his still come and sit round it.`}><button type="button" aria-pressed={on === l.who} aria-label={`${l.name}’s empty chair`} onClick={() => pick(l.who)}><span className="pic"><Chair size={48} /><Hat /></span><b>{l.name}’s</b></button></Hover></div>{l.me2 && v.you && <Seat s={v.you} room={room} />}</div><Men men={l.men} /></div>)}
+        {!v.hall.length && !v.lost.length && !v.more && <p>Two old men and a card table. Everybody else is out working.</p>}</>)}
+      <div className={`cl-floor street${v.tier === 4 ? ' step' : ''}`}><span className="tag">{v.tier === 4 ? `The step, ${v.hood}` : 'The street'}</span>
+        <div className="cl-room">{v.tier === 4 ? v.step.map((s, i) => <Seat key={s.id ?? `s${i}`} s={i === 0 && s.me ? { ...s, what: '' } : s} big={i === 0} room={room} />) : v.capos.map((k) => <Crew key={k.id} k={k} you={v.you} room={room} />)}
+          {v.tier === 4 && v.more && <div className="cl-crew"><Men men={v.more} /></div>}
+          {v.tier < 4 && !v.capos.length && <p>No capos yet. Everybody comes straight to the boss.</p>}</div>
+        {v.tier < 4 && (at > 0 || v.tier <= 2) ? <Stairs lit={way(3)} /> : null}
+        {v.gangs.length > 0 && <div className="cl-kerb"><span className="tag"><W k="patron">Across the street</W></span><div>{v.gangs.map((g) => <OutfitName key={g.gang} id={g.gang}>{cap(g.name)}</OutfitName>)}</div></div>}
       </div>
     </figure>
   );

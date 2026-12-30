@@ -21,7 +21,7 @@ import { acts, anew, boss, cap, era, free, hands, has, heeds, isAlive, isInside,
 
 export const L = (w: World): LawV2 => v2(w).law;
 export const umbrellaOf = (w: World, o: Outfit) => L(w).umbrellas.find((u) => u.gang === o.id && w.outfits[u.from] && !w.outfits[u.from].dissolved);
-export const file = (w: World, t: string) => { const f = L(w).file; if (f[f.length - 1]?.t === t) return; f.push({ d: w.day, t }); if (f.length > 40) f.shift(); };
+export const file = (w: World, t: string) => { const f = L(w).file; if (f.some((x) => x.t === t)) return; f.push({ d: w.day, t }); if (f.length > 40) f.shift(); };
 /** How good an umbrella somebody can hold over you: friends in office, mostly. 0 to 1. */
 export const cover = (w: World, from: Outfit) => lim(0.25 + (grade(w, from) - 1) * 0.6 + officeOf(w, from).book / 40 + (orgOf(w, from).lean - 50) / 200, 0.15, 0.9);
 /** How easy an arrest it is: loud, and with nobody to telephone. */
@@ -43,7 +43,7 @@ function rangFirst(c: Ctx, o: Outfit, did: string): { who: number; t: string } |
 /** They come for the easy ones. An umbrella turns it into an empty room. */
 function sweep(c: Ctx, o: Outfit) {
   const { w, rng } = c, u = umbrellaOf(w, o), from = u && w.outfits[u.from], men = members(w, o).filter((p) => free(w, p) && p.id !== w.player.charId); L(w).scalps = [...L(w).scalps.slice(-20), o.id];
-  if (hands(w, o)) { teach(c, 'sweep', 'An easy arrest', 'Detectives have numbers to make. Five arrests with no lawyers behind them look better on a sheet than one long case against a family. So a small outfit that makes a lot of noise is the first thing they look at, and one that nobody has heard of gets left alone. Jobs make one kind of noise and rackets make another, and they are kept in two drawers. Both fade if you leave them alone. The other thing that helps is to know somebody who hears about it first. The page about the law has a tab for the umbrella, and that\'s where to begin.'); const rang = rangFirst(c, o, 'Rang you before a raid'); raise(c, 'v2_sweep', rang ? { from: from?.id ?? o.id, who: rang.who, says: rang.t } : { from: -1 }); return; }
+  if (hands(w, o)) { teach(c, 'sweep', 'An easy arrest', 'Detectives have numbers to make. Five arrests with no lawyers behind them look better on a sheet than one long case against a family. So a small outfit that makes a lot of noise is the first thing they look at, and one that nobody has heard of gets left alone. Jobs make one kind of noise and rackets make another, and they are kept in two drawers. Both fade if you leave them alone. The other thing that helps is to know somebody who hears about it first. The Department has a tab for the umbrella, and that\'s where to begin.'); const rang = rangFirst(c, o, 'Rang you before a raid'); raise(c, 'v2_sweep', rang ? { from: from?.id ?? o.id, who: rang.who, says: rang.t } : { from: -1 }); return; }
   if (from && hands(w, from)) { if (rangFirst(c, o, `Rang ${o.name} before a raid, because you'd asked`)) { noise(w, o, 'jobs', -10); return; } letDown(c, o); }
   else if (from && rng.chance(cover(w, from))) { noise(w, o, 'jobs', -10); return; }
   const n = Math.min(men.length, rng.int(1, 3)); for (const p of rng.shuffle(men).slice(0, n)) jail(c, p, rng.int(1, 4) / 2, 'being easy to find'); noise(w, o, 'jobs', -30); known(w, o, 2, -2);
@@ -125,6 +125,8 @@ export const priceOf = (w: World, of: Outfit, from: Outfit) => Math.round((era(w
 const priceU = (z: Z, o: Outfit) => priceOf(z.w, z.o!, o);
 const noiseWord = (n: number) => (n < 8 ? 'Nobody has heard a thing' : n < 25 ? 'A few people have wondered' : n < 45 ? 'There is a file' : n < 70 ? 'They say your name at roll call' : 'They talk about nothing else');
 
+/** What's in the folder, each thing once, under the year it was written. What they say of him now is said at the head of the page. */
+const filed = (w: World, f: { d: number; t: string }[], now: string) => { const had = new Set([now]); return f.filter((x) => !had.has(x.t) && had.add(x.t)).slice(-10).reverse().map((x) => ({ y: yearOf(x.d), t: x.t })); };
 export function lawView(z: Z) {
   const { w, o } = z, g = o && orgOf(w, o), l = z.v.law, q = l.quiet, u = o && umbrellaOf(w, o), i = l.informant, y = yearOf(w.day), t = g?.tier ?? 4;
   return {
@@ -134,7 +136,7 @@ export function lawView(z: Z) {
     acts: offers(z, 0, 'um.ask', 'um.drop', 'um.sell', 'um.rain'), courtActs: offers(z, 0, 'cx.word'),
     quiet: q ? { label: JOB(q).label, line: JOB(q).line, stage: q.stage, take: q.take, prep: q.prep, way: q.way, step: q.step ?? 0, crew: q.crew, log: q.log.slice(-5).reverse(), tests: (Object.keys(TESTS) as TestKey[]).map((k) => { const r = testOdds(w, q, k); return { key: k, label: TESTS[k].label, line: TESTS[k].line, word: r.p > 0.93 ? 'as good as passed' : r.p > 0.8 ? 'should hold' : r.p > 0.65 ? 'shaky' : 'it will be hard', good: r.good, bad: r.bad.map((b) => ({ who: b.who, trait: b.trait })), at: q.stage === k || (q.stage === 'plan' && k === 'night') }; }) } : undefined,
     quietActs: offers(z, 0, 'qj.man', 'qj.prep', 'qj.go', 'qj.sell', 'qj.drop', 'qj.claim'), done: l.quietDone.map((d) => ({ label: doneName(d), take: d.take, d: d.d, claimed: !!d.claimed, blamed: d.blamed !== undefined ? w.outfits[d.blamed]?.name : undefined })).reverse(),
-    bench: i ? { who: i.handler, given: i.given, trust: i.trust > 65 ? 'He thinks that you are his friend' : i.trust > 35 ? 'He believes you, mostly' : 'He has started checking', signs: i.signs > 55 ? 'Somebody is counting' : i.signs > 25 ? 'One or two people have gone quiet' : 'Nobody has noticed', risk: Math.round(i.signs) } : undefined, benchActs: offers(z, 0, 'in.start', 'in.favour', 'in.out'), file: l.file.slice(-10).reverse(),
+    bench: i ? { who: i.handler, given: i.given, trust: i.trust > 65 ? 'He thinks that you are his friend' : i.trust > 35 ? 'He believes you, mostly' : 'He has started checking', signs: i.signs > 55 ? 'Somebody is counting' : i.signs > 25 ? 'One or two people have gone quiet' : 'Nobody has noticed', risk: Math.round(i.signs) } : undefined, benchActs: offers(z, 0, 'in.start', 'in.favour', 'in.out'), file: filed(w, l.file, CLIMB[t].line),
   };
 }
 

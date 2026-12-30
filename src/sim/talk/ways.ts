@@ -185,7 +185,7 @@ function lunchOdds(w: World, me: Person, x: Person, g: Person, q: Person, t: Wan
     // she has a good deal to say about it, and her father gets less particular
     + (told ? (suitsHer(w, g, q) ? 0.22 : -0.1) : 0) + Math.min(0.15, (t.tried?.length ?? 0) * 0.05)));
 }
-const RANKS: Record<string, string> = { none: 'outside the life', associate: 'an associate', soldier: 'a soldier', capo: 'a captain' };
+const RANKS: Record<string, string> = { none: 'outside the life', associate: 'an associate', soldier: 'a soldier', capo: 'a capo' };
 const FAULT: [string, string][] = [['drinker', 'Drinks.'], ['gambler', 'Plays cards.'], ['philanderer', 'Has an eye.'], ['addict', 'Not well.'], ['hotblooded', 'Quick with his hands.'], ['familyman', 'Good to his mother.']];
 const about = (w: World, g: Person, q: Person, t: Want) => `${age(w, q)}, ${RANKS[q.rank] ?? 'in the life'}.${t.asked && suitsHer(w, g, q) ? ' What she had in mind.' : ''} ${FAULT.filter(([k]) => has(q, k)).map(([, s]) => s).slice(0, 2).join(' ')}`.trim();
 

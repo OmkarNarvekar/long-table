@@ -1,55 +1,46 @@
-// How one of the player's places is run: pace, who minds it, what it runs, and letting it go.
+// One of the player's places, for the map and the racket's own sheet: who minds it, what it runs, and letting it go.
 import { useState } from 'react';
 import type { PlaceSetting, PlaceView } from '../../sim/ground';
 import type { VenueView } from '../../sim/viewtypes';
-import { useNav } from '../components';
+import { Hover, typo, useNav } from '../components';
 import { sim } from '../client';
-import { HouseSheet } from './PlaceBooks';
+import { Notice, Section, Seg } from '../kit';
+import { PersonRow, PickPeople } from '../people';
+import { PickOne, Sheet } from '../sheet';
+import { cap } from './corner/cards';
+import { Deeds } from './house/Deeds';
+import { RacketSheet } from './PlaceBooks';
+import './corner.css';
 
-/** How one of the player's places is run: how hard, what it runs, who minds it, and letting it go. Folded until it is asked for. */
+/** The settings that every place has, in hand or not. `pace` leaves out how hard it's run, where that is asked elsewhere. */
+export function Settings({ v, run, pace: withPace = true }: { v: VenueView; run: PlaceView; pace?: boolean }) {
+  const nav = useNav(), [open, setOpen] = useState<'mind' | 'racket'>();
+  const set = async (what: PlaceSetting, value?: string | number) => { const r = await sim.command<string>({ c: 'place', id: v.id, set: what, value }); setOpen(undefined); if (r) nav.toast(r); nav.refresh(); };
+  const pace = run.paces.find((x) => x.key === run.pace)!, turn = (k: 'mind' | 'racket') => setOpen(open === k ? undefined : k);
+  if (run.locked) return <Notice>{run.locked}</Notice>;
+  return (
+    <>
+      {withPace && <Section title="How hard it’s run"><Seg label="How hard it’s run" on={run.pace} set={(k) => void set('pace', k)} list={run.paces.map((x) => ({ k: x.key as PlaceView['pace'], l: x.label, tip: x.hint }))} /><p className="rk-hint">{typo(pace.hint)}</p></Section>}
+      <Section title="Who minds it" tip="A head for money brings more in (a master about half as much again as a middling one) and decides how many places somebody can mind: one to four, and one more for each step up the table. Discretion keeps the heat off, and nerve helps hold the place. Changing over takes an hour." aside={run.minders.length > 0 && <button type="button" className="plink" aria-expanded={open === 'mind'} onClick={() => turn('mind')}>{open === 'mind' ? 'Leave it' : 'Change'}</button>}>
+        {v.manager ? <PersonRow p={v.manager} line={v.manager.id === sim.latest?.player?.id ? 'You mind it yourself.' : cap(v.manager.role)} /> : <p className="nothing">Nobody.</p>}
+        {open === 'mind' && <PickPeople label="Who minds it" list={run.minders.map((x) => ({ p: x.ref, note: x.you ? 'you' : undefined, line: `Head for money ${x.acumen}, discretion ${x.discretion}, nerve ${x.nerve}` }))} onPick={(id) => void set('mind', id)} />}
+      </Section>
+      {(run.rackets.length > 0 || run.racket) && <Section title="What it runs" aside={run.rackets.some((x) => x.key !== run.racket) && <button type="button" className="plink" aria-expanded={open === 'racket'} onClick={() => turn('racket')}>{open === 'racket' ? 'Leave it' : 'Change'}</button>}>
+        <p className="rk-line">{run.racket ? <Hover tip={v.racketTold}>{cap(v.racketLabel ?? '')}</Hover> : 'Nothing'}. A new trade earns nothing for its first month.</p>
+        {open === 'racket' && <PickOne label="What it runs" on={run.racket} set={(k) => void set('racket', k)} list={run.rackets.map((x) => ({ k: x.key, l: x.label, end: x.pays }))} />}
+      </Section>}
+      <div className="rk-drop"><Deeds list={[{ key: 'drop', label: 'Let it go', hint: 'Somebody else will have it before long.', hard: true, go: () => set('drop') }]} /></div>
+    </>
+  );
+}
+
+/** The way in, on a place's row on the map. */
 export function PlaceRun({ v, run }: { v: VenueView; run: PlaceView }) {
-  const nav = useNav();
-  const [open, setOpen] = useState(false);
-  const [said, setSaid] = useState<string>();
-  const [sure, setSure] = useState(false);
-  const [books, setBooks] = useState(false);
-  const set = async (what: PlaceSetting, value?: string | number) => {
-    const r = await sim.command<string>({ c: 'place', id: v.id, set: what, value });
-    setSaid(r || undefined); setSure(false);
-    nav.refresh();
-  };
-  const pace = run.paces.find((x) => x.key === run.pace)!;
+  const [open, setOpen] = useState(false), shut = () => setOpen(false), pace = run.paces.find((x) => x.key === run.pace)!;
   return (
     <div className="place-run">
-      <button type="button" className="plink small" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Fold it away' : `How it's run: ${pace.label.toLowerCase()}`}</button>
-      {run.racket && <> <button type="button" className="plink small" onClick={() => setBooks(true)}>Open its books</button></>}
-      {books && <HouseSheet id={v.id} onClose={() => setBooks(false)} />}
-      {open && (run.locked ? <p className="small muted">{run.locked}</p> : (
-        <div className="place-set">
-          <div className="seg" role="group" aria-label="How hard it is run">
-            {run.paces.map((x) => <button key={x.key} type="button" className="btn" aria-pressed={x.key === run.pace} onClick={() => set('pace', x.key)}>{x.label}</button>)}
-          </div>
-          <div className="small muted">{pace.hint}</div>
-          <label className="small">Who minds it
-            <select className="wide" value="" onChange={(e) => { if (e.target.value) void set('mind', Number(e.target.value)); }}>
-              <option value="">{v.manager ? `${v.manager.first} ${v.manager.last}` : 'Nobody'}</option>
-              {run.minders.map((x) => <option key={x.ref.id} value={x.ref.id}>{x.you ? 'You' : `${x.ref.first} ${x.ref.last}`} · head for money {x.acumen} · discretion {x.discretion} · nerve {x.nerve}</option>)}
-            </select>
-          </label>
-          <div className="small muted">A head for money brings more in (a master about half as much again as a middling man) and decides how many places he can mind: one to four, and one more for each step up the table. Discretion keeps the heat off, and nerve helps hold the place. Changing the man takes an hour.</div>
-          <label className="small">What it runs
-            <select className="wide" value={run.racket ?? ''} onChange={(e) => { if (e.target.value) void set('racket', e.target.value); }}>
-              {!run.racket && <option value="">Nothing</option>}
-              {run.rackets.every((r) => r.key !== run.racket) && run.racket && <option value={run.racket}>{v.racketLabel}</option>}
-              {run.rackets.map((r) => <option key={r.key} value={r.key}>{r.label} · {r.pays}</option>)}
-            </select>
-          </label>
-          <div className="small muted">A new trade earns nothing for its first month.</div>
-          {sure ? <div className="small">Let it go for good? <button type="button" className="btn" onClick={() => set('drop')}>Let it go</button> <button type="button" className="btn" onClick={() => setSure(false)}>Keep it</button></div>
-            : <button type="button" className="plink small" onClick={() => setSure(true)}>Let it go</button>}
-        </div>
-      ))}
-      {said && <div className="notice">{said}</div>}
+      <button type="button" className="plink" onClick={() => setOpen(true)}>How it’s run: {pace.label.toLowerCase()}</button>
+      {open && (run.racket ? <RacketSheet id={v.id} at="run" onClose={shut} /> : <Sheet size="m" kicker="One of your places" title={cap(v.name)} beside={v.hoodName} onClose={shut}><Settings v={v} run={run} /></Sheet>)}
     </div>
   );
 }

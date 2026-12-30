@@ -1,0 +1,25 @@
+/* The Back Room. */
+.br-bar { position: sticky; top: 0; z-index: var(--z-tab); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s4); padding: var(--s3) 0; background: var(--paper); border-bottom: 1px solid var(--rule-2); }
+.br-bar input { width: 100%; min-width: 0; min-height: var(--h); padding: 0 var(--s4); border: 1px solid var(--rule-2); background: var(--card); color: var(--ink); font: 400 var(--f4)/1.2 var(--serif); }
+.br-bar .search input { flex: 1; }
+.br-pick { position: relative; }
+.br-found { position: absolute; left: 0; right: 0; top: 100%; max-height: 340px; overflow-y: auto; background: var(--card); border: 1px solid var(--ink); border-top: 0; }
+.br-row { display: flex; flex-wrap: wrap; gap: var(--s3); margin: var(--s4) 0; }
+.br-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--s4) var(--s7); align-items: start; margin-bottom: var(--s5); }
+.br-tools select { max-width: 100%; }
+.br-tools .br-row { margin: 0; }
+.br-tools .slider-row span:first-child { text-transform: capitalize; }
+.br-chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s3); }
+.br-levers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: var(--s3); align-items: start; }
+.br-levers > .on { grid-column: 1 / -1; }
+.br-subs { display: flex; flex-wrap: wrap; gap: var(--s3); max-height: 340px; overflow-y: auto; margin-top: var(--s3); padding-left: var(--s4); border-left: var(--edge) solid var(--ink); }
+.br-subs .btn { text-align: left; }
+.br-subs .btn i { display: block; font: 400 var(--f3)/1.3 var(--serif); color: var(--ink-3); }
+.br-none { margin-top: var(--s6); }
+@media (max-width: 720px) { .br-bar { grid-template-columns: minmax(0, 1fr); } .br-levers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.br .fold, .br .fold.shut { margin-top: var(--s4); }
+.br .fold > .tab-label { margin-top: 0; }
+.br-levers .act { width: 100%; }
+/* shut groups lie two abreast; one that is open takes the whole width */
+@media (min-width: 900px) { .br { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s7); align-items: start; } .br > :not(.fold.shut) { grid-column: 1 / -1; } }
+.br > .fold:not(.shut) { margin-bottom: var(--s4); }

@@ -1,0 +1,91 @@
+/* Every size, space and colour in the game. No other sheet may name a hex, a font size or a palette (scripts/css-lint.mjs).
+
+   What a mark means, everywhere (docs/UI.md):
+     red    --blood  against you, or about to run out
+     blue   --law    police, courts, prison, files
+     brass  --brass  you, and what is yours
+     green  --yes    it went your way; only on what came of something
+     ink fill        the one that is chosen
+     dashed          not certain, or not open to you
+   A mark is a 3px left edge (--edge), never a top edge. */
+:root {
+  --serif: 'EB Garamond', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --cond: 'Barlow Condensed', 'Arial Narrow', 'Helvetica Neue', sans-serif;
+  --type: 'Courier Prime', 'Courier New', monospace;
+  --scale: 1;
+
+  /* Nine sizes. Garamond never goes under --f3, condensed never under --f2; typewriter is --f1, and --f4 when it is a document. */
+  --f1: calc(12px * var(--scale));    /* typewriter: section heads, tags, keys, stamps */
+  --f2: calc(14px * var(--scale));    /* condensed: labels, counts, prices */
+  --f3: calc(15.5px * var(--scale));  /* Garamond small: hints and rows; condensed buttons */
+  --f4: calc(17px * var(--scale));    /* reading text; the name of a deed */
+  --f5: calc(19px * var(--scale));    /* names of people; letters and plays read at this */
+  --f6: calc(22px * var(--scale));    /* titles of cards, small figures */
+  --f7: calc(28px * var(--scale));    /* title of a letter, a sheet, a play */
+  --f8: calc(38px * var(--scale));    /* the big figure; the page title on a phone */
+  --f9: calc(60px * var(--scale));    /* the page title */
+  --lh-tight: 1.1; --lh-ui: 1.3; --lh-read: 1.5;
+  --track-type: .05em;
+
+  /* Seven spaces. Rows 8 above and below; inside a card 8; a card's padding 12 16; between cards 12; between columns 32;
+     above a section 32 and 12 under its rule; the page 24 32 80. */
+  --s1: 2px; --s2: 4px; --s3: 8px; --s4: 12px; --s5: 16px; --s6: 24px; --s7: 32px;
+  --h: 36px; --h-sm: 30px; --h-touch: 44px;
+  --edge: 3px;
+  --bar: 6px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --z-tab: 5; --z-letter: 40; --z-sheet: 50; --z-tip: 60; --z-toast: 70;
+
+  /* The dark cloth down the side, by day and by night. */
+  --spine: #1e1914; --spine-2: #2d261f; --spine-ink: #ece4d2; --spine-ink-2: #b3a78f; --spine-rule: #453b30;
+}
+@media (hover: none) { :root { --h: 44px; --h-sm: 44px; } }
+
+/* The two palettes. The page wears one; any box can wear either: class "lit" is paper, class "night" is ink. */
+:root, .lit, .ct {
+  color-scheme: light;
+  --paper: #eee8da; --paper-2: #e5ddcb; --paper-3: #d9cfba; --card: #f6f2e8;
+  --ink: #1c1915; --ink-2: #4b4439; --ink-3: #665d4f;
+  --rule: #c6bca6; --rule-2: #a99f88;
+  --blood: #7b1e1e; --blood-soft: #ead4cc; --law: #3d4b70; --law-soft: #d8dbe4; --brass: #76540f; --yes: #3d5a3a; --yes-soft: #e0e4d2;
+  --pick: #e4d09a;
+  --pt-paper: #efe9dc; --pt-ink: #221d17;
+  --shadow: 0 1px 0 rgba(28, 25, 21, .06), 0 10px 30px -18px rgba(28, 25, 21, .45);
+  --lift: 0 1px 0 rgba(28, 25, 21, .08), 0 2px 4px -1px rgba(28, 25, 21, .12), 0 14px 28px -16px rgba(28, 25, 21, .5);
+  --oc0: #7b1e1e; --oc1: #3f5f8a; --oc2: #3e6b4b; --oc3: #a5731c; --oc4: #6e3f6e; --oc5: #2f7777; --oc6: #b0562b; --oc7: #6e7a2c; --oc8: #a64d6c; --oc9: #6a4b30; --oc10: #5f6872; --oc11: #6f6c92; --oc12: #a99f88;
+}
+:root[data-theme='dark'], .night, .wr-room, .own-house, .console, .console-input {
+  color-scheme: dark;
+  --paper: #1b1915; --paper-2: #23201b; --paper-3: #35302a; --card: #26221c;
+  --ink: #ebe3d1; --ink-2: #bdb29c; --ink-3: #a0957e;
+  --rule: #3d372e; --rule-2: #57503f;
+  --blood: #dc7a69; --blood-soft: #3d221d; --law: #93a3cf; --law-soft: #262b3a; --brass: #e3b75a; --yes: #8fae7f; --yes-soft: #263022;
+  --pick: #4a4023;
+  --pt-paper: #b7ac95; --pt-ink: #1b1712;
+  --shadow: 0 10px 30px -18px rgba(0, 0, 0, .8);
+  --lift: 0 1px 0 rgba(255, 240, 210, .04), 0 18px 34px -16px rgba(0, 0, 0, .85);
+  --oc0: #cf6656; --oc1: #7fa2d6; --oc2: #7fb68c; --oc3: #dba94a; --oc4: #bd8cbd; --oc5: #6fc0c0; --oc6: #e08f62; --oc7: #b5c45e; --oc8: #dc8fae; --oc9: #bd9468; --oc10: #a7b0ba; --oc11: #aeabd6; --oc12: #57503f;
+}
+:root[data-theme='dark'] { --spine: #100e0b; --spine-2: #211d17; --spine-rule: #373027; }
+:root[data-contrast='high'], :root[data-contrast='high'] :is(.lit, .ct) {
+  --paper: #fffdf8; --paper-2: #f3efe4; --paper-3: #d8d0bd; --card: #ffffff;
+  --ink: #000000; --ink-2: #1e1b16; --ink-3: #3c372e; --rule: #6c6555; --rule-2: #3c372e;
+  --blood: #8c0000; --law: #1f2f6b; --brass: #5a3d00; --yes: #1f5430; --pick: #ffe08a;
+  --oc0: #8c0000; --oc1: #1f3d66; --oc2: #1f5430; --oc3: #7a4f00; --oc4: #55224f; --oc5: #115c5c; --oc6: #8a3a14; --oc7: #4f5a10; --oc8: #8a2f55; --oc9: #4b2f17; --oc10: #3c444d; --oc11: #4b4a78; --oc12: #3c372e;
+}
+:root[data-theme='dark'][data-contrast='high'], :root[data-contrast='high'] :is(.night, .wr-room, .own-house, .console, .console-input) {
+  --paper: #000000; --paper-2: #0d0c0a; --paper-3: #3a352b; --card: #0d0c0a;
+  --ink: #ffffff; --ink-2: #eee6d4; --ink-3: #cfc6b2; --rule: #8d8471; --rule-2: #cfc6b2;
+  --blood: #ff8a78; --law: #b7c6ff; --brass: #ffcb5e; --yes: #a3e0b0; --pick: #5a4a10;
+  --oc0: #ff8a78; --oc1: #a9c7ff; --oc2: #a3e0b0; --oc3: #ffcb5e; --oc4: #e5b4e5; --oc5: #90ecec; --oc6: #ffb088; --oc7: #d6e57a; --oc8: #ffb3cd; --oc9: #e2b98e; --oc10: #cfd6dd; --oc11: #cecbff; --oc12: #cfc6b2;
+}
+:root[data-contrast='high'] { --spine: #000000; --spine-2: #222222; --spine-ink: #ffffff; --spine-ink-2: #e6dfcf; --spine-rule: #8d8471; }
+:is(.lit, .night) { color: var(--ink); }
+
+/* Paint for the drawings, which are the same picture whatever the page wears. Never for text, a box or a line on a page. */
+:root {
+  --pic-black: #0f0d0a; --pic-soot: #17130f; --pic-dusk: #1c2028; --pic-coal: #2a2620; --pic-roof: #34302a; --pic-shadow: #4a4338;
+  --pic-line: #57503f; --pic-stone: #8d8168; --pic-ash: #a99f88; --pic-sand: #cfc4ad; --pic-cloth: #ece4d2; --pic-white: #f8f4ea;
+  --pic-lamp: #e3b75a; --pic-glow: #ecca7a; --pic-gold: #c9a35e; --pic-straw: #a08a5c; --pic-wood: #5b4030; --pic-wood-2: #7a5a34; --pic-brick: #b08968;
+  --pic-red: #7b1e1e; --pic-green: #6f7f58; --pic-blue: #33457c; --pic-sky: #9aa9d4; --pic-hot: #d0685a;
+}

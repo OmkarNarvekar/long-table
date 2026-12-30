@@ -1,4 +1,5 @@
 // What it came to. Two columns, as in any book. On one side there's what was made and what's still standing, and on the other there are names.
+import { toll } from '../../epilogue';
 import { nm } from '../../text';
 import { memoryLine } from '../../text';
 import type { Memory } from '../../types';
@@ -26,9 +27,9 @@ function stands(w: World, heads: number[]): string[] {
   for (const x of firm(w).laws) if (heads.includes(x.by)) out.push(`${LAWS[x.key].label}. It's still the law.`); const s = firm(w).straight; if (s?.done !== undefined && s.name) out.push(`${s.name}. It's on the glass.`); return out.slice(0, 14);
 }
 export function totalView(w: World) {
-  const f = firm(w), t = f.total, heads = [...new Set([...t.heads, w.player.charId])], all = t.open + t.other, share = all > 0 ? Math.round((t.open / all) * 100) : undefined, ks = (w.killings ?? []).filter((k) => k.day >= t.since && ((k.killer !== undefined && heads.includes(k.killer)) || (k.killerOutfit !== null && t.outfits.includes(k.killerOutfit)))), dead = ks.map((k) => ({ id: k.victim, year: yearOf(k.day), own: k.killer !== undefined && heads.includes(k.killer), age: P(w, k.victim) ? Math.floor((k.day - P(w, k.victim)!.born) / 365.25) : 0 })).filter((x) => P(w, x.id));
-  const lost = (w.killings ?? []).filter((k) => k.day >= t.since && !ks.includes(k) && P(w, k.victim)?.houseId === w.player.houseId).map((k) => ({ id: k.victim, year: yearOf(k.day) })), st = stands(w, heads), glad = people(w, heads, (m) => good.has(m.kind), 8), sore = people(w, heads, (m) => !good.has(m.kind), 8);
-  return { since: yearOf(t.since), share, open: Math.round(t.open), other: Math.round(t.other), dead: dead.slice(-24).reverse(), deadAll: dead.length, own: dead.filter((x) => x.own).length, lost: lost.slice(-10), stands: st, glad, sore, line: verdict(share, dead.length, st.length, glad.length), ends: t.ends.map((e) => ({ id: e.id, year: yearOf(e.d), line: e.line })), inRoom: [...dead.map((x) => x.id), ...lost.map((x) => x.id), ...glad.map((x) => x.id), ...sore.map((x) => x.id), ...t.ends.map((e) => e.id)].slice(0, 70) };
+  const f = firm(w), t = f.total, heads = [...new Set([...t.heads, w.player.charId])], all = t.open + t.other, share = all > 0 ? Math.round((t.open / all) * 100) : undefined, ks = toll(w), dead = ks.map((k) => ({ id: k.id, year: yearOf(k.day), by: k.by, own: k.by === w.player.charId, age: Math.floor((k.day - P(w, k.id)!.born) / 365.25) }));
+  const st = stands(w, heads), glad = people(w, heads, (m) => good.has(m.kind), 8), sore = people(w, heads, (m) => !good.has(m.kind), 8);
+  return { since: yearOf(t.since), share, open: Math.round(t.open), other: Math.round(t.other), dead: dead.slice(-24).reverse(), before: dead.slice(0, -24).reverse().map((x) => ({ id: x.id, name: nm(P(w, x.id)!), year: x.year })), deadAll: dead.length, own: dead.filter((x) => x.own).length, stands: st, glad, sore, line: verdict(share, dead.length, st.length, glad.length), ends: t.ends.map((e) => ({ id: e.id, year: yearOf(e.d), line: e.line })), inRoom: [...glad.map((x) => x.id), ...sore.map((x) => x.id), ...t.ends.map((e) => e.id), ...dead.slice(-24).flatMap((x) => (x.by === undefined ? [x.id] : [x.id, x.by]))].slice(0, 70) };
 }
 /** What somebody would say if they had to say it in one go. */
 export function verdict(share: number | undefined, dead: number, st: number, glad: number): string {

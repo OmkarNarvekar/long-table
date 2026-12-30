@@ -35,8 +35,10 @@ function ourNames(w: World, s: string): string {
 export function debtLine(w: World, f: Favour, head?: Person): string {
   const cr = P(w, f.creditor), db = P(w, f.debtor), reader = w.player.charId;
   const by = cr && cr.id === head?.id ? He(cr) : cap(called(w, cr));
-  const what = !db || db.id === head?.id || db.id === reader ? bookWords(f.what, db, reader) : whatDone(f.what, db, reader, called(w, db));
-  const whose = db && db.id !== head?.id && db.id !== reader && !/\b(his|him)\b/.test(f.what) ? ` for ${called(w, db)}` : '';   // the words don't say whose it was
+  // some lines were written with a woman's "her"; whose it was goes in where the word stands, so all of them are read as "his" and "him"
+  const said = db?.sex === 'f' ? f.what.replace(/\bher\b(?= [a-z]+ [A-Z])/g, 'his').replace(/\bher\b/g, 'him') : f.what;
+  const what = !db || db.id === head?.id || db.id === reader ? bookWords(said, db, reader) : whatDone(said, db, reader, called(w, db));
+  const whose = db && db.id !== head?.id && db.id !== reader && !/\b(his|him)\b/.test(said) ? ` for ${called(w, db)}` : '';   // the words don't say whose it was
   return `${by} ${ourNames(w, `${what}${whose}`)}.`;
 }
 

@@ -20,7 +20,7 @@ import { houseMembers } from './world';
 
 export interface LineRow { id: number; name: string; years: string; chair: string; role: string; fate: string; alive: boolean }
 export interface FeudRow { other: string; years: string; dead: number; how: string; open: boolean }
-export interface CityRow { name: string; heritage: string; places: number; hoods: number; since: number; mine: boolean }
+export interface CityRow { name: string; heritage: string; places: number; hoods: number; since: number; mine: boolean; once: boolean }
 export interface Verdict { key: 'table' | 'crew' | 'soldier' | 'inside' | 'quiet' | 'scattered' | 'extinct' | 'begun'; label: string; line: string }
 
 export interface EpilogueView {
@@ -81,6 +81,24 @@ function heads(w: World): Head[] {
     out.push({ p, from: e.from, to: e.to });
   }
   if (!out.length && w.people[w.player.charId]) out.push({ p: w.people[w.player.charId], from: w.day });
+  return out;
+}
+
+export interface TollRow { id: number; day: number; /** the head of the house who did it with his own hands */ by?: number }
+/** Everybody who was killed on the house's account while somebody of the line had the chair: by the head himself, or by the outfit he belonged to.
+ *  The last chapter, the Chronicle and the letters all count from this one list. */
+export function toll(w: World): TollRow[] {
+  const hs = heads(w), kept = w.v2?.firm?.total.outfits ?? [], out: TollRow[] = [];
+  for (const k of w.killings ?? []) {
+    if (!w.people[k.victim]) continue;
+    const by = k.killer !== undefined && hs.some((h) => h.p.id === k.killer) ? k.killer : undefined;
+    if (by === undefined) {
+      const o = k.killerOutfit;
+      if (o === null || o === undefined || k.day < (hs[0]?.from ?? 0)) continue;
+      if (!kept.includes(o) && !hs.some((h) => h.p.outfitId === o && k.day >= h.from && (h.to === undefined || k.day <= h.to))) continue;
+    }
+    out.push({ id: k.victim, day: k.day, by });
+  }
   return out;
 }
 
@@ -147,7 +165,7 @@ interface X {
   hid: number; H: string; heritage: Person['heritage']; motto?: string;
   hs: Head[]; cur: Person; first: Person;
   verdict: Verdict; O?: Outfit; lost?: Outfit;
-  all: Person[]; blood: Person[]; dead: Person[]; viol: Person[]; war: Person[]; kills: number; served: number;
+  all: Person[]; blood: Person[]; dead: Person[]; viol: Person[]; war: Person[]; kills: number; own: number; served: number;
   wealth: number; seats: Seat[]; careers: number;
   peak: number; peakYear: number; final: number; places: number; hoods: number;
   feuds: FeudRow[];
@@ -190,7 +208,8 @@ function gather(w: World): X {
     const how = open ? (mode === 'sofar' ? 'is not over' : 'was not over') : { sitdown: 'ended at a table, with money changing hands and nobody pleased', marriage: 'ended with a wedding, which is the only way these things are ever properly ended', extinction: 'ended when the last of them was in the ground', forgiveness: 'ended at a deathbed, when an old man made his sons say the words', faded: 'faded, because the men who cared were tired' }[f.endReason ?? 'faded'];
     return { other, years: `${yearOf(f.started)} to ${open ? (mode === 'sofar' ? 'now' : yearOf(day)) : yearOf(f.ended!)}`, dead: f.deaths.a + f.deaths.b, how, open };
   });
-  const base = { w, rng, mode, day, reveal, hid, H: house?.name ?? cur.last, heritage: house?.heritage ?? cur.heritage, motto: house?.motto, hs, cur, first, O, lost, all, blood, dead, viol: blood.filter(violent), war: blood.filter((p) => p.cause === 'war'), kills: all.reduce((n, p) => n + p.kills, 0), served, wealth, seats, careers, peak, peakYear, final, places, hoods: O?.turf.length ?? 0, feuds };
+  const killed = toll(w);
+  const base = { w, rng, mode, day, reveal, hid, H: house?.name ?? cur.last, heritage: house?.heritage ?? cur.heritage, motto: house?.motto, hs, cur, first, O, lost, all, blood, dead, viol: blood.filter(violent), war: blood.filter((p) => p.cause === 'war'), kills: killed.length, own: killed.filter((k) => k.by !== undefined).length, served, wealth, seats, careers, peak, peakYear, final, places, hoods: O?.turf.length ?? 0, feuds };
   return { ...base, verdict: verdictOf(base) };
 }
 
@@ -280,7 +299,7 @@ function pLine(x: X): string {
 }
 
 function pCost(x: X): string {
-  const { blood, dead, viol, war, kills, served, H } = x;
+  const { blood, dead, viol, war, kills, own, served, H } = x;
   const buried = dead.filter((p) => p.birthHouse === x.hid).length;
   const natural = buried - viol.length - war.length;
   const bits: string[] = [];
@@ -293,7 +312,7 @@ function pCost(x: X): string {
   }
   if (war.length) bits.push(`${Cap(numberWord(war.length))} went to the war and did not come back.`);
   if (served) bits.push(`${Cap(plural(served, 'person'))} of the name did time.`);
-  if (kills) bits.push(`The family did its own share of the killing: by the city's count, ${numberWord(kills)} dead at the hands of the name.`);
+  if (kills) bits.push(`The family did its own share of the killing: by the city's count, ${numberWord(kills)} dead${!own ? '' : own === kills ? ', and all of them by whoever had the chair' : `, ${numberWord(own)} of them by whoever had the chair`}.`);
   if (natural > 0) bits.push('The rest went the way people go, of age and illness and a bad stair.');
   return bits.join(' ');
 }
@@ -395,7 +414,7 @@ export function epilogueView(w: World): EpilogueView {
     { label: 'Years in the book', value: `${to - from + 1}`, note: `${from} to ${to}` },
     { label: 'In the chair', value: `${hs.length}`, note: hs.length > 1 ? `from ${x.first.first} to ${x.cur.first}` : x.first.first },
     { label: 'Born to the name', value: `${x.blood.length}`, note: `${x.blood.filter(isAlive).length} living` },
-    { label: 'Killed', value: `${x.viol.length}`, note: x.kills ? `and ${x.kills} dead at the hands of the name` : 'and none at its hands' },
+    { label: 'Killed', value: `${x.viol.length}`, note: x.kills ? `and ${x.kills} dead on its account` : 'and nobody on its account' },
     { label: 'In prison', value: x.served ? `${x.served}` : 'none', note: x.served ? 'of the name, at one time or another' : 'of the name, in all those years' },
     { label: 'Money in the house', value: usd(x.wealth) },
     ...(x.peak ? [{ label: 'At its height', value: pct(x.peak), note: `of the city, in ${x.peakYear}` }] : []),
@@ -409,7 +428,7 @@ export function epilogueView(w: World): EpilogueView {
   const mine = new Set(hs.map((h) => h.p.outfitId).filter((id): id is number => id !== null));
   const outs = Object.values(w.outfits);
   const standing: CityRow[] = outs.filter((o) => !o.dissolved).sort((a, b) => (owned.get(b.id) ?? 0) - (owned.get(a.id) ?? 0)).slice(0, 7)
-    .map((o) => ({ name: Cap(o.name), heritage: HERITAGE_LABEL[o.heritage] ?? o.heritage, places: owned.get(o.id) ?? 0, hoods: o.turf.length, since: yearOf(o.founded), mine: mine.has(o.id) }));
+    .map((o) => ({ name: Cap(o.name), heritage: HERITAGE_LABEL[o.heritage] ?? o.heritage, places: owned.get(o.id) ?? 0, hoods: o.turf.length, since: yearOf(o.founded), mine: o.id === x.O?.id, once: o.id !== x.O?.id && mine.has(o.id) }));
   return {
     mode: x.mode, house: x.H, heritage: HERITAGE_LABEL[x.heritage] ?? x.heritage, motto: x.motto,
     when: dateWords(x.day), span: `${from} to ${to}`, verdict, prose, line: lineRows(w, hs, x.reveal), figures, feuds: x.feuds,

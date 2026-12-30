@@ -62,6 +62,8 @@ function scenesFor(c: Ctx, job: Job): string[] {
 }
 export function jobMade(c: Ctx, job: Job) {
   const { w, rng } = c, had = work(w).faces[job.id]; if (had) return;
+  // nobody told him about it, and nobody else wants it done
+  if (job.source === 'own') { const lose = loses(c, job), scenes = isScore(job) ? [] : scenesFor(c, job); work(w).faces[job.id] = { ...lose, scenes, seen: 0, cast: castScenes(c, job, { scenes, loser: lose.loser }) }; return; }
   const giver = P(w, job.giver), by = giver ?? pickVictim(c, job.hood, 'civilian');
   // the family's own work needs no gossip: whoever hands it down wants what every captain wants
   const own = giver !== undefined && giver.outfitId !== null && giver.outfitId === me(w).outfitId;
@@ -136,7 +138,7 @@ acts('wk', {
       return `${how} There's nothing left to be surprised by. ${JOB[j.def].pay[1] > 0 ? j.luck > 0.66 ? 'And there\'s more in it than anybody told you.' : j.luck > 0.33 ? 'There\'s about as much in it as they said.' : 'There isn\'t as much in it as they said. There seldom is.' : 'You know what they want, and why.'}${seen}`;
     },
   },
-  skip: { label: 'Leave it', hint: 'Somebody else may want it.', can: (z, t) => (z.v.work?.finds.some((f) => f.id === t) ? undefined : ''), run: (z, t) => { const x = work(z.w); x.finds = x.finds.filter((f) => f.id !== t); return ''; } },
+  skip: { label: 'Let it go', hint: 'Somebody else may want it.', can: (z, t) => (z.v.work?.finds.some((f) => f.id === t) ? undefined : ''), run: (z, t) => { const x = work(z.w); x.finds = x.finds.filter((f) => f.id !== t); return ''; } },
 });
 /** Who would be useful when it happens. */
 function helps(b: string): string[] { return [...new Set((BEATS[b]?.opts ?? []).flatMap((o) => [o.role ? ROLE_LABEL[o.role] : undefined, o.skill ? LEAN[o.skill] : undefined]))].filter((s): s is string => !!s); }
@@ -160,7 +162,7 @@ export function faceView(w: World, job: Job) {
   return {
     night: k === 'quick' ? undefined : { label: NIGHT[k].label, tip: NIGHT[k].tip, line: NIGHT[k].line }, asked: f.asked && isAlive(P(w, f.asked.by)) ? f.asked.by : undefined,
     whose: f.whose, ...WHOSE[f.whose], by: isAlive(by) ? by.id : undefined, how: by && x && f.told !== undefined ? TOLD[f.told % TOLD.length].replace('{n}, {job},', jobOf(by).toLowerCase() === 'nothing' ? `${nm(by)}` : `${nm(by)}, ${jobOf(by).toLowerCase()},`) : undefined, wants: by && x ? about(by, x.line) : undefined,
-    who: isAlive(loser) ? loser.id : undefined, firm: f.firm, home, know: Math.round(knows(w, job.hood)), knowWord: knowWord(knows(w, job.hood)), moves: moves(w, job, f),
+    who: isAlive(loser) ? loser.id : undefined, firm: f.firm, days: Math.max(0, job.expires - w.day), home, know: Math.round(knows(w, job.hood)), knowWord: knowWord(knows(w, job.hood)), moves: moves(w, job, f),
     seen: f.scenes.slice(0, f.seen).map((k) => ({ title: BEATS[k].title, id: castOf(w, job, k)?.id, text: beatText(w, { ...job, beat: k, sure: undefined }).text.split('\n\n')[1] ?? '', helps: helps(k).slice(0, 3) })), more: f.scenes.length > f.seen, known: !!f.known,
   };
 }

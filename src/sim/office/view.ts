@@ -6,6 +6,7 @@ import { fmtMonth } from '../calendar';
 import { has } from '../world';
 import { He } from '../text';
 import { intelOn, ref, sources } from '../view';
+import { patternOf } from '../view2';
 import { HOLD_LABEL, holdOf } from '../seats';
 import { INSTITUTIONS } from '../data/seats';
 import { RACKETS, under } from '../data/rackets';
@@ -53,13 +54,13 @@ const COULD = { strike: 'shut your places', inspect: 'send inspectors to your pl
 function desk(w: World, m: Mine, s: Seat, src: Set<number>): OfficeDesk {
   const h = holderOf(w, s)!, x = seeOff(w, s), on = pays(w, m, s), kin = s.kin === m.o.id, them = rivalOwner(w, m, s), fee = s.payroll[m.o.id] ?? 0, st = stands(w, m, s, h), want = wantOf(w, m, s, h), hold = holdOf(w, s, m.o.id);
   const v: OfficeDesk = {
-    id: s.id, house: s.title, area: s.kind === 'union' ? undefined : s.area, who: ref(w, h, src, Math.max(1, intelOn(w, h.id, src).level)), called: called(s, h), side: on ? 'Yours' : them ? `${cap(them.name)} have ${h.sex === 'f' ? 'her' : 'him'}` : HOLD_LABEL[hold] === 'Neutral' ? 'Nobody\'s' : HOLD_LABEL[hold],
+    id: s.id, house: s.title, area: s.kind === 'union' ? undefined : s.area, who: ref(w, h, src, Math.max(1, intelOn(w, h.id, src).level)), called: called(s, h), side: on ? 'Yours' : them ? `${cap(them.name)} have ${h.sex === 'f' ? 'her' : 'him'}` : HOLD_LABEL[hold] === 'Neutral' ? 'Nobody’s' : HOLD_LABEL[hold], does: `${does(s)}.`,
+    clean: !on && !them && !kin && has(h, 'honest'), whose: them && !on ? { id: them.id, name: them.name, pattern: patternOf(w).get(them.id) ?? 0 } : undefined,
     quirk: want?.text ?? '', home: s.hoods.includes(m.p.hood) && s.hoods.length > 0, rows: [], notes: [], groups: [], yours: on, theirs: !!them && !on, fee, gain: x.gain ?? 0, want: want?.short, flag: officeFlag(w, m, s, h),
   };
-  v.rows.push({ k: 'Does', v: `${does(s)}.` });
   if (kin) v.rows.push({ k: 'Costs', v: 'Nothing. It\'s in the family' });
   else if (fee) v.rows.push({ k: 'Costs', v: `${money(fee)} a month` });
-  else v.rows.push({ k: 'Takes', v: them ? `An envelope from ${them.name}` : has(h, 'honest') ? 'Nothing, from anybody' : 'Nothing from you', tone: them ? 'blood' : undefined });
+  else if (them) v.rows.push({ k: 'Takes', v: `An envelope from ${them.name}`, tone: 'blood' });
   if (on && x.gain !== undefined && !x.lines?.length) v.rows.push({ k: 'Last month', v: IDLE[s.kind] ?? 'Nothing came up.' });
   if (x.lines?.length) v.rows.push({ k: 'Last month', v: `${x.gain ? `Brought ${money(x.gain)}. ` : ''}${x.lines.join('. ')}.` });
   if (x.loan) v.rows.push({ k: 'You owe', v: `${money(x.loan.per)} a month to the pension fund, ${x.loan.left} more ${x.loan.left === 1 ? 'time' : 'times'}` });
@@ -70,7 +71,7 @@ function desk(w: World, m: Mine, s: Seat, src: Set<number>): OfficeDesk {
   if (them && !on && sour(w, m, them) >= 18) { const b = blowOf(w, s, m.o); if (b) v.notes.push(`${cap(them.name)} have it in for you, and ${h.sex === 'f' ? 'she' : 'he'} could ${COULD[b.k]}.`); }
   const add = (key: 'terms' | 'give' | 'ask' | 'move', label: string, choices: Choice[]) => { if (choices.length) v.groups.push({ key, label, choices: order(choices) }); };
   if (h.houseId !== m.p.houseId) add('terms', 'Terms', termsC(w, m, s, h));
-  add('give', 'See to it', giveC(w, s));
+  add('give', 'Give', giveC(w, s));
   add('ask', 'Ask', askC(w, s));
   if (h.houseId !== m.p.houseId) add('move', 'Against', moveC(w, m, s, h));
   return v;

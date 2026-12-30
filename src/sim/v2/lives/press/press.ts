@@ -14,7 +14,7 @@ import type { FrontV2, PressV2, TipV2 } from './types';
 export const PAPERS = [['The Clarion', 'The Star'], ['The Evening Lamp', 'The Globe'], ['The Harrow Post', 'The Courier']] as const;
 class Press extends Life<'press'> {
   readonly key = 'press'; readonly label = 'The Paper'; readonly path = 'press'; readonly role = 'reporter';
-  readonly day = 'You\'ve got the night desk, a telephone, and a spike with things on it. It\'s all on the page called The Paper.';
+  readonly day = 'You\'ve got the night desk, a telephone, and a spike with things on it. It\'s all in The Paper.';
   readonly rungs = [
     { at: 0, label: 'The night desk', line: 'Your chair has only got three wheels. Whoever had it before you got used to it.' }, { at: 24, label: 'A name at the top', line: 'They put your name over it now, in small letters. Your mother has got a drawer.' },
     { at: 48, label: 'The one that they ask for', line: 'People ring up, and won\'t talk to anybody else. Some of them ring up and don\'t say anything.' }, { at: 72, label: 'The one that they buy it for', line: 'Men in good offices send out for it before they\'ve taken off their coats, and they read it standing up.' },

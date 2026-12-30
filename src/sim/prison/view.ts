@@ -16,7 +16,7 @@ export interface SectionView {
   goods: { name: string; price: string }[];
 }
 export interface CarView { key: string; name: string; men: number; power: number; mine: boolean; holds: string[]; boss?: string }
-export interface StaffView { name: string; trait: string; post: string; owner?: string; price: number }
+export interface StaffView { id: number; at: string; name: string; trait: string; post: string; owner?: string; price: number }
 export interface PrisonPanel {
   at: string; atName: string; blurb: string; juice: number; juiceWord: string; fear: number; scrut: number; lock: number; tension: number;
   sections: SectionView[]; cars: CarView[]; staff: StaffView[]; here: Person[];
@@ -74,7 +74,7 @@ export function prisonPanel(w: World, pl: Person): PrisonPanel | undefined {
       key: x.key, name: x.name, men: x.men.length, power: Math.round(x.power), mine: x === mine, boss: x.boss ? `${x.boss.first} ${x.boss.last}` : undefined,
       holds: Object.entries(ps.sec!).filter(([k, s]) => k !== 'hole' && holderOf(s) === x.key).map(([k]) => sectionName(sectionDef(k)!, ps.key)),
     })),
-    staff: (ps.staff ?? []).map((g) => ({ name: g.name, trait: g.trait, post: sectionName(sectionDef(g.post)!, ps.key), owner: g.owner ? cars.find((x) => x.key === g.owner)?.name : undefined, price: g.price })),
+    staff: (ps.staff ?? []).map((g) => ({ id: g.id, at: g.post, name: g.name, trait: g.trait, post: sectionName(sectionDef(g.post)!, ps.key), owner: g.owner ? cars.find((x) => x.key === g.owner)?.name : undefined, price: g.price })),
     here: hereIn(w, ps, at).filter((x) => isAlive(x) && x.id !== pl.id),
     hole: my.hole && my.hole > w.day ? my.hole : undefined,
     schemes: (my.schemes ?? []).map((r) => { const d = schemeDef(r.key)!; const wo = r.who ? w.people[r.who] : undefined; return { name: `${d.name}${wo ? `, ${wo.first} ${wo.last}` : ''}`, step: d.stages[r.stage].label, wait: w.day < r.ready ? `ready in ${Math.ceil(r.ready - w.day)} days` : 'ready' }; }),

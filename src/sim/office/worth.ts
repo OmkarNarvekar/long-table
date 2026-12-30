@@ -106,7 +106,7 @@ export function worthMonthly(c: Ctx) {
       if (o.id !== you) continue;
       const x = offOf(w, s);
       x.gain = g.money; x.lines = g.lines; x.had = (x.had ?? 0) + g.money;
-      if (g.paid > 0) (w.ledger ??= []).push({ day: w.day, line: `through ${officeName(s.title)}`, amount: g.paid });
+      if (g.paid > 0) (w.ledger ??= []).push({ day: w.day, line: `through the ${officeName(s.title)}`, amount: g.paid });
     }
   }
   if (w.ledger && w.ledger.length > 400) w.ledger.splice(0, w.ledger.length - 400);

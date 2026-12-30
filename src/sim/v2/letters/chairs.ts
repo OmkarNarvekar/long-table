@@ -93,7 +93,7 @@ export const CHAIR_LETTERS = [
     answers: {
       maybe: { is: 'take', say: '"I\'ve lost things before."', hint: 'It isn\'t a promise. {who.He}\'ll pay if it never gets there.', tells: (s) => asked(s, (e, p) => { e.lose = { who: p.id, pay: Number(s.x.pay) }; return said(s, 'lose:maybe', LOSE_SAID.maybe, p); }) },
       no: { is: 'refuse', say: '"Not this week."', hint: '{who.He}\'ll remember it, and so will you.', tells: (s) => asked(s, (_e, p) => { remember(s.w, p.id, me(s.w).id, { kind: 'slight', act: 'v2_wouldnt_lose', w: 6 }); return said(s, 'lose:no', LOSE_SAID.no, p); }) },
-      tell: { is: 'refuse', say: 'Tell whoever sent it', hint: 'That one of {from.his} own captains was asking.', tells: (s) => asked(s, (e, p) => {
+      tell: { is: 'refuse', say: 'Tell whoever sent it', hint: 'That one of {from.his} own capos was asking.', tells: (s) => asked(s, (e, p) => {
         const { w } = s, a = P(w, e.from); if (isAlive(a)) { remember(w, a.id, me(w).id, { kind: 'debt', act: 'v2_told', w: 14 }); remember(w, a.id, p.id, { kind: 'betrayal', act: 'v2_border', w: 14 }); rate(w, a, 12, 'talk', 'came back up the stairs to tell him something that he needed to know'); } remember(w, p.id, me(w).id, { kind: 'betrayal', act: 'v2_told_boss', w: 26 }); p.standing = Math.max(0, p.standing - 10); return a ? said(s, 'lose:tell', LOSE_SAID.tell, p, { m: a }) : GONE_ERRAND;
       }) },
     },

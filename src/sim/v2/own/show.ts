@@ -27,7 +27,7 @@ export const over = (w: World) => { const o = mine(w), p = me(w); if (!o || lead
 
 /** How much noise the unexplained part of it makes, 0 to 100. */
 export const loudness = (w: World) => { const o = ownOf(w), g = useOf(w, 'garage') ? 0.85 : 1; return lim(Math.log10(1 + o.loud / era(w, 45)) * 44 * g); };
-export const LOUD: [number, string][] = [[75, 'Everybody is asking'], [50, 'Somebody will ask'], [25, 'One or two have wondered'], [0, 'You could explain all of it']];
+export const LOUD: [number, string][] = [[75, 'Everybody is asking'], [50, 'Somebody will ask'], [25, 'One or two have wondered'], [0.5, 'You could explain all of it'], [0, 'You haven\'t spent anything they\'d ask about']];
 export const SHOW: [number, string][] = [[80, 'Children follow you'], [58, 'People point out the house'], [38, 'People move over for you'], [22, 'You\'re doing well'], [10, 'You get by'], [0, 'Nobody looks twice']];
 export const wordAt = (t: [number, string][], n: number) => t.find(([at]) => n >= at)![1];
 /** He has spent this where people could see. What he can explain goes first. */
@@ -42,10 +42,10 @@ export function reckon(w: World) {
 /** Where he stands, in one sentence. */
 export function corner(w: World): { key: 'known' | 'loud' | 'quiet' | 'miser' | 'even'; t: string } {
   const s = show(w), d = due(w, me(w)), l = loudness(w), rich = me(w).wealth > era(w, 1500) && s < d;
-  if (l >= 45) return { key: 'loud', t: `People are impressed, and one or two of them are paid to be. There's ${$(ownOf(w).loud)} on show that you couldn't account for.` };
-  if (rich) return { key: 'miser', t: 'Nobody would think that you had it. If anybody found out, they\'d know where to look, because you haven\'t got anywhere else to put it.' };
-  if (s > d + 12) return { key: 'known', t: 'You live better than people in your position do, and there\'s a reason for every bit of it.' };
-  if (s < d - 10) return { key: 'quiet', t: 'You don\'t look like much. It\'s safe, and people have begun to wonder if it\'s true.' };
+  if (l >= 45) return { key: 'loud', t: `There's ${$(ownOf(w).loud)} on show that you couldn't account for.` };
+  if (rich) return { key: 'miser', t: 'Nobody would think that you had it. You look like last winter.' };
+  if (s > d + 12) return { key: 'known', t: 'You live better than your neighbours do, and you can say why.' };
+  if (s < d - 10) return { key: 'quiet', t: 'You don\'t look like much. People have begun to wonder if it\'s true.' };
   return { key: 'even', t: 'You look like what you are.' };
 }
 export { yearOf };

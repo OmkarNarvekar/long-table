@@ -26,7 +26,7 @@ export const COURT_LETTERS = [
       take: {
         is: 'help', say: '"Sit down, and start at the beginning."', hint: '{fee} if you win, and a third of it if you don\'t.',
         does: [(s) => { const p = s.p('who')!, j = jobOf(s.w, Number(s.x.job)); list(s.c, { key: 'client', who: p.id, job: j?.id, years: s.rng.int(1, 4), crime: crimeOf(s.c, j?.id), hood: j?.hood ?? p.hood, fee: s.n('fee'), did: j?.leader }, { grade: 0, self: true, scene: 'v2_trial' }); }],
-        ends: '{who.He} started at the beginning. It was about {who.his} grandfather. It\'ll be heard in a few weeks. The date is on the page about the law.',
+        ends: '{who.He} started at the beginning. It was about {who.his} grandfather. It\'ll be heard in a few weeks. The date is up in The Department.',
       },
       no: { is: 'refuse', say: '"I\'m very busy just now."', hint: 'Somebody else can have it.', ends: '{who.He} thanked you, and went down the stairs very carefully.' },
     },

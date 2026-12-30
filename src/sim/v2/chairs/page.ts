@@ -1,6 +1,6 @@
 // The city from any man's chair, as far as the player has found out. Everything he knows is what was so on the day he heard it. From here
 // he can ask, tell a man something that isn't true, sell what he knows, offer terms, and see to whatever is in his coat.
-import { ownChair, waitingHigh } from '../high/page';
+import { ownChair } from '../high/page';
 import { age } from '../../world';
 import { director } from '../../director';
 import { atWar, warsOf } from '../../ops';
@@ -83,7 +83,7 @@ acts('ch', {
     const { w, rng } = z, x = sitter(z, t)!, it = terms(z, x.o).find((q) => q.key === a)!, n = it.t.k === 'lend' ? 0.95 : pacts.willing(w, x.o, z.o!, it.t); if (!rng.chance(n)) { hurt(x.o, z.o!, 2); return `${He(x.p)} heard you out. ${He(x.p)} said that ${he(x.p)} would think about it, in the voice that people use for that.`; }
     const p = pacts.agree(z.c, z.o!, x.o, it.t, 'You went and asked.'); return `${pacts.line(w, p)}. ${p.secret ? 'Nobody is to know. You left by the kitchen.' : `${He(x.p)} walked you to the door, so that the street could see it.`}`;
   } },
-  border: { label: 'Leave each other\'s streets alone', hint: 'You and him, and neither of your bosses.', hours: 1, tip: 'A quiet deal between two captains. Your places in that neighbourhood and his are left alone. If your boss finds out, you\'ll have to explain it.', can: (z, t) => { const x = sitter(z, t); return !x || x.boss || z.me.rank !== 'capo' || !z.o || !isPower(z.w, z.o) || x.o === z.o || !near(z.w, z.o, x.o) ? '' : borderOf(z.w, z.me.id) ? 'You\'ve got one of those already, and one is enough to hide.' : borderOf(z.w, x.p.id) ? 'He seems to be suited already.' : undefined; }, odds: (z, t) => { const x = sitter(z, t)!, k = captain(z.w, x.p)?.k; return chance(0.4 + loyalty(z.w, x.p.id, z.me.id) / 150 + (k === 'safe' || k === 'son' || k === 'own' ? 0.25 : 0) - (k === 'street' ? 0.2 : 0)); }, run: (z, t) => {
+  border: { label: 'Leave each other\'s streets alone', hint: 'You and him, and neither of your bosses.', hours: 1, tip: 'A quiet deal between two capos. Your places in that neighbourhood and his are left alone. If your boss finds out, you\'ll have to explain it.', can: (z, t) => { const x = sitter(z, t); return !x || x.boss || z.me.rank !== 'capo' || !z.o || !isPower(z.w, z.o) || x.o === z.o || !near(z.w, z.o, x.o) ? '' : borderOf(z.w, z.me.id) ? 'You\'ve got one of those already, and one is enough to hide.' : borderOf(z.w, x.p.id) ? 'He seems to be suited already.' : undefined; }, odds: (z, t) => { const x = sitter(z, t)!, k = captain(z.w, x.p)?.k; return chance(0.4 + loyalty(z.w, x.p.id, z.me.id) / 150 + (k === 'safe' || k === 'son' || k === 'own' ? 0.25 : 0) - (k === 'street' ? 0.2 : 0)); }, run: (z, t) => {
     const x = sitter(z, t)!, k = captain(z.w, x.p)?.k; if (!z.rng.chance(chance(0.4 + loyalty(z.w, x.p.id, z.me.id) / 150 + (k === 'safe' || k === 'son' || k === 'own' ? 0.25 : 0) - (k === 'street' ? 0.2 : 0)))) return `${He(x.p)} said that ${he(x.p)} hadn't heard that, and that you hadn't said it.`;
     const h = x.o.turf.find((q) => z.o!.turf.includes(q)) ?? x.p.hood, b = captains.strikeBorder(z.w, z.me, x.p, h); city(z.w).seen.push(b.id); return `You shook hands over a plate of clams. ${z.w.hoods[h].name} is going to be a very quiet place.`;
   } },
@@ -96,7 +96,7 @@ export function chairsView(z: Z, arg?: unknown) {
   const when = (d: number) => { const m = Math.round((w.day - d) / 30.44); return m < 1 ? 'this month' : m === 1 ? 'a month ago' : m < 18 ? `${m} months ago` : 'long ago'; };
   const chair = x && (() => {
     const k = ct.known[x.p.id] ?? {}, h = x.boss ? headOf(w, x.o) : undefined, knows = Object.keys(k).length, seen = pactsOf(w, x.o.id).filter((p) => !p.secret || ct.seen.includes(p.id) || mineIn(w, p)), b = borderOf(w, x.p.id);
-    const rows = x.boss ? KEYS.map((r) => ({ key: r, label: ROWS[r].label, tip: ROWS[r].tip, text: k[r]?.t, how: k[r]?.how, when: k[r] && when(k[r]!.d), old: !!k[r] && w.day - k[r]!.d > 300 })) : [{ key: 'own', label: 'Wants for himself', tip: 'It needn\'t suit his boss. A captain can be worked on when his boss can\'t be.', text: k.own?.t, how: k.own?.how, when: k.own && when(k.own.d), old: !!k.own && w.day - k.own.d > 900 }];
+    const rows = x.boss ? KEYS.map((r) => ({ key: r, label: ROWS[r].label, tip: ROWS[r].tip, text: k[r]?.t, how: k[r]?.how, when: k[r] && when(k[r]!.d), old: !!k[r] && w.day - k[r]!.d > 300 })) : [{ key: 'own', label: 'Wants for himself', tip: 'It needn\'t suit his boss. A capo can be worked on when his boss can\'t be.', text: k.own?.t, how: k.own?.how, when: k.own && when(k.own.d), old: !!k.own && w.day - k.own.d > 900 }];
     const bent = BENT.find(([t]) => has(x.p, t));
     return {
       id: x.p.id, of: x.o.name, isBoss: x.boss, age: age(w, x.p), inside: isInside(w, x.p), size: SIZE(strength(w, x.o), mid), wars: warsOf(w, x.o.id).map((q) => w.outfits[q.a === x.o.id ? q.b : q.a]?.name).filter(Boolean) as string[], bent: x.boss && knows > 1 && bent ? (x.p.sex === 'f' ? bent[1].replace(/\bHe\b/g, 'She').replace(/\bhe\b/g, 'she').replace(/\bhim\b/g, 'her') : bent[1]) : undefined,
@@ -121,7 +121,7 @@ export const chairs: Part = {
   day: errand.daily, week: (c) => { if (c.w.v2?.city) pacts.weekly(c); },
   month: (c) => { if (!c.w.v2?.city?.heads || !Object.keys(c.w.v2.city.heads).length) { reckons.quarter(c); captains.quarter(c); } captains.monthly(c); pacts.monthly(c); },
   quarter: (c) => { captains.quarter(c); reckons.quarter(c); },
-  pages: { chairs: chairsView }, calls: (w) => { const e = w.v2?.city?.errands ?? [], a = waitingHigh.ask(w); return { chairs: e.length + a.length ? { n: e.length + a.length, soon: e.some((x) => x.due - w.day < 3) || a.some((x) => x.days < 10), lines: [...a.map((x) => ({ who: x.who, text: x.text })), ...e.map((x) => ({ who: nm(w.people[x.from]), text: `a letter for ${nm(w.people[x.to])}` }))] } : undefined }; },
+  pages: { chairs: chairsView }, calls: (w) => { const e = w.v2?.city?.errands ?? []; return { chairs: e.length ? { n: e.length, soon: e.some((x) => x.due - w.day < 3), lines: e.map((x) => ({ who: nm(w.people[x.from]), text: `a letter for ${nm(w.people[x.to])}` })) } : undefined }; },
 };
 /** The rules that the base game asks about (see ext.ts). */
 export const rulesOfChairs = {
