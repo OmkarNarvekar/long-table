@@ -26,7 +26,8 @@ const hated = (w: World, p: Person) => [...ensureIndex(w).rm.get(p.id)?.values()
 const hates = (w: World, p: Person, q: Person) => { const r = ensureIndex(w).rm.get(p.id)?.get(q.id); return !!r && hatredOf(r) > HATES && grown(w, q) && q.houseId !== p.houseId && !kinWord(w, p, q); };
 const hatesYou = (w: World, p: Person) => { const r = ensureIndex(w).rm.get(p.id)?.get(me(w).id); return !!r && hatredOf(r) > 14; };
 const everybody = (w: World) => [...ensureIndex(w).alive].map((id) => w.people[id]);
-const hunts = (w: World, p: Person) => inLife(w, p) && hated(w, p).some((q) => inLife(w, q) && christian(q));
+/** Somebody who knows him would like to. It's asked of the people he knows: the other way round everybody would be asked about everybody. */
+const hunted = (w: World, p: Person) => [...ensureIndex(w).rm.get(p.id)?.keys() ?? []].some((k) => { const q = w.people[k]; return inLife(w, q) && hates(w, q, p); });
 const hunters = (w: World) => everybody(w).filter((p) => inLife(w, p) && hated(w, p).length);
 const BABY = [RING.children, RING.grandchildren, RING.nephews, RING.siblings];
 const babyOf = (w: World, p: Person) => BABY.flatMap((ring) => ring(w, p)).find((q): q is Person => isAlive(q) && age(w, q) < 2);
@@ -83,14 +84,12 @@ export const TAILOR = new Story('v2_s_tailor', {
     whose: new ReasonPart({
       you: ({ w }: Ctx) => (everybody(w).some((p) => inLife(w, p) && hatesYou(w, p)) ? 2 : 0),
       other: ({ w }: Ctx) => (everybody(w).some((p) => inLife(w, p) && hated(w, p).length > 0) ? 1 : 0),
-      self: ({ w }: Ctx) => (everybody(w).some((p) => hunts(w, p)) ? 1 : 0),
+      self: ({ w }: Ctx) => (everybody(w).some((p) => inLife(w, p) && christian(p) && hunted(w, p)) ? 1 : 0),
     }),
     tailor: new PersonPart({ life: false, roles: ['shopkeeper', 'seamstress', 'clerk'], age: [45, 82], also: (p, { w }) => stranger(w, p) }),
-    // who would like to bury the customer comes first, if it's the customer's own funeral: the other way round everybody would be asked about everybody
-    hunter: new PersonPart({ optional: true, age: [21, 90], also: (p, { w }, so) => so.whose === 'self' && hunts(w, p) }),
     // the one who ordered it; and whoever they'd bury, or whoever would like to bury them
-    buyer: new PersonPart({ life: true, age: [21, 78], also: (p, { w }, so) => inLife(w, p) && (so.whose === 'you' ? hatesYou(w, p) : so.whose === 'other' ? hated(w, p).length > 0 : christian(p) && !!P(w, Number(so.hunter ?? -1)) && hates(w, P(w, Number(so.hunter))!, p)), better: (p, { w }, so) => (so.whose !== 'self' && babyOf(w, p) ? 12 : 1) }),
-    whom: new PersonPart({ optional: true, age: [21, 90], also: (p, { w }, so) => { const b = P(w, Number(so.buyer)); return !!b && grown(w, p) && (so.whose === 'other' ? hates(w, b, p) : so.whose === 'self' && p.id === Number(so.hunter)); } }),
+    buyer: new PersonPart({ life: true, age: [21, 78], also: (p, { w }, so) => inLife(w, p) && (so.whose === 'you' ? hatesYou(w, p) : so.whose === 'other' ? hated(w, p).length > 0 : christian(p) && hunted(w, p)), better: (p, { w }, so) => (so.whose !== 'self' && babyOf(w, p) ? 12 : 1) }),
+    whom: new PersonPart({ optional: true, age: [21, 90], also: (p, { w }, so) => { const b = P(w, Number(so.buyer)); return !!b && grown(w, p) && (so.whose === 'other' ? hates(w, b, p) : so.whose === 'self' && inLife(w, p) && hates(w, p, b)); } }),
     red: new PersonPart({ life: true, age: [21, 78], also: (p, { w }, so) => inLife(w, p) && p.sex === P(w, Number(so.buyer))?.sex && notIn('buyer', 'whom')(p, { w } as Ctx, so) }),
     blue: new PersonPart({ life: true, age: [21, 78], also: (p, { w }, so) => inLife(w, p) && p.sex === P(w, Number(so.buyer))?.sex && notIn('buyer', 'whom', 'red')(p, { w } as Ctx, so), better: (p, { w }) => (babyOf(w, p) ? 6 : 1) }),
     baby: new Close(BABY, { to: 'buyer', age: [0, 1], never: [], optional: true, anywhere: true }),
