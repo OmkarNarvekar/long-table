@@ -361,7 +361,7 @@ export const WOODS = new Vigil('woods', {
   seats: (s) => [
     ...(withOld(s) || (s.x.oldAt === 'house' && s.x.place === 'house') ? [{ id: s.n('old'), note: s.g('breath') < 40 ? 'out of breath' : 'in no hurry', mood: s.g('breath') < 40 ? 'uneasy' as const : 'calm' as const }] : []),
     ...(withFirst(s) ? [{ id: s.n('first'), note: s.x.able === 'yes' ? 'good at this' : 'holding your sleeve', mood: s.x.able === 'yes' ? 'wary' as const : 'afraid' as const }] : []),
-    ...(s.x.treeAt === 'with' ? [{ id: s.n('tree'), note: 'swearing', mood: 'anger' as const }] : []),
+    ...(s.x.treeAt === 'with' ? [{ id: s.n('tree'), note: 'swearing', mood: 'angry' as const }] : []),
     ...(s.x.place === 'house' && s.at < 3 ? [{ id: s.n('host'), note: 'the host', mood: 'uneasy' as const }] : []),
   ],
   // only what he can see from there, or has been told: never where the line is, unless they're in front of him
