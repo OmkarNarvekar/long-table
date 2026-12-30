@@ -72,7 +72,7 @@ export const WONTBETOLD = new Story('v2_a_wontbetold', {
       },
     },
     table: {
-      stamp: 'SUNDAY, ONE O\'CLOCK', art: 'table', mood: 'tense', size: 0.7, with: ['old', 'contact'], broken: 'after', brings: atTable,
+      stamp: 'SUNDAY, ONE O\'CLOCK', art: 'table', mood: 'tense', size: 0.7, with: ['old', 'contact'], broken: 'nine', brings: atTable,
       title: 'That\'s three',
       words: `{contact} has come with a box from a cake shop, tied with ribbon, and has been given the good chair. {old} has his own. He passes everything himself, the bread and the beans and the salt, and he watches how they're taken.\n\n"It's only one sentence," {contact} says. "There's no harm in it."\n\nThat's three times.\n\n"Say it, then," says {old}. "What you'd like me to say. I'd like to hear how it goes."\n\n{contact} puts down {contact.his} fork. "I've looked in the boxes," {contact.he} says, to the beans, "and it's tractors."[young:yes?  {kid} asks what sort of tractors.]\n\n"And have you?" says {old}.`,
       answers: {
@@ -83,7 +83,7 @@ export const WONTBETOLD = new Story('v2_a_wontbetold', {
       },
     },
     hall: {
-      stamp: 'THURSDAY NIGHT', art: 'stage', mood: 'tense', size: 0.8, with: ['old', 'contact'], broken: 'after',
+      stamp: 'THURSDAY NIGHT', art: 'stage', mood: 'tense', size: 0.8, with: ['old', 'contact'], broken: 'nine',
       title: [['way:his', 'Word for word'], ['way:pressed', 'With his cap in his hand'], ['way:tricked', 'At ten past eleven a sling parted'], ['!way:his,pressed,tricked', 'The hall, on a Thursday']],
       words: [
         ['!way:pressed,tricked', `The hall holds six hundred, and all nine hundred and four of them have come. {contact} is at the back, by the radiator, with a newspaper. {old} goes up to the microphone with his cap on. He gets the card out, and holds it as far away as his arm will go, because he's left his glasses on your windowsill.\n\n"I've been asked to tell you," he reads, "that I've looked in the boxes, and it's tractors."\n\nHe turns the card over, in case there's any more. There isn't.\n\nYou can hear the tap running in the kitchen. Then somebody by the door starts to laugh, and it comes forward through the hall, row by row, until it gets to {old}, who hasn't moved.`],

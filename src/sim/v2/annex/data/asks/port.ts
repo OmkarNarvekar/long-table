@@ -118,7 +118,7 @@ export const PORT = new Story('v2_a_port', {
       },
     },
     asks: {
-      stamp: 'YOUR KITCHEN, AFTER MIDNIGHT', art: 'table', mood: 'tense', size: 0.9, with: ['girl'], broken: 'umbrella', meets: ['twice', 'left'],
+      stamp: 'YOUR KITCHEN, AFTER MIDNIGHT', art: 'table', mood: 'tense', size: 0.9, with: ['girl'], broken: 'umbrella',
       title: 'Which side',
       words: `{girl} has finished typing. {girl.He} has put it all in two heaps on the kitchen table, what you did for them, and what they let you off, and they've come out the same height. {girl.He} has read all of it, and some of it twice, and hasn't been in to work.[read:cut?  "There are numbers on these," {girl.he} says. "There's no nine, and there's no forty."]\n\n{portTable}{portAsked}{portGeneral}"Somebody in that office was fond of you," {girl.he} says.\n\nThe kettle has boiled, and switched itself off. {girl.He} squares up the heaps with the sides of {girl.his} hands.\n\n"I'm not cross. I only want to know. Which side were you on?"`,
       answers: {
