@@ -200,6 +200,7 @@ export const SUPPER_NIGHT = new Vigil('supper', {
     if (s.x.late !== undefined) { const id = s.n('late'); if (keyOf(s, id)) { gone(s, id, 'late'); } }
     if (s.x.knows === 'cups' || s.x.peek === 'cups') s.x.cupknown = 'yes'; if (s.x.knows === 'slippers' || s.x.peek === 'slippers' || s.x.from === 'kerb') s.x.slipknown = 'yes';
     if (s.x.cupknown === 'yes') s.note('{eldest} came back on {eldest.his} own, after the market, and ordered four more coffees.', s.n('eldest'));
+    if (s.x.list === 'yes') s.note('You\'d swear that nobody has told {oldb} and {newb}. Those two have come for their supper.');
     if (s.x.slipknown === 'yes') s.note('There\'s a rug in the back of {young}\'s car, and a pair of old slippers. They aren\'t {young.his} size.', s.n('young'));
     if (s.x.from) { s.v.at = 4; s.x.sent = 'yes'; if (s.x.from === 'kerb') s.gets('slipper'); s.to(s.x.from === 'kerb' ? 'kerb' : 'raw'); }
     else s.note('{olda} is waiting for the fish, and so is {newa}. Neither of them knows about the other.');
