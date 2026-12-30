@@ -45,7 +45,7 @@ const TAX_CALLS = new Caller('the tax office', {
 function month(c: Ctx) {
   const { w, rng } = c, p = me(w); if (!p) return; const o = ownOf(w); if (o.of !== p.id) inherit(c);
   const went = hearBase(w); if (w.player.auto) { o.loud *= 0.9; return; }
-  if (went.length && free(w, p)) tell(c, 'It isn\'t there any more', `You couldn't keep it, or somebody has taken it: ${went.map((x) => x.toLowerCase()).join(', ')}. There's a clean patch where it used to be.`);
+  if (went.length && free(w, p)) tell(c, anew(c, 'v2:unowned:title', ['It isn\'t there any more', 'There\'s a space where it was']), anew(c, 'v2:unowned', ['You couldn\'t keep it, or somebody has taken it: {x}. There\'s a clean patch where it used to be.', 'It went with the money, or with the police: {x}. Nobody left a receipt.', 'You still put your hand out for it, and it\'s gone: {x}.']).replace('{x}', went.map((x) => x.toLowerCase()).join(', ')));
   dealers(c); keep(c); const { late } = ticks(c); reckon(w);
   if (!free(w, p)) return; heard(c, rng.chance(0.4) ? 2 : 1);
   if (late) { const d = o.dealers[late]; director.bring(c, LATE.id, { who: d.who, dealer: late, what: d.tick!.what, cost: d.tick!.owed }, true); d.tick!.due = w.day + 31; }

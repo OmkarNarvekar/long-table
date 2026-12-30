@@ -14,10 +14,10 @@ import { EFFECT, voices } from '../tables';
 import type { TableCall } from '../types';
 import { outfitAt, say, town } from '../town/kit';
 import { close } from '../town/promises';
-import { giveUp } from '../town/questions';
+import { atStake, giveUp } from '../town/questions';
 import { tell as story } from '../town/tales';
 import { myScore, score, small, take } from '../town/trades';
-import { anew, boss, era, isAlive, known, lim, loyalty, me, mine, noise, orgOf, P, pay, skill, v2 } from '../kit';
+import { anew, another, boss, era, isAlive, known, lim, loyalty, me, mine, noise, orgOf, P, pay, skill, v2 } from '../kit';
 import { asWritten, EVENT, Found, him, letters, Offer, Order, Reckoning, type Stage, Summons, them } from './kit';
 
 type K = keyof typeof CALLED_IN;
@@ -27,8 +27,7 @@ const want = (s: Stage) => CALLED_IN[s.x.k as K];
 const needOf = (s: Stage) => town(s.w).needs.find((y) => y.id === Number(s.x.need));
 addWords({
   v2_street: (s) => s.w.hoods[Number(s.x.hood)].name,
-  v2_taker: (s) => { const b = s.p('him'); return b ? nm(b) : 'Somebody'; },
-  v2_thumb: (s) => (s.p('him')?.sex === 'f' ? 'her' : 'his'),
+  v2_place: (s) => { const u = mine(s.w); return (u && atStake(s.w, u, Number(s.x.hood))?.name) || 'the place'; },
   v2_calledin_title: (s) => anew(s.c, `v2:calledin:${String(s.x.k)}`, want(s).t),
   v2_calledin: (s) => say(want(s).s, s.w, names(s, true)),
   v2_calledin_yes: (s) => want(s).yes[0],
@@ -54,8 +53,15 @@ export const TOWN_LETTERS = [
   street('v2_told_off', {
     formula: asWritten(new Reckoning('him')),
     cast: { to: them(), him: new Found(({ w }, so) => boss(w, w.outfits[Number(so.to)])?.id, { optional: true }) },
-    title: 'You\'ve lost a street',
-    words: 'Nobody in {v2_street} had an envelope for your man. They were very nice about it. {v2_taker} from {to} is standing in the road, looking at your place, and measuring it with {v2_thumb} thumb.',
+    title: ['You\'ve lost a street', 'They\'d like the keys', '{v2_street} doesn\'t pay you now', 'It\'s somebody else\'s street'],
+    words: [
+      ['men who answer to him', 'Nobody in {v2_street} had an envelope for your man. They were very nice about it. [him?{him.full}|Somebody] from {to} is standing in the road, looking at your place, and measuring it with [him?{him.his}|his] thumb.'],
+      'There was nothing for you in {v2_street} on Friday but a bag of plums, and the plums were by way of an apology. {to} have asked, through a cousin, for the keys of {v2_place}. They\'d like them by Monday, because of a delivery.',
+      'Two men from {to} are in {v2_place} with a tape measure. {v2_street} pays them now, and they seem to think that the place goes with the street. The boy who sweeps up was asked to hold the end of the tape, and he held it.',
+      'They had a meeting in {v2_street}, and you heard about it from the man who\'d put out the chairs. It\'s {to} who get paid from now on. That leaves {v2_place} in the middle of somebody else\'s street, and [him?{him.full} has|they\'ve] asked what you mean to do about it.',
+      'It was the baker in {v2_street} who said so, since nobody else would. He doesn\'t pay you any more, and nor does anybody. Then he said that {to} had been in to look at {v2_place}, and had asked if the lamps go with it.',
+      '[him?{him.full}|Somebody] from {to} sat down at your table without being asked, and moved your cup to one side. Every shop in {v2_street} has gone over to them. What they\'d like now is {v2_place}. You were told twice that there\'s no hurry.',
+    ],
     gone: 'By then there was nobody standing in the road.',
     auto: 'give',
     answers: {
@@ -134,8 +140,12 @@ export const TOWN_LETTERS = [
   // ---- the table
   room('v2_ruling', {
     formula: asWritten(new Order('who')),
-    title: 'The table has decided about you',
-    words: '{v2_ruled} They told you to your face, which was correct, and then somebody passed you the bread. They\'re waiting to see what you\'ll do with your hands.',
+    title: ['The table has decided about you', 'It was about you', 'You\'ve been told'],
+    words: [
+      '{v2_ruled} They told you to your face, which was correct, and then somebody passed you the bread. They\'re waiting to see what you\'ll do with your hands.',
+      '{v2_ruled} The oldest of them read it out, in somebody else\'s glasses. Then he broke the bread, and held out the basket to you before anybody.',
+      '{v2_ruled} Nobody would look at you while it was being said. When it was over a hand came across the table with the bread in it, and stayed there.',
+    ],
     auto: 'yes',
     answers: {
       yes: { is: 'do', say: 'Take a piece of the bread', hint: 'You do as you were told, and you keep your chair.', tells: (s) => ruled(s, true) },
@@ -145,9 +155,9 @@ export const TOWN_LETTERS = [
 ];
 
 function toldOff(s: Stage, give: boolean): string {
-  const { c, w } = s, o = w.outfits[Number(s.x.to)], u = mine(w), hood = Number(s.x.hood); if (!o || o.dissolved || !u) return 'By then there was nobody standing in the road.';
-  if (give) { hurt(o, u, -12); return `You gave them the keys. One of them didn't fit anything, and you didn't mention it.${giveUp(c, u, o, hood)}`; }
-  hurt(o, u, 26); known(w, u, 6, -5); return `You told them that you'd mislaid the keys. ${o.boss !== undefined && P(w, o.boss) ? `${He(P(w, o.boss)!)} nodded` : 'They nodded'}, and looked at the door, and at how it was hung.`;
+  const { c, w } = s, o = w.outfits[Number(s.x.to)], u = mine(w), hood = Number(s.x.hood), b = o && boss(w, o), who = b ? nm(b) : 'Their man', street0 = w.hoods[hood]?.name; if (!o || o.dissolved || !u) return 'By then there was nobody standing in the road.';
+  if (give) { hurt(o, u, -12); return `${another(c, 'v2:toldoff:give', ['You gave them the keys. One of them didn\'t fit anything, and you didn\'t mention it.', `The keys went across the road in an envelope. It was the only one that anybody gave anybody in ${street0} that week.`, 'You had it swept first, and left the keys on the counter. They\'ve sent word that you missed a corner.', `You locked it yourself, for the last time, and held out the key. ${who} tried it in the door before anybody said thank you.`, 'It took a morning to clear. You left them the big mirror, since nobody could remember how it had ever got in.'])}${giveUp(c, u, o, hood)}`; }
+  hurt(o, u, 26); known(w, u, 6, -5); return another(c, 'v2:toldoff:keep', [`You told them that you'd mislaid the keys. ${who} nodded, and looked at the door, and at how it was hung.`, `You said that it wasn't for sale. "Nobody said anything about buying," said ${b ? nm(b) : 'their man'}, and finished looking.`, 'You had the lock changed while they were still standing there. They waited until it was done, and asked the locksmith for his card.', 'You sent a boy across to say no. He was given an apple for his trouble, and asked how many of you there are at night.', 'You turned the sign in the door round to OPEN, and went on with what you were doing. All three of them read it, and one of them wrote it down.']);
 }
 function calledIn(s: Stage, k: 'yes' | 'later' | 'no'): string {
   const { c, w, x } = s, p = pledge(s), who = p && P(w, p.who); if (!p || p.over || !isAlive(who)) return 'He never came back for the answer.';
@@ -184,6 +194,6 @@ function wanted(s: Stage, k: 'yes' | 'dear' | 'no'): string {
 }
 function ruled(s: Stage, yes: boolean): string | void {
   const { c, w } = s, t = JSON.parse(String(s.x.t)) as TableCall, o = mine(w); if (!o) return;
-  if (yes) { EFFECT[t.issue](c, t, w.outfits[t.against ?? -1]); known(w, o, 0, 2); return 'It was good bread. You were home by ten.'; }
-  orgOf(w, o).outcast = t.who; known(w, o, 8, 4); for (const q of voices(w, t.who)) (q.grudges ??= {})[o.id] = (q.grudges[o.id] ?? 0) + 7; return 'It is a long way from a table to a door when nobody is talking. The boy with your coat had it ready.';
+  if (yes) { EFFECT[t.issue](c, t, w.outfits[t.against ?? -1]); known(w, o, 0, 2); return anew(c, 'v2:ruled:yes', ['It was good bread. You were home by ten.', 'You took the crust, and they all began to talk at once, about other things.', 'You ate it standing up. Somebody pulled out your chair for you, and it was the one who\'d asked for all this.']); }
+  orgOf(w, o).outcast = t.who; known(w, o, 8, 4); for (const q of voices(w, t.who)) (q.grudges ??= {})[o.id] = (q.grudges[o.id] ?? 0) + 7; return anew(c, 'v2:ruled:no', ['It is a long way from a table to a door when nobody is talking. The boy with your coat had it ready.', 'You put it on at the table, and that isn\'t done. One of them went on chewing all the way through.', 'Somebody said your first name, once, as you got to the stairs. Nobody said it again.']);
 }

@@ -4,7 +4,7 @@
 import { pickVictim } from '../../jobs';
 import { addOutfitHeat } from '../../law';
 import { sitDown } from '../../ops';
-import { fillSeat, holderOf, payFor, seatOpen, seatsOf, touchHolds, vacate } from '../../seats';
+import { holderOf, payFor, seatOpen, seatsOf, touchHolds, vacate } from '../../seats';
 import { addHeat, moveSentiment, releaseVenue } from '../../street';
 import { nm } from '../../text';
 import type { Job, Seat, SeatKind } from '../../types';
@@ -17,7 +17,7 @@ import { opening } from '../../paper';
 import type { Face, Question, QuestionKey, Side } from '../types';
 import { anew, boss, cap, free, hands, has, isAlive, known, lim, loyalty, me, mine, nid, noise, note, orgOf, orgs, P, raise, rest, rested, teach, tell, v2, venuesOf, yearOf, type Ctx, type Outfit, type Person, type World } from '../kit';
 import { settlePledges } from './promises';
-import { fallUnder } from './offices';
+import { fallUnder, nextIn } from './offices';
 import { about, isHome, namesOf, near, outfitAt, say, seatAt, town, usId, voiceOf, work, type Names } from './kit';
 
 export const questionAt = (w: World, id: number): Question | undefined => town(w).questions.find((q) => q.id === id);
@@ -71,6 +71,8 @@ const inHood = (w: World, h: number) => orgs(w).filter((o) => isAlive(boss(w, o)
 // ------------------------------------------------------------------ how each one begins
 
 type Maker = (c: Ctx, hood: number) => Draft | undefined;
+/** A street that two of them have had out stays as it is between those two for a couple of years. */
+const HAD_OUT = 700, streetOf = (hood: number, a: Outfit, b: Outfit) => `st:${hood}:${Math.min(a.id, b.id)}:${Math.max(a.id, b.id)}`;
 const seatQ = (kind: SeatKind, k: QuestionKey): Maker => (c, hood) => {
   const { w, rng } = c, s = at(w, kind, hood), n = s && holderOf(w, s); if (!s || !n) return undefined;
   const q: Draft = { k, hood, seat: s.id, n: n.id, ps: [] }; shops(c, q, hood, 3); official(c, q, kind === 'ward' ? 'priest' : 'ward', hood); official(c, q, kind === 'ward' ? 'captain' : 'commissioner', hood);
@@ -78,7 +80,7 @@ const seatQ = (kind: SeatKind, k: QuestionKey): Maker => (c, hood) => {
 };
 export const MAKERS: Record<QuestionKey, Maker> = {
   street: (c, hood) => {
-    const { w, rng } = c, us = mine(w), all = inHood(w, hood), here = us && all.includes(us) ? [us, ...all.filter((o) => o !== us)] : all, a = here[0], b = rng.pick(here.slice(1).filter((o) => patronOf(w, o) !== a && patronOf(w, a) !== o)); if (!a || !b) return undefined;
+    const { w, rng } = c, us = mine(w), all = inHood(w, hood), here = us && all.includes(us) ? [us, ...all.filter((o) => o !== us)] : all, a = here[0], b = rng.pick(here.slice(1).filter((o) => patronOf(w, o) !== a && patronOf(w, a) !== o && rested(w, streetOf(hood, a, o), HAD_OUT))); if (!a || !b) return undefined;
     const q: Draft = { k: 'street', hood, a: a.id, b: b.id, ps: [] }; party(c, q, a, 100, 'It would be his.'); party(c, q, b, -100, 'It would be his.'); shops(c, q, hood, 4); official(c, q, 'ward', hood); official(c, q, 'captain', hood, 11); return q;
   },
   ward: seatQ('ward', 'ward'), captain: seatQ('captain', 'captain'),
@@ -223,17 +225,19 @@ function votes(w: World, q: Question) {
 // ------------------------------------------------------------------ the day itself
 
 const sore = (a: Outfit | undefined, b: Outfit | undefined, n: number) => { if (a && b && a !== b) hurt(a, b, n); };
+/** The place that goes with a street, if whoever has it loses the street. */
+export const atStake = (w: World, o: Outfit, hood: number) => venuesOf(w, o).filter((x) => x.hood === hood).sort((x, y) => x.tier - y.tier)[0];
 /** The loser on a street gives up a place to the winner. */
 export function giveUp(c: Ctx, from: Outfit, to: Outfit, hood: number): string {
-  const { w } = c, v = venuesOf(w, from).filter((x) => x.hood === hood).sort((x, y) => x.tier - y.tier)[0]; moveSentiment(w, hood, to.id, 6, 2); if (!v) return '';
-  releaseVenue(w, v); v.owner = to.id; v.manager = to.boss; v.since = w.day; return ` ${cap(v.name)} is ${mine(w) === to ? 'yours' : `${to.name}'s`} now.`;
+  const { w } = c, v = atStake(w, from, hood); moveSentiment(w, hood, to.id, 6, 2); if (!v) return '';
+  releaseVenue(w, v); v.owner = to.id; v.manager = to.boss; v.since = w.day; return ` ${cap(v.name)} is ${mine(w) === to ? 'yours' : `${to.name}${to.name.endsWith('s') ? '\'' : '\'s'}`} now.`;
 }
 type Then = (c: Ctx, q: Question, yes: boolean, x: { a?: Outfit; b?: Outfit; n?: Person; s?: Seat }) => string;
-const turnOut = (c: Ctx, s: Seat, how: string, what: string, honest?: boolean) => { const was = P(c.w, s.holder); vacate(c, s, how); const p = fillSeat(c, s, 'appointed', true, undefined, honest); if (was) fallUnder(c, s, was); return ` ${nm(p)} has the ${what} now.`; };
+const turnOut = (c: Ctx, s: Seat, how: string, what: string, honest?: boolean) => { const was = P(c.w, s.holder); vacate(c, s, how); const p = nextIn(c, s, was, honest); if (was) fallUnder(c, s, was); return ` ${nm(p)} has the ${what} now.`; };
 /** A street that he has lost himself, with a place of his in it, comes with somebody at the door (`v2_told_off`), and not as a note as well. */
-const toldOff = (w: World, q: Question, lose: Outfit | undefined) => q.k === 'street' && hands(w, lose) && venuesOf(w, lose!).some((v) => v.hood === q.hood);
+const toldOff = (w: World, q: Question, lose: Outfit | undefined) => q.k === 'street' && q.hood !== undefined && hands(w, lose) && !!atStake(w, lose!, q.hood);
 const THEN: Record<QuestionKey, Then> = {
-  street: (c, q, yes, { a, b }) => { const { w } = c, win = yes ? a : b, lose = yes ? b : a; if (!win || !lose || q.hood === undefined) return ''; sore(lose, win, 14); if (hands(w, lose)) { if (toldOff(w, q, lose)) raise(c, 'v2_told_off', { to: win.id, hood: q.hood }); return ''; } return giveUp(c, lose, win, q.hood); },
+  street: (c, q, yes, { a, b }) => { const { w } = c, win = yes ? a : b, lose = yes ? b : a; if (!win || !lose || q.hood === undefined) return ''; rest(w, streetOf(q.hood, win, lose)); sore(lose, win, 14); if (hands(w, lose)) { if (toldOff(w, q, lose)) raise(c, 'v2_told_off', { to: win.id, hood: q.hood }); return ''; } return giveUp(c, lose, win, q.hood); },
   ward: (c, _q, yes, { s, n }) => (yes || !s || s.holder !== n?.id ? '' : turnOut(c, s, 'removed', 'ward')),
   captain: (c, _q, yes, { s, n }) => (!yes || !s || s.holder !== n?.id ? '' : turnOut(c, s, 'removed', 'precinct', c.rng.chance(0.45))),
   strike: (c, q, yes, { s, n }) => { const { w } = c; if (yes) { if (n) for (const x of q.ps) if (x.n > 50 && x.o === undefined) remember(w, x.who, n.id, { kind: 'esteem', act: 'v2_my_side', w: 6 }); return ''; } if (q.hood !== undefined) moveSentiment(w, q.hood, usId(w), q.said === 1 ? 3 : 0, 0); return s && s.holder === n?.id ? turnOut(c, s, 'removed', 'union') : ''; },

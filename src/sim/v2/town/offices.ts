@@ -26,10 +26,15 @@ export function headAt(c: Ctx, s: Seat): OfficeHead | undefined {
   const want = rng.weighted(Object.keys(n) as OfficeWant[], (k) => n[k])!, ps = powers(w), paid = ps.find((o) => s.payroll[o.id] !== undefined), rest = ps.filter((o) => o !== paid), foe = rng.chance(want === 'clean' || want === 'up' ? 0.9 : 0.4) ? rng.weighted(rest, (o) => 1 + (o.heat ?? 0) / 20 + (paid ? grudge(paid, o) / 15 : 0)) : undefined;
   return (t.heads[s.id] = { of: p.id, want, friend: want === 'clean' ? undefined : paid?.id ?? (rng.chance(0.4) ? rng.pick(rest.filter((o) => o !== foe))?.id : undefined), foe: foe?.id });
 }
+/** Somebody else sits down. Whoever has just been put out of a chair isn't asked to sit in it again. */
+export function nextIn(c: Ctx, s: Seat, was: Person | undefined, honest?: boolean): Person {
+  const role = was?.role, career = was?.career; if (was) { was.role = 'retired'; was.career = undefined; }
+  const p = fillSeat(c, s, 'appointed', true, undefined, honest); if (was) { was.role = role!; was.career = career; } return p;
+}
 /** He's out. Whoever he put in had better have somebody else. */
 export function fallUnder(c: Ctx, s: Seat, was: Person): string[] {
   const { w, rng } = c, out: string[] = [];
-  for (const x of rng.shuffle(under(w, s)).slice(0, 4)) { const h = holderOf(w, x)!; if (!rng.chance(0.4)) continue; vacate(c, x, 'removed'); const n = fillSeat(c, x, 'appointed', true); out.push(`${nm(h)} went with ${nm(was)}, and ${nm(n)} has ${officeIn(x)}.`); }
+  for (const x of rng.shuffle(under(w, s)).slice(0, 4)) { const h = holderOf(w, x)!; if (!rng.chance(0.4)) continue; vacate(c, x, 'removed'); const n = nextIn(c, x, h); out.push(`${nm(h)} went with ${nm(was)}, and ${nm(n)} has ${officeIn(x)}.`); }
   if (out.length) note(w, `${out.join(' ')} It was like pulling a tablecloth.`, [was], 3, true, `${nm(was)} goes, and takes ${out.length === 1 ? 'another one' : 'the rest'} with ${him(was)}`, 'politics'); return out;
 }
 /** A season in which each of them does something about it. */

@@ -162,7 +162,7 @@ export interface Feud {
 }
 export interface Killing { by: number; dead: number; from: number; to: number; day: number; due: number; answer?: string }
 
-export interface TableCall { id: number; who: CommunityKey; issue: IssueKey; by: number; against?: number; day: number; votes?: Record<number, number>; said?: string; visited: number[]; lean: number }
+export interface TableCall { id: number; who: CommunityKey; issue: IssueKey; by: number; against?: number; /** The words that it was called in. */ ask?: string; day: number; votes?: Record<number, number>; said?: string; visited: number[]; lean: number }
 
 export interface LawV2 {
   /** Outfits under an umbrella: who holds it over them, and what it costs. */
@@ -353,6 +353,8 @@ export interface CityV2 {
   broke: Record<number, number[]>;
   log: { d: number; o: number; who?: number; t: string; why: string; open: boolean }[];
   carried: number; lost: number; next: number;
+  /** How the last envelope went, by who sent it. */
+  runs?: Record<number, { d: number; how: 'got' | 'late' | 'torn' | 'no' }>;
 }
 
 // ------------------------------------------------------------------ what the city is arguing about (town/)

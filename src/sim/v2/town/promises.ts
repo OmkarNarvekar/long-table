@@ -54,7 +54,7 @@ export function daily(c: Ctx) {
   const { w } = c, t = v2(w).town; if (!t || w.player.auto) return;
   for (const p of openPledges(w)) {
     const who = P(w, p.who); if (!isAlive(who)) { close(c, p, 'let'); continue; }
-    if (p.mine && p.due <= w.day && p.k !== 'voice') { const s = close(c, p, p.k === 'quiet' ? 'kept' : 'broken'); if (s) tell(c, p.k === 'quiet' ? 'You said that you would' : 'You said that you would, and you didn\'t', s); }
+    if (p.mine && p.due <= w.day && p.k !== 'voice') { const s = close(c, p, p.k === 'quiet' ? 'kept' : 'broken'); if (s) tell(c, p.k === 'quiet' ? anew(c, 'v2:pledge:kept', ['You said that you would', 'You kept your word, and it was noticed']) : anew(c, 'v2:pledge:broken', ['You said that you would, and you didn\'t', 'Somebody was counting the days', 'You gave your word on it']), s); }
   }
 }
 /** Whoever has his word for a favour comes for it when he needs it. */

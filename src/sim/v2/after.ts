@@ -14,7 +14,7 @@ import { addHeat as streetHeat, moveSentiment } from '../street';
 import { He, he, his, nm } from '../text';
 import { remember } from '../world';
 import type { Job } from '../types';
-import { BUYERS, FAR, LOOSE, MET, SEARCHED } from './data/after';
+import { BUYERS, FAR, FRIENDS_LEFT, LOOSE, MET, NEVER_KNEW, SEARCHED } from './data/after';
 import type { Buyer, Haul, Loose, Night } from './types';
 import { about, askOf, isHome, jobAt, learn, work } from './heard';
 import { gameOf, storyLine } from './small';
@@ -152,10 +152,10 @@ export function afterFind(c: Ctx, n: Night, how: string, won: number): string[] 
 /** One of them has come to something. */
 function comes(c: Ctx, l: Loose) {
   const { w, rng } = c, x = work(w), p = w.people[l.who], T = LOOSE[l.kind], o = mine(w), title = `${T.title}: ${p.first}`; x.loose = x.loose.filter((q) => q !== l);
-  if (l.kind === 'friends') { const ours = [me(w), ...(v2(w).small?.friends.map((f) => w.people[f.id]) ?? [])].filter((q) => free(w, q)), hit = rng.pick(ours); if (!hit) return; hit.health = Math.max(20, hit.health - rng.int(12, 28)); tell(c, title, `${put(p, T.done, l)} ${hit.id === w.player.charId ? 'It was you. The eggs were all broken.' : `It was ${nm(hit)}. ${He(hit)}'ll be all right. The eggs were all broken.`} That's them satisfied.`); return; }
+  if (l.kind === 'friends') { const ours = [me(w), ...(v2(w).small?.friends.map((f) => w.people[f.id]) ?? [])].filter((q) => free(w, q)), hit = rng.pick(ours); if (!hit) return; hit.health = Math.max(20, hit.health - rng.int(12, 28)); const t = anew(c, 'v2:loose:friends', T.done), left = FRIENDS_LEFT[T.done.indexOf(t)]; tell(c, title, `${put(p, t, l)} ${hit.id === w.player.charId ? 'It was you.' : `It was ${nm(hit)}. ${He(hit)}'ll be all right.`} ${left} That's them satisfied.`); return; }
   addHeat(me(w), l.kind === 'spender' ? 8 : 14); streetHeat(w, l.hood, 8); noise(w, o, 'jobs', 11); gotOne(c, l, 11);
   if (l.kind === 'unpaid') { if (o) known(w, o, 1, -3); }
-  tell(c, title, `${put(p, T.done, l)} This was about “${l.label}”.`);
+  tell(c, title, `${put(p, anew(c, `v2:loose:${l.kind}`, T.done), l)} This was about “${l.label}”.`);
   const s = x.secret.find((q) => q.label === l.label); if (s) { x.secret = x.secret.filter((q) => q !== s); const fam = rng.chance(0.5) ? orgs(w, 1).filter((q) => q !== o).sort((a, b) => Number(b.turf.includes(l.hood)) - Number(a.turf.includes(l.hood)))[0] : undefined; raise(c, 'v2_leak', { what: '', label: s.label, take: s.take, from: fam ? fam.id : -1 }); }
 }
 function weekly(c: Ctx) {
@@ -170,11 +170,11 @@ function weekly(c: Ctx) {
   }
   for (const h of [...x.hauls]) {
     h.hot = Math.max(0, h.hot * 0.94 - 0.8);
-    if (rng.chance(h.hot / 2600)) { h.worth = Math.round(h.worth * 0.66); h.hot = lim(h.hot + 20); noise(w, mine(w), 'jobs', 7); tell(c, 'Somebody has been in the cellar', `${anew(c, 'v2:searched', SEARCHED)} It was what came from “${h.label}”.`); }
+    if (rng.chance(h.hot / 2600)) { h.worth = Math.round(h.worth * 0.66); h.hot = lim(h.hot + 20); noise(w, mine(w), 'jobs', 7); tell(c, anew(c, 'v2:searched:title', ['Somebody has been in the cellar', 'Some of it has gone']), `${anew(c, 'v2:searched', SEARCHED)} It was what came from “${h.label}”.`); }
   }
   for (const s of [...x.secret]) if (w.day - s.since > 540 && !x.loose.some((l) => l.label === s.label) && !x.hauls.some((h) => h.job === s.job)) {
     x.secret = x.secret.filter((q) => q !== s); const it = rng.pick(orgs(w, 1, 2).filter((o) => o !== mine(w))); v2(w).law.quietDone.push({ d: w.day, what: '', label: s.label, take: s.take, blamed: it?.id }); if (it) noise(w, it, 'jobs', 14); storyLine(w, `${s.label}. Nobody ever knew.`);
-    tell(c, 'Nobody ever knew', `It's been eighteen months since “${s.label}”. The policeman who had the file has retired, and his son has been given it as a sort of joke. They think that it was ${it ? it.name : 'somebody from out of town'}. You could tell people, one day, when the name is worth more than the secret. You'd find that on this page, at the bottom of The Work.`);
+    tell(c, 'Nobody ever knew', anew(c, 'v2:never:knew', NEVER_KNEW).replace('{l}', s.label).replace('{x}', it ? it.name : 'somebody from out of town'));
   }
 }
 
