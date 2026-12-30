@@ -18,7 +18,7 @@ import { casesNow } from '../court/state';
 import { acts, era, free, isAlive, lim, me, mine, P, pay, raise, v2, yearOf, $, type Ctx, type Part, type World } from '../kit';
 import { gameOf } from '../small';
 import { caseCaller, opponent, paperCaller, stairs } from './callers';
-import { DECK, ERRANDS, SENT, wants, type LawCard } from './data/deck';
+import { DECK, ERRANDS, SENT, TUESDAYS, wants, type LawCard } from './data/deck';
 import { paperOf } from './data/papers';
 import { call, pressPanel, seatable } from './panel';
 import { arrive, dueNow, pressReading, unread } from './reading';
@@ -47,8 +47,8 @@ class Chambers extends SubDirector {
   scenes(): Scene[] { return [...VISITS, ...LETTERS]; }
   standIns(): StandIn[] { return [NOT_HIS]; }
   ready({ w }: Ctx) { const b = practiceOf(w); return practises(w) && free(w, me(w)) && !inPractice(w) && w.day - b!.since > 90 && w.day - (b!.had.visit ?? -99) > 60; }
-  pitches(c: Ctx): Pitch[] { return VISITS.filter((x) => x.open_(c)).map((x) => ({ scene: x, weight: x.weight(c) * 2.4, matters: 0.6 })); }
-  chosen({ w }: Ctx, p: Pitch) { const b = practiceOf(w)!; b.had.visit = w.day; b.had[`d:${(p.scene as Visit).key}`] = w.day; }
+  pitches(c: Ctx): Pitch[] { return VISITS.filter((x) => x.open_(c)).map((x) => ({ scene: x, weight: x.weight(c) * 2.4, matters: 0.6, ...(x.key === 'tuesday' ? { given: { what: unheard(c, 'p:tuesday', TUESDAYS) } } : {}) })); }
+  chosen({ w }: Ctx, p: Pitch) { const b = practiceOf(w)!, what = p.given?.what; b.had.visit = w.day; b.had[`d:${(p.scene as Visit).key}`] = w.day; if (what !== undefined) heard(w, 'p:tuesday', TUESDAYS, String(what)); }
 }
 
 // ---------------------------------------------------------------- the start, and the months

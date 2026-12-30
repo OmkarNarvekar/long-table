@@ -8,7 +8,7 @@ import { Close, RING } from '../../../directors/close';
 import { NotePart, PersonPart, SumPart } from '../../../directors/parts';
 import { jail } from '../../../prison';
 import { isInside } from '../../../world';
-import { anew, boss, era, free, isAlive, me, orgs, orgOf, P, pay, yearOf, type Ctx, type World } from '../../kit';
+import { boss, era, free, isAlive, me, orgs, orgOf, P, pay, yearOf, type Ctx, type World } from '../../kit';
 import { join } from '../../gangs';
 import { dealOf, foeOf, inForce, jot, practiceOf, secrets } from '../state';
 import { made } from '../callers';
@@ -258,7 +258,7 @@ export const DECK: Record<string, LawCard> = {
     }, auto: 'fifth',
   },
   tuesday: {
-    mood: 'plain', size: 0.25, every: 22, weight: 2.4, stamp: 'TUESDAY', art: 'court', when: (w) => practiceOf(w)!.had.bench !== undefined, cast: { who: new Close([RING.siblings, RING.siblingsMates, RING.nephews, RING.cousins, RING.friends], { life: false, age: [18, 74] }), other: local(20, 70, { also: (p, _c, so) => p.id !== so.who }), what: new NotePart((c) => anew(c, 'p:tuesday', TUESDAYS), true) }, title: ['You know the next one', '{who} against somebody', 'The next one is waving'], words: [[is('chair'), 'You looked up, and it was {who.name}. {who.He}\'s your {who.kin}. {who.He} hit {other.name} with a chair, on Saturday, in front of a christening. {who.He} winked at you.\n\nThe other one has brought the chair.'],
+    mood: 'plain', size: 0.25, every: 22, weight: 2.4, stamp: 'TUESDAY', art: 'court', when: (w) => practiceOf(w)!.had.bench !== undefined, cast: { who: new Close([RING.siblings, RING.siblingsMates, RING.nephews, RING.cousins, RING.friends], { life: false, age: [18, 74] }), other: local(20, 70, { also: (p, _c, so) => p.id !== so.who }), what: new NotePart(({ rng }) => rng.pick(TUESDAYS), true) }, title: ['You know the next one', '{who} against somebody', 'The next one is waving'], words: [[is('chair'), 'You looked up, and it was {who.name}. {who.He}\'s your {who.kin}. {who.He} hit {other.name} with a chair, on Saturday, in front of a christening. {who.He} winked at you.\n\nThe other one has brought the chair.'],
       [is('dog'), `The third one this morning is a dog, and {who.name} is on the end of it. {who.He}'s your {who.kin}. The dog had {other.name}'s Sunday dinner, off the table, through an open window. {other.name} has brought the bone.\n\n{who.He} smiled when {who.he} saw that it was you. The dog has seen the bone.`],
       [is('ceiling'), `Your {who.kin} owes {other.name} nine weeks for a room, and says that it's because of the ceiling. It's {who.name}. {who.He} has told everybody in the corridor whose {who.kin} {who.he} is.\n\nThere's a piece of the ceiling on your desk, in a paper bag.`],
       [is('trumpet'), `It's about a trumpet. {who.name} has been learning it since the winter, and {other.name} works nights, and there's one thin wall between them. {who.He}'s your {who.kin}. You've heard {who.him} play.\n\n{who.He} has brought it, in case it would help.`]],

@@ -37,7 +37,7 @@ export interface ShopV2 {
   back?: Back; hits?: number[];
 }
 /** Something that's going to happen to a price, or is happening. `real` never leaves the sim until its day. */
-export interface NewsV2 { k: string; g: Goods; from: number; until: number; real: boolean; who?: number; on?: boolean }
+export interface NewsV2 { k: string; g: Goods; from: number; until: number; real: boolean; who?: number; on?: boolean; /** Which of the ways that it can happen. */ i?: number }
 export interface MarketV2 {
   /** The last two years of each price, in hundredths of an ordinary one. */
   p: Partial<Record<Goods, number[]>>; news: NewsV2[];
