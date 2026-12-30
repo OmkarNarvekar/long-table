@@ -46,7 +46,7 @@ export const ONEROOM = new Story('v2_oneroom', {
   doors: {
     thursday: (s) => (s.x.eyes === 'yes' ? 'ready' : 'night'),
     after: (s) => ({ alone: 'five', gave: 'grave', wrong: 'grave', never: 'grave', dark: 'grave' } as Record<string, string>)[String(s.x.oneroom)] ?? (known(s) ? 'kitchen' : s.x.blamed === 'yes' || s.rng.chance(0.5) ? 'fever' : 'counter'),
-    next: (s) => (secret(s) && isAlive(s.p('absent')) && !said('fever')(s) ? 'fever' : 'barber'),
+    next: (s) => (secret(s) && isAlive(s.p('absent')) && !s.holds(said('fever')) ? 'fever' : 'barber'),
     paper: (s) => (known(s) ? 'barber' : 'counter'),
   },
   chapters: {
@@ -145,7 +145,7 @@ export const ONEROOM = new Story('v2_oneroom', {
       },
     },
     grave: {
-      stamp: 'THE CEMETERY', art: 'church', mood: 'dark', size: 0.6, title: 'At the back', with: ['voice'], broken: 'barber', opens: [(s) => { if (s.x.lost === undefined) new Marks('lost', s.n('loud')).run(s); }],
+      stamp: 'THE CEMETERY', art: 'church', mood: 'dark', size: 0.6, title: 'At the back', with: ['voice'], broken: 'barber', opens: [(s) => { if (s.x.lost === undefined) new Marks('lost', (q) => q.n('loud')).run(s); }],
       words: [
         [ended('wrong'), `There's a good crowd for {lost.name}. Nobody has said anything to you about it. They've only left a space round you, the size of another person. {voice.name} has come, by {voice.self}, and is standing at the back with {voice.his} hat in {voice.his} hands.\n\nWhen it's over {voice.he} walks down with you as far as the gate. "{lost.He} never said a word to us, that one," {voice.he} says. "Not one word. I'd have told you, if you'd asked me."`],
         [ended('gave'), `There aren't many for {lost.name}. Somebody must have talked. The ones who came are the ones who were there, and they're standing on the other side of it, looking at your shoes. {voice.name} is at the back, with {voice.his} hat in {voice.his} hands.\n\n"It was a mistake," {voice.he} tells you, at the gate. "We'd been told to look out for the {sign}. If {lost.he}'d had it on {lost.he}'d be alive." {voice.He} waits. "I don't suppose that you know what became of it," {voice.he} says.`],
