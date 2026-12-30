@@ -396,7 +396,7 @@ export const NARROWS = new Vigil('narrows', {
         over: { say: `Put fifty over.`, if: (s) => load(s) > 0, hint: `She'd come up a hand's breadth. You'd see if it was enough.`, noise: 'fall', does: [new Cases(-50), new To((s) => (floats(s) ? 'walks' : 'aground'))], ends: `There isn't enough water to sink them. They stand about round the boat in the mud, like people who've come to help.` },
         push: { say: `Everybody out, and push.`, hint: `She'd come up a good bit with nobody in her. You'd be wet to the {nwdeep}.`, goes: [
           { when: (s) => floats(s, 17), does: [new Health('you', -2), (s) => lands(s)], ends: `There's a noise like a boot coming off, and she goes. [crew:both? {sender.first} goes on pushing for some time after there's anything to push.|{hand.first} goes on pushing for some time after there's anything to push.]` },
-          { does: [new Passes(), new Health('you', -2), new To('aground')], ends: `She goes a yard, and sits down again. When you look at your legs there's less water on them than there was.` },
+          { does: [new Passes(), new Health('you', -2), new To('aground')], ends: `She goes a yard, and sits down again. When you look at your legs, the water's gone down them.` },
         ] },
         stay: { say: `Stay with it, and wait for the light.`, hint: `The first ferry goes by at six, with four hundred people on it.`, does: [new Ends('mud')] },
       },
