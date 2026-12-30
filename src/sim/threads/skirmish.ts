@@ -5,7 +5,7 @@
 import { rules } from '../ext';
 import type { Outfit, Person, Thread, World } from '../types';
 import { age, has, isAlive, isJailed, remember, skill, type Ctx } from '../world';
-import { nm } from '../text';
+import { Cap, nm } from '../text';
 import { beating } from '../acts';
 import { startScheme } from '../schemes';
 import { atWar } from '../ops';
@@ -58,7 +58,7 @@ const CAUSES: Cause[] = [
   { key: 'linen', title: 'Napkins', was: 'some napkins', hurt: 8,
     third: (q) => `The restaurants in ${q.hood} have always had their tablecloths washed by ${q.ob}, and for a month now they've had them washed by ${q.oa} as well. Two vans come on a Monday. Last week ${q.BB}'s went home with ${q.AAs} napkins.` },
   { key: 'car', title: 'It pulls to the left', was: 'a car', hurt: 9,
-    third: (q) => `${q.AAs} car was gone from outside ${q.his} door for one night. It came back in the morning, washed, with a full tank, and a note to say that it pulls to the left. The handwriting is ${q.BB}'s.` },
+    third: (q) => `${Cap(q.AAs)} car was gone from outside ${q.his} door for one night. It came back in the morning, washed, with a full tank, and a note to say that it pulls to the left. The handwriting is ${q.BB}'s.` },
   { key: 'ball', title: 'Safe at second', was: 'a ball game', hurt: 6, so: inSummer,
     third: (q) => `Men from ${q.oa} played men from ${q.ob} at baseball on Sunday, for the children's hospital. It was called off in the fifth, with the umpire up a tree. ${q.AA} ${q.says} ${q.BB} was out. ${q.BB} says he was safe, and he has been saying it since in other people's bars.` },
   { key: 'cart', title: 'Two receipts', was: 'a pretzel cart', hurt: 8,
@@ -125,7 +125,7 @@ const ANSWER: [string, Line][] = [
   ['Their turn', (q) => `${q.ob} have answered. It landed at ${q.As} door, so to speak: a window, a tyre, a man pushed up against a wall and told what his mother's name was.`],
   ['A good deal of fish', (q) => `Somebody put fish through ${q.As} letter box, a good deal of it, early in the week. It wasn't found until Friday. ${q.B} has been heard to ask how the air is over here.`],
   [`Somebody else's table`, (q) => `Four of ${q.BB}'s men had supper on Saturday in the place where ${q.A} always ${q.you ? 'eat' : 'eats'}. They had ${q.his} table. They left a very large tip, and said who it was from.`],
-  ['In order of size', (q) => `${q.As} car was found on Sunday with its wheels off, and the wheels beside it in a row, polished. ${q.B}'s cousin does wheels.`],
+  ['In order of size', (q) => `${Cap(q.As)} car was found on Sunday with its wheels off, and the wheels beside it in a row, polished. ${q.B}'s cousin does wheels.`],
   ['Glue', (q) => `Somebody has put glue in the lock of every door on ${q.As} street. The neighbours have been told that it's ${q.B} they have to thank, and why.`],
   ['A return', (q) => `One of ${q.As} boys was put on a night train in his underwear, with a ticket. The ticket was a return. ${q.B} says that he isn't an animal.`],
   ['Nothing written on it', (q) => `A brick came through ${q.As} window with nothing written on it. It has been turned over several times. ${q.B} was asked, and said that it should speak for itself.`],
@@ -198,7 +198,7 @@ const NOT_HELD: ((q: K, man: string) => string)[] = [
 
 // what other men do about it, when nobody asks the player
 const CALLED: Line[] = [
-  (q) => `${q.AAs} men called on one of ${q.BB}'s places on Saturday night and drank a lot, and left without breaking anything, and the cash register was lighter.`,
+  (q) => `${Cap(q.AAs)} men called on one of ${q.BB}'s places on Saturday night and drank a lot, and left without breaking anything, and the cash register was lighter.`,
   (q) => `${q.AA} sent ${q.BB} a wreath, with his name spelled wrong on the ribbon.`,
   (q) => `Somebody let the air out of every car outside ${q.BB}'s on Friday. ${q.AA} ${q.you ? 'were' : 'was'} at a christening at the time, and ${q.you ? 'have' : 'has'} told everybody so.`,
 ];
@@ -210,7 +210,7 @@ const SENT_WORD: Line[] = [
 const NOTHING_DONE: Line[] = [
   () => `Nothing was done, and both crews noticed.`,
   (q) => `${q.AA} ${q.says} it wants thinking about. ${q.BB} has been told, and is waiting to hear what comes of the thinking.`,
-  (q) => `Nothing has come of it yet. ${q.AAs} men have begun to go home in twos.`,
+  (q) => `Nothing has come of it yet. ${Cap(q.AAs)} men have begun to go home in twos.`,
 ];
 const THEY_HIT: Line[] = [
   (q) => `${q.BB}'s men answered on Tuesday. A man from ${q.oa} is in the hospital with a story about falling down a flight of stairs, and nobody can find the stairs.`,
