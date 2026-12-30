@@ -5,7 +5,9 @@ import { nm } from '../../../text';
 import { age, remember } from '../../../world';
 import { somebody } from '../../../somebody';
 import { acts, boss, era, free, isAlive, lim, me, offers, orgs, orgOf, P, pay, raise, skill, yearOf, $, type Ctx, type Person, type World, type Z } from '../../kit';
-import { Life, living, pickBy, say } from '../kit';
+import { director } from '../../../director';
+import type { Offer } from '../../../directors/caller';
+import { anyOf, Life, living, pickBy, say } from '../kit';
 import { PURPOSES } from './data/purposes';
 import { SHOWS, TOPICS } from './data/topics';
 import { alone, answer, openRun, runView, why } from './run';
@@ -52,14 +54,20 @@ class Bank extends Life<'bank'> {
     if (b.savers.length < 12 && rng.chance(0.2)) saver(c, b); while (b.asks.length < 3) if (!ask(c, b)) break; if (b.asks.length < 5 && rng.chance(0.35)) ask(c, b);
     if (w.player.auto) { if (b.vault > owedTo(b) * 0.3) { const a = b.asks.find((x) => x.truth !== 'bent' && x.sum < room(w, b)); if (a) { b.asks = b.asks.filter((x) => x !== a); lend(c, b, a); } } b.nerves = Math.min(b.nerves, 60); if (b.vault < 0) b.vault = 0; return; }
     if (b.vault < 0) { b.vault = 0; b.nerves = 100; }
-    if (w.pending.length > 2) return; const y = yearOf(w.day), bad = y >= 1930 && y <= 1933;
-    if ((bad && !b.had.run30 && rng.chance(0.09)) || (b.nerves > 72 && this.since(w, 'run') > 500 && rng.chance(0.3 + (b.nerves - 72) / 60))) { if (bad) this.mark(w, 'run30'); this.mark(w, 'run'); raise(c, 'v2_l_run', { cause: why(w) }); return; }
-    if (this.since(w, 'letter') < 75) return; const go = (k: string, x: Record<string, unknown>) => { this.mark(w, 'letter'); raise(c, k, x as never); };
-    const late = b.loans.find((l) => !l.end && l.late === 3 && free(w, P(w, l.id))); if (late) return go('v2_l_late', { n: late.n });
-    const good = b.loans.find((l) => l.good && l.ended === undefined && !b.had[`good:${l.n}`] && living(w, l.id)); if (good && rng.chance(0.4)) { b.had[`good:${good.n}`] = 1; return go('v2_l_cake', { n: good.n }); }
-    const old = b.turned.find((x) => w.day - x.d > 900 && living(w, x.id) && !b.had[`turned:${x.id}`]); if (old && rng.chance(0.12)) { b.had[`turned:${old.id}`] = 1; return go('v2_l_turned', { who: old.id }); }
-    if (!b.suitcase && b.name > 18 && this.since(w, 'case') > 2400 && rng.chance(0.05)) { const o = orgs(w, 1, 2).filter((q) => free(w, boss(w, q)) && boss(w, q)!.houseId !== me(w).houseId).sort((a, q) => Number(orgOf(w, q).hood === me(w).hood) - Number(orgOf(w, a).hood === me(w).hood))[0]; if (o) { this.mark(w, 'case'); return go('v2_l_case', { who: o.boss }); } }
-    if (b.suitcase && this.since(w, 'eyes') > 1100 && rng.chance(0.05)) { this.mark(w, 'eyes'); return go('v2_l_eyes', {}); }
+    // when they've begun to worry they come, and nobody asks him if it's a good day for it
+    const y = yearOf(w.day), bad = y >= 1930 && y <= 1933; if (director.full(w)) return;
+    if ((bad && !b.had.run30 && rng.chance(0.09)) || (b.nerves > 72 && this.since(w, 'run') > 500 && rng.chance(0.3 + (b.nerves - 72) / 60))) { if (bad) this.mark(w, 'run30'); this.mark(w, 'run'); raise(c, 'v2_l_run', { cause: why(w) }); }
+  }
+  protected readonly gap = 75;
+  protected calls(c: Ctx, b: BankV2): Offer[] {
+    const { w, rng } = c, out: Offer[] = [], once = (k: string) => () => { b.had[k] = 1; };
+    // the third month that somebody misses is the only one that they come in about
+    out.push(...anyOf(b.loans.filter((l) => !l.end && l.late === 3 && free(w, P(w, l.id))), (l) => ({ kind: 'v2_l_late', with: { n: l.n }, weight: 4, matters: 0.9 })));
+    if (rng.chance(0.6)) out.push(...anyOf(b.loans.filter((l) => l.good && l.ended === undefined && !b.had[`good:${l.n}`] && living(w, l.id)), (l) => ({ kind: 'v2_l_cake', with: { n: l.n }, weight: 2, taken: once(`good:${l.n}`) })));
+    if (rng.chance(0.11)) out.push(...anyOf(b.turned.filter((x) => w.day - x.d > 900 && living(w, x.id) && !b.had[`turned:${x.id}`]), (x) => ({ kind: 'v2_l_turned', with: { who: x.id }, taken: once(`turned:${x.id}`) })));
+    if (!b.suitcase && b.name > 18 && this.since(w, 'case') > 2400 && rng.chance(0.055)) { const o = orgs(w, 1, 2).filter((q) => free(w, boss(w, q)) && boss(w, q)!.houseId !== me(w).houseId).sort((a, q) => Number(orgOf(w, q).hood === me(w).hood) - Number(orgOf(w, a).hood === me(w).hood))[0]; if (o) out.push({ kind: 'v2_l_case', with: { who: o.boss! }, matters: 0.7, taken: () => this.mark(w, 'case') }); }
+    if (b.suitcase && this.since(w, 'eyes') > 1100 && rng.chance(0.055)) out.push({ kind: 'v2_l_eyes', matters: 0.8, taken: () => this.mark(w, 'eyes') });
+    return out;
   }
 
   page(z: Z, b: BankV2) {

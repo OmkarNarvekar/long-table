@@ -6,7 +6,9 @@ import { die } from '../../../life';
 import { remember } from '../../../world';
 import { somebody } from '../../../somebody';
 import { acts, cap, era, free, isAlive, lim, me, offers, P, pay, raise, skill, yearOf, $, type Ctx, type Person, type World, type Z } from '../../kit';
-import { Life, living, pickBy, say } from '../kit';
+import { director } from '../../../director';
+import type { Offer } from '../../../directors/caller';
+import { anyOf, Life, living, pickBy, say } from '../kit';
 import { CORNERS, HOW, KINDS, RISK } from './data/kinds';
 import { PROMISES, REASONS, STREETS } from './data/reasons';
 import type { BuildV2, CornerV2, PlotV2, SiteV2, StandsV2 } from './types';
@@ -41,13 +43,16 @@ class Firm extends Life<'build'> {
     for (const s of b.stands) if (!s.gone) s.state = lim(s.state - 0.1 - s.corners.filter((x) => x.how === 'cheap' && !s.mended.includes(x.key)).length * 0.05);
     const s = b.site; if (s) { const d = P(w, s.foreman); if (!free(w, d)) s.foreman = (somebody(c, { roles: ['laborer', 'dockworker', 'mechanic', 'carpenter', 'teamster'], age: [28, 62] }, { not: s.plots.map((x) => x.id) }) ?? somebody(c, { age: [28, 62] }))?.id ?? s.foreman; if (s.stage === 'buying') gossip(c, s); else if (building(c, b, s)) return; }
     if (w.player.auto) { if (!s && rng.chance(0.08) && b.owes < canOwe(w, b) * 0.4) { newSite(c, b, rng.int(0, w.hoods.length - 1)); } if (b.site?.stage === 'buying' && rng.chance(0.3)) { const q = left(b.site)[0]; if (q && left(b.site).length > 1) sold(c, b, q, q.worth * 1.2, 'fair'); else startOn(c, b, 'flats'); } return; }
-    if (w.pending.length > 2) return;
-    const due = b.stands.flatMap((x) => (x.gone ? [] : x.coming.filter((q) => q.at <= w.day).map((q) => ({ x, q }))))[0]; if (due) { due.x.coming = due.x.coming.filter((q) => q !== due.q); raise(c, 'v2_l_crack', { n: due.x.n, key: due.q.key }); return; }
-    if (this.since(w, 'letter') < 100) return; const go = (k: string, x: Record<string, unknown>) => { this.mark(w, 'letter'); raise(c, k, x as never); };
-    if (b.tip && !b.tip.told && b.tip.at < w.day) { b.tip.told = true; const h = w.hoods[b.tip.hood]; if (b.tip.up) h.wealth = Math.min(5, h.wealth + 1); this.jot(w, b.tip.up ? `The new line has opened in ${h.name}. There were flags.` : `They've put the new line somewhere else. ${h.name} has still got the old one.`); return; }
-    if ((!b.tip || b.tip.told) && this.since(w, 'tram') > 2600 && b.name > 12 && rng.chance(0.06)) { this.mark(w, 'tram'); const h = rng.pick(w.hoods.filter((q) => q.wealth <= 3)); const who = somebody(c, { roles: ['clerk', 'official', 'politician'], age: [24, 70] }); if (who) return go('v2_l_tram', { who: who.id, hood: h.id }); }
-    const moved = b.stands.slice(-5).flatMap((x) => x.moved.map((id) => ({ x, id }))).find((q) => living(w, q.id) && !b.had[`moved:${q.id}`] && w.day - q.x.d > 500); if (moved && rng.chance(0.1)) { b.had[`moved:${moved.id}`] = 1; return go('v2_l_moved', { who: moved.id, n: moved.x.n }); }
-    if (b.stands.some((x) => !x.gone) && this.since(w, 'full') > 1500 && rng.chance(0.05)) { this.mark(w, 'full'); return go('v2_l_widow', { n: rng.pick(b.stands.filter((x) => !x.gone)).n }); }
+    if (b.tip && !b.tip.told && b.tip.at < w.day) { b.tip.told = true; const h = w.hoods[b.tip.hood]; if (b.tip.up) h.wealth = Math.min(5, h.wealth + 1); this.jot(w, b.tip.up ? `The new line has opened in ${h.name}. There were flags.` : `They've put the new line somewhere else. ${h.name} has still got the old one.`); }
+    const due = b.stands.flatMap((x) => (x.gone ? [] : x.coming.filter((q) => q.at <= w.day).map((q) => ({ x, q }))))[0]; if (due && !director.full(w)) { due.x.coming = due.x.coming.filter((q) => q !== due.q); raise(c, 'v2_l_crack', { n: due.x.n, key: due.q.key }); }
+  }
+  protected readonly gap = 100;
+  protected calls(c: Ctx, b: BuildV2): Offer[] {
+    const { w, rng } = c, out: Offer[] = [], up = b.stands.filter((x) => !x.gone);
+    if ((!b.tip || b.tip.told) && this.since(w, 'tram') > 2600 && b.name > 12 && rng.chance(0.066)) { const who = somebody(c, { roles: ['clerk', 'official', 'politician'], age: [24, 70] }); if (who) out.push(...anyOf(w.hoods.filter((q) => q.wealth <= 3), (h) => ({ kind: 'v2_l_tram', with: { who: who.id, hood: h.id }, taken: () => this.mark(w, 'tram') }))); }
+    if (rng.chance(0.11)) out.push(...anyOf(b.stands.slice(-5).flatMap((x) => x.moved.map((id) => ({ x, id }))).filter((q) => living(w, q.id) && !b.had[`moved:${q.id}`] && w.day - q.x.d > 500), ({ x, id }) => ({ kind: 'v2_l_moved', with: { who: id, n: x.n }, taken: () => { b.had[`moved:${id}`] = 1; } })));
+    if (this.since(w, 'full') > 1500 && rng.chance(0.055)) out.push(...anyOf(up, (x) => ({ kind: 'v2_l_widow', with: { n: x.n }, taken: () => this.mark(w, 'full') })));
+    return out;
   }
 
   page(z: Z, b: BuildV2) {
