@@ -136,7 +136,7 @@ export const RUBBISH = new Story('v2_rubbish', {
     },
     votes: {
       stamp: 'THE FRONT STAIRS', art: 'stage', mood: 'tense', size: 0.6, title: 'By the front, this time', with: ['steward'],
-      opens: [(s) => { const seat = mayorSeat(s.w), p = seat && holderOf(s.w, seat), o = race(s.w)?.candidates.find((k) => k.id !== p?.id && isAlive(s.w.people[k.id])); if (p) new Marks('mayor', p.id).run(s); if (o) new Marks('other', o.id).run(s); }],
+      opens: [(s) => { const seat = mayorSeat(s.w), p = seat && holderOf(s.w, seat), o = race(s.w)?.candidates.find((k) => k.id !== p?.id && isAlive(s.w.people[k.id])); if (p) new Marks('mayor', () => p.id).run(s); if (o) new Marks('other', () => o.id).run(s); }],
       words: [
         ['other', `It's three weeks to the election. {mayor.name} has come up your front stairs, with a photographer, and nothing over {mayor.his} face. {other.name} has been already, by the back, and left a card. There are four thousand carters in New Harrow, and they've all got families, and every one of them would vote for a lamp post if you told them that it was a friend of yours.\n\n{mayor.He} hopes that you both remember July. {mayor.He} says it with {mayor.his} teeth showing, for the photographer.`],
         ['!other', `They're voting in three weeks. {mayor.name} has come up your front stairs, with a photographer, and nothing over {mayor.his} face. There are four thousand carters in New Harrow, and they've all got families, and every one of them would vote for a lamp post if you told them that it was a friend of yours.\n\n{mayor.He} hopes that everybody remembers July. {mayor.He} says it with {mayor.his} teeth showing, for the photographer.`],
@@ -149,7 +149,7 @@ export const RUBBISH = new Story('v2_rubbish', {
     },
     hospital: {
       stamp: 'A QUARTER PAST TWO', art: 'door', mood: 'dark', size: 0.7, title: 'Round by the kitchens', with: ['doctor', 'hurt'], meets: ['hurt', 'shooter'],
-      brings: (c, x) => (x.doctor === undefined ? { doctor: arrival(c, { role: 'clerk', ages: [44, 60], sex: 'f' }) } : {}), opens: [new Health('hurt', -30)],
+      brings: (c, x) => ({ doctor: x.doctor ?? arrival(c, { role: 'clerk', ages: [44, 60], sex: 'f' }) }), opens: [new Health('hurt', -30)],
       words: [
         [['through:yes', 'shooter'], `{hurt.name} has been shot, once, in the side, over a parking space, and says that {hurt.he}'s only cold. They've got to ring the police about a bullet. It's the law. There's a lamp over the door by the kitchens, where the bins are, and as you turn in it goes off.\n\n{doctor.name} is standing there with a trolley. "At night," she says. "By the back, and nobody puts a light on." She's had a good while to think of when to say it.\n\nThere's somebody behind the curtain already. He came in by the same door, twenty minutes ago, with a broken hand. It's {shooter.name}. It was his parking space.`],
         [['through:yes', '!shooter'], `{hurt.name} has been shot, once, in the side, over a parking space, and says that {hurt.he}'s only cold. They've got to ring the police about a bullet. It's the law. There's a lamp over the door by the kitchens, where the bins are, and as you turn in it goes off.\n\n{doctor.name} is standing there with a trolley. "At night," she says. "By the back, and nobody puts a light on." She's had a good while to think of when to say it.`],
