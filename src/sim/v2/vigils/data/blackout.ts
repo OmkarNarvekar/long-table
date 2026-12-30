@@ -252,7 +252,7 @@ export const BLACKOUT = new Vigil('blackout', {
   },
   beats: {
     roof: {
-      words: `It's ninety-four degrees, and you've gone up on the roof[start:shop? of {shop.name}|] to look for some air. At {now} the lights go out. It begins in the north and comes towards you a neighbourhood at a time, like somebody going round a house before bed. Over the river, in the next state, they've still got theirs on.\n\nYou ought to be able to see all three of them from here. {shop.name} is [start:shop? under your feet|in {shop.hood}]. {young} is at the pictures in {spot.hood}, and you said that you'd be outside at ten. And in {cellar.hood} there's a man in a cellar, and nobody knows that but you.`,
+      words: `It's ninety-four degrees, and you've gone up on the roof[start:shop? of {shop.name}|] to look for some air. At {now} the lights go out. It begins in the north and comes towards you a neighbourhood at a time, like somebody going round a house before bed. Over the river, in the next state, they've still got theirs on.\n\nYou ought to be able to see all three of them from here. {shop.name} is [start:shop? under your feet|in {shop.hood}]. {young} is at the pictures in {spot.hood}, and you said that you'd be outside at ten. And in {cellar.hood} there's a man in a cellar, and nobody but you is meant to know who.`,
       says: { who: 'neighbour', t: [[lived('v2_lift'), `It's 1965 again.`], `Is it just us?`] }, noise: 'shut',
       answers: LIGHTS(false),
     },
@@ -431,6 +431,7 @@ export const BLACKOUT = new Vigil('blackout', {
     },
     scoop: {
       words: [
+        [(s) => P_(s).seen('scoop:else') && P_(s).seen('scoop:where'), `{witness.He} does a man and two dogs, and comes back to you. You can see the bottom of the strawberry.`],
         [(s) => P_(s).seen('scoop:else') || P_(s).seen('scoop:where'), `{witness.He} does eleven children and a policeman, and comes back to you. There's about an inch left in the strawberry.`],
         `"Before the trial," says {witness}. "He stood in the line behind six children. He had his hand in his coat. I've been looking at people through this window for twenty-two years, and I knew what he was, and I'd got the scoop in my hand, and what do you say? I said what'll it be." {witness.He} wipes the counter. "And he said strawberry. He paid. He said thank you. I went to the police that afternoon and asked for somewhere to sleep, because I thought, there'll be another one, and he might not like ice cream."`,
       ],
@@ -474,19 +475,22 @@ export const BLACKOUT = new Vigil('blackout', {
       answers: {
         out: { say: `"Get your hat. You're coming with me."`, hint: `He'd be out in the dark with everybody else. It's the one night that he could be.`, does: [new Keeps('him', 'with'), new Moves('street', -2), (s) => { if (s.x.wants === 'radio') s.x.crowd = 'yes'; }], ends: `[wants:radio? He hands the radio up through the grating, and somebody's grandmother takes it in her lap. They give him a round of applause when he comes out. He doesn't know where to look.|He folds the blanket first. On the top step he stops, and you think that he has changed his mind, and he's only looking up.]` },
         tub: { say: `Give him the ice cream.`, needs: 'tub', hint: `It's still got a shape. He'd want to know where you found one.`, does: [new Uses('tub'), new Keeps('him', 'with'), new Keeps('ate', 'yes'), new Bond('prisoner', 'v2_dark_tub', 22), new Learns('prisoner', 'nerve', 1)], ends: `He holds it up to the light. He looks at the colour. "Where is he?" says {prisoner}. You say that {witness.he}'s giving it away, two miles from here, and that {witness.he} asked if he was all right. He eats it standing up, with his back to you. It takes him some time, for a small one. Then he gets his hat.` },
-        stay: { say: `"Stay there. I'll be back before it's light."`, hint: `He'd believe you. [wants:word? He'd stay, too, whatever happened.|There's a bolt on the door.]`, does: [new Keeps('told', 'stay'), new Keeps('fresh', 'no'), new Moves('light', -10), new Logs(`You told {prisoner} that you'd be back before it was light.`)], ends: `You leave him a candle. "Take your time," he says. He says it so nicely that you've gone two streets before you think of what he meant.` },
+        stay: { say: `"Stay there. I'll be back before it's light."`, hint: `He'd believe you. [wants:word? He'd stay, too, whatever happened.|There's a bolt on the door.]`, does: [new Keeps('told', 'stay'), new Keeps('fresh', 'no'), new Moves('light', -10), new Logs(`You told {prisoner} that you'd be back before it was light.`)], ends: `You shut the door on him. "Take your time," he says. He says it so nicely that you've gone two streets before you think of what he meant.` },
       },
     },
     smell: {
       words: [
+        [(s) => P_(s).times('smell:later') > 1, `[wants:word? He's on the cot, with his hat on his knees.|You draw the bolt. He's on the cot, with his hat on his knees.] "I'd nearly got there," says {prisoner}.`],
+        [(s) => P_(s).seen('smell:later') && P_(s).g('sky') < 30, `[wants:word? He's on the cot, with his hat on his knees.|You draw the bolt. He's on the cot, with his hat on his knees.] He has been to Kingsferry and back since you left, he says. He gave somebody his seat at the second stop.`],
+        [(s) => P_(s).seen('smell:later'), `[wants:word? He's on the cot, with his hat on his knees.|You draw the bolt. He's on the cot, with his hat on his knees.] The smell's stronger. He has wetted the towel again, and smoothed it flat.`],
         [(s) => P_(s).g('sky') < 30, `[wants:word? He's where you left him, with his hat on his knees.|You draw the bolt, and he's where you left him.] He's been telling himself the stops on the Kingsferry line, there and back. He knows them all. He never could remember which one was his.`],
         `[wants:word? He's where you left him, with his hat on his knees.|You draw the bolt.] There's a smell that wasn't there before, and it's coming from the other side of the wall. He's put the wet towel along the bottom of the door, folded, with the edges straight.`,
       ],
-      says: { who: 'prisoner', t: [[(s) => P_(s).seen('bolt'), `You did say before it was light.`], `You did say that you'd be back.`] }, who: 'prisoner', mood: 'easy',
+      says: { who: 'prisoner', t: [[(s) => P_(s).seen('smell:later'), `Is it light yet?`], [(s) => P_(s).seen('bolt'), `You did say before it was light.`], `You did say that you'd be back.`] }, who: 'prisoner', mood: 'easy',
       answers: {
         out: { say: `"Out. Now. Leave the blanket."`, hint: `He'd want to fold it.`, does: [new Keeps('him', 'with')], ends: `He leaves it. It's the first thing that you've seen him leave. He asks you, on the steps, if you think that they'll mind about the wall.` },
         tub: { say: `Give him what's left of the ice cream.`, needs: 'tub', hint: `You could drink it, by now.`, does: [new Uses('tub'), new Keeps('him', 'with'), new Keeps('ate', 'yes'), new Bond('prisoner', 'v2_dark_tub', 18)], ends: `He drinks it on the steps, in one. "Strawberry," he says. He has some on his chin. He wants to know if {witness} is keeping well.` },
-        later: { say: `"A bit longer."`, hint: `Half an hour, at the least. He'd say that it was no trouble.`, does: [new Keeps('told', 'stay'), new Keeps('fresh', 'no'), new Passes()], ends: `"It's no trouble," says {prisoner}. He holds the door for you, and shuts it himself. You're half an hour on the pavement, thinking of somewhere better to put him.` },
+        later: { say: `"A bit longer."`, if: (s) => P_(s).times('smell:later') < 2, hint: `Half an hour, at the least. He'd say that it was no trouble.`, does: [new Keeps('told', 'stay'), new Keeps('fresh', 'no'), new Passes()], ends: [[(s) => P_(s).times('smell:later') > 1, `"I could do the other line," says {prisoner}, and shuts the door himself. You stand on the same piece of pavement as before. You haven't thought of anywhere.`], `"It's no trouble," says {prisoner}. He holds the door for you, and shuts it himself. You're half an hour on the pavement, thinking of somewhere better to put him.`] },
       },
     },
     /** He'd given his word that he'd stay, and then he heard about the shops. */
