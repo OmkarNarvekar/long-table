@@ -10,28 +10,37 @@ interface Page { n: number; typed: string; how: string; margin: string; rung?: b
 interface D { at: number; on: string; of: number; left: number; pile: Page[]; sheet?: Page; lost?: Page; foot?: string; see: number; ring: boolean; photos: string; call?: { id: number; worse?: boolean }; dead: boolean; door: boolean; house?: { id: number }; wrote?: string; index?: { you: string; list: { t: string; done: boolean; spot?: string }[]; lost: string; barbers: string }; title: string }
 type Spot = (name: string) => object | undefined;
 
-const COLS = 30, CW = 11.4, LH = 27, LEFT = 32, TOP = 98;
+const LEFT = 30, TOP = 74;
+/** How large it's typed. A long entry has to be smaller to go on the page. */
+const fits = (t: string) => (t.length > 330 ? { cols: 32, cw: 11.4, lh: 26, fs: 19 } : { cols: 27, cw: 13.5, lh: 31, fs: 22.5 });
+/** What's above it and below it on the page, about other people: only lines, from here. */
+const OTHERS = 'It was the winter that they took up the tracks on Quay Street and nobody could sleep for the quiet. My mother had a cousin who kept pigeons, and that was how I came to be on the roof with a bag of corn and a man from the gas company. He said that he had never seen the like of it. I told him to come back on the Sunday. He did come back, and he brought his sister, and she had a cough that you could hear from the ferry. We gave her the good chair, and nobody sat in it again for a year.';
 /** The page as it was typed: lines of so many letters, and where each of them begins. */
-const wrap = (t: string, cols = COLS) => { const out: { t: string; at: number }[] = []; let at = 0, line = '', from = 0; for (const word of t.split(' ')) { if (line && line.length + 1 + word.length > cols) { out.push({ t: line, at: from }); line = ''; } if (!line) from = at; line = line ? `${line} ${word}` : word; at += word.length + 1; } if (line) out.push({ t: line, at: from }); return out; };
+const wrap = (t: string, cols: number) => { const out: { t: string; at: number }[] = []; let at = 0, line = '', from = 0; for (const word of t.split(' ')) { if (line && line.length + 1 + word.length > cols) { out.push({ t: line, at: from }); line = ''; } if (!line) from = at; line = line ? `${line} ${word}` : word; at += word.length + 1; } if (line) out.push({ t: line, at: from }); return out; };
 const Tick = ({ x, y }: { x: number; y: number }) => <path className="mm-pencil" d={`M${x} ${y}l7 9l15-23`} />;
 /** What he drew while he listened to the one about the goose. */
 const Goose = () => <path className="mm-pencil" d="M250 566q-8-40 38-44q46-2 58-22q8-20-4-40q-12-24 8-34q22-8 28 12l22 8-22 8q2 38-6 62q-16 48-66 56q-44 6-56-6ZM366 440h1M298 572l-4 22M322 572l2 22M276 540q24 16 50 2" />;
 
-/** One sheet, 460 by 600. `far` is one that's lying further off, where the words are only lines. */
-function Leaf({ p, far, fresh, ring, foot, spot }: { p: Page; far?: boolean; fresh?: boolean; ring?: boolean; foot?: string; spot?: Spot }) {
-  const lines = wrap(p.typed), y = (i: number) => TOP + i * LH, bars = (p.cuts ?? []).flatMap(([a, b]) => lines.flatMap((l, i) => { const x = Math.max(a, l.at), z = Math.min(b, l.at + l.t.length); return z > x ? [[i, x - l.at, z - x] as const] : []; }));
-  const by = bars.length ? bars[Math.floor(bars.length / 2)][0] : lines.length - 1, note = wrap(p.margin, 8), ny = Math.max(TOP + 10, y(by) - (note.length - 1) * 14), year = p.how === 'dated' ? Number(p.typed[3]) : -1;
-  return <g className={`mm-leaf${fresh ? ' fresh' : ''}`}>
-    <path className="mm-shade" d="M10 12L470 8 474 612 12 610Z" /><path className="mm-paper" d="M0 2L458 0 461 599 230 602 2 600Z" /><path className="mm-fibre" d="M14 596V200M446 60V8M452 580V410" />
-    <text className="mm-no" x="230" y="50">{p.n}</text>
-    {lines.map((l, i) => (far ? <path key={i} className="mm-far" d={`M${LEFT} ${y(i) - 6}h${l.t.length * CW}`} strokeDasharray={l.t.split(' ').map((w) => `${w.length * CW} ${CW}`).join(' ')} /> : <text key={i} className="mm-type" x={LEFT} y={y(i)}>{l.t}</text>))}
-    {foot && !far && <text className="mm-type" x={LEFT} y={Math.min(590, y(lines.length + 1))}>{foot}</text>}
-    {ring && <><path className="mm-ring" d="M74 402a62 60 0 1 1 6 44" /><path className="mm-ring thin" d="M84 398a53 52 0 1 0 40-36" /></>}
-    {spot && <><g {...spot('line')}><rect className="mm-hit" x="20" y={TOP - 26} width={COLS * CW + 22} height={lines.length * LH + 18} /></g><g {...spot('margin')}><rect className="mm-hit" x={LEFT + COLS * CW + 14} y={TOP - 26} width="70" height="440" /></g></>}
-    {bars.map(([i, c, n], j) => <path key={j} className={p.how === 'mine' ? 'mm-bar thin' : 'mm-bar'} pathLength={1} style={{ animationDelay: `${Math.min(j, 9) * 0.09}s` }} d={`M${LEFT + c * CW - 4} ${y(i) - 7 + (j % 3) - 1}L${LEFT + (c + n) * CW + 3} ${y(i) - 6 - (j % 2) * 2}`} />)}
-    {year >= 0 && <><path className="mm-pencil" d={`M${LEFT - 9} ${TOP - 7}q4-19 34-18t30 17q-3 19-34 18t-28-19`} /><text className="mm-hand big" x={LEFT + 3 * CW - 2} y={TOP + 4}>{(year + 5) % 10}</text></>}
-    {p.margin && <g className="mm-note">{bars.length > 0 && <path className="mm-pencil" d={`M${LEFT + COLS * CW + 10} ${ny - 6}q-14-2-24 8`} />}<g transform={`rotate(-5 ${LEFT + COLS * CW + 12} ${ny})`}>{note.map((l, i) => <text key={i} className="mm-hand" x={LEFT + COLS * CW + 10} y={ny + i * 27}>{l.t}</text>)}<path className="mm-pencil" d={`M${LEFT + COLS * CW + 10} ${ny + (note.length - 1) * 27 + 10}q30-5 62 1`} /></g></g>}
-    {p.rung && <g className="mm-ask"><text className="mm-hand q" x="392" y="70">?</text><path className="mm-pencil" d="M364 44q8-20 21-6t-10 19-17-11 14-23 28 7-2 32" /></g>}
+/** One sheet, 460 by 600. `far` is one that's lying further off, where the words are only lines. `bare` has nothing else on it, and `black` hasn't a word left. */
+function Leaf({ p, far, fresh, ring, foot, spot, bare, black }: { p: Page; far?: boolean; fresh?: boolean; ring?: boolean; foot?: string; spot?: Spot; bare?: boolean; black?: boolean }) {
+  const { cols, cw, lh, fs } = fits(p.typed), lines = wrap(p.typed, cols), over = bare ? 0 : lines.length * lh > 380 ? 1 : 2, top = TOP + over * lh + (bare ? 40 : 14), y = (i: number) => top + i * lh, end = y(lines.length) + 14, right = LEFT + cols * cw;
+  const rest = bare ? [] : wrap(OTHERS.slice((p.n * 37) % 160), cols), under = Math.max(0, Math.min(rest.length - over, Math.floor(((foot ? 520 : 590) - end) / lh))), dashes = (t: string) => t.split(' ').map((w) => `${w.length * cw} ${cw}`).join(' ');
+  const bars = [...(p.cuts ?? []), ...(black ? [[0, 999] as [number, number]] : [])].flatMap(([a, b]) => lines.flatMap((l, i) => { const x = Math.max(a, l.at), z = Math.min(b, l.at + l.t.length); return z > x ? [[i, x - l.at, z - x] as const] : []; }));
+  const by = bars.length ? bars[Math.floor(bars.length / 2)][0] : lines.length - 1, note = wrap(p.margin, 8), ny = Math.max(top + 10, y(by) - (note.length - 1) * 14), nx = Math.min(right + 6, 372), year = p.how === 'dated' ? Number(p.typed[3]) : -1;
+  const others = [...rest.slice(0, over).map((l, i) => [l.t, TOP + i * lh] as const), ...rest.slice(over, over + under).map((l, i) => [l.t, end + i * lh] as const)];
+  return <g className={`mm-leaf${far ? ' off' : ''}${fresh ? ' fresh' : ''}`}>
+    <path className="mm-shade" d="M10 12L470 8 474 612 12 610Z" /><path className="mm-paper" d="M0 2L458 0 461 599 230 602 2 600Z" /><path className="mm-fibre" d="M446 60V8M452 580V410" />
+    <text className="mm-no" x="230" y="38">{p.n}</text>
+    {others.map(([t, at], i) => <path key={`o${i}`} className="mm-pale" d={`M${LEFT} ${at - 6}h${t.length * cw}`} strokeDasharray={dashes(t)} />)}
+    {lines.map((l, i) => (far ? <path key={i} className="mm-far" d={`M${LEFT} ${y(i) - 6}h${l.t.length * cw}`} strokeDasharray={dashes(l.t)} /> : <text key={i} className="mm-type" style={{ fontSize: fs }} x={LEFT} y={y(i)}>{l.t}</text>))}
+    {foot && !far && <text className="mm-type see" x={LEFT} y="576">{foot}</text>}
+    {ring && <><path className="mm-ring" d="M54 462a62 60 0 1 1 6 44" /><path className="mm-ring thin" d="M64 458a53 52 0 1 0 40-36" /></>}
+    {spot && <><g {...spot('line')}><rect className="mm-hit" x="16" y={top - 28} width={right - 8} height={lines.length * lh + 12} /></g><g {...spot('margin')}><rect className="mm-hit" x={right + 6} y={top - 28} width={450 - right} height={Math.max(120, lines.length * lh)} /></g></>}
+    {black && others.map(([t, at], i) => <path key={`b${i}`} className="mm-bar" pathLength={1} d={`M${LEFT - 5} ${at - 6}h${t.length * cw + 8}`} />)}
+    {bars.map(([i, c, n], j) => <path key={j} className={p.how === 'mine' ? 'mm-bar thin' : 'mm-bar'} pathLength={1} style={{ animationDelay: `${Math.min(j, 9) * 0.09}s` }} d={`M${LEFT + c * cw - 4} ${y(i) - 7 + (j % 3) - 1}L${LEFT + (c + n) * cw + 3} ${y(i) - 6 - (j % 2) * 2}`} />)}
+    {year >= 0 && <><path className="mm-pencil" d={`M${LEFT - 9} ${top - 7}q4-22 38-21t34 20q-3 21-38 20t-32-22`} /><text className="mm-hand big" x={LEFT + 3 * cw - 1} y={top + 4}>{(year + 5) % 10}</text></>}
+    {p.margin && <g className="mm-note"><g transform={`rotate(-5 ${nx} ${ny})`}>{note.map((l, i) => <text key={i} className="mm-hand" x={nx} y={ny + i * 29}>{l.t}</text>)}<path className="mm-pencil" d={`M${nx} ${ny + (note.length - 1) * 29 + 10}q34-6 72 1`} /></g></g>}
+    {p.rung && <g className="mm-ask"><text className="mm-hand q" x="414" y="66">?</text><path className="mm-pencil" d="M340 38q8-20 21-6t-10 19-17-11 14-23 28 7-2 32" /></g>}
     {p.goose && <Goose />}
   </g>;
 }
@@ -55,7 +64,7 @@ const Lamp = ({ out }: { out: boolean }) => <g className={out ? 'mm-lamp out' : 
 const Telephone = ({ off }: { off: boolean }) => <g><path className="mm-black" d="M704 316q2-22 20-34l14-30h70l14 30q18 12 20 34Z" /><circle className="mm-dial" cx="773" cy="288" r="21" />{Array.from({ length: 9 }, (_, i) => <circle key={i} className="mm-black" cx={773 + Math.cos(i * 0.62 - 2.3) * 14} cy={288 + Math.sin(i * 0.62 - 2.3) * 14} r="2.6" />)}
   {off ? <path className="mm-black" d="M640 334q-10-22 14-24 8 10 44 8t42-16q24-4 20 20-4 16-20 12-8-8-40-6t-40 12q-16 6-20-6Z" /> : <path className="mm-black" d="M706 254q-8-28 18-28h98q26 0 18 28l-24 2-8-12h-70l-8 12Z" />}<path className="mm-cord" d={off ? 'M700 318q-10 22 12 22t6-18 16-4 10 14' : 'M704 312q-20 4-16 16t18 2 16 8'} /></g>;
 /** The other end of the line, as anybody would draw it who had been there: the chair, the typewriter, and what there is of supper. */
-const FrontRoom = ({ p, worse, his }: { p?: PersonRef; worse?: boolean; his: boolean }) => <g className={`mm-inset${worse ? ' worse' : ''}`} transform="translate(560 96) rotate(2)">
+const FrontRoom = ({ p, worse, his }: { p?: PersonRef; worse?: boolean; his: boolean }) => <g className={`mm-inset${worse ? ' worse' : ''}`} transform="translate(626 100) rotate(2) scale(.8)">
   <path className="mm-shade" d="M10 10L334 14 330 246 8 240Z" /><path className="mm-edge" d="M0 4L326 0 324 232 3 236Z" /><path className="mm-room" d="M9 12L317 9 315 224 12 227Z" /><path className="mm-paperstripe" d={Array.from({ length: 12 }, (_, i) => `M${26 + i * 25} 12V170`).join('')} />
   <path className="mm-lampish" d="M262 40h36l12 34h-60ZM280 74v66" /><path className="mm-wing" d="M64 226V84q0-42 50-44h86q48 2 48 44v142Z" /><path className="mm-fold" d="M84 220V96q2-34 34-36M228 220V96q-2-34-34-36" />
   <Cut p={p} x={88} y={42} size={150} mood={worse ? 'uneasy' : 'warm'} />
@@ -67,7 +76,7 @@ const FrontRoom = ({ p, worse, his }: { p?: PersonRef; worse?: boolean; his: boo
 const Unread = ({ n, tied }: { n: number; tied?: boolean }) => { const h = 26 + n * 15, y = 566; return <g><path className="mm-shade" d={`M712 ${y + 8}H894V${y - h + 4}H884Z`} /><path className="mm-paper" d={`M704 ${y}V${y - h}H882V${y}Z`} /><path className="mm-edges" d={Array.from({ length: Math.floor(h / 6) }, (_, i) => `M${704 + (i % 3) * 2} ${y - 4 - i * 6}H${882 - (i % 4) * 2}`).join('')} /><path className="mm-paper" d={`M704 ${y - h}L724 ${y - h - 74}H866L882 ${y - h}Z`} /><path className="mm-far" d={[0, 1, 2, 3].map((i) => `M${732 - i * 4} ${y - h - 58 + i * 14}h${116 + i * 6 - (i % 2) * 30}`).join('')} strokeDasharray="22 6 40 6 14 6" />{tied ? <path className="mm-string" d={`M793 ${y}V${y - h}L795 ${y - h - 74}M704 ${y - h + 2}L874 ${y - h - 40}`} /> : <path className="mm-string" d="M700 586q30-18 60 0t52-4 40 14 36-8" />}</g>; };
 const Cup = ({ cold }: { cold: boolean }) => <g><ellipse className="mm-saucer" cx="790" cy="650" rx="74" ry="22" /><path className="mm-china" d="M746 606h88q-2 40-28 44h-32q-26-4-28-44ZM834 614q26-2 22 16t-30 12" /><ellipse className="mm-coffee" cx="790" cy="607" rx="43" ry="10" />{!cold && <path className="mm-steam" d="M776 594q-10-14 0-28t0-26M802 594q-10-14 0-28t0-26" />}</g>;
 /** It gets shorter as he uses it. */
-const Pencil = ({ used, spot }: { used: number; spot: Spot }) => { const n = Math.max(56, 210 - used * 26); return <g {...spot('pencil')}><g transform="translate(676 628) rotate(-158)"><path className="mm-black" d="M0 0l26-9v18Z" /><path className="mm-wooden" d="M9-3L26-9V9L9 3Z" /><path className="mm-stick" d={`M26-9H${n}V9H26Z`} /><path className="mm-tin" d={`M${n}-10h12V10h-12Z`} /><path className="mm-rub" d={`M${n + 12}-9h13q6 9 0 18h-13Z`} /></g></g>; };
+const Pencil = ({ used, spot, low }: { used: number; spot: Spot; low: boolean }) => { const n = Math.max(56, 210 - used * 26); return <g {...spot('pencil')}><g transform={`translate(676 ${low ? 676 : 628}) rotate(-158)`}><path className="mm-black" d="M0 0l26-9v18Z" /><path className="mm-wooden" d="M9-3L26-9V9L9 3Z" /><path className="mm-stick" d={`M26-9H${n}V9H26Z`} /><path className="mm-tin" d={`M${n}-10h12V10h-12Z`} /><path className="mm-rub" d={`M${n + 12}-9h13q6 9 0 18h-13Z`} /></g></g>; };
 const HEAP = [[4, 312, -9], [62, 330, 6], [-8, 392, 4], [58, 420, -7], [2, 474, 7], [60, 498, -4], [18, 540, -10], [40, 352, 11]] as const;
 /** Everything that he has been through, where he left it. The top one is the last. */
 const Heap = ({ pile, spot }: { pile: Page[]; spot: Spot }) => <g {...spot('pile')}>{pile.map((p, i) => { const [x, y, r] = HEAP[i % HEAP.length]; return <g key={p.n} transform={`translate(${x} ${y}) rotate(${r}) scale(.35)`}><Leaf p={p} far /></g>; })}{!pile.length && <path className="mm-hit" d="M10 330H190V600H10Z" />}</g>;
@@ -81,9 +90,9 @@ const Down = ({ p }: { p?: PersonRef }) => <g transform="translate(662 70)"><pat
 /** His own front step, with the light from the hall on it. */
 const Step = ({ p, mood, hat, at }: { p?: PersonRef; mood?: Parameters<typeof Cut>[0]['mood']; hat: boolean; at: number }) => <svg className="vg-set mm-set" viewBox="0 0 900 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
   <Hatch /><rect className="mm-sky" width="900" height="700" /><circle className="mm-moon" cx={250 + at * 40} cy="128" r="20" /><path className="mm-roofs" d="M150 430V236h70v-34h24v34h70v-62l44-30 44 30v90h60V214h96v46h64V190h50v240Z" />{[[196, 270], [240, 300], [336, 236], [368, 280], [480, 262], [532, 300], [608, 246], [640, 300]].map(([x, y], i) => <rect key={i} className={(i * 3 + at) % 4 < 2 ? 'mm-lit' : 'mm-unlit'} x={x} y={y} width="18" height="26" />)}
-  <path className="mm-waterline" d="M150 430H750V470H150ZM170 442h90M300 456h120M470 444h80M590 458h120" /><path className="mm-street" d="M150 470H750V700H150Z" /><path className="mm-post" d="M690 470V214q0-22-26-22" /><path className="mm-glow" d="M640 188h36l-6 28h-24Z" /><path className="mm-cone" d="M646 216L560 520H790L670 216Z" /><path className="mm-rail" d="M196 430V640M196 440L320 520V660M258 480V650" />
-  <g transform="translate(296 96)"><Coat s={300} /><Cut p={p} x={0} y={0} size={300} mood={mood} hat={hat} /><path className="mm-black" d="M118 330l32 60 32-60 14 10-30 130h-34L104 340Z" /></g>
-  <path className="mm-step" d="M120 640H780L840 700H60Z" /><path className="mm-cone" d="M150 640H750L700 560H220Z" />
+  <path className="mm-waterline" d="M150 430H750V470H150ZM170 442h90M300 456h120M470 444h80M590 458h120" /><path className="mm-street" d="M150 470H750V700H150Z" /><path className="mm-post" d="M690 470V214q0-22-26-22" /><path className="mm-glow" d="M640 188h36l-6 28h-24Z" /><path className="mm-cone" d="M646 216L560 520H790L670 216Z" /><path className="mm-rail" d="M196 430V640M196 440L320 520V660M258 480V650" /><path className="mm-cone" d="M150 640H750L690 540H230Z" />
+  <g transform="translate(296 96)"><Coat s={300} /><Cut p={p} x={0} y={0} size={300} mood={mood} hat={hat} /><path className="mm-black" d="M118 330l32 60 32-60 14 10-30 130h-34L104 340Z" />{hat && <g><path className="mm-hat" d="M66 82Q66 8 92-18Q118-34 150-16Q184-34 210-18Q234 8 236 82Z" /><path className="mm-band" d="M65 82Q150 112 236 82L234 46Q150 74 67 46Z" /><path className="mm-hat" d="M14 90Q20 62 66 72Q150 98 236 72Q282 62 288 90Q240 118 150 116Q60 118 14 90Z" /></g>}</g>
+  <path className="mm-step" d="M120 640H780L840 700H60Z" />
   {hat ? <g transform="translate(486 470) rotate(-7)"><path className="mm-envelope" d="M0 0H150V96H0ZM0 0L75 54 150 0" /><path className="mm-skin" d="M-20 62q34-20 58-6 16 12-2 20-26 14-56 6ZM168 50q-34-16-54 0-14 12 4 20 24 10 52 2Z" /></g>
     : <g transform="translate(452 520)"><path className="mm-hat" d="M-132 22Q0 60 132 22Q112 4 84 0Q82-58 52-62Q0-46-52-62Q-82-58-84 0Q-112 4-132 22Z" /><path className="mm-band" d="M-84 0Q0 22 84 0V-18Q0 4-84-18Z" /><path className="mm-skin" d="M-140 30q14-30 44-22 20 8 6 24-22 18-50-2ZM140 30q-14-30-44-22-20 8-6 24 22 18 50-2Z" /><path className="mm-envelope" d="M66 30H176V92H66ZM66 30L121 66 176 30" /></g>}
   <path className="mm-jamb" d="M0 0H150V700H0ZM750 0H900V700H750ZM150 0H750V74H150Z" /><path className="mm-warm" d="M118 0H150V700H118ZM750 0H782V700H750ZM150 56H750V74H150Z" /><path className="mm-leafdoor" d="M0 60L96 26V700H0Z" /><path className="mm-fold" d="M14 110L80 90V330L14 344ZM14 390L80 380V640L14 660Z" /><circle className="mm-brass" cx="82" cy="398" r="9" /><path className="mm-hatch" d="M782 0H900V700H782Z" />
@@ -96,38 +105,39 @@ export const memoir: Drawing | undefined = ({ v, d: raw, spot }) => {
   const d = raw as unknown as D, end = v.end?.key, dawn = d.on === 'dawn' || !!end, at = dawn ? 9 : d.at; if (!d.pile) return null;
   if (d.door) return <Step p={v.beat?.who && v.refs[v.beat.who.id]} mood={v.beat?.who?.mood} hat={v.beat?.key === 'bell'} at={at} />;
   const used = d.pile.filter((p) => p.how !== 'left').length + (d.lost?.how ? 1 : 0), here = d.on === 'page' || d.on === 'done' || d.on === 'lost', top = d.sheet && here ? d.sheet.n : -1, done = [...d.pile, ...(d.lost ? [d.lost] : [])], heap = done.filter((p) => p.n !== top || d.on === 'page');
-  const marked = done.filter((p) => p.how === 'struck' || p.how === 'mine'), black = marked.filter((p) => p.how === 'struck');
+  const marked = done.filter((p) => p.how === 'struck' || p.how === 'mine'), last = (how: string) => done.filter((p) => p.how === how).pop(), shown = end === 'black' ? last('struck') : end === 'hand' ? last('mine') : end === 'truth' ? marked[marked.length - 1] : end === 'slept' ? done[done.length - 1] : undefined;
   const centre = (): ReactNode => {
-    if (end === 'burnt') return <g className="mm-clips">{[[300, 470, 20], [380, 520, -40], [470, 460, 70], [540, 540, 10], [350, 590, -15], [600, 480, 120]].map(([x, y, r], i) => <path key={i} transform={`translate(${x} ${y}) rotate(${r})`} d="M0 0h34a8 8 0 0 1 0 16H6a6 6 0 0 1 0-12h26" />)}</g>;
-    if (end === 'wrote') return <Leaf p={{ ...blank(d.of), margin: '' }} />;
-    if (end === 'shave') return <><g transform="translate(8 10)"><Leaf p={blank(2)} far /></g><Leaf p={blank(1, `${d.wrote ?? ''}`)} /><path className="mm-pin" d="M226 22l10-16 10 16-6 6v22l-4 6-4-6V28Z" /></>;
-    if (end === 'guest') return <Leaf p={blank(d.of - 1, d.wrote ?? '')} />;
-    if (end) { const p = end === 'black' ? black[black.length - 1] : end === 'hand' ? marked.filter((q) => q.how === 'mine').pop() : end === 'truth' ? marked[marked.length - 1] : undefined; return <Leaf p={p ? { ...p, ...(end === 'black' ? { cuts: [[0, 999]] as [number, number][] } : {}) } : blank(1, d.title)} />; }
+    if (end === 'burnt') return <g className="mm-clips">{[[60, 340, 20], [150, 400, -40], [250, 330, 70], [310, 420, 10], [120, 470, -15], [370, 350, 120]].map(([x, y, r], i) => <path key={i} transform={`translate(${x} ${y}) rotate(${r})`} d="M0 0h34a8 8 0 0 1 0 16H6a6 6 0 0 1 0-12h26" />)}</g>;
+    if (end === 'wrote') return <Leaf p={blank(d.of)} bare />;
+    if (end === 'shave') return <><g transform="translate(14 12) rotate(1.5)"><Leaf p={blank(2, OTHERS.slice(0, 200))} far /></g><Leaf p={blank(1, d.wrote ?? '')} bare /><path className="mm-pin" d="M220 10l10-16 10 16-6 6v22l-4 6-4-6V16Z" /></>;
+    if (end === 'guest') return <Leaf p={blank(d.of - 1, d.wrote ?? '')} bare />;
+    if (end) return shown ? <Leaf p={shown} black={end === 'black'} /> : <Leaf p={blank(1, d.title)} bare />;
     if (d.on === 'index' && d.index) return <Index x={d.index} spot={spot} />;
-    if (d.on === 'last') return <Leaf p={blank(d.of)} />;
-    if (d.on === 'title' || !d.sheet) return <Leaf p={blank(1, d.title)} ring />;
-    return <Leaf p={d.sheet} fresh={d.on !== 'page'} ring={d.ring} spot={d.on === 'page' || d.on === 'lost' ? spot : undefined} foot={d.foot === 'see' ? `See also page ${d.see}.` : undefined} />;
+    if (d.on === 'last') return <Leaf p={blank(d.of)} bare />;
+    if (d.on === 'title' || !d.sheet) return <Leaf p={blank(1, d.title)} ring bare />;
+    return <Leaf p={d.sheet} fresh={d.on !== 'page'} ring={d.ring} spot={d.on === 'page' || d.on === 'lost' ? spot : undefined} foot={d.foot === 'see' ? `See also page ${d.see}.` : undefined} bare={d.on === 'lost'} />;
   };
   const spread = dawn && !end;
   return <div className={`mm-set${dawn ? ' dawn' : ''}`}><svg className="vg-set" viewBox="0 0 900 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <Hatch /><rect className="mm-wall" width="900" height="260" /><path className="mm-paperstripe" d={Array.from({ length: 23 }, (_, i) => `M${i * 40 + 6} 0V244`).join('')} />{!dawn && <ellipse className="mm-warmth" cx="130" cy="190" rx="210" ry="150" />}{!dawn && <path className="mm-hatch" d="M640 0H900V240H690ZM0 0H60L0 120Z" />}
     <Outside at={at} car={end === 'shave'} />
-    <g className="mm-clock"><circle cx="642" cy="150" r="31" />{[[0, -23, 0], [23, 0, 0], [0, 23, 0], [-23, 0, 0]].map(([x, y], i) => <circle key={i} className="mm-black" cx={642 + x} cy={150 + y} r="2.5" />)}<path d="M642 150V128" /><path className="mm-hour" transform={`rotate(${((9 + at) % 12) * 30} 642 150)`} d="M642 150V135" /></g>
-    <path className="mm-table" d="M40 240H860L960 700H-60Z" /><path className="mm-plank" d="M196 240L120 700M352 240L330 700M508 240L540 700M664 240L752 700" /><path className="mm-grain" d="M90 300q60 14 90 0M70 440q50-12 100 4M690 380q60 16 120 0M640 640q80-16 180 6M240 270q60 8 100-2" />
+    <g className="mm-clock"><circle cx="748" cy="150" r="34" />{[[0, -23, 0], [23, 0, 0], [0, 23, 0], [-23, 0, 0]].map(([x, y], i) => <circle key={i} className="mm-black" cx={748 + x} cy={150 + y} r="2.5" />)}<path d="M748 150V126" /><path className="mm-hour" transform={`rotate(${((9 + at) % 12) * 30} 748 150)`} d="M748 150V133" /></g>
+    <path className="mm-table" d="M40 240H860L960 700H-60Z" />
     {dawn ? <path className="mm-day" d="M334 240H566L690 700H250Z" /> : <><path className="mm-pool" d="M114 240Q470 226 700 300Q800 420 706 600Q640 690 420 700H20Q-10 560 10 400Q30 260 114 240Z" /><path className="mm-hatch" fillRule="evenodd" d="M0 240H900V700H0ZM114 240Q470 226 700 300Q800 420 706 600Q640 690 420 700H20Q-10 560 10 400Q30 260 114 240Z" /></>}
+    <path className="mm-plank" d="M196 240L120 700M352 240L330 700M508 240L540 700M664 240L752 700" /><path className="mm-grain" d="M60 330q50 14 84 0M20 470q50-12 90 4M44 486q30-6 50 2M10 610q70-16 100 6M30 626q30-6 60 2M690 380q60 16 120 0M640 640q80-16 180 6M240 270q60 8 100-2" />
     <Lamp out={dawn && !!end} />
     {end === 'burnt' ? <g className="mm-stove"><path d="M664 60H884V566H664Z" /><path className="mm-black" d="M690 280H858V452H690Z" /><path className="mm-fire" d="M700 446q8-60 34-46 0-54 38-84 4 46 30 52 10-20 6-34 40 40 40 112Z" /><path className="mm-ash" d="M696 452q40-26 80-12t78-6v18Z" /><path d="M690 280L620 312V470L690 452ZM700 100h148v110H700Z" /><path className="mm-pan" d="M724 60V22h100v38Z" /></g>
       : <><g {...spot('phone')}><Telephone off={!!d.call} /></g><Unread n={end ? 0 : dawn ? 0 : d.left} tied={end !== undefined && end !== 'slept'} /></>}
     {d.photos && !dawn && <Photos car={d.photos === 'car'} spot={spot} />}
-    {spread ? null : <Heap pile={end === 'burnt' || end === 'novel' ? [] : heap} spot={spot} />}
+    {spread ? null : <Heap pile={end === 'burnt' || end === 'novel' ? [] : heap.filter((p) => p !== shown)} spot={spot} />}
     {spread ? <g>{done.map((p, i) => { const n = done.length, row = n > 4 ? Math.ceil(n / 2) : n, r = Math.floor(i / row), c = i % row; return <g key={p.n} transform={`translate(${190 + (c - (row - 1) / 2) * (n > 4 ? 172 : 176) + 168 + (r ? 30 : 0)} ${r ? 470 : n > 4 ? 262 : 300}) rotate(${((i * 5) % 9) - 4}) scale(${n > 4 ? 0.36 : 0.4})`}><Leaf p={p} far /></g>; })}</g>
-      : <g className="mm-front" transform={d.on === 'done' || end ? 'translate(214 150) rotate(-2.5)' : 'translate(226 132) rotate(-.8)'}>{d.foot === 'stuck' && <g transform="translate(22 14) rotate(2)"><Leaf p={blank(d.see)} far /></g>}{centre()}
+      : <g className="mm-front" transform={d.on === 'done' || end ? 'translate(214 150) rotate(-2.5)' : 'translate(226 132) rotate(-.8)'}>{d.foot === 'stuck' && <g transform="translate(22 14) rotate(2)"><Leaf p={blank(d.see, OTHERS.slice(0, 180))} far /></g>}{centre()}
         {(end === 'wrote' || end === 'hand') && d.wrote && <g>{wrap(d.wrote, 19).map((l, i) => <text key={i} className="mm-hand last" x="44" y={170 + i * 54}>{l.t}</text>)}</g>}
         {end === 'novel' && <path className="mm-string" d="M228 0V600M0 300H460M228 300q-44-46-52-10t52 10q44-46 54-8t-54 8l-22 44M228 300l30 40" />}</g>}
     {d.foot === 'spoon' && <path className="mm-spoon" d="M560 420q34-26 52 2t-22 42q-16 6-24 0L470 566l-10-10 96-104q-8-18 4-32Z" />}{d.foot === 'stuck' && <path className="mm-knife" d="M700 330L540 402q-14 8-6 18l182-56ZM700 328l96-44q18-2 14 18l-94 60Z" />}
-    {d.foot === 'floor' && <g>{[[560, 560, 24, 1], [90, 600, -30, 2], [420, 610, 12, 3]].map(([x, y, r, n]) => <g key={n} transform={`translate(${x} ${y}) rotate(${r}) scale(.3)`}><Leaf p={blank(n)} far /></g>)}</g>}
+    {d.foot === 'floor' && <g>{[[560, 560, 24, 1], [90, 600, -30, 2], [420, 610, 12, 3]].map(([x, y, r, n]) => <g key={n} transform={`translate(${x} ${y}) rotate(${r}) scale(.3)`}><Leaf p={blank(n * 31, OTHERS.slice(n * 9, n * 9 + 150))} far /></g>)}</g>}
     {end === 'slept' && <g className="mm-asleep"><path className="mm-cushion" d="M300 520q-20-70 40-78h220q70 4 50 80 0 70-60 74H350q-54-8-50-76Z" /><path className="mm-fold" d="M330 470q120 24 250 0M330 566q120-20 250 4" /><g transform="translate(332 596) rotate(-84)"><Cut p={v.refs[v.self.id]} x={0} y={0} size={250} mood="calm" /></g><path className="mm-coat" d="M604 420Q760 430 900 520V700H640Q560 560 604 420Z" /></g>}
-    {!end && <Pencil used={used} spot={spot} />}{!d.house && <Cup cold={d.at >= 2} />}
+    {!end && <Pencil used={used} spot={spot} low={d.on === 'index'} />}{!d.house && <Cup cold={d.at >= 2} />}
     {d.call && <><path className="mm-cord wire" d="M742 334q34 6 30-14" /><FrontRoom p={v.refs[d.call.id]} worse={d.call.worse} his={d.call.id === v.beat?.who?.id && v.beat?.key !== 'sleepy'} /></>}
     {d.house && <Down p={v.refs[d.house.id]} />}
   </svg></div>;
