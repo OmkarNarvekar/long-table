@@ -237,7 +237,7 @@ export const FALLS = new Story('v2_falls', {
       stamp: 'AFTER SUPPER', art: 'door', mood: 'tense', with: ['first'], meets: ['heir'], broken: 'chops',
       title: [[is('blamed', 'host'), `The house is for sale`], `A cushion on the telephone`],
       words: [
-        [(s) => is('blamed', 'host')(s) && isAlive(s.p('heir')), `There's a ring at the door. It's {heir.name}, {host.first}'s {heir.kin}, in a black tie, with the photographs under one arm. All eleven.\n\n"I've been trying to sell the house," {heir.he} says. "Nobody wants it. The porch wants painting, where it happened." {heir.He} doesn't come in. "I'm told that you asked a question."`],
+        [(s) => is('blamed', 'host')(s) && isAlive(s.p('heir')), `There's a ring at the door. It's {heir.name}, {host.first}'s {heir.kin}, in a black tie, with the photographs under one arm. All eleven.\n\n"I've got the house to sell," {heir.he} says. "Nobody wants it. The porch wants painting, where it happened." {heir.He} doesn't come in. "I'm told that you asked a question."`],
         [is('blamed', 'host'), `A parcel comes from a lawyer upstate. It's the photographs of the stone house, all eleven, and a bill for painting a porch.\n\nUnder that there's a card with no name on it. "We're told that you asked a question," it says.`],
         `{first.name} calls after dark, takes your telephone off its hook, and puts a cushion on it.\n\n"Nobody I know has said a word into one of these since you told us about that wire," {first.he} says. "I can't run anything. This man of yours that saw it. I want him to come and look at my house."`,
       ],
