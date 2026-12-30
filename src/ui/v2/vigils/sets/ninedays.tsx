@@ -30,7 +30,7 @@ export const ninedays: Drawing | undefined = ({ v, d, met }) => {
   const day = Number(d.day ?? 0), dusk = d.dusk === true, end = String(d.end ?? ''), clear = end === 'clean' || end === 'own', gone = end !== '' && !clear, some = clear ? 0 : Math.round(FAR[day] * (d.heap ? 1.4 : 1) * (gone ? 0.45 : 1));
   const old = v.refs[Number((d.old as { id?: number } | 0) && (d.old as { id: number }).id)], child = v.refs[Number((d.child as { id?: number } | 0) && (d.child as { id: number }).id)], blind = String(d.blind), sign = String(d.sign ?? ''), shut = d.window !== 'open';
   const over = far.slice(0, some).filter((b) => !(d.swept === true && Math.abs(b.x - 450) < 150));
-  return <div className={`nd${dusk ? ' dusk' : ''}${d.rain ? ' wet' : ''}${end ? ' over' : ''}`}>
+  return <div className={`nd-set${dusk ? ' dusk' : ''}${d.rain ? ' wet' : ''}${end ? ' over' : ''}`}>
     <svg className="vg-set nd-back" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <rect className="sky" width="900" height="420" />{!dusk && !d.rain && <circle className="sun" cx="786" cy="42" r="30" />}
       <House x={-20} w={292} k={0} dusk={dusk} lit={day} /><House x={292} w={316} k={1} dusk={dusk} lit={day + 1} /><House x={628} w={300} k={2} dusk={dusk} lit={day} />
