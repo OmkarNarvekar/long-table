@@ -79,7 +79,7 @@ export const FALLS = new Story('v2_falls', {
   deeds: { noticed: (s) => new Says('noticed', () => ({ how: 'knew' })).run(s) },
   chapters: {
     photos: {
-      stamp: 'IN THE BACK', art: 'table', mood: 'light', with: ['host'], brings: (c) => couple(c),
+      stamp: 'IN THE BACK', art: 'table', mood: 'light', with: ['host'], brings: (c, x) => couple(c, x),
       title: `Eleven photographs`,
       words: `You've come to see {host.name} about something else, and it'll have to wait. {host.He} has had some photographs taken.\n\nIt's a stone house on a hill, at a place called Alder Falls, two hours upstate. There are eleven of them, and four are of the porch. That's the barn. That's the brook. That's the cow, which comes with it.\n\n"And that's the next house," says {host.first}. "He's a sergeant in the state police. You couldn't be safer."`,
       answers: {
@@ -99,11 +99,11 @@ export const FALLS = new Story('v2_falls', {
       },
     },
     steaks: {
-      stamp: 'LOCAL NOTES', art: 'paper', mood: 'tense', with: ['host', 'old'], opens: [(s) => { if (s.x.wife === undefined) Object.assign(s.x, couple(s.c)); }],
+      stamp: 'LOCAL NOTES', art: 'paper', mood: 'tense', with: ['host', 'old'], opens: [(s) => { if (s.x.wife === undefined) Object.assign(s.x, couple(s.c, s.x)); }],
       title: [[is('ears', 'cons'), `Somebody who can count`], `Two hundred steaks`],
       words: [
-        [(s) => s.x.ears === 'cons' && s.there('cons'), `${NOTES}\n\n{cons.name} has cut it out and put it on your table. {cons.He} reads everything, in case. "He's the only policeman for eleven miles," {cons.he} says, "and he's next door, and he's been eating fish for a week. I'd want to know who had my chops."`],
-        [(s) => s.x.ears === 'office' && s.there('office'), `${NOTES}\n\nIt has come from {office.name}, pinned to a letter that's been round four desks. A sergeant upstate would like to know who {host.name} is. "Nobody here wanted to be the one to tell him," {office.first} has written. "It isn't about you, is it?"`],
+        [(s) => s.x.ears === 'cons' && s.there('cons'), `${NOTES}\n\n{cons.name} has cut it out and put it on your table. {cons.He} reads everything, in case. "He's the only policeman for ten miles," {cons.he} says, "and he's next door, and he's been eating fish for a week. I'd want to know who had my chops."`],
+        [(s) => s.x.ears === 'office' && s.there('office'), `${NOTES}\n\nIt has come from {office.name}, who works for the city and likes you, pinned to a letter that's been round four desks. A sergeant upstate would like to know who {host.name} is. "Nobody here wanted to be the one to tell him," {office.first} has written. "It isn't about you, is it?"`],
         [(s) => !(s.x.ears === 'cons' && s.there('cons')) && !(s.x.ears === 'office' && s.there('office')), `${NOTES}\n\nThat's the Alder Falls paper, and most people would use it to light the stove. You read it again. There's one policeman in that town. He's next door, and he's married, and she shops there.`],
       ],
       answers: {
@@ -126,7 +126,7 @@ export const FALLS = new Story('v2_falls', {
       },
     },
     plate: {
-      stamp: 'THURSDAY THE 31ST', art: 'table', mood: 'plain', with: ['host', 'first', 'old'], broken: 'papers', opens: [(s) => { if (!s.w.eras?.summit?.length) guests(true)(s); if (s.x.wife === undefined) Object.assign(s.x, couple(s.c)); }],
+      stamp: 'THURSDAY THE 31ST', art: 'table', mood: 'plain', with: ['host', 'first', 'old'], broken: 'papers', opens: [(s) => { if (!s.w.eras?.summit?.length) guests(true)(s); if (s.x.wife === undefined) Object.assign(s.x, couple(s.c, s.x)); }],
       title: `Lunch`,
       words: [
         [(s) => is('boots', 'yes')(s) && is('to', 'first')(s), `The drive's full of black cars, and there's the porch, all of it. Somebody takes your coat upstairs. {first.name} is at the top of the table. You look at {first.his} feet, under the cloth, and {first.he} looks at yours. {first.He}'s wearing boots as well.\n\nNeither of you says anything. {host.first} is asking everybody how they like it done.`],
@@ -140,8 +140,8 @@ export const FALLS = new Story('v2_falls', {
       title: `Two columns`,
       words: [
         [is('told', 'all'), `Sixty names, in two columns, from every city that you've heard of. You go down it twice with your finger. There isn't one from New Harrow.\n\nIt's the only blank on the map. {dry.name} has seen it too. "It looks like we knew," {dry.first} says.`],
-        [(s) => is('oldAt', 'dead')(s) && !is('told', 'all')(s), `Sixty names, in two columns. They'd all been visiting a sick friend, and they'd all got mud to the knee. The steaks had only just gone on. Nobody got one.\n\n{old.name} isn't in the columns. He's underneath, by himself, in a smaller type. They'd found him by the brook, sitting up, with his hat on. You were to have driven him. Somebody else did.`],
-        [(s) => is('told', 'luck')(s) && !is('oldAt', 'dead')(s), `Sixty names, in two columns. They'd all been visiting a sick friend, and they'd all got mud to the knee.\n\nYou had a christening. You'd made it up, and it's the only thing that anybody's going to talk about: who stayed at home, and what did they know? {dry.name} is looking at you over the top of the page. "Whose christening?" {dry.first} says.`],
+        [(s) => is('oldAt', 'dead')(s) && !is('told', 'all')(s), `Sixty names, in two columns. They'd all been visiting a sick friend, and they'd all got mud to the knee. The steaks had only just gone on. Nobody got one.\n\n{old.name} isn't in the columns. He's underneath, by himself, in a smaller type. They'd found him by the brook, sitting up, with his hat on. You were to have driven him. Somebody else did.[told:luck?\n\nYou had a christening. You'd made it up. {dry.name} is looking at you over the top of the page. "Whose christening?" {dry.first} says.|]`],
+        [(s) => is('told', 'luck')(s) && !is('oldAt', 'dead')(s), `Sixty names, in two columns. They'd all been visiting a sick friend, and they'd all got mud to the knee. The steaks had only just gone on. Nobody got one.\n\nYou had a christening. You'd made it up, and it's the only thing that anybody's going to talk about: who stayed at home, and what did they know? {dry.name} is looking at you over the top of the page. "Whose christening?" {dry.first} says.`],
         [(s) => !is('told', 'all', 'luck')(s) && !is('oldAt', 'dead')(s), `Sixty names, in two columns. They'd all been visiting a sick friend, and they'd all got mud to the knee. The steaks had only just gone on. Nobody got one.\n\n{host.name} is at the top.[told:host? You did tell {host.him}.|] You had a cold. {dry.name} has brought you some soup for it, and is standing there watching you not sneeze.`],
       ],
       answers: {
@@ -204,7 +204,7 @@ export const FALLS = new Story('v2_falls', {
         ] },
         host: { say: `"Who bought two hundred steaks?"`, hint: `They'd stop looking at {dry.first}. {host.name} is by the window, and hasn't thought of it yet.`, does: [new Marks('blamed', 'host'), new Dies('host', 'murder', 'first', { place: 'on the porch' }), new Bond('dry', 'v2_falls_chair', 24), new Name('honour', -4), new Then('back', [40, 70])], ends: `Nobody has asked it. You can see it going round the room. It gets to {host.name}, who has opened {host.his} mouth to say how proud {host.he} was to have had them. They let {dry.first} up. {host.first} is found within the week, on the porch. It's as good as it looked in the photographs.` },
         wire: { say: `"There was a wire on the house. I know somebody who's seen it."`, hint: `You don't. They might ask to meet him.`, goes: [
-          { odds: by('cunning', 0.3), does: [new Marks('blamed', 'wire'), new Deed('noticed', 20), new Owes('dry', 'v2_falls_chair', 40), new Name('cunning', 8), new Then('back', [30, 60])], ends: `It's what they'd all been hoping for. It wasn't anybody. It was a machine. They let {dry.first} up, and before the month's out eleven people have told you, in confidence, that they'd heard it clicking.` },
+          { odds: by('cunning', 0.3), does: [new Marks('blamed', 'wire'), new Deed('noticed', 20), new Owes('dry', 'v2_falls_chair', 40), new Name('cunning', 8), new Then('back', [30, 60])], ends: `It's what they'd all been hoping for. It wasn't anybody. It was a machine. They let {dry.first} up, and before the month's out thirteen people have told you, in confidence, that they'd heard it clicking.` },
           { does: [new Marks('told', 'wire'), new Then('chair', [0, 1])], ends: `"What's he called?" says {first.first}. You say a name. "And where did he see it?" You say that too. {first.He} waits, and you can hear that there ought to be some more of it.` },
         ] },
         quiet: { say: `Say nothing.`, hint: `{dry.He} won't tell them. {dry.He}'d sooner that it was {dry.him}.`, does: [new Marks('blamed', 'dry'), new Dies('dry', 'murder', 'first', { place: 'in a car by the river' }), new Name('honour', -18), new Written('{dry.name} was blamed for the police at Alder Falls. It was the wrong {dry.man}.', 'dry', { weight: 3 }), ...over], ends: `They ask if anybody has got something to say. There's a fly in there, going round the lamp. {dry.first} gets up when they tell {dry.him} to, and does {dry.his} jacket up, and on the way past you {dry.he} stops to put your chair straight.` },
@@ -221,7 +221,7 @@ export const FALLS = new Story('v2_falls', {
       answers: {
         paper: { say: `"It was in the paper." Put it on the table.`, if: cutting, hint: `Anybody could have read it. You'd be asked why nobody else had been told.`, goes: [
           { when: (s) => is('chops', 'yes')(s) || is('told', 'all', 'host')(s), does: [new Marks('blamed', 'nobody'), new Name('honour', 10), new Standing(8), new Esteem('first', 'v2_falls_true', 12), ...over], ends: `It goes round the room from hand to hand. Two hundred steaks, and the chops, and the date. It takes them a long time to see that nobody talked. You told them, or you tried to, and it was all in print, between a cat and a parade. "Chops," somebody says. They have to open a window.` },
-          { does: [new Marks('blamed', 'you'), new Pay('shoes'), new Slight('first', 'v2_falls_spoiled', 14), ...over], ends: `They pass it round. Nobody talked, they can all see that. You only read it, and kept it to yourself. There isn't a rule about that, and they spend an hour looking for one. In the end somebody says that you can buy the shoes. Sixty pairs. They've brought their sizes.` },
+          { does: [new Marks('blamed', 'you'), new Pay('shoes'), new Slight('first', 'v2_falls_spoiled', 14), ...over], ends: `They pass it round. Nobody talked, they can all see that. [to:old,dry,first? You read it, and you rang one person, and there were sixty.|You only read it, and kept it to yourself.] There isn't a rule about that, and they spend an hour looking for one. In the end somebody says that you can buy the shoes. Sixty pairs. They've brought their sizes.` },
         ] },
         rang: { say: `"You. I rang you, and you went."`, if: is('to', 'first'), hint: `It's true, and it's the one thing that {first.he} can't have said in this room.`, does: [new Marks('blamed', 'nobody'), new Standing(6), new Wound('first', 'v2_falls_rang', 26), ...over], ends: `Every head turns. {first.first} has a long look at the floor. It's {first.his} own meeting, and it takes {first.him} some time to find the end of it. You walk out past {first.him}. {first.He} doesn't see you to the door.` },
         coats: { say: `Tell them what you did with the coats.`, if: (s) => s.x.woods === 'lunch' && s.x.cut !== 'yes', hint: `You had a whole afternoon in that house, with sixty of them on one bed. They ought to know who'd have come up the stairs.`, does: [new Marks('blamed', 'nobody'), new Name('honour', 10), new Standing(8), ...over], ends: `Every one of them had a name in it. You tell them who was sitting at the bottom of the stairs, all afternoon, so that nobody went up to look. {first.first} stops walking. One after another they put a hand inside their jackets, and feel for the place.` },
@@ -256,10 +256,10 @@ export const FALLS = new Story('v2_falls', {
     },
     chops: {
       stamp: 'THE BUTCHER\'S', art: 'street', mood: 'plain', title: `Four chops`,
-      opens: [(s) => { if (s.x.wife === undefined) Object.assign(s.x, couple(s.c)); for (const k of ['sergeant', 'wife']) { const p = s.p(k); if (p && isAlive(p)) { p.away = undefined; p.hood = me(s.w).hood; if (k === 'sergeant') p.role = 'agent'; } } }],
+      opens: [(s) => { if (s.x.wife === undefined) Object.assign(s.x, couple(s.c, s.x)); for (const k of ['sergeant', 'wife']) { const p = s.p(k); if (p && isAlive(p)) { p.away = undefined; p.hood = me(s.w).hood; if (k === 'sergeant') p.role = 'agent'; } } }],
       words: [
         [is('knows', 'yes'), `It's a Saturday, and you're in the queue at the butcher's on your own street. The woman in front has a basket, and a man's boots on. You know the boots.\n\nThey made much of her husband, after Alder Falls. He's a federal man now, and they've given him an office here, and a list. "Four chops," {wife.name} says, and there are four, in the window, on a plate. She turns round and sees you.`],
-        [(s) => !is('knows', 'yes')(s), `It's a Saturday, and you're in the queue at the butcher's on your own street. The woman in front of you is new. She has a basket, and a man's boots on, and the butcher asks her how she's liking the city.\n\nThey'd made much of her husband, she says, over something at a place called Alder Falls. He's a federal man now. They've given him an office, and a list. "Four chops," says {wife.name}. There are four left, on a plate.`],
+        [(s) => !is('knows', 'yes')(s), `It's a Saturday, and you're in the queue at the butcher's on your own street. [walked:yes? You've seen the woman in front of you once, on her own step, with a shotgun.|The woman in front of you is new.] She has a basket, and a man's boots on, and the butcher asks her how she's liking the city.\n\nThey'd made much of her husband, she says, over something at a place called Alder Falls. He's a federal man now. They've given him an office, and a list. "Four chops," says {wife.name}. There are four left, on a plate.`],
       ],
       answers: {
         after: { say: `Let her have them.`, hint: `They're her chops. They always were.`, does: [new Esteem('wife', 'v2_falls_chops', 10), new Marks('chopped', 'hers')], ends: [[is('knows', 'yes'), `"Thank you," says {wife.first}. She counts out the money. "He's never found out, you know," she says, to the butcher, or to the scales. "About who was in my kitchen." She nods to you at the door. You buy some liver.`], [(s) => !is('knows', 'yes')(s), `She thanks you, and counts out the money. "You wouldn't believe the trouble there was," she says, "the last time that I couldn't get any." You hold the door for her. You'd believe it.`]] },
@@ -269,31 +269,31 @@ export const FALLS = new Story('v2_falls', {
     },
   },
   memories: {
-    v2_falls_sunday: '{you} gave up a Sunday in {yr} to come and look at {who}\'s house, and walked all of it.',
-    v2_falls_porch: '{you} said the right thing about {who}\'s porch, in {yr}.',
-    v2_falls_refused: '{you} told {who} in {yr} that there was a christening. There wasn\'t.',
-    v2_falls_told: '{you} told {who} in {yr} that people weren\'t safe in {who}\'s own house.',
-    v2_falls_spoiled: '{who} was going to be the first of all of them, in {yr}, and {you} had read the paper.',
-    v2_falls_nickel: '{you} spent a nickel on {who}, the night before Alder Falls, in {yr}.',
-    v2_falls_soup: '{you} had a cold in {yr}, and ate all of {who}\'s soup, and it was a good cold.',
-    v2_falls_quick: '{who} asked {you} about the steak in {yr}, and {you} knew that nobody had got one.',
-    v2_falls_feet: '{you} said to {who} in {yr} that there had been no feet to see.',
-    v2_falls_true: '{you} told {who} the truth about Alder Falls, in {yr}. It was in the paper.',
-    v2_falls_oath: '{you} said under oath in {yr} that it was lunch.',
-    v2_falls_chill: '{you} swore in {yr} that {who} had been pale.',
-    v2_falls_chair: '{who} was in the chair in {yr}, and {you} got up.',
-    v2_falls_word: '{who} put his hat on the table for {you}, in {yr}.',
-    v2_falls_nobody: '{you} knew for ten days in {yr}, and told nobody, and said so to {who}.',
-    v2_falls_rang: '{you} said in front of everybody, in {yr}, that {who} had been warned, and went.',
-    v2_falls_paint: '{you} paid to have a porch painted, for {who}, in {yr}.',
-    v2_falls_passed: '{you} said in {yr} that it was {who} who asked about the steaks.',
-    v2_falls_asked: '{you} told {who} in {yr} that {you} asked about the steaks, and would again.',
-    v2_falls_wireman: '{you} had {who}\'s house looked over for wires, in {yr}.',
-    v2_falls_doorbell: '{you} sent {who} a man in {yr}, who took the doorbell to pieces.',
-    v2_falls_made: '{you} told {who} in {yr} that there had never been any man who saw a wire.',
-    v2_falls_chops: '{you} let {who} go first at the butcher\'s in {yr}. There were four.',
-    v2_falls_took: '{you} had the last four chops in {yr}, and {who} was in front.',
-    v2_falls_sent: '{who} was sent four chops in {yr}, and sent back the right money.',
+    v2_falls_sunday: '{who} gave up a Sunday in {yr} to come and look at {your} house, and walked all of it.',
+    v2_falls_porch: '{who} said the right thing about {your} porch, in {yr}.',
+    v2_falls_refused: '{who} told {you} in {yr} that there was a christening. There wasn\'t.',
+    v2_falls_told: '{who} told {you} in {yr} that people weren\'t safe in {your} own house.',
+    v2_falls_spoiled: '{you} was going to be the first of all of them, in {yr}, and {who} had read the paper.',
+    v2_falls_nickel: '{who} spent a nickel on {you}, the night before Alder Falls, in {yr}.',
+    v2_falls_soup: '{who} had a cold in {yr}, and ate all of {your} soup, and it was a good cold.',
+    v2_falls_quick: '{you} asked {who} about the steak in {yr}, and {who} knew that nobody had got one.',
+    v2_falls_feet: '{who} said to {you} in {yr} that there had been no feet to see.',
+    v2_falls_true: '{who} told {you} the truth about Alder Falls, in {yr}. It was in the paper.',
+    v2_falls_oath: '{who} said under oath in {yr} that it was lunch.',
+    v2_falls_chill: '{who} swore in {yr} that {you} had been pale.',
+    v2_falls_chair: '{you} was in the chair in {yr}, and {who} got up.',
+    v2_falls_word: '{you} put {your} hat on the table for {who}, in {yr}.',
+    v2_falls_nobody: '{who} knew for ten days in {yr}, and told nobody, and said so to {you}.',
+    v2_falls_rang: '{who} said in front of everybody, in {yr}, that {you} had been warned, and went all the same.',
+    v2_falls_paint: '{who} paid to have a porch painted, for {you}, in {yr}.',
+    v2_falls_passed: '{who} said in {yr} that it was {you} who asked about the steaks.',
+    v2_falls_asked: '{who} told {you} in {yr} that {who} asked about the steaks, and would again.',
+    v2_falls_wireman: '{who} had {your} house looked over for wires, in {yr}.',
+    v2_falls_doorbell: '{who} sent {you} a man in {yr}, who took the doorbell to pieces.',
+    v2_falls_made: '{who} told {you} in {yr} that there had never been any man who saw a wire.',
+    v2_falls_chops: '{who} let {you} go first at the butcher\'s in {yr}. There were four.',
+    v2_falls_took: '{who} had the last four chops in {yr}, and {you} was in front.',
+    v2_falls_sent: '{you} was sent four chops in {yr}, and sent back the right money.',
   },
   after: (s) => {
     const how: Record<string, string> = {

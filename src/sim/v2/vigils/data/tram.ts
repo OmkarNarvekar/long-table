@@ -11,6 +11,7 @@ import { closeKin, feel, hatred, remember } from '../../../world';
 import { era, free, isInside, me, yearOf, type World } from '../../kit';
 import { arrival, by, DeadPart } from '../../scenes/cast';
 import { Dies } from '../../scenes/results';
+import { unlike } from './woods';
 import { Ends, Keeps, Logs, Moves, Passes, Tally, To, Vigil, type Play } from '../kit';
 
 /** The way home: six neighbourhoods, and his own at the end of it. */
@@ -41,8 +42,8 @@ export const TRAM = new Vigil('tram', {
   },
   sets: (s) => {
     const from = knows(s) ? s.p('enemy') : s.p('inside') ?? s.p('lost'), { w } = s;
-    s.x.sender = from!.id; s.x.him ??= arrival(s.c, { role: 'idle', heritage: from!.heritage, ages: [19, 27], sex: 'm' });
-    s.x.conductor ??= arrival(s.c, { role: 'clerk', ages: [44, 60], sex: 'm' });
+    s.x.sender = from!.id; s.x.him ??= unlike(s.c, arrival(s.c, { role: 'idle', heritage: from!.heritage, ages: [19, 27], sex: 'm' }), s.x);
+    s.x.conductor ??= unlike(s.c, arrival(s.c, { role: 'clerk', ages: [44, 60], sex: 'm' }), s.x);
     s.gets('paper'); s.gets('smokes'); if (s.holds('in the life') && yearOf(w.day) < 1990) s.gets('gun');
     s.comes(s.n('him'));
   },
@@ -76,7 +77,7 @@ export const TRAM = new Vigil('tram', {
           up: { say: `Put the paper up.`, hint: `He can't learn a face off the racing results. You'd only see his shoes.`, needs: 'paper', does: [new Keeps('up', 'yes'), new Moves('sure', -8), new Passes()] },
         }),
         shoes: { say: `Look at his shoes.`, hint: `A man will think of everything, and then forget his feet.`, once: true, spot: 'shoes', does: [looks(3), new Passes(), (q) => (q as Play).note(knows(q as Play) ? `His shoes are new. They've got rubber soles, and there's still a price on one of them.` : `His shoes are black, and stiff, and a size too big. It's the pair that the State gives you on the day that it lets you go.`)] },
-        off: { say: `"This is {you.hood}. Mind the step."`, hint: `It's {now}. He'd get off in the rain, in the wrong place, and thank you for it.`, once: true, why: 'Your cunning. It\'s harder the longer he has been looking at you, and it helps if {conductor} is fond of you.', goes: [
+        off: { say: `"This is {you.hood}. Watch how you go."`, hint: `It's {now}. He'd get off in the rain, in the wrong place, and thank you for it.`, once: true, why: 'Your cunning. It\'s harder the longer he has been looking at you, and it helps if {conductor} is fond of you.', goes: [
           { odds: (q) => Math.max(0.08, by('cunning', 0.22)(q) - (q as Play).g('sure') * 0.003 + (q.p('conductor') && feel(q.w, q.n('conductor'), q.you.id).affection > 10 ? 0.15 : 0)), does: [new Ends('off')] },
           { does: [looks(24), new Passes()], ends: `He gets up, and looks out at the sign, and sits down again. "It says something else," he says. He can read. He's beginning to look pleased with himself.` },
         ] },
@@ -85,7 +86,7 @@ export const TRAM = new Vigil('tram', {
       }),
     },
     fares: {
-      at: [1, 3], words: `{conductor.first} comes down the car for the fares, hand over hand along the straps. {conductor.He} has said "Good night, {you.last}" to you on this tram every night since October, and {conductor.he} has just breathed in.`,
+      at: [1, 3], words: `{conductor.first} comes down the car for the fares, hand over hand along the straps. {conductor.He} has said "Good night, {you.last}" to you on this tram for years, and {conductor.he} has just breathed in.`,
       who: 'conductor', mood: 'easy', noise: 'bell',
       answers: {
         eye: { say: `Catch {conductor.his} eye.`, hint: `{conductor.He} has brought three children up on what people don't say.`, why: 'Your presence, and whether {conductor} likes you.', goes: [
@@ -166,7 +167,7 @@ export const TRAM = new Vigil('tram', {
       ],
       who: 'him', mood: (s) => (s.x.rough === 'yes' ? 'afraid' : 'respect'),
       answers: {
-        soup: { say: `"Have you eaten?"`, hint: `It's your stop, and there's a light on in the kitchen.`, does: [new Ends('soup')] },
+        soup: { say: `"Have you eaten?"`, hint: `You'd be taking him home with you. There's some of yesterday's soup.`, does: [new Ends('soup')] },
         monday: { say: `Give him {fare} and an address, for Monday.`, hint: `It's what was asked for. It isn't more than that.`, cost: 'fare', booked: 'a young man with a letter', does: [new Ends('monday')] },
         watch: { say: `Take the watch, and say good night.`, hint: `You've got what was sent to you.`, does: [new Ends('watch')] },
       },
@@ -193,13 +194,13 @@ export const TRAM = new Vigil('tram', {
       does: [new Wound('him', 'v2_tram_door', 6), new Tally(`You've got {sender.first}'s watch. It's four minutes slow.`)] },
     took: { word: 'Delivered', good: true, words: `He puts it in your hand and closes your fingers over it. "Tell them I'm sorry," he says, "I'd have come sooner." Then he gets off at the next stop, with his hat still in his hand, and stands in the rain until you've gone.`,
       does: [new Esteem('sender', 'v2_tram_found', 8), new Tally(`It was from {sender.name}, and there's a watch with it. It's four minutes slow.`), new Tally(`There's a young man in this city who thinks that you're dead, and is sorry about it.`)] },
-    hired: { word: 'Hired', good: true, words: `He counts it, and then he gives you the gun, by the wrong end. He wants to know what time he should start.`,
+    hired: { word: 'Hired', good: true, words: `He counts it, and then he gives you the gun, by the wrong end. [photo:yes? He leaves you the photograph.|He leaves you a photograph. It's you at a wedding, and whoever had an arm round you has been cut off with scissors, all but the hand, and you know the ring.] He wants to know what time he should start.`,
       does: [new Owes('him', 'v2_tram_hired', 26), new Keeps('knows', 'yes'), new Name('cunning', 4), new Tally(`{him.name} works for you.`), new Tally(`It was {sender.name} who sent him, and {sender.first} is expecting to hear from him on Friday.`)] },
-    sent: { word: 'The fare home', good: true, words: `He thanks you, which takes him some time, and gets down at the next stop on the wrong side. Then he comes round to the right side and thanks you again.`,
+    sent: { word: 'The fare home', good: true, words: `He thanks you, which takes him some time, and gets down at the next stop on the wrong side. Then he comes round to the right side and thanks you again. [photo:yes? He leaves you the photograph.|He leaves you a photograph. It's you at a wedding, and whoever had an arm round you has been cut off with scissors, all but the hand, and you know the ring.]`,
       does: [new Owes('him', 'v2_tram_fare', 16), new Name('honour', 4), new Keeps('knows', 'yes'), new Tally(`You've got a gun with a price on it, and a name: {sender.name}.`)] },
-    dead: { word: 'Dead at Easter', words: `He gets down in the rain, and goes over to the other side to wait for something going back. You're four stops from home and you've been dead since Easter. It feels much the same.`,
+    dead: { word: 'Dead at Easter', words: `He gets down in the rain, and goes over to the other side to wait for something going back. You're a long way from home and you've been dead since Easter. It feels much the same.`,
       does: [new Tally(`{sender.name} is going to be told that you're dead.`)] },
-    off: { word: 'Wrong stop', words: `The last that you see of him, he's under a lamp with the envelope up to his face, looking for a street that's three miles away. He has all night, and so has whoever sent him.`,
+    off: { word: 'Wrong stop', words: [[(s) => (s as Play).seen('last:yard'), `The last that you see of him, he's under a lamp with the envelope up to his face, looking for the right door. He has all night, and so has whoever sent him.`], `The last that you see of him, he's under a lamp with the envelope up to his face, looking for a street that's three miles away. He has all night, and so has whoever sent him.`],
       does: [new Tally(`You never did find out what he wanted.`)] },
     lamp: { word: 'The blue lamp', good: true, words: `You watch him go up the steps, and take his hat off, and hold the door for a sergeant who's coming out. You can see him through the glass, asking for you by name.`,
       does: [new Heat(3), (s) => (s as Play).mark(knows(s as Play) ? `He walked into a police station at one in the morning with a gun in his pocket.` : `The police have a letter with your name on it, and they'd like to know who writes to you.`)] },
@@ -207,7 +208,7 @@ export const TRAM = new Vigil('tram', {
       does: [new Dies('him', 'murder', 'you', { place: 'on the last tram', scene: 'defence' }), new Name('menace', 4), new Heat(6), new Tally(`{him.name} was {him.age}.`)] },
     wrong: { word: 'It was a letter', good: false, words: `It has gone through the letter as well. You can read most of it.\n\n"This is {him.first}," it says. "He's got nobody out there. Find him something." And under that it's signed {sender.first}.`,
       does: [new Dies('him', 'murder', 'you', { place: 'on the last tram' }), new Wound('sender', 'v2_tram_wrong', 40), new Name('menace', 3), new Name('honour', -10), new Heat(14), new Tally(`He came to bring you a letter from {sender.name}.`)] },
-    shot: { word: 'Hit', good: false, words: `It isn't loud, with all the windows shut. He looks more surprised than you do. Then he's gone, by the back step, and {conductor.first} is holding a strap in one hand and your collar in the other, and shouting at the driver not to stop for anything.`,
+    shot: { word: 'Hit', good: false, words: `It isn't loud, with all the windows shut. He looks more surprised than you do. Then he's gone, by the back step[photo:yes? , leaving the photograph on the seat|], and {conductor.first} is holding a strap in one hand and your collar in the other, and shouting at the driver not to stop for anything.`,
       does: [new Health('you', -34), new Heat(4), new Keeps('knows', (s) => (s.x.photo === 'yes' ? 'yes' : 'no')), new Tally(`The doctor on {you.hood} got it out with the light held over you by {conductor.name}.`), (s) => { if (s.x.photo === 'yes') (s as Play).mark(`You know whose ring that was in the photograph.`); }] },
   },
   drawn: (s) => ({ up: s.x.up === 'yes', stop: s.clock[s.at], him: { id: s.n('him') }, friend: s.seen('cake') && s.v.beat !== 'cake' && s.g('sure') < 100 ? { id: s.n('friend') } : undefined }),

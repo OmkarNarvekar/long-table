@@ -37,7 +37,7 @@ export const TRAM = new Story('v2_s_tram', {
       stamp: 'YOUR DOOR', art: 'door', mood: 'warm', size: 0.4, title: 'He\'s early', with: ['him'], meets: ['shop'],
       words: `[tram:off? It has taken him until now, and he has asked at every door between here and the river. He's got a letter for you, and a watch, and one shoe that lets the water in.|It's twenty to seven, and {him.first} has been on the step since six, with his hair wet.] He can drive a truck, he says, and sew a mailbag, and he doesn't sleep much. He has told {him.his} whole story to the milkman.`,
       answers: {
-        ours: { say: `Give him to one of your own.`, if: 'an outfit', hint: `He'd do anything that you asked him to. That's what's the matter with it.`, does: [new Joins('him'), new Bond('him', 'v2_tram_work', 16), new Learns('him', 'discretion', 1)], ends: `He says yes before you've got to what it is. By Friday they're calling him the Lodger, and he has cleaned the inside of a truck that nobody has ever seen the floor of.` },
+        ours: { say: `Give him to one of your own.`, if: 'an outfit', hint: `He'd do anything that he was told, and never ask what for.`, does: [new Joins('him'), new Bond('him', 'v2_tram_work', 16), new Learns('him', 'discretion', 1)], ends: `He says yes before you've got to what it is. By Friday they're calling him the Lodger, and he has cleaned the inside of a truck that nobody has ever seen the floor of.` },
         honest: { say: `[shop? Find him something at {shop.name}'s.|Find him something with an apron.]`, cost: 'favour', booked: 'a start in life, for somebody else', hint: `It'd cost you a little, every week, for {shop.first} to have somebody that nobody needed.`, if: 'shop', does: [new Works('him', 'baker'), new Bond('him', 'v2_tram_work', 22), new Esteem('shop', 'v2_tram_lodger', 8), new Name('honour', 5)], ends: `{shop.first} rings you on the Thursday. "He's washed the ceiling," {shop.he} says. "Where did you get him? Have they got any more?"` },
         no: { say: `"It isn't a good time."`, hint: `He'd understand. He's had practice.`, does: [new Wound('him', 'v2_tram_no', 10), new Slight('sender', 'v2_tram_turned', 10)], ends: `"No," he says. "No, I can see that." He wipes his feet again on the way out.` },
       },
@@ -109,6 +109,6 @@ export const TRAM = new Story('v2_s_tram', {
   after: (s) => ({
     soup: 'A boy just out of prison got on the last tram to look for {you}, and sat down opposite {you.him}, and asked {you.him} the way.', monday: 'A boy just out of prison got on the last tram to look for {you}, and asked {you.him} the way.',
     hired: 'Somebody was paid to shoot {you} on the last tram, and got off it working for {you.him}.', sent: 'Somebody was sent to shoot {you} on the last tram, and {you.he} paid the fare home.',
-    dead: 'For three days in the spring {you} was dead, and there were eleven wreaths and a ham.', lamp: 'A man with a gun asked {you} for {you.his} own address, and {you.he} sent him to the police station.',
+    dead: 'For three days {you} was dead, and there were eleven wreaths and a ham.', lamp: 'A man with a gun asked {you} for {you.his} own address, and {you.he} sent him to the police station.',
   } as Record<string, string>)[String(s.x.tram)],
 });
