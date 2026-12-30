@@ -31,7 +31,7 @@ const poached = (c: Ctx, taker: Person, from: Person, n: number) => {
 const capos = (c: Ctx, p: Person) => (p.outfitId === null ? [] : members(c.w, c.w.outfits[p.outfitId]).filter((q) => q.rank === 'capo' && q.id !== p.id && !isInside(c.w, q)));
 const plot = (c: Ctx, owner: number, target: number, n: number) => {
   const id = c.w.nextId++;
-  c.w.schemes.push({ id, kind: (['murder', 'beating', 'oust'] as const)[n % 3], owner, target, accomplices: [], progress: 10, started: c.w.day, reason: ['the shame', 'your order', 'money owed'][n % 3] });
+  c.w.schemes.push({ id, kind: (['murder', 'beating', 'oust'] as const)[n % 3], owner, target, accomplices: [], progress: 10, started: c.w.day, reason: ['hatred', 'feud', 'an answer for what he did', 'vendetta', 'he crossed the wrong man'][n % 5] });
   return id;
 };
 
@@ -43,7 +43,13 @@ export const BROUGHT: Record<string, Bring> = {
   seat_offer: (c, p, n) => { const boss = ours(c, p, (q) => q.rank === 'boss'); return p.outfitId === null || p.rank === 'boss' ? undefined : { seat: (['capo', 'underboss', 'consigliere'] as const)[n % 3], boss: boss?.id ?? -1 }; },
   picked_offer: (c, p) => { const k = p.rank === 'soldier' ? ours(c, p, (q) => q.rank === 'underboss' || q.rank === 'consigliere') : undefined; return k && { by: k.id }; },
   feared_yours: (c, p, n) => { if (!['capo', 'underboss', 'consigliere'].includes(p.rank)) return undefined; seated(p, n); const t = n % 2 ? ours(c, p) : any(c, (q) => q.outfitId !== null); return t && { who: t.id }; },
-  name_second: (c, p, n) => (p.rank === 'boss' && c.w.outfits[p.outfitId!] ? { seat: n % 2 ? 'consigliere' : 'underboss' } : undefined),
+  name_second: (c, p, n) => {
+    if (p.rank !== 'boss' || !c.w.outfits[p.outfitId!]) return undefined;
+    const seat = n % 2 ? 'consigliere' : 'underboss';
+    // now and then he has been asked before, and said not yet
+    if (n % 4 > 1) (c.w.player.marks ??= {})[`notyet:${seat}:${p.id}`] = c.w.day - 180;
+    return { seat };
+  },
   work_taken: (c, p, n) => {
     const lead = P(c.w, leadOf(p)), k = capos(c, p).find((q) => q.id !== lead?.id);
     if (!lead || !k) return undefined;

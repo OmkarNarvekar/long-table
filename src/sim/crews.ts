@@ -535,8 +535,8 @@ export function standUp(c: Ctx, wr: { victim: number; by: number }, by: Person, 
   if (!v || !t || !isAlive(v) || !isAlive(t)) return 'It settled itself before anybody could get to it.';
   const you = by.id === w.player.charId;
   const who = you ? 'You' : first(by);
-  /** The player hears of it whoever answered for him, and not twice in the same words. */
-  const told = (key: string, ...all: string[]) => (w.player.auto ? all[0] : anew(c, `stood:${key}`, all));
+  /** The player hears of it whoever answered for him, and not twice in the same words: a line is known by its place, as the names change. */
+  const told = (key: string, ...all: string[]) => (w.player.auto ? all[0] : all[anew(c, `stood:${key}`, all.map((_, i) => i))]);
   const ease = (k: number) => { const r = getRel(w, v.id, t.id); if (r) { for (const m of r.mems) if (m.kind === 'wound' || m.kind === 'humiliation') m.w *= k; recompute(r); } };
   const grateful = (n: number) => { if (v.id !== by.id) remember(w, v.id, by.id, { kind: 'debt', act: 'answered_for', w: n }); };
   if (how === 'nothing') {

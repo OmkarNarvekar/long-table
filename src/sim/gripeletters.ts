@@ -45,7 +45,7 @@ export function mineText(w: World, o: Outfit, k: Person, b: Person, key: GripeKe
 }
 /** What came of it, told to the capo who asked. */
 function granted(c: Ctx, o: Outfit, k: Person, b: Person, key: GripeKey, fix: FixKey, paid: number): string {
-  const { w } = c, B = first(b), told = (...all: string[]) => anew(c, `mine:${fix}`, all);
+  const { w } = c, B = first(b), told = (...all: string[]) => all[anew(c, `mine:${fix}`, all.map((_, i) => i))];
   switch (fix) {
     case 'rate': return told(`${B} moved the salt out of the way and wrote ${pct(rateOf(o, k.id))} on the tablecloth. "That's you," ${he(b)} said. "Don't tell the others." The others knew by Friday.`, `${B} let you talk, and then held up some fingers. It took you a moment to count them. ${pct(rateOf(o, k.id))}, and you said thank you to a hand.`);
     case 'lower': return `${B} thought about it for a week and then took the whole house down to ${pct(o.kickup)}. The other capos bought you a drink. ${B} watched them do it.`;

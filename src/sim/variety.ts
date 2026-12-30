@@ -5,6 +5,9 @@ import type { Heritage, Person, World } from './types';
 import { numberWord } from './text';
 import { feast, drink, sunday } from './flavor';
 import { HOODS } from './data/places';
+import { yearOf } from './calendar';
+import { anew } from './again';
+import type { Ctx } from './world';
 
 const He = (p: Person) => (p.sex === 'm' ? 'He' : 'She');
 const he = (p: Person) => (p.sex === 'm' ? 'he' : 'she');
@@ -15,15 +18,27 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const nm = (p: Person) => (p.nick ? `${p.first} "${p.nick}" ${p.last}` : `${p.first} ${p.last}`);
 export const vpick = <T>(seed: number, xs: readonly T[]): T => xs[Math.abs(Math.floor(seed)) % xs.length];
 
-export function insultText(w: World, by: Person, place: string, n: number): string {
-  const N = cap(numberWord(n)), lower = numberWord(n);
-  return vpick(w.day * 7 + by.id, [
-    `${cap(place)}. ${nm(by)} pats your cheek, twice, the way you'd pat a kid who recited his piece, and ${lower} people watch ${him(by)} do it. Nobody is eating any more. A waiter freezes with the bread basket. Everybody wants to see what you've got in you.`,
-    `${cap(place)}. ${nm(by)} says it loud enough for the back tables to get it too: you're an errand boy in a good suit, and everybody knows whose brains are in the suit. ${N} people laugh. Then they look at your face and stop, and start studying the tablecloth.`,
-    `${cap(place)}. ${nm(by)} looks at your hand like there's something on it. ${He(by)} lets it hang there in front of ${lower} people until you take it back, then turns and mutters to the man beside ${him(by)}, who looks at your shoes and grins.`,
-    `${cap(place)}. ${nm(by)} tips ${his(by)} glass out on the floor at your feet, slowly, the old village way, which means that man is as good as in the ground. ${N} people see it. The old men look at their hands.`,
-    `${cap(place)}. ${nm(by)} calls you by the name the kids on the block used when you were twelve, the one you broke a nose over, and asks if you're going to cry about it. ${N} people hear ${him(by)} ask. Somebody at the bar laughs into his glass.`,
-  ]);
+/** What was done to the player, and in front of how many. It has to suit where they were: there is no waiter on a pier. A telling is known
+ *  by its place in the list, so that the same one doesn't come from the next man who does it. */
+export function insultText(c: Ctx, by: Person, place: string, n: number): string {
+  const { w } = c, me = w.people[w.player.charId], N = cap(numberWord(n)), lower = numberWord(n);
+  // the places that have no room for so many are stood beside
+  const at = cap(place.replace(/^in (?=a parked car|a phone booth)/, 'beside ').replace('in the kitchen at home', 'on your own stairs'));
+  const eating = /lunch counter|diner|tavern|christening|cousin|church hall/.test(place), man = me.sex === 'm';
+  const all: (string | false)[] = [
+    eating && `${nm(by)} pats your cheek, twice, the way you'd pat a kid who recited his piece, and ${lower} people watch ${him(by)} do it. Nobody is eating any more. A waiter freezes with the bread basket. Everybody wants to see what you've got in you.`,
+    eating && man && `${nm(by)} says it loud enough for the back tables to get it too: you're an errand boy in a good suit, and everybody knows whose brains are in the suit. ${N} people laugh. Then they look at your face and stop, and start studying the tablecloth.`,
+    `${nm(by)} looks at your hand like there's something on it. ${He(by)} lets it hang there in front of ${lower} people until you take it back, then turns and mutters to the man beside ${him(by)}, who looks at your shoes and grins.`,
+    eating && `${nm(by)} tips ${his(by)} glass out on the floor at your feet, slowly, the old village way, which means that you're as good as in the ground. ${N} people see it. The old men look at their hands.`,
+    `${nm(by)} calls you by the name the kids on the block used when you were twelve, the one you broke a nose over, and asks if you're going to cry about it. ${N} people hear ${him(by)} ask. One of them laughs, and turns it into a cough.`,
+    `${nm(by)} holds up a nickel so that everybody can see it, and drops it in front of your shoes. "For your fare home," ${he(by)} says. It rolls. ${N} people watch it until it stops, and then they watch you.`,
+    `${nm(by)} asks you to say the name of your street again, because ${he(by)} has never heard of it. Then ${he(by)} asks ${lower} people if any of them have. One of them lives on it. He shakes his head.`,
+    `${nm(by)} tells a story about you, and tells it to your face, and does the voice. ${N} people have heard it before. They wait for the part that they like, and when it comes they look at you to see how you're enjoying it.`,
+    eating && `You put out your hand, and ${nm(by)} puts a dirty plate in it. "When you've got a minute," ${he(by)} says. ${N} people see it. The girl who clears the tables comes and takes the plate off you, and says that she's sorry.`,
+    man && yearOf(w.day) < 1962 && `${nm(by)} takes your hat off for you, looks inside it for a name, and gives it to a boy to hold. "In case it's somebody's," ${he(by)} says. ${N} people are looking at the top of your head.`,
+  ];
+  const told = all.flatMap((t, i) => (t ? [`${i}`] : []));
+  return `${at}. ${all[Number(anew(c, 'insult', told))]}`;
 }
 
 export function beatenText(w: World, p: Person, by: Person): string {

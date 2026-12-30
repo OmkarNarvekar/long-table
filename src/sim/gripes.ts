@@ -249,8 +249,9 @@ export function doFix(c: Ctx, o: Outfit, k: Person, key: GripeKey, fix: FixKey):
   const F = first(k), crews = crewsOf(w, o), g = crews.get(k.id);
   const pleased = (n: number, act = 'listened') => remember(w, k.id, boss.id, { kind: 'esteem', act, w: n });
   const others = [...crews.keys()].filter((id) => id !== k.id).map((id) => w.people[id]);
-  /** Told to the player when the house is his, and he isn't told it twice in the same words. For another boss nobody reads it. */
-  const told = (...all: string[]) => (boss.id === w.player.charId && !w.player.auto ? anew(c, `fix:${fix}`, all) : all[0]);
+  /** Told to the player when the house is his, and he isn't told it twice in the same words: a line is known by its place, as the
+   *  names in it change. For another boss nobody reads it. */
+  const told = (...all: string[]) => (boss.id === w.player.charId && !w.player.auto ? all[anew(c, `fix:${fix}`, all.map((_, i) => i))] : all[0]);
   if (fix === 'no') w.metrics.gripesRefused = (w.metrics.gripesRefused ?? 0) + 1; else w.metrics.gripesFixed = (w.metrics.gripesFixed ?? 0) + 1;
   switch (fix) {
     case 'rate': {

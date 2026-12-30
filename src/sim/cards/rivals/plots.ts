@@ -11,11 +11,11 @@ import { SumPart } from '../../directors/parts';
 import { backersOf } from '../../talk/plots';
 import { endWord, wordOn } from '../../talk/word';
 import { outfitFor } from '../../talk/wants';
-import { him, nm } from '../../text';
+import { first, He, he, him, nm } from '../../text';
 import type { Person } from '../../types';
 import { getRel, has, isAlive, loyalty, remember, skill, type Ctx } from '../../world';
 import { EVENT } from '../formula';
-import type { Line } from '../say';
+import { addWords, type Line } from '../say';
 import type { Stage, When } from '../stage';
 import { blank, flag, Found, me, named, note, rivals } from './kit';
 
@@ -29,6 +29,16 @@ const favour = (s: Stage) => s.w.favours.find((q) => q.id === Number(s.x.favour)
 const pledged = (c: Ctx, x: Cast) => wordOn(c.w, me(c).id, 'join', { to: Number(x.owner), who: Number(x.target) });
 const reason = (c: Ctx, x: Cast) => scheme(c, x)?.reason ?? '';
 const debt = (x: Cast) => Number(x.favour) >= 0;
+/** What he says that it is for, by what the plot carries. */
+const FOR: Record<string, (o: Person, t: Person) => string> = {
+  hatred: (o, t) => `${He(o)} did not say what ${first(t)} had done. ${He(o)} began to, and had to walk on ahead for a minute.`,
+  feud: () => 'It is the old business between the two houses, and nobody who started it is living.',
+  vendetta: (o) => `There is blood to answer for, ${he(o)} said, and ${he(o)} has been patient.`,
+  'an answer for what he did': (o, t) => `It is for what ${first(t)} did to ${him(o)}, and ${he(o)} told you all of it in order, with the times.`,
+  'he crossed the wrong man': (o, t) => `${nm(t)} crossed the wrong ${o.sex === 'f' ? 'woman' : 'man'}, ${he(o)} said.`,
+  'the table said yes': () => 'The table has said yes to it.',
+};
+addWords({ plotfor: (s) => { const say = FOR[reason(s.c, s.x)]; return say ? say(owner(s), target(s)) : ''; } });
 /** He is in it, and whatever was owed or promised is paid. */
 const get = (s: Stage) => {
   const q = scheme(s.c, s.x), f = favour(s), pledge = pledged(s.c, s.x);
@@ -42,20 +52,25 @@ const asked = rivals('asked_to_join', {
   cast: {
     owner: named(), target: named(), scheme: note(() => -1), favour: note(() => -1),
     beating: flag((c, x) => scheme(c, x)?.kind === 'beating'),
-    why: flag((c, x) => !!reason(c, x) && !/^(your order|pressure)$/.test(reason(c, x))),
-    reason: note((c, x) => reason(c, x) || '-'),
     debt: flag((_c, x) => debt(x)),
     pledge: flag((c, x) => !!pledged(c, x)),
     told: flag((c, x) => !debt(x) && !!pledged(c, x)),
     paid: new SumPart(() => 0), got: blank(), found: blank(),
   },
-  title: `{owner.full} needs somebody`,
-  words: `{owner.full} walked you twice round the block before {owner.he} said it. [beating?{target.full} is to be hurt, and {owner.he} wants somebody there who will know when to stop.|{target.full} is to die, and {owner.he} is one short.] [why?{owner.He} says it is for {reason}.] [debt?{owner.He} mentioned what your house owes {owner.theirs}. {owner.He} mentioned it to a lamp post, but you were standing next to it.] [told?You had told {owner.him} you would be there.]`,
+  title: [`{owner.full} needs somebody`, `{owner} is one short`, `Are you busy on Thursday?`],
+  words: [
+    `{owner.full} walked you twice round the block before {owner.he} said it. [beating?{target.full} is to be hurt, and {owner.he} wants somebody there who will know when to stop.|{target.full} is to die, and {owner.he} is one short.] {plotfor} [debt?{owner.He} mentioned what your house owes {owner.theirs}. {owner.He} mentioned it to a lamp post, but you were standing next to it.] [told?You had told {owner.him} you would be there.]`,
+    `{owner.full} asked after everybody in your house by name, and got one of them wrong, and you knew then that it was not a visit. [beating?It is {target.full}. {owner.He} means to hurt {target.him}, and would like two people there, so that one of them can say enough.|It is {target.full}. {owner.He} did not use the word. {owner.He} turned a cup over on its saucer, and looked at you to see that you had understood.] {plotfor} [debt?“I would not bring up what is owing,” {owner.he} said, and that was how {owner.he} brought it up.] [told?You gave {owner.him} your word on this once, and {owner.he} has come for it.]`,
+    `{owner.full} was sitting on the stairs when you came in, a floor below your own, so that nobody at home would hear. [beating?{owner.He} wants {target.full} hurt, and not killed, and does not trust {owner.his} own temper to know the difference.|{owner.He} wants {target.full} dead. {owner.He} has the evening and the place. {owner.He} has counted the people twice, and it comes out one short.] {plotfor} [debt?{owner.He} said that this would settle what your house owes {owner.theirs}, all of it, and {owner.he} would not speak of it again.] [told?“You said you would,” {owner.he} said, and you had.]`,
+  ],
   answers: {
     join: {
       say: `Tell {owner.him} you are in it`, hint: [['debt', 'And the debt is paid. You will be part of whatever comes after.'], ['!debt', 'You will be part of it, and of whatever comes after.']],
       does: [(s) => { get(s); remember(s.w, owner(s).id, s.you.id, { kind: 'bond', act: 'in_it_together', w: 13 }); }],
-      ends: `{owner} put a hand on the back of your neck and left it there a moment. You will be told the day on the day.`,
+      ends: [
+        `{owner} put a hand on the back of your neck and left it there a moment. You will be told the day on the day.`,
+        `{owner} nodded, and asked what size your shoes were. {owner.He} did not say why. You have been thinking about the shoes.`,
+      ],
     },
     price: {
       say: 'Ask what is in it for you',
@@ -69,11 +84,17 @@ const asked = rivals('asked_to_join', {
         {
           when: (s) => !!s.x.got,
           does: [(s) => { const o = owner(s), n = s.n('paid'); o.wealth -= n; s.you.wealth += n; (s.w.ledger ??= []).push({ day: s.w.day, line: `${nm(o)}, for being there`, amount: n }); get(s); }],
-          ends: `{owner} had it on {owner.him} already: {paid}, in a tobacco tin. {owner.He} had hoped you would not ask.`,
+          ends: [
+            `{owner} had it on {owner.him} already: {paid}, in a tobacco tin. {owner.He} had hoped you would not ask.`,
+            `“{paid},” {owner} said, before you had finished the question. {owner.He} had two envelopes, and gave you the thick one, and looked sorry about it.`,
+          ],
         },
         {
           does: [(s) => { const o = owner(s), f = favour(s); remember(s.w, o.id, s.you.id, { kind: 'slight', act: 'asked_the_price', w: 8 }); if (f) settleFavour(s.c, f, false, s.you, o); broke(s); }],
-          ends: `“Forget it,” {owner} said. “Forget I asked.” {owner.He} walked back the other way.`,
+          ends: [
+            `“Forget it,” {owner} said. “Forget I asked.” {owner.He} walked back the other way.`,
+            `{owner} felt in {owner.his} pockets, and you thought that it was for the money. It was for a match. {owner.He} said good night to you by your full name.`,
+          ],
         },
       ],
     },
@@ -84,7 +105,10 @@ const asked = rivals('asked_to_join', {
         const o = owner(s), f = favour(s);
         if (f) settleFavour(s.c, f, false, s.you, o); else if (pledged(s.c, s.x)) broke(s); else remember(s.w, o.id, s.you.id, { kind: 'slight', act: 'refused_favour', w: 8 });
       }],
-      ends: `{owner} said {owner.he} understood. {owner.He} asked you, twice, who you were seeing that night, and where.`,
+      ends: [
+        `{owner} said {owner.he} understood. {owner.He} asked you, twice, who you were seeing that night, and where.`,
+        `“Then I was never here,” {owner} said. A neighbour had been out on the landing with a mop since {owner.he} came.`,
+      ],
     },
     warn: {
       say: `Say yes, and go and tell {target.full}`, hint: `{target} would owe you a life. {owner} may work out who it was.`,
@@ -96,8 +120,14 @@ const asked = rivals('asked_to_join', {
         if (s.rng.chance(0.35)) { remember(s.w, o.id, s.you.id, { kind: 'betrayal', act: 'gave_up_plot', w: 55 }); broke(s); s.x.found = 'yes'; }
       }],
       goes: [
-        { when: (s) => !!s.x.found, ends: `{target} did not sleep at home that night, or for a month of nights. {owner} went through everybody who had known, which was three people, and crossed off two.` },
-        { ends: `{target} did not sleep at home that night. {owner} does not know who it was. {owner.He} is being very pleasant to everybody.` },
+        { when: (s) => !!s.x.found, ends: [
+          `{target} did not sleep at home that night, or for a month of nights. {owner} went through everybody who had known, which was three people, and crossed off two.`,
+          `{target} thanked you, and left by the back, and forgot to put the light out. {owner} saw you on the way home, on a street that you have no reason to be on. {owner.He} crossed the road to say good evening.`,
+        ] },
+        { ends: [
+          `{target} did not sleep at home that night. {owner} does not know who it was. {owner.He} is being very pleasant to everybody.`,
+          `{target} heard it standing up, with {target.his} dinner in front of {target.him}, and was on a train by nine. {owner} told you about it {owner.self}. “Somebody talked,” {owner.he} said, and you shook your heads over it together.`,
+        ] },
       ],
     },
   },
@@ -191,8 +221,12 @@ const refused = rivals('chair_refused', {
 const seen = rivals('plot_seen', {
   formula: EVENT, stamp: 'SOMEBODY NOTICED', art: 'telephone', waits: null,
   cast: { target: named() },
-  title: `{target} knows`,
-  words: `{target.full} has changed {target.his} barber. {target.He} goes home by a different street, and there is a man with {target.him} now who walks on the outside. Nobody told {target.him}. {target.He} saw the same car twice, and could count. Whatever you were getting ready is finished, and {target.he} knows whose it was.`,
+  title: [`{target} knows`, `{target} can count`],
+  words: [
+    `{target.full} goes home by a different street now, and there is a man with {target.him} who walks on the outside. Nobody told {target.him}. {target.He} saw the same car twice, and could count. Whatever you were getting ready is finished, and {target.he} knows whose it was.`,
+    `You stood in a doorway across from {target.full}'s most evenings that week, with a newspaper. On Friday {target.he} sent you out a chair. It was a good chair, and there was a card on it, with your name spelled right. {target.He} has moved {target.his} bed to the back of the house, and that is the end of what you were getting ready.`,
+    `{target.full} said good morning to you by the church and stood where there were people on every side of {target.him}. “How is it coming along?” {target.he} said. There was a man on the steps who watched your hands while you thought of something. It is not coming along. {target.He} knows all of it but the day, and there will not be one now.`,
+  ],
   answers: {
     ok: { say: 'Call them all off', ends: '' },
     go: {
@@ -205,9 +239,15 @@ const seen = rivals('plot_seen', {
             for (const m of getRel(s.w, target(s).id, s.you.id)?.mems ?? []) if (m.act === 'plotted_murder') m.w *= 0.45;
             remember(s.w, target(s).id, s.you.id, { kind: 'slight', act: 'made_excuses', w: 4 });
           }],
-          ends: `{target} listened with {target.his} head on one side. You were asked where you had been on three different evenings, and you had been somewhere on all three. {target.He} half believes you, and has kept the man on the outside.`,
+          ends: [
+            `{target} listened with {target.his} head on one side. You were asked where you had been on three different evenings, and you had been somewhere on all three. {target.He} half believes you, and has kept the man on the outside.`,
+            `{target} let you swear to it, and then asked you to swear to it on something else, and you did. {target.He} gave you a glass of wine and waited until you had drunk from it. {target.He} half believes you.`,
+          ],
         },
-        { ends: `{target} would not come to the door. A voice behind it said {target.he} was at Mass. It was a Tuesday, and it was {target.his} voice.` },
+        { ends: [
+          `{target} would not come to the door. A voice behind it said {target.he} was at Mass. It was a Tuesday, and it was {target.his} voice.`,
+          `{target} heard all of it through the letter box. “That is very good,” {target.he} said when you had finished. “Say hello at home.” You could hear a second person in there, laughing.`,
+        ] },
       ],
     },
   },
