@@ -14,7 +14,7 @@ import type { Answer } from '../card';
 import { Esteem } from '../results';
 import { addWords, linesOf, speak, type Line, type Say } from '../say';
 import type { Stage, When } from '../stage';
-import { Desk, here, inWords, letter, men, Named, NamedPlace, Somebody, span, usual, years } from './kit';
+import { Desk, held, here, inWords, letter, men, Named, NamedPlace, Somebody, span, usual, years } from './kit';
 
 const outfit = (s: Stage) => s.w.outfits[s.n('outfit')];
 const place = (s: Stage) => s.w.venues.find((v) => v.id === s.n('venue'));
@@ -695,14 +695,14 @@ addWords({
 const racketGiven = letter('racket_given', 'THE STREET', 'street', {
   domain: 'notices',
   cast: { venue: new NamedPlace(), capo: new Somebody(true) },
-  title: [`Something to run`, `The keys to {venue}`, ['capo', `{capo} has something for you`]],
-  words: [
+  title: [`Something to run`, ['venue', `The keys to {venue}`], ['capo', `{capo} has something for you`]],
+  words: held('venue',
     `[capo? {capo.full}|Somebody upstairs] gives you {venue}{ofstreet}{ofracket}. {Ofshare} is yours. The rest goes up the stairs, and everybody upstairs will be counting.`,
     ['capo', `There's a ring with three keys on it next to your coffee, and {capo.full} already has {capo.his} coat on. It's {venue}{ofstreet}{ofracket}. {Ofshare} is yours, {capo.he} says. {capo.He} doesn't say what the third key is for.`],
     ['capo', `“Can you count?” says {capo.full}. You say that you can. “With somebody watching?” It's {venue}{ofstreet}{ofracket}, and from today it's yours to look after. You keep {ofshare}.`],
     ['capo', `This is the back door, says {capo.full}, and this is the man who mends the back door. You're being shown round {venue}{ofstreet}{ofracket}, and it's yours to run. You keep {ofshare}. {capo.He} would like the rest on Fridays, before {capo.he} eats.`],
     `Whoever had {venue} before you has left half a sandwich, and a calendar with the Fridays ringed. It's yours to run now{ofracket}. You keep {ofshare}. The sandwich is cheese.`,
-  ],
+  ),
   answers: {
     thank: {
       say: `[capo? "Thank {capo.him}, and mean it."|"Thank them, and mean it."]`, hint: [['a capo over him', `A bond with your capo.`], ['!a capo over him', `A bond with the one who gave it.`]], does: [new Esteem('capo', 'kicked_up', 5)],

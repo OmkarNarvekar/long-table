@@ -116,7 +116,7 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
       // an independent has friends of its own: a cousin at the precinct, a priest, an alderman, a shotgun
       const resist = 0.22 + (o.turf.includes(v.hood) ? 0 : 0.25) + (v.tier - 1) * 0.08 - skill(leader, 'presence') * 0.012;
       if (!op.player && rng.chance(Math.max(0.05, resist))) {
-        text = `The man who owns ${v.name} listened to ${first(leader)}, poured him a coffee, and said no. ${rng.pick(['His brother-in-law is a desk sergeant.', 'He has a nephew on the alderman\'s staff.', 'He keeps a shotgun under the counter and everybody on the street knows it.', 'The priest is his cousin, and the priest has a big parish.'])}`;
+        text = `The man who owns ${v.name} listened to ${first(leader)}, poured a coffee, and said no. ${rng.pick(['His brother-in-law is a desk sergeant.', 'He has a nephew on the alderman\'s staff.', 'He keeps a shotgun under the counter and everybody on the street knows it.', 'The priest is his cousin, and the priest has a big parish.'])}`;
         finish(op, 'failed'); w.metrics.opsFailed++; break;
       }
       claimVenue(c, v, o);
@@ -360,7 +360,8 @@ export function warsMonthly(c: Ctx) {
     const chance = Math.min(0.45, 0.015 + months * 0.004 + total * 0.025 + (heat > 60 ? 0.05 : 0) + commission + talk + (a.cash < 0 || b.cash < 0 ? 0.08 : 0));
     const playerBoss = [a, b].some((o) => o.boss === w.player.charId) && !w.player.auto;
     if (months >= 2 && rng.chance(chance)) {
-      if (playerBoss) raise(c, 'sitdown', { war: war.id });
+      // he got up from the last one: nobody puts up another for a season
+      if (playerBoss) { if (!war.sat || w.day - war.sat.day > 120) raise(c, 'sitdown', { war: war.id }); }
       else sitDown(c, war);
     }
   }
@@ -382,7 +383,7 @@ export function sitDown(c: Ctx, war: War, forced?: string): string {
   const cede = rng.shuffle(contested.length ? contested : venuesOf(w, loser)).slice(0, rng.int(1, 3));
   for (const v of cede) claimVenue(c, v, winner);
   placesCeded(w, war, cede);
-  if (cede.length) terms.push(`${cede.map((v) => v.name).join(', ')} ${cede.length === 1 ? 'goes' : 'go'} to ${winner.name}`);
+  if (cede.length) terms.push(`${cede.map((v) => v.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} ${cede.length === 1 ? 'goes' : 'go'} to ${winner.name}`);
   // reparations
   const rep = Math.round(Math.max(0, loser.cash) * 0.25);
   if (rep > 500) { loser.cash -= rep; winner.cash += rep; terms.push(`$${rep.toLocaleString()} changes hands`); }
@@ -415,7 +416,7 @@ export function closeWar(c: Ctx, war: War, winner: Outfit, loser: Outfit, terms:
     remember(w, lb.id, wb.id, { kind: 'humiliation', act: 'lost_war', w: 20 });
     remember(w, wb.id, lb.id, { kind: 'esteem', act: 'sat_down', w: 6 });
   }
-  const where = rng.pick(['a restaurant in Gull Strand with the shutters down', 'the back room of a funeral parlour on neutral ground', 'a farmhouse upstate that belongs to nobody', 'a hotel suite on Gaslight Row, booked under a dentist\'s name']);
+  const some = rng.pick(['a restaurant in Gull Strand with the shutters down', 'the back room of a funeral parlour on neutral ground', 'a farmhouse upstate that belongs to nobody', 'a hotel suite on Gaslight Row, booked under a dentist\'s name']), where = war.at ?? some;
   chron(w, {
     kind: 'sitdown', head: `Peace between ${a.name} and ${b.name}`,
     text: `${forced ? forced + ' ' : ''}They sat down at ${where}. ${deadLine(war.losses.a + war.losses.b)} The terms: ${war.terms}. ${wb && lb ? `${nm(wb)} and ${nm(lb)} embraced at the door for the photographers who were not there.` : ''}`,

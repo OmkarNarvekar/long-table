@@ -13,7 +13,7 @@ const dead = (c: Ctx, p: Person) => one(c, Object.values(c.w.people).filter((q) 
 const rival = (c: Ctx, p: Person) => one(c, Object.values(c.w.outfits).filter((o) => o.id !== p.outfitId) as never) as unknown as { id: number } | undefined;
 
 const ASKED: PetitionKind[] = ['dispute', 'sanction', 'marry_out', 'widow', 'made', 'loan', 'complaint', 'retire', 'boy', 'apart', 'ease', 'sorry', 'out'];
-let step: Outfit | undefined;
+let step: Outfit | undefined, campaign: Outfit | undefined;
 
 export const BROUGHT: Record<string, (c: Ctx, p: Person, n: number) => Cast | undefined> = {
   skim_found: (c, p) => { const b = bossOf(c, p); return b && b.id !== p.id && isAlive(b) ? { boss: b.id } : undefined; },
@@ -57,11 +57,16 @@ export const BROUGHT: Record<string, (c: Ctx, p: Person, n: number) => Cast | un
     if (!war) { war = { id: 900000 + c.w.wars.length, a: p.outfitId, b: r.id, started: c.w.day, cause: 'a slight', losses: { a: 2, b: 1 }, leaders: { a: 0, b: 0 } } as never; c.w.wars.push(war!); }
     return { war: war!.id };
   },
-  commission_vote: (c, p) => (p.outfitId === null ? undefined : { motion: JSON.stringify({ kind: 'books', text: 'open the books' }), ayes: '[1,2]', nays: '[3]' }),
-  election: (c) => {
-    let e = (c.w.elections ?? []).find((y) => y.winner === -1);
-    if (!e) { const who = c.rng.shuffle(others(c, c.w.people[c.w.player.charId])).slice(0, 2); e = { id: 900000 + (c.w.elections ??= []).length, seat: seatsOf(c.w)[0].id, office: 'mayor', day: c.w.day + 60, winner: -1, candidates: who.map((q) => ({ id: q.id, share: 0.5, backers: [], reformer: false })) } as never; c.w.elections!.push(e!); }
-    return { election: e!.id };
+  commission_vote: (c, p, n) => (p.outfitId === null ? undefined : { motion: JSON.stringify([{ kind: 'books', text: 'open the books' }, { kind: 'narcotics', text: 'ban narcotics' }, { kind: 'seat', text: 'give the Vogel combination a chair' }, { kind: 'sanction', text: 'sanction a man for a killing', about: n % 2 ? p.id : -1 }, { kind: 'peace', text: 'end the war', war: -1 }][n % 5]), ayes: n % 3 ? '[1,2]' : '[]', nays: '[3]', nth: n % 2 }),
+  election: (c, p, n) => {
+    const o = p.outfitId === null ? undefined : c.w.outfits[p.outfitId], all = seatsOf(c.w).filter((y) => y.elected && y.weight >= 4), seat = all[n % all.length];
+    if (campaign) campaign.small = undefined; campaign = undefined;
+    if (!o || !seat) return undefined;
+    if (n % 4 === 3) { o.small = true; campaign = o; }
+    const who = c.rng.shuffle(others(c, p)).slice(0, 2).map((q, i) => (i === 0 && n % 3 ? seat.holder ?? q.id : q.id));
+    const e = { id: 900000 + (c.w.elections ??= []).length, seat: seat.id, office: seat.title, day: c.w.day + 60, winner: -1, reform: false, candidates: who.map((id, i) => ({ id, share: 0.5, backers: [], reformer: n % 5 === i })) };
+    c.w.elections.push(e);
+    return { election: e.id };
   },
 };
 function faction(c: Ctx, p: Person): Cast | undefined {

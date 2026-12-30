@@ -460,6 +460,8 @@ export interface War {
   diary?: { day: number; text: string }[];
   skirmishes?: number;
   asked?: number;           // the last day the player's side sent a priest to ask for a table
+  sat?: { n: number; day: number; dead: number };  // the player got up from a table: how many times, the last day, and how many were dead by then
+  at?: string;              // the room that the player made peace in
   book?: WarBook;           // what is written down for the history (warbook.ts); none for wars begun before it was kept
 }
 

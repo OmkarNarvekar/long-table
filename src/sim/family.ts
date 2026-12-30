@@ -966,11 +966,12 @@ function demandFor(f: Faction): string {
 }
 
 export function demandText(f: Faction, w?: World): string {
-  switch (f.demand) {
-    case 'books': return w && !booksOpen(w, w.outfits[f.outfit]) ? 'pay the young ones what they earn, since nobody can make them' : 'make more men, and pay the young ones what they earn';
+  const o = w?.outfits[f.outfit];
+  switch (f.demand ?? demandFor(f)) {
+    case 'books': return o?.small ? 'share out more of what is in the box' : o && o.kind !== 'family' ? 'give the young ones a proper place, and pay them what they earn' : o && !booksOpen(w!, o) ? 'pay the young ones what they earn, since nobody can make them' : 'make more men, and pay the young ones what they earn';
     case 'narcotics': return 'let them into the drug trade';
     case 'no_narcotics': return 'get the family out of narcotics';
-    case 'step_aside': return 'step aside for a younger man';
+    case 'step_aside': { const l = w?.people[f.leader], b = w && P(w, o?.boss); return l && b && l.born <= b.born ? 'step aside for somebody with more years at it' : `step aside for a younger ${l?.sex === 'f' ? 'woman' : 'man'}`; }
     case 'fronts': return 'put the family\'s money into honest businesses';
     case 'name_heir': return 'think again about who comes next';
     default: return 'listen to them';
@@ -1017,11 +1018,12 @@ export function answerDemand(c: Ctx, o: Outfit, f: Faction, answer: string): str
   if (answer === 'crush') {
     remember(w, leader.id, boss.id, { kind: 'humiliation', act: 'crushed_faction', w: 24 });
     for (const id of f.members) if (id !== leader.id) remember(w, id, boss.id, { kind: 'dread', act: 'crushed_faction', w: 18 });
-    if (leader.rank === 'capo' || leader.rank === 'underboss') { step(w, leader, 'down', `soldier of ${o.name}`, `He led a faction against ${nm(boss)}, and ${he(boss)} crushed it.`, { rank: 'soldier', of: o.id }); leader.rank = 'soldier'; leader.standing = Math.max(0, leader.standing - 20); }
+    const crew = leader.rank === 'capo' || leader.rank === 'underboss';
+    if (crew) { step(w, leader, 'down', `soldier of ${o.name}`, `He led a faction against ${nm(boss)}, and ${he(boss)} crushed it.`, { rank: 'soldier', of: o.id }); leader.rank = 'soldier'; leader.standing = Math.max(0, leader.standing - 20); }
     if (has(boss, 'ruthless') && boss.id !== w.player.charId) startOp(c, o, 'hit', boss, { target: leader.id });
     endFaction(w, f, 'crushed');
-    const broken = `${leader.first} was broken back to soldier in front of the men who had followed ${him(leader)}. Nobody followed ${him(leader)} home.`;
-    talk(w, f, o, broken, 3, true, `${nm(boss)} breaks ${nm(leader)} back to soldier`);
+    const broken = !crew ? `${leader.first} was told what ${he(leader)} was, in front of the men who had followed ${him(leader)}. Nobody followed ${him(leader)} home.` : `${leader.first} was broken back to soldier in front of the men who had followed ${him(leader)}. Nobody followed ${him(leader)} home.`;
+    talk(w, f, o, broken, 3, true, crew ? `${nm(boss)} breaks ${nm(leader)} back to soldier` : `${nm(boss)} shames ${nm(leader)} at the table`);
     return broken;
   }
   remember(w, leader.id, boss.id, { kind: 'slight', act: 'refused_demands', w: 14 });
@@ -1265,6 +1267,7 @@ export function dissolveOutfit(c: Ctx, o: Outfit, reason: string, into?: Outfit)
   const { w } = c;
   if (o.dissolved) return;
   o.dissolved = w.day;
+  const his_ = w.people[w.player.charId]?.outfitId === o.id;   // somebody else's outfit is no news of his
   w.metrics.outfitsDissolved++;
   for (const v of venuesOf(w, o)) { if (into) claimVenue(c, v, into, true); else releaseVenue(w, v); }
   for (const id of ensureIndex(w).alive) {
@@ -1285,9 +1288,9 @@ export function dissolveOutfit(c: Ctx, o: Outfit, reason: string, into?: Outfit)
     people: [], houses: [], weight: 4, public: true,
   });
   const pl = w.people[w.player.charId];
-  if (pl && isAlive(pl) && pl.outfitId === null && pl.rank === 'none' && pl.houseId === w.player.houseId && !into) {
+  if (his_ && pl && isAlive(pl) && pl.outfitId === null && pl.rank === 'none' && pl.houseId === w.player.houseId && !into) {
     // the player's own outfit is gone: the player is a free man in a dangerous city
-    raise(c, 'notice', { title: 'Nobody to answer to', text: `${cap(o.name)} is gone. You are a man with no family to kick up to, which means a man with no family to protect him.` });
+    raise(c, 'notice', { title: 'Nobody to answer to', text: `${cap(o.name)} is gone. You have no family to kick up to, and no family to protect you either.` });
   }
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
