@@ -22,3 +22,4 @@
 .cm-set .covered path { fill: var(--pic-cloth); stroke: var(--pic-soot); stroke-width: 3; } .cm-set .covered .fold { fill: none; stroke: var(--pic-stone); }
 @keyframes cm-hum { from { opacity: .17; } to { opacity: .24; } } @keyframes cm-lamp { from { opacity: 1; } to { opacity: .72; } } @keyframes cm-roll { from { transform: translateY(0); } to { transform: translateY(9px); } }
 @media (prefers-reduced-motion: reduce) { .cm-set * { animation: none !important; } }
+.cm-set .cm-met { position: absolute; inset: 0; pointer-events: none; } .cm-set .cm-met .stg-met { bottom: 20%; }

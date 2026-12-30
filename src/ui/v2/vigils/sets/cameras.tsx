@@ -49,7 +49,8 @@ export const cameras: Drawing | undefined = ({ v, d: given, spot, met }) => {
           <g className="others"><Back x={128} y={262} s={.8} /><Back x={660} y={262} s={.8} /></g><Cut p={ref('dairy')} x={726} y={214} size={178} mood="calm" />
         </>}
       </Pic>
-      {!chart && !bar && met}
+      {/* he sits up behind the bench, so he's lifted until his chin clears it */}
+      {!chart && !bar && (d.view === 'bench' ? <div className="cm-met">{met}</div> : met)}
       <Pic front>
         {bar ? <><path className="counter" d="M0 470 H900 V700 H0 Z" />{[70, 226, 640, 800].map((x, i) => <Back key={x} x={x} y={440 + (i % 2) * 24} s={1.1} hat={i !== 2} />)}<g className="end"><Cut p={ref('pal')} x={352} y={392} size={250} mood={v.beat?.who?.mood ?? 'uneasy'} /></g><path className="glassy" d="M604 600 L612 662 H646 L654 600 Z" /></>
           : kitchen ? <><path className="table" d="M0 610 H900 V700 H0 Z" /><path className="cup" d="M190 566 H252 L244 612 H198 Z M252 576 q22 2 4 24" /><path className="cup" d="M640 566 H702 L694 612 H648 Z M702 576 q22 2 4 24" /></>
