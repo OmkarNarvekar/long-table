@@ -77,7 +77,7 @@ export const woods: Drawing | undefined = ({ v, d, spot, met }) => {
     </>,
   };
   const lit = dark && !['house', 'kitchen', 'barn'].includes(place);
-  return <div className={`wd wd-${place}${d.dusk === true ? ' dusk' : ''}${dark ? ' dark' : ''}`}>
+  return <div className={`wd-set wd-${place}${d.dusk === true ? ' dusk' : ''}${dark ? ' dark' : ''}`}>
     <svg className="vg-set" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">{(sets[place] ?? sets.wood)()}{lit && [[250, 330], [470, 300], [700, 340]].map(([x, y], i) => <Torch key={x} x={x} y={y} n={i} />)}</svg>
     {met}
     {d.map === true && <svg className="vg-set wd-over" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><Map here={place} line={typeof d.line === 'string' ? d.line : undefined} /></svg>}
