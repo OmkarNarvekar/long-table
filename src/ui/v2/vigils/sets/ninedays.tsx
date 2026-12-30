@@ -30,7 +30,7 @@ export const ninedays: Drawing | undefined = ({ v, d, met }) => {
   const day = Number(d.day ?? 0), dusk = d.dusk === true, end = String(d.end ?? ''), clear = end === 'clean' || end === 'own', gone = end !== '' && !clear, some = clear ? 0 : Math.round(FAR[day] * (d.heap ? 1.4 : 1) * (gone ? 0.45 : 1));
   const old = v.refs[Number((d.old as { id?: number } | 0) && (d.old as { id: number }).id)], child = v.refs[Number((d.child as { id?: number } | 0) && (d.child as { id: number }).id)], blind = String(d.blind), sign = String(d.sign ?? ''), shut = d.window !== 'open';
   const over = far.slice(0, some).filter((b) => !(d.swept === true && Math.abs(b.x - 450) < 150));
-  return <div className={`nd${dusk ? ' dusk' : ''}${d.rain ? ' wet' : ''}${end ? ' over' : ''}`}>
+  return <div className={`nd-set${dusk ? ' dusk' : ''}${d.rain ? ' wet' : ''}${end ? ' over' : ''}`}>
     <svg className="vg-set nd-back" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <rect className="sky" width="900" height="420" />{!dusk && !d.rain && <circle className="sun" cx="786" cy="42" r="30" />}
       <House x={-20} w={292} k={0} dusk={dusk} lit={day} /><House x={292} w={316} k={1} dusk={dusk} lit={day + 1} /><House x={628} w={300} k={2} dusk={dusk} lit={day} />
@@ -39,7 +39,7 @@ export const ninedays: Drawing | undefined = ({ v, d, met }) => {
       <rect className="walk" y="404" width="900" height="24" /><rect className="road" y="428" width="900" height="272" /><path className="kerb" d="M0 428H900" /><path className="line" d="M0 540H900" />
       <g className="nd-lamp"><path d="M128 410V150q0-26 30-26h12" /><circle cx="176" cy="130" r="13" /></g><path className="nd-hyd" d="M246 412v-30q0-14 13-14t13 14v30ZM238 390h42v9h-42Z" />
       {/* somebody keeps count, on the wall */}
-      {day >= 2 && !clear && <g className="nd-chalk">{Array.from({ length: day + 1 }, (_, i) => <path key={i} d={i % 5 === 4 ? `M${20 + Math.floor(i / 5) * 48} 262l34-26` : `M${22 + Math.floor(i / 5) * 48 + (i % 5) * 9} 236v26`} />)}{d.name ? <text x="20" y="226">{String(d.name)}</text> : null}</g>}
+      {day >= 2 && !clear && <g className="nd-chalk" transform="translate(670 0)">{Array.from({ length: day + 1 }, (_, i) => <path key={i} d={i % 5 === 4 ? `M${20 + Math.floor(i / 5) * 48} 262l34-26` : `M${22 + Math.floor(i / 5) * 48 + (i % 5) * 9} 236v26`} />)}{d.name ? <text x="20" y="226">{String(d.name)}</text> : null}</g>}
       <Pile of={over} />
       {d.sofa === true && !clear && !gone && <g className="nd-sofa"><path d="M548 432v-46q0-14 14-14h112q14 0 14 14v46Z" /><path className="arm" d="M536 436v-34q0-11 12-11t12 11v34ZM676 436v-34q0-11 12-11t12 11v34Z" /><path className="seam" d="M560 408h116M618 374v34" /></g>}
       {d.rats === true && !clear && !gone && <g><Rat x={552} y={391} /><Rat x={610} y={374} />{day > 4 && <><Rat x={668} y={390} f={-1} /><Rat x={330} y={436} f={-1} /><Rat x={206} y={440} /></>}{day > 6 && <><Rat x={432} y={452} /><Rat x={760} y={444} f={-1} /></>}</g>}
