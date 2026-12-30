@@ -37,7 +37,7 @@ export const SOUP = new Story('v2_soup', {
       meets: ['cousin'], brings: (c) => ({ cousin: arrival(c, {...}) }), // parts that are filled when this is told
       opens: [new Heat(2)],                                              // what has happened by the time that he reads it
       title: 'Forty for lunch',
-      words: `...`,                                                      // or [[when, `...`], `...`]: of the ones that are true, one is told
+      words: `...`,                                                      // or [[when, `...`], [when, `...`], `...`]: the first that is so, or else the last
       answers: {
         yes: { say: `...`, hint: `...`, if: 'children', shut: (s) => (busy(s) ? 'Not before Friday.' : undefined), cost: 'bill', booked: 'soup, for forty',
           does: [new Bond('widow', 'v2_soup_forty', 18), new Then('after', [40, 80])], ends: `...` },
@@ -78,6 +78,7 @@ Facts for `needs`, `if` and brackets: `in the life`, `an outfit`, `a capo over h
 
 - `{widow}` is the first name. Also `.name .first .last .he .He .him .his .His .theirs .self .man .boy .son .father .brother .wife .spouse .kin .age .role .hood .outfit`. Also `{you.name}`, `{you.first}`, `{cost}`, `{cost/5}`, `{shop.street}`, `{them.boss}`, `{clergy}`, `{service}`, `{church}`, `{portrait}` and what `addWords` teaches.
 - **Never type he or she for anybody who could be either**, the player included. {widow.He} starts a sentence.
+- **A list of lines is an if and an else**, for titles, words, answers, hints and endings alike: the first line that has a condition and is so, and if none is, the one without a condition (or one of them, if there are several).
 - `[wife? {wife} cried.|Nobody cried.]`: the first when it's so. `[how:asked,knew? ...]` is one of these. They can't be put inside one another. If there are more than two on a page, write two versions of the page.
 - A year is never typed. Prices are sums from a part, or left out: money in 1931 isn't money in 1975. `era(w, 200)` is 200 dollars of 1920. `sum(120)` is that much for somebody in his place, and never more than he could find.
 - Real brands, people, gangs, films and songs: none. The city is New Harrow. Its papers are the Evening Clarion, the Herald, the Courier and the Evening Ledger. What really happened may be there, as people of the time would have said it: the Repeal, the war, the stamps, the lights going out.
@@ -137,11 +138,19 @@ Sounds for `noise`: page ask shut slam gavel heart crowd gasp fall horn bell pho
 
 ```
 npx tsc -p .
-YEARS=1935,1943 STORY=v2_soup READ=2 npx tsx src/headless/v2scenes.ts 4242 2 60       # a story: [seed] [cities] [lives in each]
-VIGIL=tram YEARS=1935,1943 READ=2 npx tsx src/headless/v2vigils.ts 4242 2 60          # a night
+YEARS=1935,1943 STORY=v2_soup READ=2 node scripts/quick.mjs src/headless/v2scenes.ts 4242 2 60       # a story: [seed] [cities] [lives in each]
+VIGIL=tram YEARS=1935,1943 READ=2 node scripts/quick.mjs src/headless/v2vigils.ts 4242 2 60          # a night
 node scripts/voice-lint.mjs --files <files>
 ```
 
 Both print `NO` for whatever is wrong: a chapter or an answer that never turned up, a night that gets stuck, somebody who isn't there, a save that isn't plain, a slip in the text. `ONLY=0` and `ONLY=1` play one city each, so run them side by side. A city that isn't in /tmp yet takes one to four minutes to make, and is kept for a day.
+
+What people have tripped over:
+- Somebody in prison, abroad or in hiding isn't "about", so a chapter that has him in `with` waits, and then goes to `broken`. Whoever has gone into witness protection is dead, as far as the city knows.
+- A chapter that jumps in time by years needs a `Then` or an `On` of years. A story that sleeps like that doesn't keep the others out.
+- `at` in a night counts from 0. A page can't have more than 760 letters of `words`, or more than nine answers.
+- An `arrival` lives in the city for good. If he goes home, he has to be sent (`p.away`), and somebody who knows his real people has to be somebody real.
+- Two men in one scene, and "he" twice in a sentence: say which.
+- A sentence that starts in one box and ends in another has to work for every answer that can come between them.
 
 Then read ten lives from end to end, as a player who has never heard of it. It's the only check that matters, and it always finds something.

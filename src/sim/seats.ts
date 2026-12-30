@@ -657,6 +657,8 @@ export function callElections(c: Ctx) {
   const y = yearOf(w.day);
   for (const s of w.seats) {
     if (!s.elected || s.nextElection === undefined || !seatOpen(w, s)) continue;
+    // an office that opened after its first election would have been (the carters', in 1930) has one two years on
+    if (yearOf(s.nextElection) < y) s.nextElection = dayOf(y + 2, 5, 1);
     if (yearOf(s.nextElection) !== y || (w.elections ?? []).some((e) => e.seat === s.id && e.day === s.nextElection)) continue;
     const inc = holderOf(w, s);
     const outrage = w.law?.outrage ?? 0;
