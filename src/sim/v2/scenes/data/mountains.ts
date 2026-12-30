@@ -4,7 +4,7 @@
 // thought of it. The one who was left out is very polite about it.
 import { Esteem, Learns, Name, Owes, Shame, Slight, Standing, Written } from '../../../cards/results';
 import '../../../cards/family/card';
-import type { Stage } from '../../../cards/stage';
+import type { Stage, When } from '../../../cards/stage';
 import { Later, PersonPart } from '../../../directors/parts';
 import { liveOutfits } from '../../../family';
 import { closeWar } from '../../../ops';
@@ -14,7 +14,7 @@ import { free, me, members, mine, orgOf, type Ctx } from '../../kit';
 import { dinnerOf } from '../../dinner/kit';
 import { openMountain } from '../../dinner/mountain';
 import { by, Only, sum } from '../cast';
-import { Marks, Story, Then } from '../kit';
+import { Marks, said, Story, Then } from '../kit';
 import { Talk } from '../results';
 
 /** The other families, the biggest first. */
@@ -32,6 +32,19 @@ function found(s: Stage) {
   if (agreed(w, 'peace')) for (const x of w.wars) if (x.ended === undefined && seats.includes(x.a) && seats.includes(x.b)) closeWar(s.c, x, w.outfits[x.a], w.outfits[x.b], ['a telephone call from a hotel']);
   chron(w, { kind: 'commission', head: 'A table for the families', text: `In a hotel in the mountains six families sat down at one table, years before anybody thought that they would. It was ${s.you.first} ${s.you.last} who had sent the invitations, and drawn up the seating. ${yours ? `They gave ${o.name} the chair` : `${w.outfits[chair].name} has the chair`}. They call it the Commission.`, people: [s.you.id, ...d.guests.map((g) => g.id)], houses: [s.you.houseId], weight: 5, public: false });
 }
+
+/** How it's told, years later. The first of them that's so. */
+const TOLD: readonly (readonly [When, string])[] = [
+  [said('asked:no'), '{elder.name} came by tram to ask {you} to write to all the families, because nobody had anything against {you.him}, and was told that it would be nice to keep it like that.'],
+  [[said('invitation:go'), 'gate:in'], '{you} wasn\'t asked to the hotel in the mountains, and went anyway, and walked in during the fish with a toaster.'],
+  [said('invitation:go'), '{you} wasn\'t asked to the hotel in the mountains, and went anyway, and they helped {you.him} to turn the car round.'],
+  [said('invitation:stay'), 'When all the families went to a hotel in the mountains {you} wasn\'t asked, and sat down at home and made a list of why, on both sides of the paper.'],
+  [said('nothing'), '{you} told all the families that it was a wedding, and got them round one table in the mountains, and they said no to everything and took their toasters home.'],
+  [said('seventh:face'), '{you} got all the families to a hotel in the mountains, where there was a chair too few, and told {out.name} so to {out.his} face.'],
+  [said('seventh:chair'), '{you} got all the families to a hotel in the mountains, where there was a chair too few, and promised {out.name} the next one that was empty.'],
+  [said('seventh:stool'), '{you} got all the families to a hotel in the mountains, where there was a chair too few, and told {out.name} that it was the hotel\'s fault.'],
+  [said('home'), '{you} told all the families that it was a wedding, and got them round one table in the mountains, and there\'s been a table ever since.'],
+];
 
 export const MOUNTAINS = new Story('v2_mountains', {
   name: 'The table in the mountains', about: 'Every family in one hotel, before there\'s a Commission. There are six chairs and seven families.',
@@ -61,7 +74,7 @@ export const MOUNTAINS = new Story('v2_mountains', {
       title: 'It says that it\'s a wedding',
       words: `Somebody has called every family to a hotel in the mountains. The card says that it's a wedding, and doesn't say whose. It didn't come to you. You saw it on somebody else's mantelpiece, propped up against the clock, where you'd be sure to notice it.\n\nThere was a lot of talk beforehand about who might send them. Your name came up, you're told, and somebody laughed.`,
       answers: {
-        go: { say: `Go anyway. Take a present.`, hint: `It goes by your nerve.`, goes: [{ odds: by('nerve', 0.1, 0.75), does: [new Talk(8, 2), new Name('menace', 3), new Learns('you', 'nerve', 1)], ends: `You walked in during the fish, with a toaster in a ribbon. Nobody knew what to do, so somebody got you a chair. Nothing was agreed, because everybody was thinking about how you'd got past the gate. But they all know your face now.` }, { does: [new Talk(-3, -2), new Standing(-3)], ends: `There were two men at the gate with a list. They were extremely nice about it. They helped you to turn the car round, and one of them asked if the toaster was for them.` }] },
+        go: { say: `Go anyway. Take a present.`, hint: `It goes by your nerve.`, goes: [{ odds: by('nerve', 0.1, 0.75), does: [new Marks('gate', 'in'), new Talk(8, 2), new Name('menace', 3), new Learns('you', 'nerve', 1)], ends: `You walked in during the fish, with a toaster in a ribbon. Nobody knew what to do, so somebody got you a chair. Nothing was agreed, because everybody was thinking about how you'd got past the gate. But they all know your face now.` }, { does: [new Talk(-3, -2), new Standing(-3)], ends: `There were two men at the gate with a list. They were extremely nice about it. They helped you to turn the car round, and one of them asked if the toaster was for them.` }] },
         stay: { say: `Stay at home, and ask yourself why they laughed.`, does: [new Learns('you', 'acumen', 1), new Name('honour', 2)], ends: `You made a list. It took one side of a sheet of paper, and then the other.` },
       },
     },
@@ -102,4 +115,5 @@ export const MOUNTAINS = new Story('v2_mountains', {
       },
     },
   },
+  after: (s) => TOLD.find(([when]) => s.holds(when))?.[1],
 });

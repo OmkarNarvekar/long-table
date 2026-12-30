@@ -3,7 +3,7 @@
 // house with no name on it, he's coming to say thank you. He has worked out who sent it, and not yet why.
 import { Bond, Esteem, Heat, Learns, Name, Owes, Slight, Wound, Written } from '../../../cards/results';
 import '../../../cards/family/card';
-import type { Stage } from '../../../cards/stage';
+import type { Stage, When } from '../../../cards/stage';
 import { Close, RING } from '../../../directors/close';
 import { NotePart, PersonPart } from '../../../directors/parts';
 import { jail, releaseFromPrison } from '../../../prison';
@@ -21,6 +21,26 @@ const away = (years: number) => (s: Stage) => { const p = s.p('man'); if (isAliv
 const out = (how: 'served' | 'parole' | 'acquitted') => (s: Stage) => { const p = s.p('man'); if (isAlive(p) && p.inside) releaseFromPrison(s.c, p, how); };
 /** Whether he meant it, all those Christmases. */
 const meant = (s: Stage) => 0.35 + (sent(s) ? 0.2 : 0) + (s.p('man')?.traits.includes('forgiving') ? 0.35 : 0) - (s.p('man')?.traits.includes('vindictive') ? 0.3 : 0);
+
+/** How it's told, years later. The first of them that's so. */
+const TOLD: readonly (readonly [When, string])[] = [
+  [said('charged:walk'), '{you} walked into a precinct and told them who\'d really killed {dead.name}, and they kept {you.him}, and let {man.name} go home.'],
+  [[said('charged:note'), 'off:yes'], '{man.name} would have got fourteen years for {dead.name}, and {you} wrote a letter with no name on it, and {man.he} walked home.'],
+  [[said('charged:lawyer'), 'off:yes'], '{you} paid the lawyer who got {man.name} off, and had never met {man.him}, and never said why.'],
+  [[said('biscuits:now'), 'knew:yes'], 'It took {you} a year to tell {man.name} who\'d really killed {dead.name}, and {man.he} had known the whole time.'],
+  [said('biscuits:now'), '{you} was standing on a chair when {you.he} told {man.name} who\'d really killed {dead.name}, and it was {man.name} who was holding it.'],
+  ['told:yes', '{man.name} had been put away for something that {man.he} hadn\'t done, and {you} told {man.him} who had, and they ate a tin of biscuits.'],
+  [said('thanks:say'), '{man.name} came out of Coldwater and brought {you} a tin of biscuits, and was told who\'d really killed {dead.name}, and left it on the step.'],
+  [said('thanks:kind'), '{man.name} came out of Coldwater and said that there ought to be more people like {you}, and was told that there were plenty.'],
+  [said('thanks:work'), '{man.name} came out of Coldwater with a tin of biscuits, and {you} found {man.him} a job with a window, and had a clean shirt from {man.him} every Friday.'],
+  [said('gate:say'), '{man.name} came out of Coldwater and asked {you} who\'d really killed {dead.name}, and was told.'],
+  [[said('gate:dead'), 'grave:yes'], '{man.name} came out of Coldwater and asked {you} for a name, and took flowers to it on Sundays.'],
+  [said('gate:dead'), '{man.name} came out of Coldwater and asked {you} for a name, and knew that it was the wrong one.'],
+  [said('gate:money'), '{man.name} came out of Coldwater with one question, and {you} gave {man.him} the money for a suit, and got change.'],
+  [said('letter:take'), '{you} had a box of Christmas cards from {man.name}, who\'d died in Coldwater, and opened one a year.'],
+  [said('letter:no'), '{man.name} died in Coldwater and left a box of Christmas cards, and {you} was asked who ought to have them, and couldn\'t think of anybody.'],
+  [said('washing:send'), '{you} sent {home.name} money every month in a plain envelope, for as long as {man.name} was in Coldwater, and would never say what for.'],
+];
 
 export const INNOCENT = new Story('v2_innocent', {
   name: 'The innocent man', about: 'You\'ve killed somebody, and they\'ve arrested somebody else for it. It takes years.',
@@ -47,14 +67,14 @@ export const INNOCENT = new Story('v2_innocent', {
         note: {
           say: `Send the detective a letter with no name on it.`, hint: `You'd have to put something in it that only one person knows. It goes by your cunning.`,
           goes: [
-            { odds: by('cunning', 0.1, 0.75), does: [out('acquitted'), new Heat(10), new Name('honour', 3), new Learns('you', 'cunning', 1)], ends: `You told him which pocket. It took him a week to go and look, and then he had to let {man} go, and he hated it. {man} walked home and slept for two days. The file's open again, and there's a letter in it.` },
+            { odds: by('cunning', 0.1, 0.75), does: [out('acquitted'), new Marks('off', 'yes'), new Heat(10), new Name('honour', 3), new Learns('you', 'cunning', 1)], ends: `You told him which pocket. It took him a week to go and look, and then he had to let {man} go, and he hated it. {man} walked home and slept for two days. The file's open again, and there's a letter in it.` },
             { does: [away(14), new Heat(6), new Then('washing', [28, 45])], ends: `He gets forty letters a week. Six of them were from people who'd done it themselves. {man} got fourteen years.` },
           ],
         },
         lawyer: {
           say: `See that {man.he} gets a proper lawyer, and that nobody hears who's paying.`, hint: `He'd be good. He'd wonder, too.`, cost: 'price',
           goes: [
-            { odds: 0.45, does: [out('acquitted'), new Name('generosity', 3), new Owes('home', 'v2_inn_lawyer', 16)], ends: `He asked the nine women, one after another, what they'd bought. It took a day and a half and the jury got hungry. {man} went home. {home.name} wants to know who to thank, and has started with the saints.` },
+            { odds: 0.45, does: [out('acquitted'), new Marks('off', 'yes'), new Name('generosity', 3), new Owes('home', 'v2_inn_lawyer', 16)], ends: `He asked the nine women, one after another, what they'd bought. It took a day and a half and the jury got hungry. {man} went home. {home.name} wants to know who to thank, and has started with the saints.` },
             { does: [away(8), new Marks('sent', 'yes'), new Then('washing', [28, 45])], ends: `He got it down from fourteen years to eight. He sent the bill to a man who sent it to you. At the bottom he'd written, in pencil, "Not guilty, this one, you know."` },
           ],
         },
@@ -96,7 +116,7 @@ export const INNOCENT = new Story('v2_innocent', {
             { does: [new Wound('man', 'v2_inn_told', 40), new Wound('home', 'v2_inn_did', 34), new Heat(16)], ends: `"No," {man.he} said. {man.He} said it several times. {man.He} put the tin down on the step, and squared it up with the edge. "I meant it," {man.he} said. "I want you to know that I meant it every year. I didn't know that it was going to have a face."` },
           ],
         },
-        kind: { say: `"I read about you in the paper. It didn't seem right."`, hint: `{man.He}'d believe it. {man.He}'d tell people about it for the rest of {man.his} life.`, does: [new Owes('man', 'v2_inn_kind', 40), new Name('generosity', 6), new Marks('lied', 'yes'), new Then('biscuits', [300, 380])], ends: `{man.He} cried, and shook your hand with both of {man.his}. {man.He} said that there ought to be more people like you. You said that there were plenty.` },
+        kind: { say: `"I read about you in the paper. It didn't seem right."`, hint: `{man.He}'d believe it. {man.He}'d tell people about it for the rest of {man.his} life.`, does: [new Owes('man', 'v2_inn_kind', 40), new Name('generosity', 6), new Marks('lied', 'yes'), new Then('biscuits', [300, 380])], ends: `{man.He} cried, and shook your hand with both of {man.his} own. {man.He} said that there ought to be more people like you. You said that there were plenty.` },
         work: { say: `"Come in out of the cold. What are you going to do now?"`, hint: `{man.He}'d be near you, every day. {man.He}'d go on wondering.`, does: [new Owes('man', 'v2_inn_kind', 26), new Marks('near', 'yes'), new Then('biscuits', [300, 380])], ends: `{man.He} can do laundry, {man.he} said, and write letters. You found {man.him} somewhere with a window. {man.He} sends you up a clean shirt on Fridays, and there's always a pin left in it.` },
       },
     },
@@ -112,7 +132,7 @@ export const INNOCENT = new Story('v2_innocent', {
             { does: [new Wound('man', 'v2_inn_told', 44), new Wound('home', 'v2_inn_did', 34), new Heat(16)], ends: `{man.He} found that {man.he} couldn't. It surprised {man.him}. {man.He} sat down on your stairs, and got up, and sat down again.` },
           ],
         },
-        dead: { say: `Give {man.him} the name of somebody who's in the cemetery.`, hint: `{man.He}'d have somewhere to go and stand.`, goes: [{ odds: by('presence', 0.35), does: [new Name('cunning', 3), new Bond('man', 'v2_inn_kind', 10)], ends: `{man.He} wrote it down. {man.He} goes on Sundays, with flowers, and talks to a man who never hurt anybody except his wife.` }, { does: [new Slight('man', 'v2_inn_lied', 12), new Heat(5)], ends: `"He was in the laundry with me that year," {man.he} said. "Next to me. He folded." {man.He} closed the notebook. "I'll go on asking," {man.he} said, and looked at you for a bit too long.` }] },
+        dead: { say: `Give {man.him} the name of somebody who's in the cemetery.`, hint: `{man.He}'d have somewhere to go and stand.`, goes: [{ odds: by('presence', 0.35), does: [new Marks('grave', 'yes'), new Name('cunning', 3), new Bond('man', 'v2_inn_kind', 10)], ends: `{man.He} wrote it down. {man.He} goes on Sundays, with flowers, and talks to a man who never hurt anybody except his wife.` }, { does: [new Slight('man', 'v2_inn_lied', 12), new Heat(5)], ends: `"He was in the laundry with me that year," {man.he} said. "Next to me. He folded." {man.He} closed the notebook. "I'll go on asking," {man.he} said, and looked at you for a bit too long.` }] },
         money: { say: `"I couldn't tell you. Here, get yourself a proper suit."`, cost: 'small', does: [new Slight('man', 'v2_inn_lied', 4), new Learns('you', 'discretion', 1)], ends: `{man.He} looked at the money. {man.He} had folded sheets for {man.his} whole life in there for less than that. {man.He} gave you change.` },
       },
     },
@@ -122,7 +142,7 @@ export const INNOCENT = new Story('v2_innocent', {
       words: `{man.name} still does one every year. {man.He} says that it's a habit. [told:yes? This year it has your first name on it, and nothing else, and it's pinned up a bit lower than usual, where you'd see it from behind the pillar.|This year it's the same as the others. {man.He} forgives whoever it was, and wishes them a happy Christmas. {man.He} has asked you to pin it up for {man.him}, because {man.he} can't reach.]`,
       answers: {
         up: { say: `[told:yes? Take it home.|Pin it up.]`, does: [new Learns('you', 'discretion', 1), new Bond('man', 'v2_inn_kind', 6)], ends: `[told:yes? You've got a drawer for it.|Your hands weren't very steady, and {man.he} held the chair for you.]` },
-        now: { if: 'lied:yes', say: `"{man}. It was me."`, hint: `{man.He} has just asked you to hold the pin.`, does: [new Name('honour', 6), new Learns('you', 'nerve', 1)], goes: [{ odds: (s) => meant(s) - 0.15, does: [new Bond('man', 'v2_inn_told', 14)], ends: `"I know," {man.he} said. "I've known since the biscuits." {man.He} was still holding the chair. "I was waiting to see how long you'd last. Two years, they said at home. I gave you one."` }, { does: [new Wound('man', 'v2_inn_lied', 40), new Wound('home', 'v2_inn_did', 30), new Heat(14)], ends: `{man.He} let go of the chair. It isn't a very high one.` }] },
+        now: { if: 'lied:yes', say: `"{man}. It was me."`, hint: `{man.He} has just asked you to hold the pin.`, does: [new Name('honour', 6), new Learns('you', 'nerve', 1)], goes: [{ odds: (s) => meant(s) - 0.15, does: [new Marks('knew', 'yes'), new Bond('man', 'v2_inn_told', 14)], ends: `"I know," {man.he} said. "I've known since the biscuits." {man.He} was still holding the chair. "I was waiting to see how long you'd last. Two years, they said at home. I gave you one."` }, { does: [new Wound('man', 'v2_inn_lied', 40), new Wound('home', 'v2_inn_did', 30), new Heat(14)], ends: `{man.He} let go of the chair. It isn't a very high one.` }] },
       },
     },
     letter: {
@@ -130,4 +150,5 @@ export const INNOCENT = new Story('v2_innocent', {
       answers: { take: { say: `"I'll see to it."`, does: [new Learns('you', 'discretion', 1), new Written('{you} took a box of Christmas cards home from {clergy.man}.')], ends: `They're all the same. They're in the drawer with your cufflinks. You open one a year.` }, no: { say: `"No. Nobody."`, does: [new Name('menace', 1)], ends: `He pins them up himself, one a year. There are thirteen to go.` } },
     },
   },
+  after: (s) => TOLD.find(([when]) => s.holds(when))?.[1],
 });

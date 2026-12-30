@@ -73,6 +73,24 @@ const is = (truth: string) => `truth:${truth}`;
 const TABLE = 'He has the small table by the kitchen door every evening, by himself, and he has the veal, and he leaves what anybody leaves.';
 const FRIDAY = 'He told her that it was right, and that she could give the table to somebody else after Friday.\n\nHe\'d written on the back of the bill. SORRY IT\'S LATE.';
 
+/** How it's told, years later, by what became of him. */
+const HOW: Record<string, string> = {
+    mended: 'There was a man who\'d given his boots away, and {you} found him a surgeon, and he wanted them back.',
+    dead: '{tipper.name} was dying, and told nobody, and left a waitress a winter\'s money under his plate, and it was {you} that she took it to.',
+    died: '{tipper.name} was dying, and would have had six more Fridays, and {you} talked him into seeing a surgeon.',
+    inside: '{tipper.name} was going to give them all the names, and {you} got him a lawyer, and he gave them his own and looked at the flag.',
+    talked: '{tipper.name} took everybody out for a drink, one at a time, to talk about the old days, and {you} found out too late who\'d wanted to know.',
+    beaten: '{tipper.name} stood up in a restaurant and asked a waitress to go away with him, and {you} could have told him who was standing behind him.',
+    warned: '{tipper.name} was going to ask a waitress to go away with him, and {you} told him what her husband did for a living.',
+    shut: '{you} had {tipper.name} shut up over a garage on the one night that he\'d bought a blue suit for.',
+    missed: '{you} had {tipper.name} shut up over a garage on the one night that somebody had laid a place for him.',
+    ashamed: '{you} told {tipper.name} to leave a waitress alone, and he\'d thought that she was his daughter.',
+    said: '{you} let {tipper.name} have his Friday, and he told a waitress that he was her father, and he\'d counted wrong.',
+    lie: '{tipper.name} thought for a while that he had a daughter, and {you} knew that he hadn\'t, and didn\'t say.',
+    counted: '{tipper.name} thought that he had a daughter, and {you} told him that it was thirteen months, and he did it twice on his fingers.',
+    step: '{tipper.name} thought that he had a daughter, and {you} had her mother tell him that he hadn\'t, and it took four words.',
+};
+
 export const TIP = new Story('v2_s_tip', {
   name: 'A thousand-dollar tip', about: 'One of your men has left it for a waitress. It might be love, or it might be goodbye.', small: true,
   years: [1920, 2019], rests: 45, first: 'tip', needs: ['an outfit'],
@@ -195,7 +213,7 @@ export const TIP = new Story('v2_s_tip', {
         lend: { say: `"I'll lend it to you. Pay me when you can."`, cost: 'rest', booked: 'plates, for a waitress', hint: `With no paper. She'd pay you back, and it would take her years, and she'd feel it every time that you sat down.`, does: [new Owes('girl', 'v2_tip_plates', 20), new Name('generosity', 4), (s) => { const g = s.p('girl'); if (isAlive(g)) g.role = 'shopkeeper'; }], ends: `She opens on a Friday. There are seven tables, when you count them. The seventh's a small one, by the kitchen door, and nobody can get a chair in on the other side.\n\nShe won't let you pay, and then she puts it down in a book that she's paid you for the soup.` },
         half: { say: `"I'll come in with you. Half each."`, cost: 'rest', booked: 'half of six tables', hint: `You'd have a quiet place to sit, with somebody else's name over it. She'd have you, for as long as she had the place.`, does: [new Standing(3), new Slight('girl', 'v2_tip_half', 9), new Name('cunning', 2), (s) => { const g = s.p('girl'); if (isAlive(g)) g.role = 'shopkeeper'; }], ends: `People hear whose place it is, and some of them come for that, and some of them stop. By the second month there are always two of them in the corner who aren't eating.\n\nShe's learned to knock before she goes into her own back room.` },
         no: { say: `"Don't take it from me. Go to a bank."`, hint: `They'd most likely turn her down. She'd have a harder time of it, and nobody to thank.`, goes: [
-          { odds: 0.45, does: [new Esteem('girl', 'v2_tip_bank', 10), (s) => { const g = s.p('girl'); if (isAlive(g)) g.role = 'shopkeeper'; }], ends: `She goes to four. The fourth one has his lunch at {shop}, and he's never once had to ask her for the salt.\n\nShe opens with chairs that don't match. You have to wait for a table, like anybody.` },
+          { odds: 0.45, does: [new Marks('bank', 'yes'), new Esteem('girl', 'v2_tip_bank', 10), (s) => { const g = s.p('girl'); if (isAlive(g)) g.role = 'shopkeeper'; }], ends: `She goes to four. The fourth one has his lunch at {shop}, and he's never once had to ask her for the salt.\n\nShe opens with chairs that don't match. You have to wait for a table, like anybody.` },
           { does: [new Slight('girl', 'v2_tip_bank_no', 6)], ends: `She goes to four. The fourth one asks her who else there is at home, and what they think about it. The six tables go to somebody who sells lampshades.\n\nShe brings you your bread the next time that you're in. It's the middle of the loaf.` },
         ] },
       },
@@ -233,5 +251,8 @@ export const TIP = new Story('v2_s_tip', {
     v2_tip_bank_no: '{who} told {you} to go to a bank, in {yr}.',
   },
   after: (s, ending) => (s.x.out === 'waltz' ? 'Two people who hadn\'t spoken since they were young went dancing again, because {you} asked one of them to open a door.'
-    : ending === 'lend' ? '{you} lent a waitress the money for six tables, and there were seven when she opened.' : s.x.out === 'mended' ? 'There was a man who\'d given his boots away, and {you} found him a surgeon, and he wanted them back.' : undefined),
+    : ending === 'lend' ? '{you} lent a waitress the money for six tables, and there were seven when she opened.'
+    : ending === 'half' ? '{you} had half of a place with six tables, and the waitress who had the other half used to knock before she went into her own back room.' : HOW[String(s.x.out)]
+    // the train and the parked car are what he'd have kept to himself
+    ?? (ending !== 'no' ? undefined : s.x.bank === 'yes' ? 'A waitress asked {you} for the money for six tables, and was told to go to a bank, and {you.he} had to wait for a table there like anybody.' : 'A waitress asked {you} for the money for six tables, and was told to go to a bank, and somebody sells lampshades there now.')),
 });

@@ -4,7 +4,7 @@
 import { Bond, Dread, Esteem, Heat, Learns, Name, Owes, Slight, Wound, Written, type Does } from '../../../cards/results';
 // the family's cards say what 'in the life' means
 import '../../../cards/family/card';
-import type { Stage } from '../../../cards/stage';
+import type { Stage, When } from '../../../cards/stage';
 import type { Cast } from '../../../director';
 import { Close, RING } from '../../../directors/close';
 import { Later, NotePart, PersonPart, SumPart } from '../../../directors/parts';
@@ -62,6 +62,28 @@ const sum = (n: number) => new SumPart(({ w }) => askedOf(w, me(w), n));
 /** How likely he is to bring it off, by what he's good at. */
 const by = (k: 'nerve' | 'presence' | 'cunning', base: number) => (s: Stage) => Math.max(0.1, Math.min(0.9, base + skill(s.you, k) * 0.035));
 const later = (how: string, days: readonly [number, number]): Does[] => [new Marks('how', how), new Then('chemist', days)];
+
+/** How it's told, years later. The first of them that's so. */
+const TOLD: readonly (readonly [When, string])[] = [
+  [said('offer:no'), '{you} was offered some barrels that said Glasgow on the side, and said that {you.he} didn\'t know the barrels, or the man.'],
+  [said('truck:go'), 'Nine people went blind at a wedding, and {you} went to {host.name}\'s door in the middle of the night and said that {you.he}\'d known since the Tuesday.'],
+  [said('sunday:dear'), 'The week that nine people went blind at a wedding {you} had the only clean whisky in New Harrow, and charged double for it.'],
+  [said('sunday:same'), 'The week that nine people went blind at a wedding {you} had the only clean whisky in New Harrow, and charged what it had been the week before.'],
+  [said('sunday:shut'), 'The week that nine people went blind at a wedding {you} had the only clean whisky in New Harrow, and wouldn\'t sell anybody a drop.'],
+  [said('friday:warn'), '{you} told {host.name} what was in the whisky the night before {bride.name}\'s wedding, and was asked which day {you.he}\'d first known.'],
+  [said('smell:warn'), '{you} went to {host.name}\'s door and said what was in the whisky for {bride.name}\'s wedding, and nobody went blind.'],
+  [said('smell:buy'), 'Eight barrels of whisky went into the river off the coal pier in the week of a wedding, and {you} had paid twice what they\'d cost, and wouldn\'t say why.'],
+  [said('smell:fetch'), '{you} sent a man back to a wedding for eight barrels that he\'d sold it, and he cried at the back door until they let him have them.'],
+  [said('returned'), 'Some barrels that {you} was moving turned out to be poison, and {driver.name} drove all of them back with the windows down.'],
+  [said('chair:keep'), 'Nine people went blind on whisky that had come off {you}\'s truck, and one of them, {struck.name}, had a chair by {you.his} door after that, and a wage.'],
+  [said('chair:tell'), 'Nine people went blind on whisky that had come off {you}\'s truck, and one of them, {struck.name}, came round to ask about it, and {you.he} told {struck.him} all of it.'],
+  [said('blind:own'), 'Nine people went blind on whisky that had come off {you}\'s truck, and {you.he} took the money for the doctors round before anybody could come for it.'],
+  [said('blind:fetch'), 'Nine people went blind on whisky that had come off {you}\'s truck, and {you.he} went to look for the man who\'d sold it.'],
+  [[said('blind:blame'), 'blamed:yes'], 'Nine people went blind at a wedding, and it was all over the city that the truck was {patsy.name}\'s, and {you} never said that it wasn\'t.'],
+  [said('blind:blame'), 'Nine people went blind on whisky that had come off {you}\'s truck, and {you.he} tried to say that it was {patsy.name}\'s, and {patsy.name}\'s had been in a garage all week with its engine on the floor.'],
+  [said('blind:wait'), 'Nine people went blind on whisky that had come off {you}\'s truck, and {you.he} put the truck away, and said nothing.'],
+  [said('shutter'), 'Nine people went blind at a wedding, and one of the trucks was {you}\'s, and {you.he} sold it for less than {you.he} should have got.'],
+];
 
 export const BARRELS = new Story('v2_barrels', {
   name: 'Bad barrels', about: 'Somebody has nineteen barrels to move. It depends on how your people work.',
@@ -245,6 +267,7 @@ export const BARRELS = new Story('v2_barrels', {
       },
     },
   },
+  after: (s) => TOLD.find(([when]) => s.holds(when))?.[1],
 });
 // whatever he said to the man, somebody has noticed him
 for (const a of Object.values(BARRELS.chapters.chemist.own.answers)) (a as unknown as { does: Does[] }).does.push(new Says('noticed', (s) => ({ how: s.x.how ?? 'asked', about: 'barrels', who: s.x.chemist, ...(s.x.memo !== undefined ? { memo: s.x.memo } : {}), ...(s.x.printed ? { printed: 'yes' } : {}), ...(s.x.warned ? { warned: 'yes' } : {}) })));

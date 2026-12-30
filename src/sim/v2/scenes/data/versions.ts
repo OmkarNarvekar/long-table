@@ -3,7 +3,7 @@
 // it. If the player is the boss, it's he who does the telling, and what comes back isn't always what it looks like.
 import { Bond, Dread, Esteem, Learns, Name, Owes, Rises, Shame, Slight, Standing, Wound } from '../../../cards/results';
 import '../../../cards/family/card';
-import type { Stage } from '../../../cards/stage';
+import type { Stage, When } from '../../../cards/stage';
 import { NotePart, PersonPart } from '../../../directors/parts';
 import type { Person } from '../../../types';
 import { hatred, isAlive, loyalty, skill } from '../../../world';
@@ -22,6 +22,26 @@ const faith = (p: Person, w: World) => { const b = boss(w, mine(w)); return b &&
 /** Somebody who'd notice an odd word. */
 const sharpEars = (s: Stage) => Math.max(skill(s.you, 'cunning'), skill(s.you, 'acumen')) >= 11;
 const gone = (s: Stage) => { const p = s.p('weak'); if (isAlive(p)) die(s.c, p, 'murder', boss(s.w, mine(s.w))?.id); };
+
+/** How it's told, years later. The first of them that's so. */
+const TOLD: readonly (readonly [When, string])[] = [
+  [said('five:none'), '{you} knew that one of five people was talking, and said that {you.he}\'d sooner not know which.'],
+  [said('again:out'), '{you} told five people the same secret with one word different in each, to see which would come back, and it took {you.him} two goes to get the right one.'],
+  [said('again:live'), '{you} told five people the same secret with one word different in each, to see which would come back, and never was sure, and after that nobody was told anything until the day itself.'],
+  [said('sixth:both'), '{you} told five people the same secret with one word different in each, to see which would come back, and {you.he} still couldn\'t be sure, and stopped telling two of them anything.'],
+  [['true:sharp', (s) => s.holds(said('back:sharp')) || s.holds(said('sixth:sharp'))], '{you} told five people the same secret with one word different in each, to see which would come back, and it was {weak.name}\'s, and {you.he} saw that it was {sharp.name} who\'d been talking.'],
+  [['true:weak', (s) => s.holds(said('back:weak')) || s.holds(said('sixth:weak'))], '{you} told five people the same secret with one word different in each, to see which would come back, and it was {weak.name}\'s.'],
+  [said('caught:speak'), '{old.name} told five people the same secret, with one word different in each, and when {weak.name}\'s came back it was {you} who spoke up for {weak.him}.'],
+  [said('caught:nothing'), '{old.name} told five people the same secret, with one word different in each, and {you} was one of the four who could keep it.'],
+  [said('passed'), '{old.name} told five people the same secret, with one word different in each, and none of them came back, because {you} had had a word with {weak.name}.'],
+  [said('failed:hold'), '{old.name} told five people the same secret, with one word different in each, and when {weak.name}\'s came back {weak.he} looked along the row at {you}, who was looking at the floor.'],
+  [said('failed:own'), '{old.name} told five people the same secret, with one word different in each, and when {weak.name}\'s came back it was {you} who said, in front of all of them, whose fault that was.'],
+  [said('yours:take'), '{old.name} told five people the same secret, with one word different in each, and it was {you}\'s that came back, and {you.he} had to carry the chairs.'],
+  [said('yours:name'), '{old.name} told five people the same secret, with one word different in each, and it was {you}\'s that came back, and {you.he} said that {you.he}\'d only told {sharp.name}.'],
+  [said('room:weak'), '{old.name} couldn\'t tell which of two people had let a secret out, and asked {you}, and there was a funeral.'],
+  [said('room:sharp'), '{old.name} couldn\'t tell which of two people had let a secret out, and asked {you}, who said to ask {sharp.name} about a cup of coffee.'],
+  [said('room:neither'), '{old.name} couldn\'t tell which of two people had let a secret out, and asked {you}, who said to tell all five of them that they\'d passed.'],
+];
 
 export const VERSIONS = new Story('v2_versions', {
   name: 'Five versions', about: 'The same secret is told to five people, with one word different in each. It depends on whose chair you have.',
@@ -59,7 +79,7 @@ export const VERSIONS = new Story('v2_versions', {
         keep: { say: `Say nothing to anybody, and go home.`, hint: `You'd pass. Whoever fails would fail without you.`, does: [new Then('count', [6, 11])], ends: `You walked home the long way, and didn't stop for a drink, in case you should enjoy it.` },
         warn: { say: `Tell {weak} to keep {weak.his} mouth shut about chairs.`, hint: `{weak.He} doesn't know that it's a test. If anybody ever heard that you'd said so, you'd have failed it as well.`, does: [new Owes('weak', 'v2_versions_warned', 24), new Marks('warned', 'yes'), new Then('count', [6, 11])], ends: `"What chairs?" {weak.he} said. Then you watched it go in, a bit at a time, like a man reading a telegram. {weak.He} sat down on the kerb. {weak.He}'d been on {weak.his} way to the barber's.` },
         coffee: { say: `Buy {weak} a coffee, and find out what {weak.his} word is.`, hint: `Then you'd have somebody else's name, and you could leave it anywhere.`, cost: 'small', goes: [{ odds: by('cunning', 0.35), does: [new Then('weigh', [1, 2])], ends: `It took one coffee and a piece of the lemon cake. "Out of {other} yard," {weak.he} said, and wiped {weak.his} mouth. "But you never heard it from me."` }, { does: [new Then('count', [6, 11])], ends: `{weak.He} told you all about {weak.his} brother's kidneys. {weak.He} had two pieces of the lemon cake. Either {weak.he}'s cleverer than you thought, or {weak.he} had forgotten the whole thing already.` }] },
-        back: { say: `Go back in. "That yard's a cinema."`, hint: `{old.He}'ll like it, or {old.he} won't.`, goes: [{ odds: by('presence', 0.25), does: [new Esteem('old', 'v2_versions_saw', 18), new Bond('old', 'v2_versions_saw', 10), new Standing(6), new Name('cunning', 5), new Then('room', [6, 11])], ends: `{old.He} put the pencil down. "I saw The Sheik there," {old.he} said. "Shut the door." {old.He} has shown you the list. There are five names on it, and five yards, and yours has a tick by it.` }, { does: [new Slight('old', 'v2_versions_spoilt', 8), new Then('count', [6, 11])], ends: `"Is it," {old.he} said. {old.He} asked who else you'd told that to. {old.He} went on asking it, in different ways, until eleven o'clock.` }] },
+        back: { say: `Go back in. "That yard's a cinema."`, hint: `{old.He}'ll like it, or {old.he} won't.`, goes: [{ odds: by('presence', 0.25), does: [new Esteem('old', 'v2_versions_saw', 18), new Bond('old', 'v2_versions_saw', 10), new Standing(6), new Name('cunning', 5), new Then('room', [6, 11])], ends: `{old.He} put the pencil down. "I saw one about a camel there," {old.he} said. "Shut the door." {old.He} has shown you the list. There are five names on it, and five yards, and yours has a tick by it.` }, { does: [new Slight('old', 'v2_versions_spoilt', 8), new Then('count', [6, 11])], ends: `"Is it," {old.he} said. {old.He} asked who else you'd told that to. {old.He} went on asking it, in different ways, until eleven o'clock.` }] },
       },
     },
     weigh: {
@@ -163,4 +183,5 @@ export const VERSIONS = new Story('v2_versions', {
       },
     },
   },
+  after: (s) => TOLD.find(([when]) => s.holds(when))?.[1],
 });

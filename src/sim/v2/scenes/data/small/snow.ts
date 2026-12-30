@@ -146,6 +146,8 @@ export const SNOW = new Story('v2_s_snow', {
   after: (s) => ({
     truce: '{you} was shut in for two days by the snow, in {bar} of all places, and came out with a truce.', match: '{you} was shut in for two days by the snow with six people who couldn\'t stand {you.him}, and one of them turned out to be courting the {sis.kin}.',
     key: 'When the snow stopped the trams {you} spent two days in {bar}, and could have asked them for anything, and asked for a key for somebody else.', dug: '{you} was shut in for two days by the snow, in {bar} of all places, and thanked them for the ham.', fetched: '{you} was shut in for two days by the snow, in {bar} of all places, and had to be dug out by {you.his} own people.',
-    eye: '{you} was shut in for two days by the snow, in {bar} of all places, and came home with one eye.', heap: '{you} was shut in for two days by the snow, in {bar} of all places, and there\'s a part of it that {you.he} won\'t tell.',
+    eye: '{you} was shut in for two days by the snow, in {bar} of all places, and came home with one eye.',
+    friend: '{you} was shut in for two days by the snow, in {bar} of all places, and after that {host.name} looked at a wall whenever {you.he} went by.', took: '{you} was shut in for two days by the snow, in {bar} of all places, and went home in a heavier coat than {you.he} came in.',
+    heap: '{you} was shut in for two days by the snow, in {bar} of all places, and there\'s a part of it that {you.he} won\'t tell.',
   } as Record<string, string>)[String(s.x.snow)],
 });

@@ -4,7 +4,7 @@
 // only opens the door of each room, and looks at how it went.
 import { Bond, Dread, Esteem, Heat, Learns, Name, Owes, Slight, Written, type Does } from '../../../cards/results';
 import '../../../cards/family/card';
-import type { Stage } from '../../../cards/stage';
+import type { Stage, When } from '../../../cards/stage';
 import '../cast';
 import { Close, kinTo, outranks, atOdds, RING } from '../../../directors/close';
 import { Later, NotePart, PersonPart, sayPerson, SumPart } from '../../../directors/parts';
@@ -20,7 +20,7 @@ import { openHearing } from '../../tape/hearing';
 import { loud, tapeNow, tapeOf } from '../../tape/kit';
 import { openMeeting, roomOf } from '../../tape/meeting';
 import { lapse, openPlay, sortFor } from '../../tape/thursday';
-import { Deed, Marks, Says, Story, Then } from '../kit';
+import { Deed, Marks, said, Says, Story, Then } from '../kit';
 import { Noise, Talk } from '../results';
 
 const wiseOne = (w: World, p: Person) => p.rank === 'consigliere' && p.outfitId === mine(w)?.id && skill(p, 'acumen') >= 13;
@@ -48,6 +48,18 @@ const KNOWN = {
   silent: { say: `Leave it there, and never say anything in that room again.`, hint: `Somebody has to go on talking in there, or they'd wonder. They won't know why it's always them.`, does: [new Noise('rackets', -12), new Noise('jobs', -8), new Name('cunning', 3), new Then('kinsman', [10, 20])], ends: `You do your business in the yard now, in your overcoats. Two of them have been left in the warm to talk about anything that they like. They think that it's an honour.` },
   talk: { say: `Leave it there, and give them something to listen to.`, hint: `You'd write it, and they'd act it, every other Thursday. Some of it had better be true.`, does: act, ends: `You looked at the room for a while, the way that you'd look at a stage. There are two bad chairs, and nobody can ever hear the end by the window.` },
 };
+
+/** How it's told, years later. The first of them that's so. */
+const TOLD: readonly (readonly [When, string])[] = [
+  [['talking:yes', said('bench')], '{you} found a microphone in the room where they all ate, and gave it a play every other Thursday, and nine people were arrested at another table altogether.'],
+  [['talking:yes', said('summons')], '{you} found a microphone in the room where they all ate, and gave it a play every other Thursday, and had to go to court and hear {you.self} on it all the same.'],
+  [['talking:yes', said('gone_quiet')], '{you} found a microphone in the room where they all ate, and gave it a play every other Thursday, until a man came about the telephone and took it away.'],
+  ['talking:yes', '{you} found a microphone in the room where they all ate, and gave it a play every other Thursday.'],
+  ['pulled:yes', '{you} found a microphone in the room where they all ate, and put it in the soup.'],
+  [(s) => s.holds(said('walk:silent')) || s.holds(said('found:silent')), '{you} found a microphone in the room where they all ate, and left it there to listen to the veal, and did business in the yard in an overcoat.'],
+  [said('summons'), 'There was a microphone in the room where they all ate, and {you} had to go to court and hear {you.self}, and be asked what {you.he}\'d meant.'],
+  [said('fishy'), 'There was a microphone in the room where they all ate, and all that anybody got out of {you}\'s table was the recipe for the veal.'],
+];
 
 export const RECORDING = new Story('v2_recording', {
   name: 'The recording', about: 'There\'s a microphone in the room where you all eat on a Thursday. It depends on who has been counting.',
@@ -158,4 +170,5 @@ export const RECORDING = new Story('v2_recording', {
       },
     },
   },
+  after: (s) => TOLD.find(([when]) => s.holds(when))?.[1],
 });
