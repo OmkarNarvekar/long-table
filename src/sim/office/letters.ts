@@ -88,7 +88,7 @@ const COMING: Record<BlowKind, Coming[]> = {
     { head: 'Not satisfied', again: true, say: '{who} isn\'t satisfied about {n}. {He} wasn\'t satisfied the last time either, and then it took a letter, and a second letter, and most of a month.' },
   ],
   sermon: [
-    { head: 'Something loud on Sunday', say: '{who} has asked the organist for something loud on Sunday, and has told the altar boys that they may want to sit near the door. It is about you. Your aunt heard it being practised through the wall.' },
+    { head: 'Something loud on Sunday', say: '{who} has asked the organist for something loud on Sunday, and has told the altar boys that they may want to sit near the door. It is about you. It was being practised this morning, and you could hear it from the barber\'s.' },
     { head: 'Not this Sunday', say: 'Four different women have told your mother not to come to church this Sunday, and wouldn\'t say why. {who} has been seen looking up your street on a map.' },
     { head: 'A ribbon in the big Bible', say: '{who} had the big Bible brought up and put a ribbon in it, at Judas. Then {he} sent across to the parish office, to find out how you spell your name.' },
     { head: 'Extra chairs', say: 'They\'re putting out extra chairs at the church. {who} hasn\'t told anybody what the sermon is about this Sunday. {He} has told them who.' },

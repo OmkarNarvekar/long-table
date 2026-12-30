@@ -156,7 +156,9 @@ const old = (s: Stage) => age(s.w, them1(s));
 const jobsWith = (s: Stage) => s.w.player.set?.[them1(s).id] ?? 0;
 /** The last piece of work that they were both on, and whether it paid. */
 const lastJob = (s: Stage) => (s.w.jobs ?? []).filter((j) => j.done && [j.leader, ...j.crew].includes(s.you.id) && [j.leader, ...j.crew].includes(them1(s).id)).pop();
-const from = (s: Stage, holder: Person, doer: Person) => { const m = turnOf(s.w, holder.id, doer.id); return m ? memoryLine(s.w, holder, m, holder.id === s.you.id) : ''; };
+/** A favour has one line in text.ts, and it is the commonest thing between two people: how it ends goes by the person, so that two of them don't quote the same words. */
+const BOOKS = 'It is on the books, and so is the interest.', STILL = [BOOKS, 'There was never a receipt.', 'It still comes up.', 'Nobody has mentioned paying it back.'];
+const from = (s: Stage, holder: Person, doer: Person) => { const m = turnOf(s.w, holder.id, doer.id); return m ? memoryLine(s.w, holder, m, holder.id === s.you.id).replace(BOOKS, STILL[(holder.id + doer.id) % STILL.length]) : ''; };
 const did = (s: Stage) => from(s, them1(s), s.you), owed = (s: Stage) => from(s, s.you, them1(s));
 /** The year of the first evening that the two of them still remember. */
 const since = (s: Stage) => Math.min(...(getRel(s.w, them1(s).id, s.you.id)?.mems ?? []).filter((m) => m.act === 'friends').map((m) => yearOf(m.day)));
