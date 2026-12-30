@@ -6,7 +6,7 @@ export type Axis = 'love' | 'fear' | 'money' | 'secrets' | 'family' | 'friends' 
 export type TypeKey = 'king' | 'earner' | 'lion' | 'soldier' | 'terror' | 'brain' | 'fixer' | 'showman' | 'ghost' | 'snake' | 'out';
 
 /** Somebody waiting to be seen (court.ts). `v` is which telling of it he got, so that it reads the same all month. */
-export interface Waiting { id: number; k: string; who: number; about?: number; /** The relative it is about (ties.ts). Without one, he is only passing through. */ kin?: number; v: number; since: number; until: number; warned?: boolean; n?: number; back?: { k: string; o: string; day: number } }
+export interface Waiting { id: number; k: string; who: number; about?: number; /** The relative it is about (ties.ts). Without one, he is only passing through. */ kin?: number; v: number; since: number; until: number; warned?: boolean; n?: number; /** The day that he came before, about something else. */ was?: number; back?: { k: string; o: string; day: number } }
 /** Something done at the table that has not finished happening. */
 export interface Seed { k: string; o: string; who: number; about?: number; kin?: number; day: number; due: number }
 export interface Raid {
@@ -30,7 +30,7 @@ export interface CityRule { k: string; day: number; by: number; until: number }
 export interface Corner {
   char: number; since: number; hood: number;
   axis: Partial<Record<Axis, number>>; type?: TypeKey; typeSince?: number; nick?: string; names?: { t: TypeKey; n: string; d: number }[]; fell?: Partial<Record<TypeKey, number>>;
-  waiting: Waiting[]; seats: number; month: number; seeds: Seed[]; recent: string[]; told?: number; near: { d: number; t: string }[]; stand?: number;
+  waiting: Waiting[]; seats: number; month: number; seeds: Seed[]; recent: string[]; told?: number; /** The day on which everybody last came to the table, so that nobody is always there. */ came?: Record<number, number>; near: { d: number; t: string }[]; stand?: number;
   env: { give: 'all' | 'less' | 'half' | 'extra'; due: number; gave: number; stash: number; sus: number; expect: number; credit: number; next?: number; was?: { due: number; gave: number }; warned?: number };
   angles: Angle[]; partners: Partner[]; night?: Night; nightRest?: number; moved?: number;
   raids: Raid[]; lost: Lost[]; foes: Foe[]; raidRest?: number; order?: 'ask' | 'pit' | 'pay'; hard?: number;

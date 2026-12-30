@@ -7,26 +7,22 @@ import { Live, Notice, type LiveDef } from '../cards/live';
 import type { Stage } from '../cards/stage';
 import { NotePart } from '../directors/parts';
 import { evOpt as opt, raise } from '../events';
-import { nm } from '../text';
-import type { DecisionOption, Venue } from '../types';
-import { isAlive, loyalty, P, type Ctx } from '../world';
-import { fmtMonth } from '../calendar';
+import { He, he, him, his, nm, numberWord } from '../text';
+import type { DecisionOption, Person, Venue, World } from '../types';
+import { age, has, isAlive, loyalty, P, type Ctx } from '../world';
+import { dateOf, fmtMonth, MONTHS } from '../calendar';
+import { ABOUT, ABOUT_LIGHT, ABOUT_NOTHING, EMPTY, HEADED, LATER, LET_GO, NO_HURRY, PLAYED_HEADED, ROLL_ALL_LAST, ROLL_ALL_NEW, ROLL_LAST, ROLL_NEW, ROLL_STILL, ROOM, SEATED, TOO_MANY, URGENT, URGENT_HEADED, type Line, type Room, type Seat } from './asks';
 import { found, moneyHooks, soldOut, angleOf } from './money';
-import { courtHooks, mannerWord, playTable } from './court';
+import { about, courtHooks, familiar, isLight, lineOf, mannerWord, playTable, tell } from './court';
 import { ownerOf, ownerSnaps, placeHooks } from './places';
-import { $, cornerOf, deed, era, fresh, lim, me, odds, oldMan, pct, purse, spend } from './kit';
+import { $, cap, cornerOf, deed, era, fresh, lim, me, odds, oldMan, pct, purse, SEATS, spend } from './kit';
 import { Angled, CornerCard, go, goThere, keep, Kind, Named, names, Spot, then, Told } from './letterkit';
 import { applyFall, dinner, nameHooks, ride, RULES, wouldFollow, writeRule } from './name';
-import { backOdds, raidLead, raidLetters, raidOf, raidView, takeBack, venueOf } from './raids';
+import { backOdds, ownPlaces, raidLead, raidLetters, raidOf, raidView, takeBack, venueOf } from './raids';
 import { TYPES, type TypeDef } from './types2';
 import type { Raid, TypeKey, Waiting } from './types';
 
-const WAIT_LINES = ['It\'s the first cold night, and they\'ve all sat down by the stove.', 'Two of them came together, and are pretending that they didn\'t.', 'There\'s a bicycle in the doorway, and an umbrella that nobody will own to.', 'You could hear them from the street. They stopped when you came in.', 'The waiter has put out the good sugar.', 'One of them has been here since four, and has eaten nothing, and has said so.', 'Somebody has saved your chair by putting a cake on it.', 'They all stood up. You wish they wouldn\'t.', 'The barber has sent them over to you. He says that he only does hair.', 'There\'s a list on the back of a menu, in the order that they came, and two of them are arguing about it.', 'It\'s quieter than last month, and it\'s the sort of quiet with people in it.', 'A dog has come as well. It seems to be with somebody.', 'There are chairs along the wall, and all of them have somebody in them.', 'The boy put his head round the door and held up some fingers.', 'They\'ve been coming in since it got dark. None of them has ordered anything.', 'There\'s a hat on every hook.', 'Somebody has brought a baby, and somebody has brought a ham.', 'It\'s raining, and they\'re waiting inside, and the windows have steamed up.', 'The waiter has given them all water, and has told them that you won\'t be long.', 'Nobody\'s talking to anybody. They\'ve all worked out who was here first.'];
-const URGENT_LINES = ['won\'t come another time.', 'can\'t wait much longer.', 'will be gone by the end of the month, one way or the other.', 'asked the boy to ask you if you\'d forgotten.'];
 const RAID_LINES = ['It mightn\'t be anything.', 'You don\'t get told twice, as a rule.', 'Nobody counts doors for his health.', 'It\'s how you\'d have gone about it.'];
-const N = (n: number) => ['Nobody', 'One person', 'Two people', 'Three people', 'Four people', 'Five people', 'Six people'][n] ?? `${n} people`;
-/** Who can't come back next month, or how long they all have. */
-const last = (c: Ctx, l: { who: number; until: number }[]) => { const soon = l.filter((q) => q.until - c.w.day <= 32); return soon.length ? `${soon.length === l.length ? (l.length > 1 ? 'None of them' : 'They') : names(c, soon)} ${soon.length === l.length && l.length > 1 ? 'will' : 'won\'t'} be here next month, so it's now or not at all.` : `They'll wait, until ${fmtMonth(Math.min(...l.map((q) => q.until)))} at the least, and you'll be told before anybody gives up.`; };
 
 const venue = () => new Spot(), told = () => new Told();
 /** The words are chosen when the letter is raised, so that it says the same thing however often it is read. */
@@ -34,30 +30,78 @@ const chosenOnce = (key: string, list: readonly string[]): Part => new NotePart(
 
 // ---------------------------------------------------------------- the evening at the table
 
+/** Somebody who is there, and all that a line could ask about him. */
+interface Here { x: Waiting; p: Person; s: Seat }
+/** The room as he comes in, and everybody who is in it for him. The new ones came on the day that the month's pot was put on. */
+function tonight(w: World, waiting: readonly Waiting[]): { r: Room; l: Here[] } {
+  const k = cornerOf(w), { y, m, d } = dateOf(w.day), pot = (k.stand ?? w.day + 30) - 30, r: Room = { m, d, y, n: waiting.length, at: ownPlaces(w).find((v) => v.hood === k.hood)?.kind ?? 'stool', mass: w.hoods[k.hood].heritage.some((h) => h === 'italian' || h === 'irish' || h === 'puertorican') };
+  return { r, l: waiting.flatMap((x) => {
+    const p = P(w, x.who); if (!p) return [];
+    return [{ x, p, s: { r, age: age(w, p), role: p.role, is: (...t: string[]) => t.some((q) => has(p, q)), still: x.since < pot, last: !!x.warned, again: x.was !== undefined, k: x.back ? (x.back.k === 'stood' ? 'door' : 'back') : x.k.startsWith('n:') ? 'need' : x.k.startsWith('q:') ? 'quarrel' : 'case', light: isLight(x) } }];
+  }) };
+}
+/** A line about one of them, whoever it is so of. */
+function ofOne(c: Ctx, key: string, list: readonly Line<Seat>[], l: readonly Here[]): { text: string; of: Here } | undefined {
+  const line = lineOf(c, key, list, (so) => l.some((h) => so(h.s))), so = list.find(([, t]) => t === line)?.[0], can = l.filter((h) => !so || so(h.s));
+  if (line === undefined || !can.length) return undefined;
+  const of = c.rng.pick(can), back = of.x.back; return { of, text: tell(line, of.p, P(c.w, of.x.about), '', { age: numberWord(of.s.age), a: about(c.w, of.x) ?? '', then: back ? fmtMonth(back.day) : '' }) };
+}
+/** Some of them by name, in a sentence that goes by how many there are. */
+function called(c: Ctx, line: string, l: readonly Here[], more: Record<string, string> = {}): string {
+  const one = l.length === 1, p = l[0].p, m: Record<string, string> = { N: names(c, l.map((h) => h.x)), n: nm(p), He: one ? He(p) : 'They', he: one ? he(p) : 'they', him: one ? him(p) : 'them', his: one ? his(p) : 'their', ...more };
+  return line.replace(/\[([^|\]]*)\|([^\]]*)\]/g, (_, a: string, b: string) => (one ? a : b)).replace(/\{(\w+)\}/g, (_, k: string) => m[k] ?? '');
+}
+/** What the evening looks like: the day, or one of the people in it; then who can't come again, who has come back, and who is new; and what one of them wants. */
+function evening(c: Ctx, waiting: readonly Waiting[]): string {
+  const { w } = c, { r, l } = tonight(w, waiting); if (!l.length) return fresh(c, 'empty', EMPTY);
+  const count = numberWord(r.n), next = MONTHS[(r.m + 1) % 12], seated = c.rng.chance(0.4) ? ofOne(c, 'seat', SEATED, l) : undefined;
+  const last = l.filter((h) => h.s.last), still = l.filter((h) => h.s.still && !h.s.last), late = [...last, ...still], come = l.filter((h) => !late.includes(h) && h !== seated?.of);
+  const out = [seated?.text ?? (lineOf(c, 'room', ROOM, (so) => so(r)) ?? '').replace('{count}', count)], head = (t: string) => t.split(' ')[0];
+  // no two of the sentences begin in the same way
+  const add = (key: string, list: readonly string[], of: readonly Here[], more?: Record<string, string>) => { const l = list.filter((t) => t[0] === '{' || !out.some((o) => head(o) === head(t))); if (of.length) out.push(called(c, fresh(c, key, l.length ? l : list), of, more)); };
+  if (last.length === l.length && l.length > 1) add('all.last', ROLL_ALL_LAST, last); else add('last', ROLL_LAST, last, { month: next });
+  add('still', ROLL_STILL, still);
+  if (late.length || seated) add('new', ROLL_NEW, come, { count }); else add('all.new', ROLL_ALL_NEW, come);
+  // what one of them has come about: somebody new, if there is anybody
+  const words = () => out.join(' ').split(' ').length, quiet = l.filter((h) => h !== seated?.of), h = c.rng.pick(quiet.filter((q) => !q.s.still).length ? quiet.filter((q) => !q.s.still) : quiet.length ? quiet : l), a = about(w, h.x);
+  if (h !== seated?.of && words() < 46) { if (a) add('about', h.s.light ? [...ABOUT, ...ABOUT_LIGHT] : ABOUT, [h], { a }); else add('about.no', ABOUT_NOTHING, [h]); }
+  if (l.length > SEATS) out.push(lineOf(c, 'many', TOO_MANY, (so) => so(r)) ?? '');
+  else if (!last.length && words() < 40) add('wait', NO_HURRY, l, { month: MONTHS[dateOf(Math.min(...waiting.map((x) => x.until))).m] });
+  return familiar(out.join(' '), l.map((q) => q.p));
+}
+
 /** Whoever is waiting to be seen. The chairs may be empty by the time that it is read. */
 class Table extends Live<Waiting[]> {
   constructor(id: string, def: LiveDef<Waiting[]>) { super(id, { stamp: 'YOUR TABLE', art: 'table', waits: 25, auto: 'usual', ...def }); }
   protected matter(s: Stage) { return cornerOf(s.w).waiting; }
 }
 /** To go there, to have it done the usual way, or the third thing. With nobody waiting there is only home. */
-const evening = (s: Stage, waiting: Waiting[], usual: string, third: DecisionOption, home: string): DecisionOption[] => (waiting.length ? [go(), opt('usual', `See them the way that you usually do (${mannerWord(s.w)})`, usual), third] : [opt(home, 'Go home', '')]);
+const tableAnswers = (s: Stage, waiting: Waiting[], usual: string, third: DecisionOption, home: string): DecisionOption[] => (waiting.length ? [go(), opt('usual', `See them the way that you usually do (${mannerWord(s.w)})`, usual), third] : [opt(home, 'Go home', '')]);
+/** What came of leaving them there, or of letting them go. It is told of whoever it mattered to the most. */
+const left = (c: Ctx, key: string, list: readonly Line<Seat>[], waiting: readonly Waiting[]): string => { const { l } = tonight(c.w, waiting), last = l.filter((h) => h.s.last); return l.length ? ofOne(c, key, list, last.length ? last : l)?.text ?? '' : ''; };
 
 const WAITING = new Table('cn_waiting', {
-  cast: { l: chosenOnce('wait', WAIT_LINES) },
-  title: ({ c, w }, waiting) => { const n = N(waiting.length); return waiting.length ? fresh(c, 't:wait', ['A fresh pot', 'The usual evening', 'Who\'s in tonight', 'They came in out of the wind', 'The back of the menu', `${n} at your table`, `${n} to see you`, 'Your table', 'They\'ve kept you a chair', 'Hats on the hooks', `${n}, and a pot of coffee`]) : 'The chairs are empty'; },
-  words: ({ c, x }, waiting) => (!waiting.length ? 'By the time that you\'d put your hat down there was nobody left to see. The waiter is wiping the chairs.' : `${x.l} ${names(c, waiting)}. ${waiting.length > 3 ? 'You\'ve got time for three of them. ' : ''}${last(c, waiting)}`),
-  choices: (s, waiting) => evening(s, waiting, 'You see the three who can least wait, and hear how it went.', opt('later', '"They can finish their coffee."', 'Nothing is lost yet.'), 'home'),
-  chosen: ({ c }, _waiting, k) => (k === 'usual' ? playTable(c) : k === 'later' ? 'The boy told them. One of them had brought a book.' : ''),
+  title: ({ c, w }, waiting) => {
+    if (!waiting.length) return 'The chairs are empty';
+    const { r, l } = tonight(w, waiting), n = numberWord(r.n);
+    return called(c, lineOf(c, 't:wait', HEADED, (so) => so(r)) ?? 'Your table', l.slice(0, 1), { Count: `${cap(n)} ${r.n === 1 ? 'person' : 'people'}`, others: numberWord(r.n - 1), month: MONTHS[r.m] });
+  },
+  words: ({ c }, waiting) => evening(c, waiting),
+  choices: (s, waiting) => tableAnswers(s, waiting, 'You see the three who can least wait, and hear how it went.', opt('later', '"They can finish their coffee."', 'Nothing is lost yet.'), 'home'),
+  chosen: ({ c }, waiting, k) => (k === 'usual' ? playTable(c) : k === 'later' ? left(c, 'later', LATER, waiting) : ''),
 });
-const URGENT = new Table('cn_urgent', {
-  cast: { l: chosenOnce('urg', URGENT_LINES) },
-  title: ({ c }) => fresh(c, 't:urg', ['Somebody won\'t wait much longer', 'They\'ve been looking at the clock', 'The last of the coffee', 'A coat has gone from the hooks', 'Before they go home', 'Still in the chair']),
-  words: ({ c, x }, waiting) => { const l = waiting.filter((q) => q.warned); return l.length ? `${names(c, l)} ${l.length > 1 && x.l === 'asked the boy to ask you if you\'d forgotten.' ? 'asked the boy to ask you if you\'d forgotten.' : x.l} This is the last month that there'll be anybody in the chair.` : 'The chairs are empty. Whoever it was has gone home.'; },
-  choices: (s, waiting) => evening(s, waiting, 'You see as many as you have time for.', opt('let', '"Then they\'ll have to go."', 'They will do something about it for themselves.'), 'let'),
-  chosen: ({ c }, _waiting, k) => (k === 'usual' ? playTable(c) : k === 'let' ? 'You put your coat on. They watched you do up the buttons.' : ''),
+const LEAVING = new Table('cn_urgent', {
+  title: ({ c }) => fresh(c, 't:urg', URGENT_HEADED),
+  words: ({ c, w }, waiting) => {
+    const l = tonight(w, waiting).l.filter((h) => h.s.last); if (!l.length) return fresh(c, 'empty', EMPTY);
+    const line = fresh(c, 'urg', URGENT.filter(([one]) => !one || l.length === 1).map(([, t]) => t));
+    return familiar(called(c, line, l, { month: MONTHS[(dateOf(w.day).m + 1) % 12], since: MONTHS[dateOf(l[0].x.since).m] }), l.map((h) => h.p));
+  },
+  choices: (s, waiting) => tableAnswers(s, waiting, 'You see as many as you have time for.', opt('let', '"Then they\'ll have to go."', 'They will do something about it for themselves.'), 'let'),
+  chosen: ({ c }, waiting, k) => (k === 'usual' ? playTable(c) : k === 'let' ? left(c, 'let', LET_GO, waiting) : ''),
 });
 /** He had it set to run the way that he usually does, so this is only how it went. */
-const PLAYED = new Notice('cn_played', { stamp: 'YOUR TABLE', art: 'table', waits: 60, title: 'How the evening went', words: ({ x }) => String(x.t) });
+const PLAYED = new Notice('cn_played', { stamp: 'YOUR TABLE', art: 'table', waits: 60, title: ({ c }) => fresh(c, 't:played', PLAYED_HEADED), words: ({ x }) => String(x.t) });
 
 // ---------------------------------------------------------------- a raid on one of his places
 
@@ -316,7 +360,7 @@ const THEFT = new CornerCard('cn_theft', {
   },
 });
 
-export const CORNER_LETTERS = [WAITING, URGENT, PLAYED, RAID, HELD, LOST, NAMED, FALL, HEIR, RIDE, DINNER, RULING, SHORT, ANGLE, COPIED, SOLD, FOUND, OWNER, THEFT];
+export const CORNER_LETTERS = [WAITING, LEAVING, PLAYED, RAID, HELD, LOST, NAMED, FALL, HEIR, RIDE, DINNER, RULING, SHORT, ANGLE, COPIED, SOLD, FOUND, OWNER, THEFT];
 export function wireCorner() {
   raidLetters.raise = raise; nameHooks.raise = raise; courtHooks.raise = raise; moneyHooks.raise = raise; placeHooks.raise = raise;
   director.add(...CORNER_LETTERS);
