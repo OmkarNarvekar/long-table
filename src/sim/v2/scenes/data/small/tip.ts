@@ -77,7 +77,7 @@ export const TIP = new Story('v2_s_tip', {
   name: 'A thousand-dollar tip', about: 'One of your men has left it for a waitress. It might be love, or it might be goodbye.', small: true,
   years: [1920, 2019], rests: 45, first: 'tip', needs: ['an outfit'],
   cast: {
-    truth: new ReasonPart({ love: could('love'), talk: could('talk'), ill: could('ill'), daughter: could('daughter') }),
+    truth: new ReasonPart({ love: (c) => (could('love')(c) ? 1.5 : 0), talk: could('talk'), ill: could('ill'), daughter: could('daughter') }),
     tipper: new PersonPart({ sex: 'm', life: true, age: [26, 82], also: (p, { w }, so) => ours(w, p) && FITS[String(so.truth)](w, p) && p.first !== me(w).first }),
     girl: new PersonPart({ sex: 'f', life: false, age: [19, 45], also: (p, { w }, so) => { const t = P(w, Number(so.tipper)); return !!t && waits(w, p) && !kinWord(w, t, p) && !!athome(w, p, so.truth) && (so.truth !== 'daughter' || danced(w, t, p)) && p.first !== me(w).first; } }),
     home: new PersonPart({ life: false, age: [18, 95], also: (p, { w }, so) => { const g = P(w, Number(so.girl)); return !!g && athome(w, g, so.truth)?.id === p.id && p.first !== g.first && p.first !== P(w, Number(so.tipper))?.first; } }),
