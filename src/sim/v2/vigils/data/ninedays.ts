@@ -18,7 +18,7 @@ import { era, isAlive, me, type Ctx, type Person, type World } from '../../kit';
 import { arrival, by, notIn } from '../../scenes/cast';
 import { pastOf } from '../../scenes/kit';
 import { Dies, Talk } from '../../scenes/results';
-import { Ends, Gets, Keeps, Moves, Passes, Play, Tally, To, Uses, Vigil } from '../kit';
+import { Ends, Gets, Keeps, Moves, Passes, Play, To, Uses, Vigil, type VigilAnswer } from '../kit';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], dayName = (n: number) => DAYS[((n % 7) + 7) % 7];
 /** What City Hall would pay the men tonight, by how badly it wants it over. */
@@ -46,6 +46,9 @@ class Child extends Close {
 }
 const yes = (k: string) => new Keeps(k, 'yes'), sooner = (n: number) => (s: Stage) => { s.x.d = Math.max(s.n('nights') + 2, Math.min(9, s.n('d') + n)); };
 const night = new Passes();
+/** An evening is long enough to choose between seven things. What matters most tonight stays, and going to bed always does. */
+const RANK = ['peg', 'gate', 'veal', 'paper', 'table', 'feed', 'across', 'dark', 'shovel', 'yard', 'send', 'burn', 'own', 'round'];
+const seven = (all: Record<string, VigilAnswer>): Record<string, VigilAnswer> => { const keep = RANK.filter((k) => all[k]).slice(0, 6); return Object.fromEntries(Object.entries(all).filter(([k]) => k === 'hold' || keep.includes(k))); };
 
 export const NINEDAYS = new Vigil('ninedays', {
   name: 'Nine days of rubbish', about: 'The carters are out, their keys are on your kitchen table, and you can say when they go back.',
@@ -118,7 +121,7 @@ export const NINEDAYS = new Vigil('ninedays', {
         [(s) => at(s) === 7, `Nobody carries it down any more. They open the window, and let go. It's over the first-floor sills across the way, and a family over there has moved its table to the back. You've been round your own window again, with the other sort of tape.\n\nCity Hall would pay {offer}.`],
         [(s) => at(s) === 8, `It's the ninth day. A boy has walked out of a first-floor window on to it, to see if you could, and stood there with his arms out. You'd only have to say a word. The pillowcase has worn a mark on the table.\n\nCity Hall would pay {offer}.`],
       ],
-      answers: (s) => ({
+      answers: (s) => seven({
         // the last evening: the sign is in the picture as well
         ...(eve(s) ? { peg: { say: `[ours:yes? Ask {child} about {child.his} sign.|Go down and ask {child} about the sign.] It says LAST DAY.`, hint: `They always say that. {child.He}'d want a dollar for telling you, and the pegs have gone down to a nickel.`, once: true, cost: 'few', booked: 'a clothes peg, and some advice', does: [yes('knows'), new Learns('child', 'acumen', 0.5), (q) => (q as Play).note(`{child} has sold the last of the pegs tonight, at a nickel. The policeman on the corner used to buy four at a time, and he told {child.him} that he won't be wanting any on {ninebreak}.`, q.p('child')?.id)], ends: `"It's the policeman," {child.he} says. "He's my best customer. I asked him how many for {ninebreak}, and he said that he wouldn't need one on {ninebreak}." {child.He} gives you the last peg, and folds up the sign. "So I'm getting out," {child.he} says.` } } : {}),
         ...((s.has('slip') || s.x.knows === 'yes') && near(s) ? { gate: { say: `Send for {steward}, and tell him what you think is happening on {ninebreak}.`, hint: `He'd have to decide tonight whether he believed you. So would four thousand others.`, does: [new To('gate')] } } : {}),
@@ -518,4 +521,3 @@ function ripples(s: Play, end: string) {
   // every neighbourhood lived in it for as long as he did
   if (o !== null) for (const h of w.hoods) { const st = w.hoodState?.[h.id]?.sent; if (!st) continue; const v = (st[o] ??= { respect: 0, fear: 0 }), by = end === 'clean' ? 6 : kind === 'dollar' ? 2 - s.at * 0.5 : -1 - s.at * 0.5; v.respect = Math.max(-100, Math.min(100, v.respect + by)); v.fear = Math.min(100, v.fear + 2); }
 }
-void Tally;
