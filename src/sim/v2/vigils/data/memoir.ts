@@ -300,7 +300,7 @@ export const MANUSCRIPT = new Vigil('memoir', {
     const old = Math.max(you.born + 19 * 365, w.day - 12000), gap = Math.max(20, Math.floor((w.day - 60 - old) / 10));
     x.past = rng.shuffle(told).slice(0, rng.int(3, 9)).map(([story, line, who], i) => ({ story, day: Math.min(w.day - 40, old + gap * (i + 1)), ending: 'over', said: [], you: you.id, line, cast: Object.fromEntries(who.filter(Boolean).map((p, k) => [`p${k}`, p.id])) }));
   },
-  tune: 'hush', gives: ['his_', 'out_', 'driver', 'heard', 'calls', 'house_', 'wrote', 'jury_', 'pages_', ...slants.flatMap(([k]) => [`as_${k}`, `who_${k}`, `n_${k}`, `t_${k}`, `own_${k}`]), 'knew_named', 'knew_credit'],
+  tune: 'hush', gives: ['his_', 'out_', 'driver', 'heard', 'calls', 'house_', 'wrote', 'jury_', 'quip', ...slants.flatMap(([k]) => [`as_${k}`, `who_${k}`, `n_${k}`, `t_${k}`, `own_${k}`]), 'knew_named', 'knew_credit'],
   memories: {
     v2_mm_put: '{you} told {who} in {yr} where {you} had really been, and {who} said to put it in.', v2_mm_story: '{who} asked {you} in {yr} how the story came out. Nobody ever had.', v2_mm_kept: '{who} knows where {you} really was, since {yr}, and has never said.',
     v2_mm_read: '{who} read {you} a page about {you} in {yr}, and it was four men.', v2_mm_caught: '{who} read {you} a page in {yr} that wasn\'t there.', v2_mm_line: '{who} put {you} on a door in {yr}, on paper.', v2_mm_no: '{you} went to {who} in {yr} with an envelope, and it wasn\'t {your} book.',
@@ -325,6 +325,7 @@ function rest(q: Stage) {
     s.x[`n_${k}`] = s.x[`n${i}`]; s.x[`t_${k}`] = s.x[`l${i}`]; s.x[`own_${k}`] = s.x[`o${i}`]; if (s.x[`w${i}`] !== undefined) s.x[`who_${k}`] = s.x[`w${i}`];
   }
   if (first !== undefined) { turnTo(s, first); s.mark(`You never got as far as page ${s.x[`n${first}`]}. ${SLANTS[kindOf(s, first)].unread}`); }
+  const said = list(s).find((i) => kindOf(s, i) === 'line'); if (said !== undefined) s.x.quip = s.x[`v${said}`] === 0 ? 'I only came for my hat.' : 'If I\'d known that it was you, I\'d have brought a cake.';
   s.x.jury_ = s.g('jury') >= 70 ? 'red' : 'no'; if (s.x.jury_ === 'red') s.mark(`If anybody ever reads it aloud in a courtroom, they won't need long.`);
   if (s.x.his_ === 'kept') s.mark(`You know where {captain.name} was at six o'clock, in {lost_year}, and {lost.first}'s people don't.`);
   if (s.x.out_ === 'read') s.mark(`{out.name} is telling people about a wet night and a locked gate. It isn't in there.`); if (s.x.out_ === 'no') s.mark(`{out.name} isn't in it.`);
