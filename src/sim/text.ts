@@ -231,7 +231,7 @@ export const MORE_LINES: Record<string, string> = {};
 /** Fills in the two people of such a line. `place`: at the head of a sentence, doing something ("and {who} paid"), or having it done. */
 function withPeople(line: string, say: (key: string, place: 'head' | 'does' | 'done', again: boolean) => string): string {
   let who = 0;
-  return line.replace(/\{(who|you|You|your)\}('s\b)?/g, (x, k: string, own: string | undefined, at: number) => {
+  return line.replace(/\{(who|you|You|yourself|yours|your)\}('s\b)?/g, (x, k: string, own: string | undefined, at: number) => {
     const before = line.slice(0, at), after = line.slice(at + x.length);
     if (own && k === 'who') { const t = say('whose', 'done', who++ > 0); return at ? t : t.charAt(0).toUpperCase() + t.slice(1); }
     const place = /(^|[.!?]["”]? +)$/.test(before) ? 'head' : /\b(?:and|but|that|when|if|because|where|what|until|while|before|after|as|since|how|why|which|so|than|once)\s+$|, $/.test(before) && /^ (?!(?:and|or|in|at|to|for|with|on|before|after|about|down|up|out|off|back|again|twice|once|by|from|of|so)\b)\w/.test(after) || /^(?:'d| (?:didn't|did|had|hadn't|was|wasn't|were|has|would|wouldn't|could|couldn't|never))\b/.test(after) ? 'does' : 'done';
@@ -949,7 +949,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     sat_lower_down: `${doer} gave ${vref} a better chair than ${hs} in ${yr}.`,
   };
   const more = MORE_LINES[m.act] && withPeople(MORE_LINES[m.act], (k, place, again) => {
-    if (k === 'your') return hs; if (k === 'whose') return yours ? 'your' : again ? hisOf(subj) : `${nm(subj)}'s`;
+    if (k === 'your') return hs; if (k === 'yours') return hs === 'her' ? 'hers' : hs === 'your' ? 'yours' : hs; if (k === 'yourself') return you ? 'yourself' : holder.sex === 'm' ? 'himself' : 'herself'; if (k === 'whose') return yours ? 'your' : again ? hisOf(subj) : `${nm(subj)}'s`;
     if (k !== 'who') return place === 'head' || k === 'You' ? Hh : place === 'does' ? hh : hm;
     // whoever did it has a name the first time, and after that is he or she, if it's plain who that is
     const name = !again ? (place === 'head' ? doer : dm) : yours ? 'you' : subj.sex !== holder.sex || you ? (place === 'done' ? himOf(subj) : heOf(subj)) : subj.first;
