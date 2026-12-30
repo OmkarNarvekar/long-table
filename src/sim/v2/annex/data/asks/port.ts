@@ -12,7 +12,7 @@ import { Close, RING } from '../../../../directors/close';
 import { NotePart, PersonPart } from '../../../../directors/parts';
 import { makeThing } from '../../../../things';
 import type { Person, World } from '../../../../types';
-import { yearOf } from '../../../kit';
+import { dayOf } from '../../../../calendar';
 import { by, Contact, notIn, stranger, sum } from '../../../scenes/cast';
 import { Marks, pastOf, said, Story, Then } from '../../../scenes/kit';
 import { Forgotten, Jailed } from '../../../scenes/results';
@@ -66,7 +66,7 @@ export const PORT = new Story('v2_a_port', {
     checker: new PersonPart({ roles: ['dockworker', 'unionman', 'driver', 'labourer', 'mechanic', 'clerk'], life: false, age: [24, 70], also: (p, c, so) => stranger(c.w, p) && notIn('contact', 'girl')(p, c, so), better: (p) => (p.role === 'dockworker' ? 200 : p.role === 'unionman' ? 40 : 1) }),
   },
   later: {
-    month: new NotePart((c) => (yearOf(c.w.day) <= 2002 ? 'yes' : 'no')),
+    month: new NotePart((c) => (c.w.day >= dayOf(2001, 8, 12) && c.w.day < dayOf(2002, 8, 1) ? 'yes' : 'no')),
     boots: new NotePart((c) => (lived(c.w, 'airfield') ? 'yes' : 'no')),
     rail: new NotePart((c) => (lived(c.w, 'faraway') || lived(c.w, 'wontbetold') || lived(c.w, 'airfield') ? 'yes' : 'no')),
     lawyer: sum(1400),
