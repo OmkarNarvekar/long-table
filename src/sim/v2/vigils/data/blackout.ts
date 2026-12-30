@@ -120,7 +120,7 @@ function hour(s: Play) {
 function road(s: Play) {
   if (s.v.end || s.left < 2 || s.x.cap === 'coming') return;
   const h = s.at, all: [string, number][] = ([['train', h <= 7 ? 2 : 0], ['crossing', h <= 9 ? 2 : 0], ['ninth', s.there('rival') && s.there('mum') && h <= 10 ? 2 : 0], ['window', h <= 10 ? 5 : 0], ['plate', s.x.loved === 'yes' && s.x.at === 'cellar' && s.x.cap !== 'with' ? 6 : 0]] as [string, number][]).filter(([k, n]) => n > 0 && !s.seen(k));
-  if (all.length && s.rng.chance(0.72)) s.to(s.rng.weighted(all, ([, n]) => n)[0]);
+  if (all.length && s.rng.chance(0.72)) s.to((s.rng.weighted(all, ([, n]) => n) ?? all[0])[0]);
 }
 const go = (to: string) => [(q: Stage) => { const s = P_(q), n = far(s, to); s.x.at = to; s.x.walked = `${s.x.walked ?? ''},${hoodOf(s, to)}`; s.pass(n); road(s); }];
 /** Whatever is left of the night, for somebody who has finished with it early: he's back in his own street by first light. */
