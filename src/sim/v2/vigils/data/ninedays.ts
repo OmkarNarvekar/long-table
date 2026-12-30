@@ -28,7 +28,9 @@ const at = (s: Stage) => (s instanceof Play ? s.at : 0), hall = (s: Stage) => (s
 /** Nights that have gone by, and the morning that it's to be broken: on the eve of it there's one evening left. */
 const eve = (s: Stage) => s.n('nights') >= s.n('d') - 1, near = (s: Stage) => s.n('nights') >= s.n('d') - 2, plural = (n: string) => (/(s|x|z|ch|sh)$/.test(n) ? `${n}es` : `${n}s`);
 addWords({
-  nineday: (s) => dayName(at(s)), ninenext: (s) => dayName(at(s) + 1), ninebreak: (s) => dayName(s.n('d')), ninelast: (s) => dayName(s.n('d') - 1), nineafter: (s) => dayName(s.n('d') + 1),
+  nineday: (s) => dayName(at(s)), ninebreak: (s) => dayName(s.n('d')), ninelast: (s) => dayName(s.n('d') - 1), nineafter: (s) => dayName(s.n('d') + 1),
+  // what a clothes peg costs is the best news there is, and it's on her sign
+  pegs: (s) => (eve(s) ? 'The pegs have gone down to a nickel' : `Pegs are ${['', '', 'a nickel', 'a dime', 'a quarter', 'fifty cents', 'a dollar', 'a dollar', 'two dollars'][at(s)]}`),
   offer: (s) => (s instanceof Play && !s.v.end ? priceOf(s.g('hall')) : String(s.x.offer ?? 'a dollar, and boots')),
   // what the street has begun to call a bag of it
   heap: (s) => `${/^[AEIOU]/i.test(s.you.last) ? 'an' : 'a'} ${s.you.last}`, heaps: (s) => plural(s.you.last),
@@ -44,7 +46,9 @@ class Child extends Close {
   fits(c: Ctx, so: Cast): [Ref, number][] { const own = super.fits(c, so); return own.length ? own : this.street.fits(c, so); }
   holds(c: Ctx, who: Ref) { return isAlive(P(c.w, Number(who))); }
 }
-const yes = (k: string) => new Keeps(k, 'yes'), sooner = (n: number) => (s: Stage) => { s.x.d = Math.max(s.n('nights') + 2, Math.min(9, s.n('d') + n)); };
+const yes = (k: string) => new Keeps(k, 'yes'), sooner = (n: number) => (s: Stage) => { s.x.d = s.x.rented === 'yes' && n < 0 ? s.n('d') : Math.max(s.n('nights') + 2, Math.min(9, s.n('d') + n)); };
+/** What can only be done on the last night waits for it, and nobody does anything on the evening before. */
+const lastNight = (s: Stage) => { if (!eve(s)) (s as Play).pass(); };
 const night = new Passes();
 /** An evening is long enough to choose between seven things. What matters most tonight stays, and going to bed always does. */
 const RANK = ['peg', 'gate', 'veal', 'paper', 'table', 'feed', 'across', 'dark', 'shovel', 'yard', 'send', 'burn', 'own', 'round'];
@@ -70,7 +74,7 @@ export const NINEDAYS = new Vigil('ninedays', {
   later: {
     doctor: new Later(), wife: new Close([RING.mate], { to: 'man', optional: true, never: [] }), kid: new Close([RING.children], { to: 'steward', age: [3, 17], optional: true, never: [] }), stwife: new Close([RING.mate], { to: 'steward', optional: true, never: [] }),
     ours: new NotePart(({ w }, so) => (closeKin(w, me(w)).some((p) => p.id === Number(so.child)) || w.people[Number(so.child)]?.houseId === me(w).houseId ? 'yes' : 'no')),
-    kinof: new NotePart(({ w }, so) => { const y = me(w), k = Number(so.elder ?? -1); return k === y.mother ? 'mother' : k === y.father ? 'father' : k === y.spouse ? 'mate' : 'other'; }),
+    kinof: new NotePart(({ w }, so) => { const y = me(w), k = Number(so.elder ?? -1); return k === y.mother ? 'mother' : k === y.father ? 'father' : k === y.spouse ? (w.people[k]?.sex === 'f' ? 'mate' : 'other') : 'other'; }),
     dark: new NotePart(({ w }) => (pastOf(w, 'v2_dark', true) ? 'yes' : 'no')), empty: new NotePart(({ w }) => (pastOf(w, 'v2_empty', true) ? 'yes' : 'no')),
   },
   title: `Nine days of rubbish`, where: `Your own front window, on {nineday}`,
@@ -89,6 +93,8 @@ export const NINEDAYS = new Vigil('ninedays', {
   sets: (s) => {
     s.x.doctor ??= arrival(s.c, { role: 'clerk', ages: [41, 58], sex: 'f' });
     s.x.nights = 0; s.x.d = s.rng.weighted([7, 8, 9], (n) => (n === 8 ? 5 : 3))!; s.x.blind = 'up'; if (s.x.bins === 'yes') s.x.through = 'yes';
+    if (s.x.run === undefined && s.rng.chance(0.4)) s.x.floor = 'yes';   // it can be played without the story, and then it's as if he had asked, or hadn't
+    s.x.bent = s.rng.pick(['settle', 'slip', 'sweep']);                  // what a sensible person would hold out for: there's more than one of those
     s.gets('keys'); s.gets('boot');
   },
   first: 'keys', hub: 'dusk',
@@ -111,15 +117,15 @@ export const NINEDAYS = new Vigil('ninedays', {
     },
     dusk: {
       words: [
-        [(s) => at(s) === 0, `Nobody has noticed, apart from the dogs. The bags have got as far as the hydrant, and {old.first}'s is still there with its bow on. {old.He} looks up the street, and down it, and pulls the blind to exactly where it was.\n\nCity Hall has said that it has no comment. In money, that's {offer}.`],
-        [(s) => at(s) === 1, `Somebody has put out a sofa. It has taken people one day to see that whatever they put out tonight, nobody will ask them about it. There's a bath, and a stuffed owl, and a wedding dress in its box.\n\nThe evening paper has it on page eleven, over the tides. For the men tonight it'd be {offer}.`],
-        [(s) => at(s) === 2, `[ours:yes? {child}, who's yours, and {child.age},|{child.name}, from the next stoop, who's {child.age},] has a box of clothes pegs and a sign. They're a nickel each. You put one on your nose. {child.He} has counted the bags for you as well, for nothing. "There's forty-one {heaps} between here and the corner," {child.he} says, and {child.he} means the bags.\n\nCity Hall would pay {offer}.`],
-        [(s) => at(s) === 3, `You've had to shut the window. It's July, and there's no air in here, and there wasn't any out there. The bags are on the second step of the stoops. Two men stop to talk about it, and cross over to get away from it, and find that it's the same on that side.\n\nPegs are a dime. City Hall would pay {offer}.`],
-        [(s) => at(s) === 4, `They're on the sofa in a row, five of them, watching the street. A man in a very good suit is walking home down the middle of the road, because there isn't anywhere else, with his briefcase held over his head. A woman across the way says, "Mind the {heaps}." She says it quite kindly.\n\nPegs are a quarter. City Hall would pay {offer}.`],
-        [(s) => at(s) === 5, `There was a wedding at noon. They carried the bride over it to the church door in a kitchen chair, four of them, with somebody going ahead with a stick. Your window's shut, and you've put tape round it.\n\n[blind:down? {old.first}'s blind hasn't been up all day. |]Pegs are fifty cents. City Hall would pay {offer}.`],
-        [(s) => at(s) === 6, `It has stopped raining, and it's all one thing now. The paper bags have gone. What was in them hasn't. Somebody has written on the wall by the hydrant in chalk, very neatly, how many days it's been, and under that they've written your name.\n\nPegs are a dollar. City Hall would pay {offer}.`],
-        [(s) => at(s) === 7, `Nobody carries it down any more. They open the window, and let go. It's over the first-floor sills across the way, and a family over there has moved its table to the back. You've been round your own window again, with the other sort of tape.\n\nCity Hall would pay {offer}.`],
-        [(s) => at(s) === 8, `It's the ninth day. A boy has walked out of a first-floor window on to it, to see if you could, and stood there with his arms out. You'd only have to say a word. The pillowcase has worn a mark on the table.\n\nCity Hall would pay {offer}.`],
+        [(s) => at(s) === 0, `Nobody has noticed, apart from the dogs. The bags have got as far as the hydrant, and {old.first}'s is still there with its bow on. {old.He} looks up the street, and down it, and pulls the blind to exactly where it was.\n\nCity Hall has said that it has no comment. For the men, that comes to {offer}.`],
+        [(s) => at(s) === 1, `Somebody has put out a sofa. It has taken people one day to see that whatever they put out tonight, nobody will ask them about it. There's a bath, and a stuffed owl, and a wedding dress in its box.\n\nThe evening paper has it on page eleven, over the tides. City Hall would pay {offer}.`],
+        [(s) => at(s) === 2, `[ours:yes? {child}, who's yours, and {child.age},|{child.name}, from the next stoop, who's {child.age},] has a box of clothes pegs and a sign. They're a nickel each. You put one on your nose. {child.He} has counted the bags for you as well, for nothing. "There's forty-one {heaps} between here and the corner," {child.he} says, and {child.he} means the bags.\n\nCity Hall's at {offer}.`],
+        [(s) => at(s) === 3, `You've had to shut the window. It's July, and there's no air in here, and there wasn't any out there. The bags are on the second step of the stoops. Two men stop to talk about it, and cross over to get away from it, and find that it's the same on that side.\n\n{pegs}. City Hall's at {offer}.`],
+        [(s) => at(s) === 4, `They're on the sofa in a row, five of them, watching the street. A man in a very good suit is walking home down the middle of the road, because there isn't anywhere else, with his briefcase held over his head. A woman across the way says, "Mind the {heaps}." She says it quite kindly.\n\n{pegs}. City Hall's at {offer}.`],
+        [(s) => at(s) === 5, `There was a wedding at noon. They carried the bride over it to the church door in a kitchen chair, four of them, with somebody going ahead with a stick. Your window's shut, and you've put tape round it.\n\n[blind:down? {old.first}'s blind hasn't been up all day. |]{pegs}. City Hall's at {offer}.`],
+        [(s) => at(s) === 6, `It has stopped raining, and it's all one thing now. The paper bags have gone. What was in them hasn't. Somebody has written on the wall by the hydrant in chalk, very neatly, how many days it's been, and under that they've written your name.\n\n{pegs}. City Hall's at {offer}.`],
+        [(s) => at(s) === 7, `Nobody carries it down any more. They open the window, and let go. It's over the first-floor sills across the way, and a family over there has moved its table to the back. You've been round your own window again, with the other sort of tape.\n\n{pegs}. City Hall's at {offer}.`],
+        [(s) => at(s) === 8, `It's the ninth day. A boy has walked out of a first-floor window on to it, to see if you could, and stood there with his arms out. You'd only have to say a word. The pillowcase has worn a mark on the table.\n\n{pegs}. City Hall's at {offer}.`],
       ],
       answers: (s) => seven({
         // the last evening: the sign is in the picture as well
@@ -270,7 +276,7 @@ export const NINEDAYS = new Vigil('ninedays', {
       },
     },
     door: {
-      at: [2, 8], now: true, if: (s) => (s instanceof Play) && (s.g('street') <= 4 || s.at === 8), title: 'It gives an inch',
+      at: [2, 8], now: true, if: (s) => (s instanceof Play) && (s.g('street') <= 12 || (s.at === 8 && s.n('nights') < s.n('d'))), title: 'It gives an inch',
       words: `You can't open your own front door. It gives an inch, and something on the other side gives it back. In the night they've carried it over from the whole of the street, very quietly, and put it where they thought that it belonged. It must have taken a hundred people.\n\nYou go out by the window. It's only a step. They're all on the stoops to see you do it, and nobody says a word. {child} isn't charging.`,
       who: 'child', mood: 'wary',
       answers: {
@@ -304,7 +310,7 @@ export const NINEDAYS = new Vigil('ninedays', {
       },
     },
     kind: {
-      at: [5, 8], if: ['boss', 'truth:boss', (s) => eve(s)], now: false, title: 'You look tired', noise: 'knock',
+      at: [5, 8], if: ['boss', 'truth:boss', (s) => eve(s)], now: true, title: 'You look tired', noise: 'knock',
       words: `{boss.name} has sent a man round with a ham, and the keys of a house at the shore. It's {boss.his} own, and nobody has ever been asked to it. You've been working too hard, the note says. You should take {ninebreak}, and bring whoever you like, and not telephone anybody. There's a boat.`,
       answers: {
         thank: { say: `Say thank you.`, hint: `It's the kindest thing that {boss.he} has ever done.`, does: [new Esteem('boss', 'v2_nine_shore', 3)], ends: `The man waits to see if there's an answer. He has a look round your kitchen while he does it, at the pillowcase mostly.` },
@@ -316,7 +322,7 @@ export const NINEDAYS = new Vigil('ninedays', {
       words: `It's {man.name}, and he's in a call box, with the street going by behind him. They've told him. It's tomorrow, at five. There'll be a man with a list on the gate, and a policeman to every truck, and rolls. He says it all very fast, and then he doesn't hang up.`,
       says: { who: 'man', t: `Do I still have to drive it?` }, answers: {
         no: { say: `"No. Go home, and stay in."`, hint: `They'd be one short. He'd have been one of them for nothing.`, does: [yes('knows'), new Bond('man', 'v2_nine_home', 12), (q) => (q as Play).note(`It's tomorrow, at five in the morning. {man.name} has had it from the man with the list.`, q.p('man')?.id)], ends: `He says thank you, and then he says that he's sorry, and then his nickel runs out.` },
-        yes: { say: `"Drive it. Drive the first one, and stall it."`, hint: `There's a corner by the hydrant where nothing could get past. It'd be his name on the summons.`, does: [yes('knows'), sooner(1), new Owes('man', 'v2_nine_stall', 16), new Moves('hall', 6), (q) => (q as Play).note(`They came at five, and couldn't get round {man.name}. They'll try it again on {ninebreak}.`, q.p('man')?.id)], ends: `At five he brings the first of forty round by the hydrant, and stalls it across the corner, and drops the key down the drain. It takes them until noon to get a tow. The other thirty-nine back out one at a time, beeping.` },
+        yes: { say: `"Drive it. Drive the first one, and stall it."`, if: (q) => q.n('d') < 9, hint: `There's a corner by the hydrant where nothing could get past. It'd be his name on the summons.`, does: [yes('knows'), sooner(1), new Owes('man', 'v2_nine_stall', 16), new Moves('hall', 6), (q) => (q as Play).note(`They came at five, and couldn't get round {man.name}. They'll try it again on {ninebreak}.`, q.p('man')?.id), night], ends: `At five he brings the first of forty round by the hydrant, and stalls it across the corner, and drops the key down the drain. It takes them until noon to get a tow. The other thirty-nine back out one at a time, beeping.` },
       },
     },
     gate: {
@@ -327,12 +333,12 @@ export const NINEDAYS = new Vigil('ninedays', {
       ],
       says: { who: 'steward', t: `So that's {ninebreak}. What do we do?` }, who: 'steward', mood: 'wary',
       answers: {
-        clean: { say: `"We clean it. All of it, tonight."`, hint: `Four thousand people, in the dark, for nothing, on your word. In the morning there wouldn't be anything to break.`, why: 'How much there is left in the kitchens, and what the men think of you.', goes: [
-          { odds: (q) => Math.max(0.2, Math.min(0.97, 0.35 + (q as Play).g('kitchens') * 0.009 + (q.x.worn === 'yes' ? 0.15 : 0))), does: [(q) => { q.x.offer = priceOf(100); }, new Ends('clean')] },
-          { does: [new Moves('street', 20), new Moves('hall', -20), new Moves('kitchens', -12), yes('half'), night], ends: `They start. They do the river end, and the avenue, and then at about two they begin to sit down on the kerbs, and it isn't that they won't. There's a man of fifty asleep on a shovel. You've got half of a clean city, and half of nothing to bargain with.` },
+        clean: { say: [[eve, `"We clean it. All of it, tonight."`], `"We clean it. All of it, on {ninelast} night."`], if: '!half:yes', hint: `Four thousand people, in the dark, for nothing, on your word. In the morning there wouldn't be anything to break.`, why: 'How much there is left in the kitchens, and what the men think of you.', goes: [
+          { odds: (q) => Math.max(0.12, Math.min(0.92, 0.08 + (q as Play).g('kitchens') * 0.008 + (q.x.worn === 'yes' ? 0.18 : 0) + ((q as Play).seen('dusk:round') ? 0.12 : 0) + (q.x.through === 'yes' ? 0 : 0.05))), does: [lastNight, (q) => { q.x.offer = priceOf(100); }, new Ends('clean')] },
+          { does: [lastNight, new Moves('street', 20), new Moves('hall', -20), new Moves('kitchens', -12), yes('half'), night], ends: `They start. They do the river end, and the avenue, and then at about two they begin to sit down on the kerbs, and it isn't that they won't. There's a man of fifty asleep on a shovel. You've got half of a clean city, and half of nothing to bargain with.` },
         ] },
         now: { say: `"Get what we can for it, tonight."`, hint: `You'd have to get {mayor.last} up here. {mayor.He} mightn't be in a hurry.`, does: [new To('table')] },
-        sit: { say: `"We sit down in front of that yard."`, hint: `They'd have to be carried off, one at a time, with somebody watching. Some of them wouldn't be carried gently.`, does: [new Moves('hall', 14), new Moves('street', 4), new Moves('kitchens', -8), sooner(1), new Heat(4), new Health('steward', -12), yes('sat'), night], ends: `They're there by midnight, three hundred of them, with their backs against the gate, singing. It takes the police until nine in the morning to carry them away, and by then nobody could have driven anywhere. {steward} comes home with his arm in somebody's scarf. It has bought you a day.` },
+        sit: { say: `"We sit down in front of that yard."`, if: (q) => q.n('d') < 9, hint: `They'd have to be carried off, one at a time, with somebody watching. Some of them wouldn't be carried gently.`, does: [lastNight, new Moves('hall', 14), new Moves('street', 4), new Moves('kitchens', -8), sooner(1), new Heat(4), new Health('steward', -12), yes('sat'), night], ends: `They're there by midnight, three hundred of them, with their backs against the gate, singing. It takes the police until nine in the morning to carry them away, and by then nobody could have driven anywhere. {steward} comes home with his arm in somebody's scarf. It has bought you a day.` },
       },
     },
     table: {
@@ -497,9 +503,9 @@ export const NINEDAYS = new Vigil('ninedays', {
   // by what a careful person could see: it's fed when it's hungry, it ends when it's worth ending, and nobody waits for the last cent
   sense: (s, open) => {
     const first = (...ks: (string | false)[]) => ks.find((k): k is string => !!k && open.includes(k)) ?? open[open.length - 1], hungry = s.g('kitchens') < 36, b = s.v.beat;
-    if (b === 'dusk') return first(s.x.knows === 'yes' && 'gate', s.has('slip') && 'gate', eve(s) && 'peg', s.x.truth === 'boss' && s.x.saw === 'yes' && 'veal', hungry && 'feed', hungry && 'round', s.g('hall') > 77 && 'table', s.at >= 7 && 'table', s.at >= 5 && 'dark', s.at >= 4 && 'across', s.at >= 5 && 'feed', s.at === 4 && 'yard', s.at === 3 && 'send', s.g('street') < 40 && 'shovel', s.at === 0 && 'round', 'hold');
-    if (b === 'table') return first(s.x.corner === 'yes' && 'take', 'slip', 'paint', 'cloth', s.g('hall') > 60 && 'floor', (s.g('hall') > 62 || s.at >= 7) && 'take', 'less', 'no');
-    return first(({ keys: 'me', stairs: 'boot', car: 'men', alone: 'what', forty: 'sick', rats: 'tails', crack: 'iron', doctor: s.x.through === 'yes' ? 'soon' : 'dark', rain: s.x.blind === 'down' ? 'carry' : 'drain', elder: 'eat', boots: 'wear', door: 'shovel', late: 'back', trucks: 'rival', kind: 'why', rings: 'no', gate: s.g('kitchens') > 30 ? 'clean' : 'now', veal: 'half' } as Record<string, string>)[b] ?? '');
+    if (b === 'dusk') return first(s.x.bent === 'sweep' && s.x.half !== 'yes' && 'gate', near(s) && (s.has('slip') || s.x.saw === 'yes') && 'table', s.x.knows === 'yes' && s.x.half !== 'yes' && 'gate', eve(s) && 'peg', s.x.truth === 'boss' && s.x.saw === 'yes' && 'veal', hungry && 'feed', hungry && 'round', (s.g('hall') > 77 || (s.x.bent === 'settle' && s.g('hall') > 62)) && 'table', s.at >= 7 && 'table', s.at >= 5 && 'dark', s.at >= 4 && 'across', s.at >= 5 && 'feed', s.at === 4 && 'yard', s.at === 3 && s.x.bent !== 'settle' && 'send', s.g('street') < 40 && 'shovel', s.at === 0 && 'round', 'hold');
+    if (b === 'table') return first(s.x.corner === 'yes' && (s.x.bent === 'settle' ? 'both' : 'take'), 'slip', 'paint', 'cloth', s.g('hall') > 60 && 'floor', (s.g('hall') > 62 || s.at >= 7) && 'take', 'less', 'no');
+    return first(({ keys: 'me', stairs: s.x.floor === 'yes' ? 'floor' : 'boot', car: 'men', alone: 'what', forty: s.x.bent === 'settle' ? 'go' : 'sick', rats: s.x.bent === 'slip' ? 'pen' : 'tails', crack: 'iron', doctor: s.x.through === 'yes' ? 'soon' : 'dark', rain: s.x.blind === 'down' ? 'carry' : 'drain', elder: 'eat', boots: 'wear', door: 'shovel', late: 'back', trucks: s.x.bent === 'slip' ? 'mayor' : 'rival', kind: 'why', rings: 'no', gate: s.g('kitchens') > 30 && s.x.half !== 'yes' ? 'clean' : 'now', veal: 'half' } as Record<string, string>)[b] ?? '');
   },
 });
 
