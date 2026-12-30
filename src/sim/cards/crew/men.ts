@@ -19,6 +19,18 @@ const AIM_HINT = {
   cash: 'What their places earn and what you all bring home from work both count.', work: 'Yours and theirs both count, if they come off. The men go out more while it is asked.',
   cool: 'Your places there run quietly, and fixes done there take heat off it.', take: 'One of your men goes and has a word with the owner, and so can you.',
 };
+/** How they took it. */
+const AIM_SAID = [
+  `{crewout}. You said it once. They've got till the end of the season.`,
+  `{crewout}. You don't like things written down, so you had them say it back to you, one at a time.`,
+  `{crewout}. “That's all?” said {crewa}. That's all, you said. [man? {man.He}|He] looked at the others, and then they all asked about lunch.`,
+];
+const AIM_KIND = {
+  cash: [`{crewout}. {crewa} wanted to know if that was before the lunches or after. After, you said, and somebody groaned.`, `{crewout}. You pinned the number up on the back of the door, where the coats go. By evening there were coats all over it.`],
+  work: [`{crewout}. They asked if the small ones counted. You said they all counted if everybody came home.`, `{crewout}. You hadn't got your arm in your sleeve before two of them were drawing on the tablecloth.`],
+  cool: [`{crewout}. That means no shouting, no parking on the pavement, and nobody asleep in the window of the club. {crewa} looked hurt.`, `{crewout}. One of them asked how. “Be boring,” you said. They've gone away to practise.`],
+  take: [`{crewout}. {crewa} already had a hand up, with two ideas. One of them was a bakery where [man? {man.he}|he] owes money.`, `{crewout}. They all went round to look at it, in the one car, the whole crew, and somebody had to be sent to fetch them back.`],
+};
 /** One of them, picked when the letter is opened. */
 class Aim extends CrewCard {
   text(c: Ctx, x: Cast) {
@@ -36,7 +48,7 @@ const crewAim = new Aim('crew_aim', {
   cast: { man: new Later() },
   title: ['One thing, this season', 'What do you want done?', 'The back room, with the door shut', 'They\'ve all turned up', 'Something to be getting on with', 'One thing at a time', 'Sunday, after the plates', 'The crew wants telling'],
   words: [
-    `The crew's in the back room with the door shut and a tray of sandwiches going round. {crewa} has taken the one with the ham in it. A capo can ask a lot of things of his men in a season and get none of them. Ask for one, and it might get done. What do you want?`,
+    `The crew's in the back room with the door shut and a tray of sandwiches going round. {crewa} has taken the one with the ham in it. You can ask a lot of things of a crew in a season and get none of them. Ask for one, and it might get done. What do you want?`,
     `{crewa} has brought a pencil. Nobody asked [man? {man.him}|him] to. The rest of them are leaning on things and looking at you. It's a new season, and they'll do one thing properly if you tell them which.`,
     `They finished the last thing you asked for, or they stopped. Nobody's sure which. {crewa} says that what a crew wants is something to be getting on with.`,
     `Somebody has shut the hatch to the kitchen, so it's a meeting. You could ask for four things and be told yes four times. {crewa} would like you to pick one.`,
@@ -46,14 +58,14 @@ const crewAim = new Aim('crew_aim', {
     `You bought them all breakfast. They're frightened. {crewa} hasn't touched [man? {man.his}|his] eggs, because the last time that you bought breakfast there was something you wanted, and {crewahe} was the one who had to do it.`,
     `It's raining, and there's no work, and they've been playing cards for matches since noon. {crewa} has all of the matches. Give them something to do.`,
   ],
-  answers: { none: { say: 'Nothing. Carry on as you are', hint: 'Nobody lets you down, and nobody gets any closer either.', ends: 'You told them to carry on. They finished the sandwiches.' } },
+  answers: { none: { say: 'Nothing. Carry on as you are', hint: 'Nobody lets you down, and nobody gets any closer either.', ends: ['You told them to carry on. They finished the sandwiches.', '“Nothing,” you said. They waited for the rest of it, and there wasn\'t any.', 'You told them to go on as they were. {crewa} asked how that was, and nobody could say.', 'Carry on, you said. They put the chairs back, and by two o\'clock there wasn\'t one of them on the street.'] } },
   auto: (s) => s.rng.pick(aimChoices(s.w, s.you.id)).kind,
 }, {
   answers: (s) => ({
     ...Object.fromEntries(aimChoices(s.w, s.you.id).map((a): [string, Answer] => [a.kind, {
       say: aimLine(s.w, a), hint: AIM_HINT[a.kind],
       does: [(t) => { setAim(t.w, t.you.id, a); t.x.out = aimLine(t.w, a); }],
-      ends: `{crewout}. You said it once. They've got till the end of the season.`,
+      ends: [...AIM_SAID, ...AIM_KIND[a.kind]],
     }])),
     ...crewAim.def.answers,
   }),
@@ -91,7 +103,11 @@ const crewName = new CrewCard('crew_name', {
 // ---------------------------------------------------------------- one of ours was wronged
 
 const stood = (how: Stood) => ({ does: [(s: Stage) => { s.x.out = standUp(s.c, { victim: Number(s.x.who), by: Number(s.x.by) }, s.you, how); }], ends: '{crewout}' });
-const TAIL = `What's certain is that {by.full}{crewof} did it, and that {who} [mine:1? is with you|is one of your crew]. {who.He}'s sitting under the clock with a wet towel and won't say what {who.he} wants done. The others are waiting to hear what you'll do about it.`;
+const TAILS = [
+  `What's certain is that {by.full}{crewof} did it, and that {who} [mine:1? is with you|is one of your crew]. {who.He}'s sitting under the clock with a wet towel and won't say what {who.he} wants done. The others are waiting to hear what you'll do about it.`,
+  `It was {by.full}{crewof}, in daylight, with people watching, and {who} [mine:1? answers to you|is in your crew]. {who.He} has asked twice if anybody has a clean shirt. Nobody has asked you anything yet. They've turned the radio down so as not to miss it.`,
+  `{by.full}{crewof} did it, and didn't leave town, and was seen an hour later eating a plate of eggs. {who} [mine:1? is yours to look after|is one of yours]. {who.He} says to forget it. The rest of them looked at you when {who.he} said that.`,
+];
 const mother = (s: Stage) => isAlive(P(s.w, s.p('who')?.mother));
 addWords({
   crewwrong: (s) => dollars(wrongPrice(s.w, s.p('by')!)),
@@ -102,15 +118,15 @@ const crewWrong = new CrewCard('crew_wrong', {
   needs: ['people of his own'],
   formula: EVENT, stamp: CREW, art: 'alley', waits: null, gone: 'It settled itself before anybody could get to it.',
   cast: { who: them(), by: them(), mine: note(0) },
-  title: 'Somebody laid hands on {who}',
+  title: ['Somebody laid hands on {who}', 'What they did to {who}', '{who}, and a wet towel', 'One of yours, {who}'],
   words: [
-    `Everybody at the club had the story before {who} got there, and three of them had it wrong. ${TAIL}`,
-    `{who} came in by the kitchen, so that nobody would see. The cook saw, and the cook has told everybody. ${TAIL}`,
-    `Nobody would tell you what had happened. They all looked at {who}, and {who} looked at the floor. ${TAIL}`,
-    `There's a tooth in an ashtray on the bar. Nobody has liked to move it. It's {who}'s. ${TAIL}`,
-    `{who}'s hat got here before {who.he} did. A boy brought it. He'd found it in the road. ${TAIL}`,
-    [mother, `You heard it from {who}'s mother, on the stairs, at the top of her voice. ${TAIL}`],
-    `{who} says that it was a door. You've seen the door, and there's nothing wrong with it. ${TAIL}`,
+    `Everybody at the club had the story before {who} got there, and three of them had it wrong. ${TAILS[0]}`,
+    `{who} came in by the kitchen, so that nobody would see. The cook saw, and the cook has told everybody. ${TAILS[1]}`,
+    `Nobody would tell you what had happened. They all looked at {who}, and {who} looked at the floor. ${TAILS[2]}`,
+    `There's a tooth in an ashtray on the bar. Nobody has liked to move it. It's {who}'s. ${TAILS[0]}`,
+    `{who}'s hat got here before {who.he} did. A boy brought it. He'd found it in the road. ${TAILS[1]}`,
+    [mother, `You heard it from {who}'s mother, on the stairs, at the top of her voice. ${TAILS[2]}`],
+    `{who} says that it was a door. You've seen the door, and there's nothing wrong with it. ${TAILS[0]}`,
   ],
   answers: {
     money: { say: '“You owe {who.him} {crewwrong}”', hint: 'It goes to your man. If it works, that is the end of it.', ...stood('money') },

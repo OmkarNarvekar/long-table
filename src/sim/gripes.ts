@@ -4,10 +4,11 @@
 // one and goes away when the thing is put right. A loyal man feels all of it less. `strainOf` (schism.ts) reads the worst two.
 // What can be done about each is `fixesFor` and `doFix`, and everybody uses them: the player on the Family page or by letter
 // (gripeletters.ts), and every other boss once a month. This file writes only small slights and esteem: it must not feed murders.
+import { anew } from './again';
 import { YEAR, yearOf } from './calendar';
 import { fillSeat, members } from './outfits';
 import { infl } from './kit';
-import { first, He, he, him, his, nm, numberWord, theirs } from './text';
+import { Cap, first, He, he, him, his, nm, numberWord, theirs } from './text';
 import type { GripeKey, Outfit, Person, Venue, War, World } from './types';
 import { chron, feel, has, hatred, isAlive, isInside, loyalty, P, remember, skill, type Ctx } from './world';
 import { isA } from './data/rackets';
@@ -155,7 +156,7 @@ export function gripeLine(w: World, o: Outfit, k: Person, key: GripeKey): string
       const r = rateOf(o, k.id), low = Object.entries(o.rates ?? {}).find(([id, x]) => Number(id) !== k.id && x <= r - 0.04 && isAlive(P(w, Number(id))));
       return `${his(k).replace(/^h/, 'H')} places brought in ${cash$(g.earned)} last month, and the house took ${pct(r)} of it off the top.${low ? ` ${nm(w.people[Number(low[0])])} pays ${pct(low[1])}, and ${he(k)} knows it.` : ''}`;
     }
-    case 'outgrown': return `${H} has ${g.men.length === 1 ? 'one man' : `${numberWord(g.men.length)} men`} and ${g.places.length === 1 ? 'one place' : `${numberWord(g.places.length)} places`}. Outfits have started with less.`;
+    case 'outgrown': return `${H} has ${g.men.length === 1 ? 'one man' : `${numberWord(g.men.length)} men`} and ${g.places.length === 1 ? 'one place' : `${numberWord(g.places.length)} places`}. ${['Outfits have started with less.', 'There are bosses in this city with fewer.', `${H} can remember when it was two men and a card table.`][k.id % 3]}`;
     case 'war': {
       const b = warBill(w, o, k);
       const lost = [b.men ? (b.men === 1 ? 'a man' : `${numberWord(b.men)} men`) : '', b.places ? (b.places === 1 ? 'a place' : `${numberWord(b.places)} places`) : ''].filter(Boolean).join(' and ');
@@ -163,7 +164,7 @@ export function gripeLine(w: World, o: Outfit, k: Person, key: GripeKey): string
     }
     case 'drugs': return drugSide(w, k).hates ? (o.narcotics ? `${H} was brought up to believe there was one thing this house didn't touch.` : `Somebody in the house is dealing, and ${he(k)} has been told ${he(k)} imagined it.`)
       : o.away?.length ? `Another crew is dealing and nobody says a word. ${H} asked, and was told there is a rule.` : `Other outfits are getting rich on it. ${H} has been told to be proud of the rule.`;
-    case 'inside': { const n = g.men.filter((x) => isInside(w, x)).length; return `${n === 1 ? 'One' : numberWord(n).replace(/^./, (m) => m.toUpperCase())} of ${his(k)} men ${n === 1 ? 'is' : 'are'} inside, and the envelopes to the ${n === 1 ? 'wife' : 'wives'} have stopped.`; }
+    case 'inside': { const n = g.men.filter((x) => isInside(w, x)).length; return !n ? `There have been men of ${theirs(k)} inside, and nobody sent their wives a thing.` : `${n === 1 ? 'One' : numberWord(n).replace(/^./, (m) => m.toUpperCase())} of ${his(k)} men ${n === 1 ? 'is' : 'are'} inside, and the envelopes to the ${n === 1 ? 'wife' : 'wives'} have stopped.`; }
   }
 }
 
@@ -248,26 +249,38 @@ export function doFix(c: Ctx, o: Outfit, k: Person, key: GripeKey, fix: FixKey):
   const F = first(k), crews = crewsOf(w, o), g = crews.get(k.id);
   const pleased = (n: number, act = 'listened') => remember(w, k.id, boss.id, { kind: 'esteem', act, w: n });
   const others = [...crews.keys()].filter((id) => id !== k.id).map((id) => w.people[id]);
+  /** Told to the player when the house is his, and he isn't told it twice in the same words. For another boss nobody reads it. */
+  const told = (...all: string[]) => (boss.id === w.player.charId && !w.player.auto ? anew(c, `fix:${fix}`, all) : all[0]);
   if (fix === 'no') w.metrics.gripesRefused = (w.metrics.gripesRefused ?? 0) + 1; else w.metrics.gripesFixed = (w.metrics.gripesFixed ?? 0) + 1;
   switch (fix) {
     case 'rate': {
       (o.rates ??= {})[k.id] = Math.max(0.12, Math.round((rateOf(o, k.id) - 0.1) * 100) / 100);
       soothe(k, 'cut', 0.35); ease(w, k, 'cut', 540); pleased(8, 'lowered_kickup');
       for (const x of others) if (has(x, 'greedy') || has(x, 'proud')) (x.gripes ??= {}).cut = (x.gripes?.cut ?? 0) + 5;
-      return `You wrote a number on a matchbook and pushed it across. ${F} read it, put the matchbook in ${his(k)} breast pocket, and asked after your mother. By Sunday every capo in the house had seen the matchbook.`;
+      return told(
+        `You wrote a number on a matchbook and pushed it across. ${F} read it, put the matchbook in ${his(k)} breast pocket, and asked how you were keeping. By Sunday every capo in the house had seen the matchbook.`,
+        `“${pct(o.rates[k.id])},” you said, “and it stays in this room.” ${F} swore on ${his(k)} children, or somebody's. It got out of the room before ${he(k)} did.`,
+        `You let ${F} cut the cards for it, and then you gave ${him(k)} the ten points whatever they said. ${He(k)} thinks ${he(k)} is lucky. ${He(k)} has been telling the others how lucky.`,
+        `${pct(o.rates[k.id])}. ${F} asked you to put it in writing, and you looked at ${him(k)}, and ${he(k)} said no, no, forget it. ${He(k)} left walking like somebody who has had a stone taken out of ${his(k)} shoe.`);
     }
     case 'lower': {
       o.kickup = Math.max(0.1, Math.round((o.kickup - 0.05) * 100) / 100);
       for (const x of [k, ...others]) { soothe(x, 'cut', x === k ? 0.45 : 0.7); remember(w, x.id, boss.id, { kind: 'esteem', act: 'lowered_kickup', w: 6 }); }
       ease(w, k, 'cut', 360);
-      return `You said it at the table, over the soup: ${pct(o.kickup)}, from everybody, starting now. ${F} looked at ${his(k)} spoon. Somebody at the far end asked you to say it again.`;
+      return told(
+        `You said it at the table, over the soup: ${pct(o.kickup)}, from everybody, starting now. ${F} looked at ${his(k)} spoon. Somebody at the far end asked you to say it again.`,
+        `You had it chalked up on the slate behind the bar, where the soup goes: ${pct(o.kickup)}. They read it one at a time, with their coats on. Nobody wanted to be the first to look pleased.`,
+        `${pct(o.kickup)} from now on, and the same for all of them. ${F} had come for a favour and gone home with a holiday for everybody, and ${he(k)} had to stand there and be thanked by people ${he(k)} can't stand.`);
     }
     case 'place': {
       const v = spare(w, o)!, old = P(w, v.manager);
       v.manager = k.id;
       if (old && old.id !== boss.id && old.id !== k.id) remember(w, old.id, boss.id, { kind: 'slight', act: 'took_venue', w: 8 });
       soothe(k, 'cut', 0.4); ease(w, k, 'cut', 240); pleased(10);
-      return `You gave ${F} the keys to ${v.name}. ${He(k)} went round there the same night and moved the furniture.`;
+      return told(
+        `You gave ${F} the keys to ${v.name}. ${He(k)} went round there the same night and moved the furniture.`,
+        `You told ${F} that ${v.name} was ${theirs(k)}, and ${he(k)} said ${he(k)} couldn't, and held ${his(k)} hand out for the key while ${he(k)} was saying it.`,
+        `${v.name} goes to ${F}. ${He(k)} stood across the road from it until it got dark, counting who went in.`);
     }
     case 'up': {
       const seat = seatOpen(w, o)!;
@@ -275,46 +288,71 @@ export function doFix(c: Ctx, o: Outfit, k: Person, key: GripeKey, fix: FixKey):
       // the player is asked, like anybody would ask him; the others are told
       if (k.id === w.player.charId && !w.player.auto) { gripeHooks.raise?.(c, 'seat_offer', { seat, boss: boss.id }); return ''; }
       fillSeat(c, o, seat, k, true); k.gripes = undefined;
-      return `You told ${F} the chair was ${theirs(k)}. ${He(k)} asked who would look after the crew, and you said that was a thing an ${seat === 'underboss' ? 'underboss' : 'adviser'} could worry about. ${He(k)} has bought a better hat.`;
+      return told(
+        `You told ${F} the chair was ${theirs(k)}. ${He(k)} asked who would look after the crew, and you said that was a thing an ${seat === 'underboss' ? 'underboss' : 'adviser'} could worry about. ${He(k)} has bought a better hat.`,
+        `You pulled the chair out for ${F} yourself, in front of the rest. ${He(k)} sat down on the edge of it. It took ${him(k)} until the coffee to try the back.`);
     }
     case 'trim': {
       const to = smallest(w, o, k, crews)!, men = movable(w, k, g).slice(0, Math.max(2, Math.min(4, Math.round((g?.men.length ?? 0) / 3))));
       for (const x of men) { x.capo = to.id; x.sponsor = undefined; }
       soothe(k, 'outgrown', 0.45);
       remember(w, k.id, boss.id, { kind: 'slight', act: 'took_my_men', w: 13 });
-      return `You told ${F} that ${nm(to)} was short-handed, and that ${men.length === 1 ? `${nm(men[0])} was` : `${numberWord(men.length)} of ${his(k)} men were`} going over there. ${F} said ${men.length === 1 ? `${he(men[0])} was a good man` : 'they were good men'}. ${He(k)} said it twice.`;
+      const lot = men.length === 1 ? nm(men[0]) : `${numberWord(men.length)} of ${his(k)} men`;
+      return told(
+        `You told ${F} that ${nm(to)} was short-handed, and that ${men.length === 1 ? `${nm(men[0])} was` : `${lot} were`} going over there. ${F} said ${men.length === 1 ? `${he(men[0])} did good work` : 'they were good men'}. ${He(k)} said it twice.`,
+        `You asked ${F} for the loan of ${lot}, to help ${nm(to)} out. ${He(k)} asked for how long. You said that ${he(k)} would hardly notice, and ${he(k)} said that no, ${he(k)} was noticing.`,
+        `${Cap(lot)} moved over to ${nm(to)} on Monday, with whatever they run. ${F} shook hands on the pavement and stood there after the car had gone, buttoning ${his(k)} gloves.`);
     }
     case 'say':
       soothe(k, 'outgrown', 0.35); ease(w, k, 'outgrown', 420); pleased(10);
       k.standing = Math.min(100, k.standing + 5);
-      return `You moved ${F} two chairs up the table and asked ${him(k)} what ${he(k)} thought, in front of everybody. ${He(k)} thought a great many things. It took until the fruit.`;
+      return told(
+        `You moved ${F} two chairs up the table and asked ${him(k)} what ${he(k)} thought, in front of everybody. ${He(k)} thought a great many things. It took until the fruit.`,
+        `“Ask ${F},” you said, the next time that somebody brought you something from ${his(k)} end of the city. ${He(k)} has started keeping a man on ${his(k)} own door, to say that ${he(k)} is busy.`,
+        `${F} gets the first word on ${his(k)} own streets, and the chair by the radiator. Two of the others came to tell you how cold it is where they sit.`,
+        `You took ${F} along to the barber's and let ${him(k)} have the chair next to yours, with the towels on. The whole street walked past that window, and some of them twice.`);
     case 'blood': {
       o.cash -= f.cost!; k.wealth += Math.round(f.cost! * 0.4);
       for (const x of w.wars) if (x.cost?.[k.id]) delete x.cost[k.id];
       soothe(k, 'war', 0.3); pleased(12);
-      return `${cash$(f.cost!)}, in envelopes, with a name on each one. ${F} took them round to the houses and said where they came from.`;
+      return told(
+        `${cash$(f.cost!)}, in envelopes, with a name on each one. ${F} took them round to the houses and said where they came from.`,
+        `You counted out ${cash$(f.cost!)} on the desk, and ${F} wrote down who it was for. ${He(k)} read you the names. ${He(k)} read them slowly, and you let ${him(k)}.`,
+        `${cash$(f.cost!)}, and you went round some of the doors with ${F} yourself. At one of them they made you eat an egg.`);
     }
     case 'care': {
       o.cash -= f.cost!;
       for (const x of g?.men ?? []) if (isInside(w, x)) remember(w, x.id, boss.id, { kind: 'bond', act: 'looked_after_family', w: 6 });
       soothe(k, 'inside', 0.2); ease(w, k, 'inside', YEAR); pleased(9);
-      return `The lawyer got a year in advance and stopped being out to lunch. ${F} took the first envelopes round to the wives, and was given cake at every stop.`;
+      return told(
+        `The lawyer got a year in advance and stopped being out to lunch. ${F} took the first envelopes round to the wives, and was given cake at every stop.`,
+        `${cash$(f.cost!)}, and it's done until next year: the lawyer, the rents, the shoes for school. One of the wives has sent you a scarf. It's a terrible scarf, and ${F} says you'll have to wear it.`,
+        `You paid all of it, a year in front. The word was inside before the money was, and somebody up there had a cigar on the strength of it.`);
     }
     case 'away':
       (o.away ??= []).push(k.id); soothe(k, 'drugs', 0.2); pleased(6);
-      return `You told ${F} that you never go down to that end of ${w.hoods[k.hood]?.name ?? 'the city'}, and that you don't expect to. ${He(k)} said it was a pity, there was a nice bakery. There will be an envelope every month and you will not ask what it's for.`;
+      return told(
+        `You told ${F} that you never go down to that end of ${w.hoods[k.hood]?.name ?? 'the city'}, and that you don't expect to. ${He(k)} said it was a pity, there was a nice bakery. There will be an envelope every month and you will not ask what it's for.`,
+        `“My eyes aren't what they were,” you said. ${F} recommended a doctor, and then ${he(k)} understood. An envelope will come on the first of the month, with nothing written on it.`);
     case 'stop': {
       const was = (o.away ?? []).map((id) => P(w, id)).filter((x): x is Person => isAlive(x));
       o.away = undefined; soothe(k, 'drugs', 0.3); pleased(8);
       for (const x of was) { (x.gripes ??= {}).drugs = Math.max(x.gripes.drugs ?? 0, 16); remember(w, x.id, boss.id, { kind: 'slight', act: 'ruled_against', w: 8 }); }
-      return `You sent for ${was.length ? nm(was[0]) : 'the man who was dealing'} and said the rule in front of ${F}, slowly, so there could be no mistake about it. The envelopes stop.`;
+      return told(
+        `You sent for ${was.length ? nm(was[0]) : 'the man who was dealing'} and said the rule in front of ${F}, slowly, so there could be no mistake about it. The envelopes stop.`,
+        `The last envelope went back the way it came, not opened. ${was.length ? nm(was[0]) : 'The man who was dealing'} sent to ask if there had been something wrong with it. You sent to say there had.`);
     }
-    case 'allow': setDrugs(c, o, true); soothe(k, 'drugs', 0.1); return 'The house will deal. You said it at the table. The old men looked at their plates, and two of the young ones looked at their watches.';
-    case 'forbid': setDrugs(c, o, false); soothe(k, 'drugs', 0.2); return `No more of it. You said it at the table, so it is a rule. ${F} kissed you on both cheeks in front of the waiter.`;
+    case 'allow': setDrugs(c, o, true); soothe(k, 'drugs', 0.1); return told('The house will deal. You said it at the table. The old men looked at their plates, and two of the young ones looked at their watches.', `You said yes. ${F} had come with nine reasons and had only got to the third. One of the old men went out for some air, and took his coat.`);
+    case 'forbid': setDrugs(c, o, false); soothe(k, 'drugs', 0.2); return told(`No more of it. You said it at the table, so it is a rule. ${F} kissed you on both cheeks in front of the waiter.`, `It stops, all of it, today. ${F} said thank you and couldn't say anything else. Somebody down the table was doing a sum on his cuff, and it wasn't coming out.`);
     case 'no':
       (k.gripes ??= {})[key] = (k.gripes[key] ?? 0) + 4;
       remember(w, k.id, boss.id, { kind: 'slight', act: 'refused_demands', w: 7 });
-      return `You told ${F} no. ${He(k)} nodded for a while. ${He(k)} finished ${his(k)} coffee, and left the biscuit.`;
+      return told(
+        `You told ${F} no. ${He(k)} nodded for a while. ${He(k)} finished ${his(k)} coffee, and left the biscuit.`,
+        `You said no, and why. ${F} asked you to say the why again. ${He(k)} moved ${his(k)} lips while you were saying it, so as to have it right for the others.`,
+        `“No,” you said. “No?” said ${F}. Then ${he(k)} thanked you for your time, which ${he(k)} had never done before.`,
+        `You told ${F} that this wasn't the year for it. ${He(k)} asked which year you had in mind, quite pleasantly, and got out a little book.`,
+        `${F} heard you out with ${his(k)} hand on the door. ${He(k)} said that ${he(k)} had told them you'd say that.`);
   }
 }
 

@@ -190,12 +190,14 @@ function confide(c: Ctx, membersOf: (w: World, o: Outfit) => Person[]) {
   const { w, rng } = c, me = w.people[w.player.charId];
   if (!isAlive(me) || me.outfitId === null || isInside(w, me) || me.away || (w.player.cool?.confide ?? 0) > w.day || !rng.chance(0.07)) return;
   const o = w.outfits[me.outfitId], m = membersOf(w, o).filter((p) => p.id !== me.id && p.rank !== 'associate' && !isInside(w, p));
-  const by = rng.weighted(m.filter((p) => p.rank !== 'boss' && isSchemer(p) && !caughtOut(w, p) && hatred(w, me.id, p.id) < 25), slyness);
+  // the same friend doesn't come with another one until the first has been forgotten
+  const came = (id: number) => `sly:${me.id}:${id}`;
+  const by = rng.weighted(m.filter((p) => p.rank !== 'boss' && isSchemer(p) && !caughtOut(w, p) && hatred(w, me.id, p.id) < 25 && w.day - (w.player.marks?.[came(p.id)] ?? -1e9) > 1500), slyness);
   if (!by) return;
   // the man he names is in his own way, or in the player's
   const about = rng.weighted(m.filter((p) => p.id !== by.id && p.rank !== 'boss' && p.houseId !== by.houseId && p.houseId !== me.houseId), (p) => (VALUE[p.rank] >= VALUE[by.rank] ? 3 : 1) * (1 + p.standing / 40));
   if (!about) return;
-  (w.player.cool ??= {}).confide = w.day + 420;
+  (w.player.cool ??= {}).confide = w.day + 420; (w.player.marks ??= {})[came(by.id)] = w.day;
   const so = hatred(w, about.id, me.id) >= 12 || loyalty(w, about.id, me.id) < 0;
   slyHooks.raise?.(c, 'sly_friend', { by: by.id, about: about.id, so: so ? 1 : 0 });
 }
