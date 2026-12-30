@@ -84,20 +84,24 @@ export const BAIL_LETTERS = [
       told: new LaterNote(),
     },
     title: ['Somebody has bought your paper', 'It\'s changed hands', 'The bond is in another drawer'],
-    words: '[by? {by.full}|Your bondsman] had a debt of [by? {by.his}|his] own, and paid it with what was in the drawer. The bond on {who.full} belongs to [head? {head.full}|somebody] now, of {o}. Whoever stands bail for a man can take it back. It takes one telephone call, and he\'s inside again by supper.\n\n[head? {head.full}|He] hasn\'t made the call. [head? {head.He}|He] has only let you know that [head? {head.he}|he] could.',
+    words: [
+      'A clerk who likes you has let you know that the bond on {who.full} isn\'t where it was. {o} have it. They gave [by? {by.full}|your bondsman] half of what it\'s worth, on a Monday, in cash. Whoever has the paper can call it in with one telephone call, and {who.he} would be inside again by supper.\n\nNobody has made the call. They\'d like you to know that nobody has.',
+      'There was a card for you from {o}, with a picture of the harbour on it. They hoped that you were well. They hoped that {who.full} was well too, and enjoying the air, because they\'ve bought {who.his} bond from [by? {by.full}|your bondsman].\n\nIt takes one telephone call to send {who.him} back in. There was nothing on the card about a call. There was a number.',
+      '[by? {by.full}|Your bondsman] had a debt of [by? {by.his}|his] own, and paid it with what was in the drawer. The bond on {who.full} belongs to [head? {head.full}|somebody] now, of {o}. Whoever stands bail for a man can take it back. It takes one telephone call, and he\'s inside again by supper.\n\n[head? {head.full}|He] hasn\'t made the call. [head? {head.He}|He] has only let you know that [head? {head.he}|he] could.',
+    ],
     auto: 'let',
     answers: {
       buy: {
         say: 'Buy it back: {cost}', hint: 'It cost them half of that.', cost: 'cost', booked: 'a bond, from {o}',
         does: [(s) => { s.w.outfits[s.n('o')].cash += s.n('cost'); bond(s).held = undefined; }],
-        ends: 'It came round by hand, in an envelope with a flower on it. They\'d ironed it.',
+        ends: ['It came round by hand, in an envelope with a flower on it. They\'d ironed it.', 'You burnt it in a saucer. It took three matches, and it left a mark on the saucer.'],
       },
       ask: {
         say: 'Ask {friend.full} to lose it', hint: '[how? {how}|] One more thing that {friend.he} has done for you.', if: 'friend',
         does: [(s) => { const q = whoCould(s.c, 'bench')[0]; s.x.asked = q?.key ?? ''; }],
         goes: [
           { when: (s) => !!s.x.asked, does: [(s) => { s.x.told = wasAsked(s.c, String(s.x.asked), 'bench', `Lost the bond on ${nm(s.p('who')!)}`, 1.2); settle(s.c, bond(s)); }], ends: 'They rang, and nobody could find any bond. [told? {told}|]' },
-          { does: [inn, new Slight('who', 'v2_bail_let', 12)], ends: 'They came for {who.him} at the barber\'s. {who.He} went with half of {who.his} face shaved.' },
+          { does: [inn, new Slight('who', 'v2_bail_let', 12)], ends: [[(s) => s.p('who')?.sex === 'm', 'They came for {who.him} at the barber\'s. {who.He} went with half of {who.his} face shaved.'], 'They came for {who.him} at supper, and let {who.him} finish the soup. {who.He} asked who had made the call, and nobody would say.', '{who.full} was on a ladder, putting up a shelf. They waited for {who.him} to come down. The shelf is still on the floor.'] },
         ],
       },
       steal: {
@@ -107,7 +111,7 @@ export const BAIL_LETTERS = [
           { does: [(s) => { const o = s.w.outfits[s.n('o')], us = mine(s.w)?.id ?? -1; (o.grudges ??= {})[us] = (o.grudges[us] ?? 0) + 10; }, inn], ends: 'There was somebody asleep in the chair, and then there wasn\'t. You got out by the kitchen. They made the call before you were home.' },
         ],
       },
-      let: { say: 'Let them ring', hint: '{who} goes back in, and knows that you could have paid.', does: [inn, new Slight('who', 'v2_bail_let', 12)], ends: 'They came for {who.him} at the barber\'s. {who.He} went with half of {who.his} face shaved.' },
+      let: { say: 'Let them ring', hint: '{who} goes back in, and knows that you could have paid.', does: [inn, new Slight('who', 'v2_bail_let', 12)], ends: [[(s) => s.p('who')?.sex === 'm', 'They came for {who.him} at the barber\'s. {who.He} went with half of {who.his} face shaved.'], 'They came for {who.him} at supper, and let {who.him} finish the soup. {who.He} asked who had made the call, and nobody would say.', '{who.full} was on a ladder, putting up a shelf. They waited for {who.him} to come down. The shelf is still on the floor.'] },
     },
   }),
 ];
