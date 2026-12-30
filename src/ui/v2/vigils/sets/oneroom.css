@@ -21,6 +21,7 @@
 @media (max-width: 760px) { .vg-oneroom .vg-gauges .stg-bar { flex-direction: column; align-items: flex-start; gap: 0; white-space: nowrap; line-height: 1.2; } .vg-oneroom .vg-gauges .stg-bar .tr { display: none; } .vg-oneroom .vg-gauges .stg-bar .wd { font-size: var(--f1); } }
 @keyframes or-fume { to { stroke-dashoffset: 32; } }
 @keyframes or-walk { to { transform: translateY(-5px); } }
+.or .or-lamp .or-flame.last { fill: var(--pic-blue); }
 @keyframes or-fire { to { opacity: .7; } }
 @keyframes or-flame { to { transform: scale(.86, 1.08); } }
 
