@@ -51,8 +51,9 @@ const mine = (s: Stage) => s.x.owner === undefined || Number(s.x.owner) === s.yo
 const whose = (s: Stage) => (mine(s) ? 'your' : `${s.p('owner')!.first}'s`);
 addWords({ vwhose: whose, vwho: (s) => (mine(s) ? 'you' : s.p('owner')!.first) });
 
-/** Kept back, or nobody can say any more. */
-const kept = (s: Stage) => s.x.how === 'kept' || s.x.how === undefined;
+const kept = (s: Stage) => s.x.how === 'kept';
+/** For a life that has gone straight to this chapter: they were sent as they were. */
+const settled = (s: Stage) => { if (s.x.how === undefined) new Marks('how', 'sent').run(s); };
 const how = (as: string): Does[] => [new Marks('how', as), new Then('count', [40, 60])];
 
 export const VILLAGE = new Story('v2_a_village', {
@@ -111,7 +112,7 @@ export const VILLAGE = new Story('v2_a_village', {
 
     // -------------------------------------------------------------- what came of it
     count: {
-      stamp: 'AN AIRMAIL LETTER', art: 'envelope', mood: 'dark', size: 0.6, brings: people,
+      stamp: 'AN AIRMAIL LETTER', art: 'envelope', mood: 'dark', size: 0.6, brings: people, opens: [settled],
       title: [['how:left', 'Two pages, and a pressed flower'], ['!how:left', 'It used to be four pages']],
       words: [
         ['how:sent', `It was won, and there was a photograph of a man on a balcony. The mayor's letter is one page, on one side. He doesn't ask about anybody's knees.\n\nIt's the book. Everybody signed for theirs, because the accounts department likes a signature, and afterwards it was left on the counter of the shop, with a pencil on a string. They've all read it. It was four dollars each, near enough. One of them got nine. She says that she doesn't know why, and nobody believes her. They'd all have said that they were poor, {mayor} writes. Now they know what they'd fetch.`],
@@ -119,7 +120,6 @@ export const VILLAGE = new Story('v2_a_village', {
         ['how:teacher', `It was lost, by ninety. It's the only village in the valley that was. {teacher.name} hasn't spent it. She nailed one of your mailbags to the church door, empty, and wrote on it how much there'd been, and what it came to a head. It came to four dollars.\n\nThey weren't angry that somebody had tried to buy them, {mayor} writes. He's written half a page. They were angry about the four. There's a light company putting poles up the valley this summer, and they've stopped at the bridge.`],
         ['how:left', `It was won, by eleven, and nobody up there talks about it much. {mayor}'s letter has a drawing of the well in it, with a roof. {teacher.name} has written on the back of the same sheet, to save the stamp.\n\nThey'd given everybody four dollars out of what was left over, and there's a book with all the names in it. One of them was given nine by mistake. They can't think why, {teacher} writes, and people have begun to ask. She'd like to know what you'd do. You always seem to know where not to dig.`],
         ['how:kept', `It was won, by sixteen. The paper from the accounts department said three bags, and [went:yes? they'd seen the cart go down again.|two came up the hill.]\n\nSomebody has had it, and they've decided on {mayor.name}. He'd have told them if it was him, he writes. He's sold the shop, so as to give it back, and that's how they know that it was. He isn't the mayor now. It's half a page, and he has written your name on it very carefully, and spelled it right.`],
-        [(s) => s.x.how === undefined, `It was won. The letter's half a page, on one side, and nobody asks after anybody's knees.`],
       ],
       answers: {
         nine: { if: 'how:sent,left', say: `Tell them that she got nine because she'd asked for nine.`, hint: `It isn't true. It'd give them a reason, and it'd be hers for life.`, does: [new Name('cunning', 2), new Marks('nine', 'asked'), writes('There was a slip in the accounts. One of them was paid twice, and I\'ve let it stand.'), new Then('twenty', LATER)], ends: `They wrote back that it was just like her. It seems to have settled it. The next letter was half a page, and after that there was a printed card at Christmas, with a stable on it.` },
@@ -131,13 +131,12 @@ export const VILLAGE = new Story('v2_a_village', {
         proud: { if: 'how:teacher', say: `Leave it. They've been told what they cost, and they said no.`, does: [new Name('honour', 3), new Marks('light', 'no'), new Then('twenty', LATER)], ends: `The bag stayed on the church door until it fell off. The priest never touched it. There was a card at Christmas from {teacher}, with a candle drawn on it, and you couldn't tell if it was a joke.` },
         own: { if: 'how:kept', say: `Write to the priest, and say that it was you.`, hint: `He'd read it out. They'd have to find another reason to hate the mayor.`, does: [new Name('honour', 10), new Owes('mayor', 'v2_av_own', 22), new Marks('own', 'yes'), new Then('twenty', LATER)], ends: `He read it out at Mass, twice, because some of them had been at the back. {mayor} has his shop again. They've taken your name off the wall behind the altar, where the ones who sent money home are, and left the nail.` },
         silent: { if: 'how:kept', say: `Send him something, and don't say what it's for.`, cost: 'small', hint: `He'd know. He can spell your name.`, does: [new Slight('mayor', 'v2_av_back', 18), new Marks('own', 'no'), new Then('twenty', LATER)], ends: `It came back, with the string tied the way that you'd tied it. There was a printed card at Christmas, with a stable on it, and nobody had signed it.` },
-        ok: { if: (s) => s.x.how === undefined, say: `Put it with the others.`, does: [new Marks('how', 'sent'), new Then('twenty', LATER)], ends: `There's a whole drawer of them, and you can see from the side how they get thinner.` },
       },
     },
 
     // -------------------------------------------------------------- twenty years on
     plane: {
-      stamp: 'OFF A PLANE', art: 'door', mood: 'tense', size: 0.75, brings: (c, x): Cast => ({ ...people(c, x), ...(x.child === undefined ? { child: arrival(c, { role: 'clerk', heritage: 'italian', ages: [24, 30] }) } : {}) }),
+      stamp: 'OFF A PLANE', art: 'door', mood: 'tense', size: 0.75, opens: [settled], brings: (c, x): Cast => ({ ...people(c, x), ...(x.child === undefined ? { child: arrival(c, { role: 'clerk', heritage: 'italian', ages: [24, 30] }) } : {}) }),
       title: [['how:sent,left', '"Why did she get nine?"'], ['how:well', 'A bottle of water, and two boots'], ['how:teacher', 'They\'ve sent it back'], [kept, 'Somebody who can spell your name']],
       words: [
         ['how:sent,left', `{child.name} got off a plane this morning, from the old country, with one suitcase and a ledger tied up in string. {child.He} was about four, that Sunday. {child.He} says that {child.he} remembers [went:yes? your shoes.|the mailbags.]\n\n{child.He} has opened the book on your table. It's the whole village, with a signature or a cross for every one, and {child.he} knows what you paid for each vote, to the cent. It was four dollars. {child.He} puts a finger on one line. "That's my mother," {child.he} says. "She got nine. Nobody sat next to her in church for twenty years, and she died in March. I've come to ask you what she did."`],
@@ -158,7 +157,6 @@ export const VILLAGE = new Story('v2_a_village', {
         sorry: { if: 'how:teacher', say: `"Tell her that I didn't think."`, does: [new Bond('child', 'v2_av_stay', 14), new Bond('teacher', 'v2_av_light', 12), new Works('child', 'teacher')], ends: `"She said that you'd say that," {child.he} said, and {child.he} took a photograph out. It's the church door. There's a square on it that's paler than the rest. {child.He} stayed, in the end, and teaches at the school on the corner, and nobody has told {child.him} what the heating costs.` },
         pay: { if: 'how:kept', cost: 'bag', booked: 'a mailbag, twenty years late', say: `Give {child.him} what was in the bag.`, hint: `It'd be worth a good deal less than it was. It'd be the same number.`, does: [new Bond('child', 'v2_av_paid', 20), new Name('honour', 7), new Standing(2)], ends: `{child.He} counted it on your table, all of it, and wrote you a receipt. {child.He} asked you to sign the other half. It's going into the vestry, {child.he} said, with the paper that says three. {child.He} was at the airport by six. You found out later that {child.he} hadn't had the fare home until then.` },
         door: { if: 'how:kept', say: `"It was a long time ago."`, hint: `{child.He}'d agree with you.`, does: [new Slight('child', 'v2_av_lied', 26), new Name('menace', 2)], ends: `"It was a Thursday," {child.he} said. {child.He} didn't go home. {child.He} took a room across the street from you, and found some work, and {child.he} says good morning to you every day, by your whole name, all of it, very clearly.` },
-        ok: { if: (s) => s.x.how === undefined, say: `Ask {child.him} in.`, does: [new Bond('child', 'v2_av_stay', 8)], ends: `{child.He} wiped {child.his} feet for a long time. {child.He} looked round your kitchen, and then at the tap, and asked if {child.he} could turn it on.` },
       },
     },
   },
