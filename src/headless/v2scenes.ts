@@ -37,10 +37,10 @@ for (let n = 0; n < cities; n++) {
   const h = cityIn(YEARS[n % YEARS.length], seed + n, PATHS[n % PATHS.length], HERITAGE[n % 3]);
   const start = h.w!, fresh = JSON.stringify({ ...start, idx: undefined });
   const ours = [...SET_PIECES, ...ASKS, ...LONG_STORIES].filter((s) => { if (process.env.STORY && s.id !== process.env.STORY) return false; const y = yearOf(start.day), [a, b] = s.def.years ?? [0, 9999]; return y >= a && y <= b; }); if (!ours.length) continue;
-  const was = me(start), before = [was.id, was.rank, was.outfitId].join(), v2Before = JSON.stringify([start.v2?.scenes, start.v2?.annex]);
+  const day0 = start.day, was = me(start), before = [was.id, was.rank, was.outfitId].join(), v2Before = JSON.stringify([start.v2?.scenes, start.v2?.annex]);
   for (let life = 0; life < lives; life++) {
     const now = me(h.w!); if (life % REUSE === 0 || !isAlive(now) || !free(h.w!, now) || [now.id, now.rank, now.outfitId].join() !== before) h.load(JSON.parse(fresh) as World);
-    else { const [scenes, annex] = JSON.parse(v2Before.replace(/undefined/g, 'null')) as unknown[]; Object.assign(h.w!.v2!, { scenes: scenes ?? undefined, annex: annex ?? undefined, vigil: undefined, tape: undefined, dinner: undefined }); h.w!.player.talk = undefined; }
+    else { const [scenes, annex] = JSON.parse(v2Before.replace(/undefined/g, 'null')) as unknown[]; Object.assign(h.w!.v2!, { scenes: scenes ?? undefined, annex: annex ?? undefined, vigil: undefined, tape: undefined, dinner: undefined }); h.w!.player.talk = undefined; h.w!.day = day0; }
     const w = h.w!, c = (h as unknown as { c: Ctx }).c, rng = c.rng; for (let i = 0; i < life * 3 + n; i++) rng.next();
     for (const p of Object.values(w.people)) if (p.id === me(w).id) { p.wealth = 50000; if (life % 2 === 0) p.rep.honour = 40; }
     const story: Story = ours[Math.floor(life / 2 + (life % 2) * (ours.length > 1 ? 1 : 0)) % ours.length]; if (w.pending.length) w.pending = [];
@@ -52,7 +52,7 @@ for (let n = 0; n < cities; n++) {
     const could = (ch: Chapter) => (ch.own.with ?? []).every((k) => settled(ch, k)) && ch.written().every((l) => asksFor(l.line, ch.parts).uses.every((u) => ch.parts[u.key].of !== 'person' || settled(ch, u.key) || u.under.includes(u.key)));
     const rare = Object.values(story.chapters).filter(could).sort((x, y) => (seen[x.id] ?? 0) - (seen[y.id] ?? 0))[0];
     const night = Object.values(story.chapters).some((ch) => Object.keys(ch.own.answers).some((k) => opens.has(`${ch.id}:${k}`)));
-    if (life % (night ? 4 : 2) === 1 && rare && (life > lives / 4 || !seen[rare.id])) {
+    if (life >= Number(process.env.READ ?? 0) && life % (night ? 4 : 2) === 1 && rare && (life > lives / 4 || !seen[rare.id])) {
       w.pending = []; run.next = rare.key; run.day = w.day;
       // and as if whatever one of its answers asks for ("knows:yes") had been so
       const asks = Object.entries(rare.own.answers).sort(([x], [y]) => (seen[`${rare.id}:${x}`] ?? 0) - (seen[`${rare.id}:${y}`] ?? 0)).flatMap(([, a]) => [a.if ?? []].flat()).filter((q): q is string => typeof q === 'string' && /^\w+:\w+$/.test(q)).map((q) => q.split(':'));
@@ -81,7 +81,7 @@ for (let n = 0; n < cities; n++) {
       w.player.talk = undefined; if (!isAlive(me(w))) break;
       // an evening out, a job by the hour and a trial have checks of their own, and nothing else goes on while they do
       const v = w.v2!; if (v.small?.night) v.small.night = undefined; if (v.work?.outing) v.work.outing = undefined; if (v.court?.open) v.court.open = undefined;
-      const r = scenesNow(w).open[0]; if (r && r.next !== undefined && r.day > w.day + 1) { const skip = r.day - w.day - 1; r.day -= skip; for (const d of r.due) d.day -= skip; }
+      const r = scenesNow(w).open[0]; if (r && r.next !== undefined && r.day > w.day + 1) w.day = r.day - 1;   // nothing happens in between, but the dates are true
       h.step(1);
     }
     for (const r of scenesNow(w).open) if (isAlive(me(w))) no(`${r.story} never ended (at ${r.at}, next ${r.next}, over ${r.over})`);

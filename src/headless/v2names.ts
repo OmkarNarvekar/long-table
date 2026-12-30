@@ -78,6 +78,7 @@ function readStory(s: Story) {
     if ('vigil' in r) { const v = r.vigil as Vigil; marks.add(v.key); for (const g of v.def.gives ?? []) marks.add(g); }
   } };
   for (const ch of Object.values(s.chapters)) for (const a of Object.values(ch.own.answers)) for (const o of [a, ...(a.goes ?? [])]) for (const d of o.does ?? []) if (typeof d === 'object' && 'vigil' in d) { const v = d.vigil as Vigil; marks.add(v.key); for (const g of v.def.gives ?? []) marks.add(g); }
+  for (const taken of ['run', 'me', 'you', 'wait']) if (k.parts.has(taken) || new RegExp(`(?:Marks|Keeps)\\('${taken}'`).test(text)) no(`${s.id}: "${taken}" is a name that the engine uses itself`);
   if (!chapters.has(s.def.first)) no(`${s.id}: it begins with "${s.def.first}", and there's no such chapter`);
   for (const ch of Object.values(s.chapters)) {
     const parts = ch.parts as Record<string, never>, own = ch.own; line(k, ch.id, own.title as Say, parts); line(k, ch.id, own.words, parts); answers(k, ch.id, own.answers, parts);

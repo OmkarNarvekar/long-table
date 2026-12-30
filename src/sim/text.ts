@@ -228,6 +228,16 @@ export function obituary(w: World, rng: Rng, p: Person, cause: string, note?: De
 /** A memory, phrased for a dossier. `you` means the holder is the reader. */
 /** Lines for acts an extension adds: {who} did it, {you} remembers it (`your`, `You`), in {yr}. */
 export const MORE_LINES: Record<string, string> = {};
+/** Fills in the two people of such a line. `place`: at the head of a sentence, doing something ("and {who} paid"), or having it done. */
+function withPeople(line: string, say: (key: string, place: 'head' | 'does' | 'done', again: boolean) => string): string {
+  let who = 0;
+  return line.replace(/\{(who|you|You|your)\}('s\b)?/g, (x, k: string, own: string | undefined, at: number) => {
+    const before = line.slice(0, at), after = line.slice(at + x.length);
+    if (own && k === 'who') { const t = say('whose', 'done', who++ > 0); return at ? t : t.charAt(0).toUpperCase() + t.slice(1); }
+    const place = /(^|[.!?]["”]? +)$/.test(before) ? 'head' : /\b(?:and|but|that|when|if|because|where|what|until|while|before|after|as|since|how|why|which|so|than|once)\s+$|, $/.test(before) && /^ (?!(?:and|or|in|at|to|for|with|on|before|after|about|down|up|out|off|back|again|twice|once|by|from|of|so)\b)\w/.test(after) || /^(?:'d| (?:didn't|did|had|hadn't|was|wasn't|were|has|would|wouldn't|could|couldn't|never))\b/.test(after) ? 'does' : 'done';
+    return say(k, place, k === 'who' && who++ > 0);
+  });
+}
 export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): string {
   const subj = w.people[m.subject];
   const orig = P(w, m.orig);
@@ -938,16 +948,22 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     sat_beside: `${doer} had ${hm} in the next chair in ${yr}, where everybody could see who it was.`,
     sat_lower_down: `${doer} gave ${vref} a better chair than ${hs} in ${yr}.`,
   };
-  const more = MORE_LINES[m.act]?.replace('{who}', doer).replace(/\{(you|You|your)\}/g, (_x, k: string) => (k === 'you' ? hm : k === 'You' ? Hh : hs)).replace('{yr}', String(yr));
+  const more = MORE_LINES[m.act] && withPeople(MORE_LINES[m.act], (k, place, again) => {
+    if (k === 'your') return hs; if (k === 'whose') return yours ? 'your' : again ? hisOf(subj) : `${nm(subj)}'s`;
+    if (k !== 'who') return place === 'head' || k === 'You' ? Hh : place === 'does' ? hh : hm;
+    // whoever did it has a name the first time, and after that is he or she, if it's plain who that is
+    const name = !again ? (place === 'head' ? doer : dm) : yours ? 'you' : subj.sex !== holder.sex || you ? (place === 'done' ? himOf(subj) : heOf(subj)) : subj.first;
+    return place === 'head' ? name.charAt(0).toUpperCase() + name.slice(1) : name;
+  }).replace('{yr}', String(yr));
   const line = more ?? tbl[m.act] ?? `${doer} ${m.act.replace(/_/g, ' ')} in ${yr}.`;
-  const right = line.replace(/\b([Yy])ou was\b/g, '$1ou were').replace(/\bhim was\b/g, 'he was').replace(/\bher was\b/g, 'she was');
-  return (yours ? toYou(right) : right) + heard;
+  const right = line.replace(/\b([Yy])ou was\b/g, '$1ou were').replace(/\b([Yy])ou has\b/g, '$1ou have').replace(/\b([Yy])ou (say|know|think)s\b/g, '$1ou $2').replace(/\b([Hh]e|[Ss]he) were\b/g, '$1 was').replace(/\bhim was\b/g, 'he was').replace(/\bher was\b/g, 'she was');
+  return (yours && !/^\{you\}/i.test(MORE_LINES[m.act] ?? '') ? toYou(right) : right) + heard;
 }
 
 const [heOf, hisOf, himOf] = [he, his, him];
 /** "You was seen, and has been" into "You were seen, and have been": only where it is still the one who did it that the sentence is about. */
 const toYou = (s: string) => s.replace(/^You was\b/, 'You were').replace(/^You is\b/, 'You are').replace(/^You has\b/, 'You have').replace(/^You's\b/, 'Your')
-  .replace(/, and was (?=told|sick|quiet|not wanted|fed|seen|paid|never|home|back|a federal)/g, ', and were ').replace(/,? and has (?=been|not|never|taken|kept|the radio|her nose)/g, ', and have ')
+  .replace(/, and was (?=told|sick|quiet|civil|very|polite|asked|not wanted|fed|seen|paid|never|home|back|a federal)/g, ', and were ').replace(/,? and has (?=been|not|never|taken|kept|the radio|her nose)/g, ', and have ')
   .replace(', and ever since has been', ', and ever since have been').replace(/^You (?=have hardly|are|grew up|brought|took)(.*)\band (still |sometimes )?(knows|checks|complains|wonders|crosses|has)\b/, (_m, a: string, b: string | undefined, v: string) => `You ${a}and ${b ?? ''}${v === 'has' ? 'have' : v === 'crosses' ? 'cross' : v.replace(/s$/, '')}`)
   .replace(/^You knows\b/, 'You know').replace(/\bwhich you wears\b/, 'which you wear').replace('and always has been', 'and always have been');
 const You = (you: boolean, h: Person) => (you ? 'You' : He(h));

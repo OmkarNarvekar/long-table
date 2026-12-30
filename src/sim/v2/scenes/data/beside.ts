@@ -265,7 +265,7 @@ export const BESIDE = new Story('v2_beside', {
     v2_beside_railings: '{who} stood outside {your} school at three in {yr}, and wasn\'t anybody\'s uncle.',
     v2_beside_supper: '{who} sat {you} down across from somebody in {yr}, with the children there, and it was all right.',
     v2_beside_river: '{who} asked {you} to supper in {yr}, and {you} left before the fruit.',
-    v2_beside_name: '{who} went to the head of the table in {yr}, and put {who} down for {you}.',
+    v2_beside_name: '{who} went to the head of the table in {yr}, and vouched for {you}.',
     v2_beside_answer: '{who} said in {yr} that if somebody talked, it was {who} who\'d answer for it.',
     v2_beside_turned: '{you} took up pigeons in {yr}, on account of {who}.',
     v2_beside_wall: '{who} saw to it in {yr} that {you} had the chair by the wall.',

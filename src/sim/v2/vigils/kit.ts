@@ -238,8 +238,8 @@ export function vigilView(c: Ctx) {
     have: v.have.map((k) => ({ key: k, ...(def.things?.[k] ?? { label: k, tip: '' }) })), notes: v.notes, log: v.log.slice(-6), came: v.came,
     people: seats as { id: number; note?: string; mood?: Mood; gone?: boolean; stamp?: string; good?: boolean }[], drawn: def.drawn?.(s) ?? {},
     beat: b && { key: v.beat, n: v.seen.length, title: line(s, b.title), words: line(s, b.words)!, says: says === undefined ? undefined : { who: { id: says }, t: line(s, b.says!.t)! }, who: who === undefined ? undefined : { id: who, mood: typeof b.mood === 'function' ? b.mood(s) : b.mood }, noise: b.noise },
-    answers: b ? answersOf(s).map(({ key, a, off }) => { const p = a.blind ? undefined : oddsOf(s, a), cost = costs(s, a); return { key, say: line(s, a.say, a.of)!, hint: line(s, a.hint, a.of), off, odds: p, why: line(s, a.why, a.of), money: cost > 0 ? Math.round(cost) : undefined, hard: a.hard, sure: a.sure, of: a.of, spot: a.spot, noise: a.noise }; }) : [],
-    leave: def.leave, walk: def.walk && { tip: def.walk.tip, sure: def.walk.sure },
+    answers: b ? answersOf(s).map(({ key, a, off }) => { const p = a.blind ? undefined : oddsOf(s, a), cost = costs(s, a); return { key, say: line(s, a.say, a.of)!, hint: line(s, a.hint, a.of), off, odds: p, why: line(s, a.why, a.of), money: cost > 0 ? Math.round(cost) : undefined, hard: a.hard, sure: line(s, a.sure, a.of), of: a.of, spot: a.spot, noise: a.noise }; }) : [],
+    leave: line(s, def.leave), walk: def.walk && { tip: line(s, def.walk.tip)!, sure: line(s, def.walk.sure)! },
     end: e && { key: v.end!, word: e.word, good: e.good, words: line(s, e.words)!, marks: v.marks, home: e.home ?? 'Go home' },
   };
 }

@@ -30,11 +30,14 @@ export const openLines = (s: Stage, say: Say): string[] => linesOf(say).filter((
 const begins = (so: string, rest: string) => !(/[?!]["”] +$/.test(so) && /^ (said|says|asked|asks|wanted|shouted)\b/.test(rest)) && (!so.trim() || /[.!?]["”]? +$|\n$/.test(so) || /(^|[.!?]["”]? +|\n)["“]$/.test(so));
 export function speak(s: Stage, line: string): string {
   let so = '', from = 0;   // what has been said, and how far into the line that is
-  const all = line.replace(EITHER, (m: string, when: string, yes: string, no: string | undefined, at: number) => {
-    const said = s.holds(when.trim()) ? yes : no ?? '', t = said.trim(); if (!t) return '';
-    // the space inside a bracket only counts where one sentence has ended and the next begins
-    return (/^\s/.test(said) && /[.!?,;:]["”]?$/.test(line.slice(0, at)) ? ' ' : '') + t + (/\s$/.test(said) && /^[\w{"“]/.test(line.slice(at + m.length)) ? ' ' : '');
-  });
+  let all = '', at = 0;
+  for (const m of line.matchAll(EITHER)) {
+    all += line.slice(at, m.index); at = m.index + m[0].length;
+    const said = s.holds(m[1].trim()) ? m[2] : m[3] ?? '', t = said.trim(); if (!t) continue;
+    // the space inside a bracket only counts where one sentence has ended and the next begins (which may be in the bracket before it)
+    all += (/^\s/.test(said) && /[.!?,;:]["”]?$/.test(all) ? ' ' : '') + t + (/\s$/.test(said) && /^[\w{"“[]/.test(line.slice(at)) ? ' ' : '');
+  }
+  all += line.slice(at);
   for (const m of all.matchAll(GAP)) { so += all.slice(from, m.index); from = m.index + m[0].length; so += gap(s, line, m[1], m[2] ?? '', m[3], begins(so, all.slice(from))); }
   return (so + all.slice(from)).replace(/  +/g, ' ').replace(/ ([.,;])/g, '$1').trim();
 }

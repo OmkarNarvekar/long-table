@@ -98,7 +98,7 @@ export const TRAM = new Story('v2_s_tram', {
     v2_tram_turned: '{you} sent a boy to {who} in {yr}, and {who} sent him away.',
     v2_tram_hat: '{who} came in for a hat in {yr}, a minute after {you} had paid to be told that {who} was dead.',
     v2_tram_plate: '{who} gave {you} back half of a photograph in {yr}. It was the half with {your} hand in it.',
-    v2_tram_nobody: '{you} waited for somebody in a restaurant in {yr}, and thinks that {who} could say why he never came.',
+    v2_tram_nobody: '{you} waited for somebody in a restaurant in {yr}. {who} could say why nobody came.',
     v2_tram_came: '{who} was dead for a week in {yr}, and {you} went to the service.',
     v2_tram_desk: '{who} told {you} something in {yr} that the desk is still laughing about.',
     v2_tram_lawyer: '{who} sent a lawyer down for {you} in {yr}, and they\'d hardly met.',
