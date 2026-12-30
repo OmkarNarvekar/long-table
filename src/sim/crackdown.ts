@@ -838,7 +838,7 @@ function crackOffers(c: Ctx): Offer[] {
   };
   const agent = cd.force.map((id) => w.people[id]).find((p) => isAlive(p) && !isInside(w, p) && weaknessOf(p) && !(cd.bought ?? []).includes(p.id) && p.id !== cd.inside && !quiet(`cd_inside:${p.id}`));
   if (senior && agent && cd.inside === undefined) add('cd_inside', 1.2, 90, { agent: agent.id }, agent.id);
-  const wit = witnessesOf(w, cd).find((p) => !quiet(`cd_witness:${p.id}`));
+  const wit = witnessesOf(w, cd).find((p) => p.id !== w.player.charId && !quiet(`cd_witness:${p.id}`));
   if (senior && wit) add('cd_witness', 1, 60, { witness: wit.id }, wit.id);
   if (top && cd.struck === undefined && (w.day - cd.started) / 30.44 >= 3) add('cd_lead', 0.5, 120, {}, cd.id);
   const rival = feedable(w, o).find((x) => x.kind !== 'family' && !cd.fed.includes(x.id) && !quiet(`cd_feed:${x.id}`));

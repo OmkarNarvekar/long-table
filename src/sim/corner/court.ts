@@ -85,7 +85,7 @@ function returned(w: World, x: Waiting): string {
 /** What somebody has come about, in a few words: "the goat". Nothing, if he wouldn't tell the boy. */
 export function about(w: World, x: Waiting): string | undefined {
   const k = x.back?.k ?? x.k, t = k === 'stood' ? 'that night at the door' : k.startsWith('q:') ? quarrel(k)[0] : k.startsWith('n:') ? NEEDS_ABOUT[k.split(':')[1]] : CASES_ABOUT[k];
-  return t && own(w, tell(t, P(w, x.who)!, P(w, x.about), '', kinOf(w, x)));
+  return t && own(w, tell(`about ${t}`, P(w, x.who)!, P(w, x.about), '', kinOf(w, x)).slice(6));
 }
 /** Is it something that a person could smile at? */
 export const isLight = (x: Waiting) => !x.back && !GRAVE.has(x.k.startsWith('n:') ? x.k.split(':')[1] : x.k) && (/^[qn]:/.test(x.k) || x.k in CASES_ABOUT);

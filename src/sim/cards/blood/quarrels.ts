@@ -6,9 +6,13 @@ import * as hostility from '../../hostility';
 import * as schemes from '../../schemes';
 import * as table from '../../table';
 import * as variety from '../../variety';
-import { NotePart } from '../../directors/parts';
+import type { Cast } from '../../director';
+import { anew } from '../../again';
+import { NotePart, PersonPart, ReasonPart } from '../../directors/parts';
 import { him, memoryLine, nm } from '../../text';
-import { has, houseMembers, isAlive, recompute, rel, remember, skill } from '../../world';
+import { has, houseMembers, isAlive, recompute, rel, remember, siblings, skill, type Ctx } from '../../world';
+import { yearOf } from '../../calendar';
+import type { Person } from '../../types';
 import { EVENT } from '../formula';
 import type { Stage } from '../stage';
 import { asking, blow, BossOf, Given, Named } from './kit';
@@ -128,24 +132,53 @@ const insulted = asking({ stamp: 'IN PUBLIC', art: 'table', waits: null }, { rui
 
 // ---------------------------------------------------------------- an offer of peace
 
+/** Somebody of theirs, who might be sent: a sister, whoever they married. Never one of the player's own house. */
+class Sent extends PersonPart {
+  constructor(private readonly of_: string, private readonly kin: (c: Ctx, p: Person) => (Person | undefined)[]) { super({ age: [18, 90], optional: true }); }
+  protected pool(c: Ctx, so: Cast): Iterable<Person> {
+    const p = c.w.people[Number(so[this.of_])], you = c.w.people[c.w.player.charId];
+    return p ? this.kin(c, p).filter((q): q is Person => !!q && q.houseId !== you.houseId) : [];
+  }
+}
+const CHURCH = new Set(['italian', 'irish', 'polish', 'puertorican', 'dominican']);
+/** How the word is brought: who carries it, who carries the answer back, and when it can be brought like that. */
+interface Bearer { when?: (c: Ctx, x: Cast) => boolean; words: string; back: string }
+const at = (c: Ctx) => yearOf(c.w.day);
+const BEARERS: Record<string, Bearer> = {
+  priest: { when: (c, x) => CHURCH.has(c.w.people[Number(x.from)].heritage), words: `A priest from the parish comes to the door with his hat in his hands, looking like the one in trouble. [mama? Your mother has already given him coffee and an opinion. ]{from.name} wants to put things right between you.`, back: `The priest took the message back, crossed himself, and went to find a drink.` },
+  sister: { when: (_c, x) => x.sister !== undefined, words: `{sister.full} came to your door with a cake in a box and wouldn't come in. {from.name} is {sister.his} {from.brother}. {sister.He} said {from.he} wanted to put things right between you, before it was too late for both of you. {sister.He} said it twice, in case you missed it the first time.`, back: `{sister} listened to it on the step. {sister.He}'d left the cake on the radiator, and {sister.he} went back for it.` },
+  mate: { when: (_c, x) => x.mate !== undefined, words: `{mate.full} was at the butcher's when you were, which isn't {mate.his} butcher. {mate.He} let two people go ahead of {mate.him}. {from.name} doesn't sleep, {mate.he} said, and gets up and checks the doors, and would sit down with you if you'd sit down.`, back: `{mate} nodded, and paid for {mate.his} chops, and forgot to take them.` },
+  lawyer: { words: `A lawyer you never met telephoned, very polite and very expensive. His client, {from.name}, wants a sit-down: neutral ground, no guns, two men each, and the old business finished.`, back: `The lawyer said that he quite understood. He'd be sending {from.name} a bill for the call.` },
+  grave: { words: `At a funeral, at the graveside, {from.name} came and stood next to you and said, to the hole in the ground and not to you, that this had gone on long enough.`, back: `{from.name} threw in a handful of earth, and went back round to the other side of the grave.` },
+  note: { words: `A note came under the door, in careful handwriting, no signature, on the back of a racing form with three horses circled and none of them a winner. You knew the hand. {from.name} wants to talk.`, back: `You wrote it on the same piece of paper and sent it back. One of the three horses came in on Saturday.` },
+  waiter: { words: `The waiter put down a bottle that nobody at your table had asked for. It was from {from.name}, by the window, eating alone with {from.his} back to the whole room, so that you could see it. There was a card with it. It said, "Enough?"`, back: `The waiter took the bottle back across the room with the cork still in it. Everybody in the place watched it go by.` },
+  boy: { words: `A boy of about nine stopped you on the corner and said it all in one breath, with his eyes shut: {from.name} says it's enough now and will you sit down and talk about it, and you're to give him a quarter. {from.name} had already given him one. You could see the shape of it in his sock.`, back: `The boy said it over to himself twice, to be sure of it, and ran. You were out a quarter.` },
+  barber: { when: (c) => c.w.people[c.w.player.charId].sex === 'm', words: `The barber stopped with the razor under your chin. He'd been asked to mention something, he said, and he'd been working up to it since the hot towel. {from.name} wants it finished between you, and would come here to do it, after hours, with the blind down.`, back: `The barber said that he'd only been asked to mention it. He finished the other side without a word, and he nicked you.` },
+  chair: { words: `Two men carried a chair up your stairs. It was the one that got broken, or one very like it, and somebody had mended the leg and put new cane in the seat. {from.name} sent it. The men had been told to say that there's another just the same at {from.his} place, on the other side of a table.`, back: `The two men carried the chair down again. It was harder going down, and you could hear about it for three floors.` },
+  bell: { when: (c) => at(c) >= 1925, words: `The telephone rang at ten past one in the morning, and nobody spoke. It rang again at twenty past. "It's me," said {from.name}. "I'm not drunk. I'm tired of it. Aren't you tired of it?" There was a clock going at the other end.`, back: `You could hear {from.him} breathing, and the clock. Then {from.he} said good night, quite politely, and hung up.` },
+  doctor: { words: `You share a doctor with {from.name}, it turns out. He told you so with the cold thing on your back. {from.name} was in on Monday about {from.his} stomach, and it's you, the doctor says. He's prescribed a dinner. He'd like the two of you to have it together.`, back: `The doctor wrote it down. He told you to cut out coffee, and said that he'd be putting {from.name} on milk.` },
+};
+const bearer = (s: Stage) => BEARERS[String(s.x.how)] ?? BEARERS.note;
 const refusal = {
   does: [(s: Stage) => remember(s.w, s.p('from')!.id, s.you.id, { kind: 'slight', act: 'refused_favour', w: 10 })],
-  ends: `The priest took the message back, crossed himself, and went to find a drink.`,
+  ends: Object.entries(BEARERS).map(([k, b]): [string, string] => [`how:${k}`, b.back]),
 };
 
 const peace = blow('AN OFFER OF PEACE', 'table')('peace_offered', {
   formula: EVENT, waits: 14,
   cast: {
     from: new Named(),
-    offer: new NotePart((c, x) => variety.peaceText(c.w, c.w.people[Number(x.from)])),
+    sister: new Sent('from', ({ w }, p) => siblings(w, p).filter((q) => q.sex === 'f')), mate: new Sent('from', ({ w }, p) => [w.people[p.spouse ?? -1]]),
+    mama: new ReasonPart({ yes: ({ w }) => isAlive(w.people[w.people[w.player.charId].mother ?? -1]) }, true),
+    how: new NotePart((c, x) => anew(c, 'peace', Object.keys(BEARERS).filter((k) => BEARERS[k].when?.(c, x) ?? true))),
     old: new NotePart(({ w }, x) => { const me = w.people[w.player.charId], m = hostility.definingMemory(w, me.id, Number(x.from)); return m ? memoryLine(w, me, m, true) : ''; }, true),
   },
-  title: `{from.name} wants to talk`,
-  words: [['old', `{offer}\n\nYou have not forgotten. {old}`], ['!old', `{offer}`]],
+  title: [`{from.name} wants to talk`, `Enough, says {from.name}`, `A word from {from.name}`],
+  words: Object.entries(BEARERS).map(([k, b]): [string, string] => [`how:${k}`, `${b.words}[old? \n\nYou have not forgotten. {old}]`]),
   answers: {
     accept: {
       say: `"Tell {from.him} I will come. Tell {from.him} I will bring the wine."`, hint: `Grievances lighten. Not all of them.`,
-      goes: [{ when: (s) => isAlive(s.p('from')), does: [(s) => acts.reconcile(s.c, s.you, s.p('from')!, 'in a priest\'s study')], ends: `` }, refusal],
+      goes: [{ when: (s) => isAlive(s.p('from')), does: [(s) => acts.reconcile(s.c, s.you, s.p('from')!, s.x.how === 'priest' ? 'in a priest\'s study' : 'at a table that belonged to neither of them')], ends: `` }, { ...refusal, ends: `It was too late. {from.name} is past sitting down with anybody.` }],
     },
     refuse: { say: `"Tell {from.him} I remember."`, hint: `{from.He} will remember being refused.`, ...refusal },
   },

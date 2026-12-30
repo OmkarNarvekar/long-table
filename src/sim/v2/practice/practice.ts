@@ -15,7 +15,7 @@ import { CROOKED } from '../crooked';
 import { addPay } from '../openly';
 import { list as docket } from '../court/letters';
 import { casesNow } from '../court/state';
-import { acts, era, free, isAlive, lim, me, mine, P, pay, raise, v2, yearOf, $, type Ctx, type Part, type World } from '../kit';
+import { acts, bornTo, era, free, isAlive, lim, me, mine, P, pay, raise, v2, yearOf, $, type Ctx, type Part, type World } from '../kit';
 import { gameOf } from '../small';
 import { caseCaller, opponent, paperCaller, stairs } from './callers';
 import { DECK, ERRANDS, SENT, TUESDAYS, wants, type LawCard } from './data/deck';
@@ -63,7 +63,7 @@ function start(c: Ctx, o: NewGameOpts, year?: number) {
   if (f) { p.sex = 'f'; if (!o.firstName) p.first = pickFirst(c, p.heritage, 'f', [], p.houseId); }
   p.skills.cunning = Math.max(p.skills.cunning, 11); p.skills.presence = Math.max(p.skills.presence, 10); p.skills.discretion = Math.max(p.skills.discretion, 9); p.standing = 6; p.ambition = { kind: 'legit', since: w.day }; p.wealth = era(w, 190);
   const kin = Object.values(w.people).filter((q) => isAlive(q) && q.houseId === p.houseId), mother = makePerson(c, { sex: 'f', age: Math.max(...kin.map((q) => age(w, q))) + rng.int(19, 26), heritage: p.heritage, houseId: p.houseId, last: p.last, hood: p.hood, tier: 'full', role: 'homemaker' });
-  for (const q of kin) { q.mother = mother.id; mother.children.push(q.id); }
+  for (const q of bornTo(kin)) { q.mother = mother.id; mother.children.push(q.id); }
   bumpGen(w); v2(w).start = 'law'; gameOf(w).quiet = w.day + 1; /* nobody asks somebody like this to climb over a wall */ openDoor(c); raise(c, 'v2_p_begin', {}, true);
 }
 /** What has been signed comes due on its own day. */

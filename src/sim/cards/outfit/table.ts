@@ -452,12 +452,14 @@ function back(s: Stage, id: number) {
   if (q) { remember(w, q.id, p.id, { kind: 'debt', act: 'paid_for_campaign', w: 18 }); s.x.horse = q.id; }
 }
 const counter = inPerson('seats');
+/** By the surname, unless there are two of it on the ballot. */
+const called = (s: Stage, all: readonly { id: number }[], id: number) => { const p = s.w.people[id]; return all.some((x) => x.id !== id && s.w.people[x.id].last === p.last) ? `${p.first} ${p.last}` : p.last; };
 /** One answer for each name on the ballot, so the answers are worked out. How they end is the same for all of them. */
 class Campaign extends Desk {
   answers(s: Stage): Record<string, Answer> {
     const { back: backed, ...rest } = super.answers(s), e = race(s), from = s.holds(step) ? 'the box' : 'the family';
     const backs = (e?.candidates ?? []).map((cd): [string, Answer] => [`back_${cd.id}`, {
-      ...backed, if: undefined, say: `"Put our money behind ${s.w.people[cd.id].last}."`, hint: `{ofcost} from ${from}. Ward bosses, unions and papers you hold will push the same way.`, does: [(t) => back(t, cd.id)],
+      ...backed, if: undefined, say: `"Put our money behind ${called(s, e!.candidates, cd.id)}."`, hint: `{ofcost} from ${from}. Ward bosses, unions and papers you hold will push the same way.`, does: [(t) => back(t, cd.id)],
     }]);
     return { ...Object.fromEntries(backs), ...rest };
   }

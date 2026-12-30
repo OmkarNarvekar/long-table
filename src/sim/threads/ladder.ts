@@ -450,7 +450,7 @@ function waitLetter(c: Ctx, t: Thread, o: Outfit, p: Person, b: Person): Told {
   const open: Told[] = [], news = n ? sinceThen(c, t, o, p, checks, ahead).slice(0, 2) : [], up = agreed(c);
   if (!n) {
     if (up?.id === b.id) open.push(say(b, ['The boss has said it', '{M} has said your name {self}, out loud, and nobody at the table could find anything to add.'])!);
-    else if (up ?? v) open.push(say((up ?? v)!, one(c, t, 'open', up ? [...UP, ['Between the soup and the fish', `Your name is up. {M} did it between the soup and the fish, and ${called(w, b)} said that ${he(b)}'d heard of you.`] as Told] : passes(checks, 'sponsor') && SOFT || []) as Told)!);
+    else if (up ?? v) { const y = say((up ?? v)!, one(c, t, 'open', up ? [...UP, ['Between the soup and the fish', `Your name is up. {M} did it between the soup and the fish, and ${called(w, b)} said that ${he(b)}'d heard of you.`] as Told] : passes(checks, 'sponsor') && SOFT || []) as Told | undefined); if (y) open.push(y); }
   } else {
     for (const x of news) { const y = say(x.about, one(c, t, x.slot, x.lines)); if (y) open.push(y); }
     if (!open.length) {

@@ -130,7 +130,7 @@ const toDocks = (_c: Ctx, _p: Person, k: Person) => { k.role = 'dockworker'; };
 
 const NEEDS_BY: Record<string, Formula> = {
   bed: new Plea({ who: [children, grandchildren, nephews], sex: 'm', age: [4, 15] }),
-  nephew: new Plea({ who: [children, nephews, siblings, matesSiblings, cousins], sex: 'm', age: [16, 34], passing: { kin: 'nephew', k: 'the boy', line: 'He was only ever here on a visit. He goes home to Scranton on the day that it\'s settled.' } }),
+  nephew: new Plea({ who: [children, nephews, siblings, matesSiblings, cousins], sex: 'm', age: [16, 34], passing: { kin: 'nephew', k: 'the boy', line: 'The boy was only ever here on a visit. The boy goes home to Scranton on the day that it\'s settled.' } }),
   school: new Plea({ who: [children, grandchildren, nephews], sex: 'f', age: [6, 11] }),
   stove: new Plea({ who: [children, grandchildren], age: [0, 4] }),
   coat: new Plea({ who: [children, grandchildren], sex: 'm', age: [6, 17] }),

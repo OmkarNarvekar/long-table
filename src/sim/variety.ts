@@ -6,7 +6,7 @@ import { numberWord } from './text';
 import { HOODS } from './data/places';
 import { yearOf } from './calendar';
 import { anew } from './again';
-import type { Ctx } from './world';
+import { isAlive, type Ctx } from './world';
 
 const He = (p: Person) => (p.sex === 'm' ? 'He' : 'She');
 const he = (p: Person) => (p.sex === 'm' ? 'he' : 'she');
@@ -46,17 +46,7 @@ export function beatenText(w: World, p: Person, by: Person): string {
     `You can breathe through one side of your nose. The doctor, a little Greek with cold hands, says the ribs will knit by spring. ${nm(by)} didn't even come ${self(by)}. Sent the boys, like you were a delivery.`,
     `They got you in the vestibule of your own building, three of them, with the bulb unscrewed. It took a minute. You lay on the tiles and listened to them go, nice and slow, one of them whistling. They were ${nm(by)}'s boys, and they made sure you knew it.`,
     `Two guys waited behind the club with a tyre iron. You'll be walking with a cane till summer. Before they left, one of them crouched down, close enough for you to smell his breakfast, and told you who sent them. He said it twice, nice and clear: ${nm(by)}.`,
-    `You woke up in the hospital with your jaw wired and your mother in the chair with her rosary going. The nurse says a milkman found you in the gutter on ${street}. The men who did it kept saying a name while they worked, so you'd have it for later: ${nm(by)}.`,
-  ]);
-}
-
-export function peaceText(w: World, f: Person): string {
-  return vpick(w.day + f.id, [
-    `A priest from the parish comes to the door with his hat in his hands, looking like the one in trouble. Your mother has already given him coffee and an opinion. ${nm(f)} wants to put things right between you.`,
-    `${nm(f)}'s sister came to your door with a cake in a box and wouldn't come in. She said ${he(f)} wanted to put things right between you, before it was too late for both of you. She said it twice, in case you missed it the first time.`,
-    `A lawyer you never met telephoned the club, very polite and very expensive. His client, ${nm(f)}, wants a sit-down: neutral ground, no guns, two men each, and the old business finished.`,
-    `At a funeral, at the graveside, ${nm(f)} came and stood next to you and said, to the hole in the ground and not to you, that this had gone on long enough.`,
-    `A note came under the door, in careful handwriting, no signature, on the back of a racing form with three horses circled and none of them a winner. You knew the hand. ${nm(f)} wants to talk.`,
+    `You woke up in the hospital with your jaw wired and ${isAlive(w.people[p.mother ?? -1]) ? 'your mother in the chair with her rosary going' : 'a policeman in the chair with his hat on his knee, asleep'}. The nurse says a milkman found you in the gutter on ${street}. The men who did it kept saying a name while they worked, so you'd have it for later: ${nm(by)}.`,
   ]);
 }
 

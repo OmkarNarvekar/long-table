@@ -1,6 +1,7 @@
 // Is he told the same thing twice? Plays lives of the second edition, answers everything, and compares each letter with all that he has read in
 // the two years before it, with the names, the sums and he or she taken out. A letter that says again, in the same words, what he read in the last
 // year has come round too soon. `npx tsx src/headless/repeats.ts <seed> <years> <paths,comma> [json]`
+// It fails above 3 in 100 letters or 8 in 100 endings, or when one kind of letter keeps coming back in the words it had.
 // With `show:<kind>,<kind>` instead of json, every letter of those kinds is printed in full, and what he had read before is in ‹brackets›.
 import { SimHost } from '../sim/host';
 import { advanceDay } from '../sim/tick';
@@ -44,6 +45,12 @@ for (const [i, path] of paths.split(',').entries()) {
 }
 if (how === 'json') console.log(JSON.stringify({ rows, letters, again, days }));
 else if (!show.length) {
-  for (const [k, r] of Object.entries(rows).sort((a, b) => b[1].again + b[1].endsAgain - a[1].again - a[1].endsAgain).slice(0, 40)) console.log(`${k}: ${r.again} of ${r.n} in words he knew (${r.soon} within a year), endings ${r.endsAgain} of ${r.ends}`);
-  console.log(`${letters} letters in ${(days / 365).toFixed(1)} years: ${(100 * again / letters).toFixed(1)}% in words he had read in the two years before`);
+  const all = Object.entries(rows), ends = all.reduce((n, [, r]) => n + r.ends, 0), same = all.reduce((n, [, r]) => n + r.endsAgain, 0);
+  for (const [k, r] of all.sort((a, b) => b[1].again + b[1].endsAgain - a[1].again - a[1].endsAgain).slice(0, 40).filter(([, r]) => r.again + r.endsAgain)) console.log(`${k}: ${r.again} of ${r.n} in words he knew (${r.soon} within a year), endings ${r.endsAgain} of ${r.ends}${r.eg ? `\n    ${r.eg}` : ''}`);
+  console.log(`${letters} letters in ${(days / 365).toFixed(1)} years: ${(100 * again / letters).toFixed(1)}% in words he had read in the two years before, and ${(100 * same / Math.max(1, ends)).toFixed(1)}% of what came of them`);
+  // one that comes back in the same words more often than not is written too thinly for how often it comes, whatever the rest are like
+  const thin = all.filter(([, r]) => r.again >= 3 && r.again >= r.n / 3).map(([k]) => k), bad = [again > letters * 0.03 && 'too many letters come back in the same words', same > ends * 0.08 && 'too many of the endings do', thin.length && `these need more tellings, or a rest: ${thin.join(', ')}`].filter(Boolean);
+  for (const b of bad) console.log(`FAIL ${b}`);
+  console.log(bad.length ? 'repeats: something is told twice' : 'repeats: he is not told the same thing twice');
+  if (bad.length) process.exitCode = 1;
 }

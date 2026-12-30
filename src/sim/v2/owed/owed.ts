@@ -26,7 +26,7 @@ const KIN: Record<NonNullable<Reason['kin']>, (w: World, p: Person) => boolean> 
 /** Somebody who'd ask him. They know him, or they know somebody who does. Nobody asks twice in three years, and it's for something that he hasn't heard about lately. */
 export function asks(c: Ctx): Offer | undefined {
   const { w, rng } = c, { y, m } = dateOf(w.day), { had } = owedNow(w), p = about(c, (q) => q.houseId !== me(w).houseId && q.outfitId === null && age(w, q) >= 20 && age(w, q) < 66 && q.hood === me(w).hood && q.role !== 'child' && q.wealth < era(w, 260) && w.day - (had[`ask:${q.id}`] ?? -9999) > 1100); if (!p) return undefined;
-  const all = REASONS.filter((x) => (!x.years || (y >= x.years[0] && y <= x.years[1])) && (!x.cold || m > 9 || m < 3) && (!x.men || p.sex === 'm' || y >= x.men)), one = (l: Reason[]) => { const t = unheard(c, 'od:why', l.map((x) => x.says)); return l.find((x) => x.says === t)!; };
+  const all = REASONS.filter((x) => (!x.years || (y >= x.years[0] && y <= x.years[1])) && (!x.cold || m > 9 || m < 3) && (!x.men || p.sex === 'm' || y >= x.men) && age(w, p) >= (x.from ?? 0)), one = (l: Reason[]) => { const t = unheard(c, 'od:why', l.map((x) => x.says)); return l.find((x) => x.says === t)!; };
   let r = one(all); const bent = rng.chance(r.bent); if (!bent && r.kin && !KIN[r.kin](w, p)) r = one(all.filter((x) => !x.kin || KIN[x.kin](w, p)));
   return { kind: 'v2_d_ask', with: { who: p.id, key: r.key, bent: bent ? 'yes' : 'no', sum: sumOf(w, r.key), asked: 'no' }, taken: () => { had.asked = had[`ask:${p.id}`] = w.day; heard(w, 'od:why', all.map((x) => x.says), r.says); } };
 }

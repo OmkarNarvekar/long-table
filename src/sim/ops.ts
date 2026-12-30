@@ -296,13 +296,16 @@ export function declareWar(c: Ctx, a: Outfit, b: Outfit, cause: string): War | u
   w.metrics.wars++;
   initFronts(c, war);
   const ba = P(w, a.boss), bb = P(w, b.boss);
-  chron(w, {
+  const news = chron(w, {
     kind: 'war', head: `${cap(a.name)} and ${b.name} at war`,
     text: `${cap(a.name)} and ${b.name} are at war over ${cause}. ${ba && bb ? `${nm(ba)} and ${nm(bb)} have not been in the same room since.` : ''} On the street the men have stopped sitting with their backs to doors.`,
     people: [ba?.id, bb?.id].filter((x): x is number => x !== undefined), houses: [ba?.houseId, bb?.houseId].filter((x): x is number => x !== undefined), weight: 4, public: true,
   });
   const pl = w.people[w.player.charId];
-  if (pl && isAlive(pl) && (pl.outfitId === a.id || pl.outfitId === b.id)) raise(c, 'war', { war: war.id });
+  if (pl && isAlive(pl) && (pl.outfitId === a.id || pl.outfitId === b.id)) {
+    raise(c, 'war', { war: war.id });
+    if (w.pending.some((d) => d.kind === 'war' && d.ctx.war === war.id)) news.told = true;   // his own war, and the letter says so
+  }
   return war;
 }
 

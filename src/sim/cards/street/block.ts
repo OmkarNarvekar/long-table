@@ -6,6 +6,8 @@ import { PlacePart, PersonPart, ReasonPart, type AsksPerson } from '../../direct
 import { remember, isAlive, has, skill, type Ctx } from '../../world';
 import { cover } from '../../seats';
 import { inLife, outfitOf, price, year } from '../../scenekit';
+import { CITY, CLERGY, POLICE } from '../../troubles/kit';
+import type { Person } from '../../types';
 import { EVENT, Quarrel } from '../formula';
 import { MinderOf, Neighbour, Office } from '../people';
 import { Block, Dread, Esteem, Gain, Heat, HoodHeat, Name, OutfitHeat, Owes, Pay, Secret, Slight, Standing, Written, Wound } from '../results';
@@ -259,11 +261,13 @@ const bigHit = scene('big_hit', {
 
 // ---------------------------------------------------------------- the pushcart judge
 
+/** Somebody who could be out with a cart: nobody with a badge, a robe or a seat. */
+const trader = (q: Person) => !POLICE.has(q.role) && !CITY.has(q.role) && !CLERGY.has(q.role) && !['doctor', 'lawyer', 'banker', 'warden'].includes(q.role);
 const pushcarts = scene('pushcarts', {
   mood: 'light', size: 0.15,
   formula: new Quarrel('old', 'man'),
   stamp: 'A JUDGMENT', art: 'street', every: 30, weight: (s) => (s.you.standing >= 15 || inLife(s.you) ? 1.5 : 0.4),
-  cast: { old: new Neighbour({ sex: 'm', age: [55, 120] }), man: new Neighbour({ sex: 'm', age: [20, 35] }), goods: new ReasonPart(['fruit', 'fish', 'hot chestnuts', 'shoelaces and razor blades', 'ices']) },
+  cast: { old: new Neighbour({ sex: 'm', age: [55, 90], also: (q) => trader(q) }), man: new Neighbour({ sex: 'm', age: [20, 35], also: (q) => trader(q) }), goods: new ReasonPart(['fruit', 'fish', 'hot chestnuts', 'shoelaces and razor blades', 'ices']) },
   title: [`A question of a corner`, `Two carts and one corner`, `The case of the herring`],
   words: [`{old.name} has sold {goods} from a pushcart on the corner of {street} for thirty-one years. Last month {man.name}, who is young and has a louder voice and a cart with a bell on it, started setting up on the same corner an hour earlier. They've fought twice, once with fists and once with a herring. Neither will go to the police. Both have come to you, shouting, at the same time, and each of them would like you to tell the other one to be quiet.`,
     `There's a herring on your table, in a newspaper. It's evidence. {old.name} was hit with it this morning, on the corner of {street}, where he has sold {goods} from a pushcart for thirty-one years. {man.name} hit him with it. {man}'s cart has a bell on it, and it has been getting to the corner an hour before {old}'s for the last month. They're both downstairs. Neither of them wants the police, and they'd both like the herring back.`,

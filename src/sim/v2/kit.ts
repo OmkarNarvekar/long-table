@@ -27,6 +27,8 @@ export const mine = (w: World): Outfit | undefined => { const p = me(w); const o
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const lim = (n: number, a = 0, b = 100) => Math.max(a, Math.min(b, n));
 export const $ = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+/** Of the ones who came over with him, the ones who were born to the same mother: whoever has married one of them wasn't. */
+export const bornTo = (kin: Person[]): Person[] => kin.filter((q) => !kin.some((x) => x.id === q.spouse && x.id < q.id));
 /** Dollars of 1920 in the money of the day, to the nearest five. */
 export const era = (w: World, n: number) => Math.max(5, Math.round((n * infl(w)) / 5) * 5);
 export const free = (w: World, p: Person | undefined): p is Person => isAlive(p) && !isInside(w, p) && !isAway(w, p);

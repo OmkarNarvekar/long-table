@@ -111,7 +111,7 @@ const anniversary = scene('anniversary', {
   cast: {
     dead: new Departed((q, { w }) => w.day - q.died! > 365 && w.day - q.died! < 30 * 365 && q.cause !== 'witsec', { once: ['anniv', 8] }),
     killer: new KillerOf('dead'), who: new Flowers({ optional: true }), asker: new Keeper({ optional: true }), eldest: new Eldest({ optional: true, age: [8, 60] }),
-    span: new NotePart(({ w }, x) => { const n = yearsAgo(w, w.people[Number(x.dead)].died!); return n === 1 ? 'a year' : `${numberWord(n)} years`; }),
+    span: new NotePart(({ w }, x) => { const n = Math.max(1, Math.floor((w.day - w.people[Number(x.dead)].died!) / 365.25)); return n === 1 ? 'a year' : `${numberWord(n)} years`; }),
   },
   title: `{dead}, {span} on`,
   words: [

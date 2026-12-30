@@ -20,7 +20,7 @@ import { first, He, His, his as hisOf, nm } from './text';
 import { ANY_SHOP, BLOCK_KINDS } from './troubles/block';
 import { HOME_KINDS, wed } from './troubles/home';
 import { MORE_KINDS } from './troubles/more';
-import { booked, CITY, civilian, CLERGY, free, GROWN, houseMoney, inLife, isYou, kinWord, money, pick, POLICE, price, titled, turfOf, type Found, type KindDef, type WayDef, type Z } from './troubles/kit';
+import { booked, CITY, civilian, CLERGY, free, GROWN, houseMoney, inLife, isYou, kinWord, money, pick, POLICE, price, Theirs, titled, turfOf, Yours, type Found, type KindDef, type WayDef, type Z } from './troubles/kit';
 
 export const KINDS = Object.fromEntries([...HOME_KINDS, ...BLOCK_KINDS, ...MORE_KINDS].map((k) => [k.key, k])) as Record<TroubleKind, KindDef>;
 
@@ -104,7 +104,7 @@ export function troubleTopic(w: World, t: Trouble): string { const z = zOf(w, t)
 /** As he tells it himself, on the doorstep or across a table; or as his wife does, when it is she who has come. */
 export function troubleAsk(w: World, t: Trouble, by?: Person): string { const z = by ? zBy(w, t, by) : zOf(w, t); return z ? ours(z, pick(def(t).ask(z), t.n ?? t.v + t.id)) : ''; }
 /** As it is told in the player's own house. */
-export function troubleHome(w: World, t: Trouble): string { const z = zOf(w, t); if (!z) return ''; const h = def(t).home?.(z); return h?.length ? ours(z, pick(h, t.n ?? t.v + t.id)) : troubleLine(w, t); }
+export function troubleHome(w: World, t: Trouble): string { const z = zOf(w, t); if (!z) return ''; const h = def(t).home?.(z); return h?.length ? ours(z, pick(h, t.n ?? t.v + t.id)) : troubleLine(w, t).replace(Theirs(z), Yours(z)); }
 
 /** Has word of it reached this person? His own family, his own people and his own street, once it has had a few days to go round. */
 export function hasHeard(w: World, t: Trouble, p: Person): boolean {
