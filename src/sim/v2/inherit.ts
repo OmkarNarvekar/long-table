@@ -3,6 +3,7 @@
 // when people stop saying whose child you are.
 import { evOpt as opt } from '../events';
 import { director } from '../director';
+import { Caller } from '../directors/caller';
 import { Live, type LiveDef } from '../cards/live';
 import type { Stage } from '../cards/stage';
 import { heirsOpen, heirState, namedHeir, readiness } from '../heirs';
@@ -94,11 +95,15 @@ function weekly(c: Ctx) {
   const { w, rng } = c, was = v2(w).was, p = me(w);
   if (was && was.id !== p.id && isAlive(p)) { takeOver(c, w.people[was.id], isAlive(w.people[was.id]) ? 'gone' : 'dead'); snap(w); return; }
   if (isAlive(p)) snap(w);
-  const d = v2(w).days; if (!d || d.done || !isAlive(p) || age(w, p) < 14 || w.pending.length) return;
+  const d = v2(w).days; if (!d || d.done || !isAlive(p) || age(w, p) < 14 || !director.clear(w)) return;
   if (d.next <= w.day && d.stage < STAGES.length) { cast(c, d); const st = STAGES[d.stage++], n = Math.floor(rng.next() * st.scenes.length); d.next = STAGES[d.stage] ? Math.max(w.day + 9, d.since + STAGES[d.stage].day) : d.until; raise(c, 'v2_days', { st: d.stage - 1, n }); return; }
-  if (d.stage >= STAGES.length && w.day >= d.until) { if (d.signs >= 3 || w.day - d.since > 700) { d.done = true; const o = mine(w); known(w, o, 8 + (100 - d.lost) / 8, 6); note(w, `People have stopped saying whose child ${nm(p)} is.`, [p], 2, true, `${nm(p)} has a name of ${his(p)} own`); storyLine(w, 'They use your own name now.'); tell(c, 'Your own name', words(w, rng.pick(NAMED), d)); } else { d.until = w.day + 90; d.signs++; tell(c, 'A hundred days', words(w, NOT_YET, d)); } return; }
-  const dad = w.people[d.dad]; if (d.how === 'down' && isAlive(dad) && rng.chance(0.05)) raise(c, 'v2_oldman', { n: Math.floor(rng.next() * OLD_MAN.length) });
+  if (d.stage >= STAGES.length && w.day >= d.until) { if (d.signs >= 3 || w.day - d.since > 700) { d.done = true; const o = mine(w); known(w, o, 8 + (100 - d.lost) / 8, 6); note(w, `People have stopped saying whose child ${nm(p)} is.`, [p], 2, true, `${nm(p)} has a name of ${his(p)} own`); storyLine(w, 'They use your own name now.'); tell(c, 'Your own name', words(w, rng.pick(NAMED), d)); } else { d.until = w.day + 90; d.signs++; tell(c, 'A hundred days', words(w, NOT_YET, d)); } }
 }
+/** The one who handed it on, and who still looks in. */
+export const OLD_MAN_CALLS = new Caller('the old man, who still looks in', {
+  often: 0.22, alone: 0.2,
+  offers: ({ w }) => { const d = w.v2?.days, p = me(w); return d && !d.done && d.how === 'down' && isAlive(p) && age(w, p) >= 14 && isAlive(w.people[d.dad]) ? OLD_MAN.map((_t, n) => ({ kind: 'v2_oldman', with: { n } })) : []; },
+});
 
 /** The letters of the days after a death, or a handing on. */
 class After extends Live<HundredDays> {
@@ -109,6 +114,7 @@ const gone = (s: Stage) => s.w.people[Number(s.x.dad)];
 const passing = (s: Stage) => PASS[s.x.kind as 'set']!;
 const scene = (s: Stage) => STAGES[Number(s.x.st)].scenes[Number(s.x.n)];
 function wire() {
+  director.hire(OLD_MAN_CALLS);
   director.add(
     new After('v2_who', {
       title: 'Who goes on', words: (s) => { const d = gone(s); return `They have put ${d.first} in the ground, and it is still raining. ${d.first} was ${age(s.w, d)}. There isn't any house to go on with, or any business. There's a step, and the people who used to sit on it. One of them will get up and do something about it.`; },

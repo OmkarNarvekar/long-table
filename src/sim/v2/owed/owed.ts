@@ -1,7 +1,8 @@
 // Money with names on. What he's owed, what he owes, and what he's looking after for somebody. Nothing here has a rate of interest: what it
 // costs is what people think, and what they can be asked to do.
 import { fmtMonth } from '../../calendar';
-import { director, SubDirector, type Pitch } from '../../director';
+import { director } from '../../director';
+import { Caller, type Offer } from '../../directors/caller';
 import { He, he, him, his, nm } from '../../text';
 import { age, remember } from '../../world';
 import { acts, boss, cap, era, free, isAlive, isInside, lim, me, members, mine, offers, P, pay, raise, $, type Ctx, type Part, type Person, type World, type Z } from '../kit';
@@ -17,26 +18,32 @@ import type { BorrowedV2, LentV2 } from './types';
 // ---------------------------------------------------------------- who comes, and why
 
 /** Somebody who'd ask him. They know him, or they know somebody who does. */
-export function asks(c: Ctx): boolean {
-  const { w, rng } = c, y = w.day / 365.25 + 1920, p = about(c, (q) => q.houseId !== me(w).houseId && q.outfitId === null && age(w, q) >= 20 && age(w, q) < 66 && q.hood === me(w).hood && q.role !== 'child' && q.wealth < era(w, 260)); if (!p) return false;
-  const last = owedNow(w).had, r = rng.pick(REASONS.filter((x) => (!x.years || (y >= x.years[0] && y <= x.years[1])) && w.day - (last[`r:${x.key}`] ?? -9999) > 1500).concat(REASONS.slice(0, 1)).slice(0, 9)); last[`r:${r.key}`] = w.day;
-  raise(c, 'v2_d_ask', { who: p.id, key: r.key, bent: rng.chance(r.bent) ? 'yes' : 'no', sum: sumOf(w, r.key), asked: 'no' }); return true;
+export function asks(c: Ctx): Offer | undefined {
+  const { w, rng } = c, y = w.day / 365.25 + 1920, p = about(c, (q) => q.houseId !== me(w).houseId && q.outfitId === null && age(w, q) >= 20 && age(w, q) < 66 && q.hood === me(w).hood && q.role !== 'child' && q.wealth < era(w, 260)); if (!p) return undefined;
+  const last = owedNow(w).had, r = rng.pick(REASONS.filter((x) => (!x.years || (y >= x.years[0] && y <= x.years[1])) && w.day - (last[`r:${x.key}`] ?? -9999) > 1500).concat(REASONS.slice(0, 1)).slice(0, 9));
+  return { kind: 'v2_d_ask', with: { who: p.id, key: r.key, bent: rng.chance(r.bent) ? 'yes' : 'no', sum: sumOf(w, r.key), asked: 'no' }, taken: () => { last.asked = last[`r:${r.key}`] = w.day; } };
 }
 /** Somebody who has some, and would rather that somebody else had it. */
-export function brings(c: Ctx): boolean {
-  const { w, rng } = c, o = mine(w), not = inBook(w), l: Person[] = (o ? members(w, o) : Object.values(w.people).filter((q) => isAlive(q) && q.hood === me(w).hood && q.outfitId === null && q.houseId !== me(w).houseId)).filter((q) => free(w, q) && !not.has(q.id) && q.id !== o?.boss && age(w, q) > 22 && age(w, q) < 70); if (!l.length) return false;
+export function brings(c: Ctx): Offer | undefined {
+  const { w, rng } = c, o = mine(w), not = inBook(w), l: Person[] = (o ? members(w, o) : Object.values(w.people).filter((q) => isAlive(q) && q.hood === me(w).hood && q.outfitId === null && q.houseId !== me(w).houseId)).filter((q) => free(w, q) && !not.has(q.id) && q.id !== o?.boss && age(w, q) > 22 && age(w, q) < 70);
   for (const p of rng.shuffle([...l]).slice(0, 8)) for (const t of rng.shuffle([...TINS])) {
     const kids = p.children.map((k) => person(w, k)).filter((k): k is Person => !!k && age(w, k) > 5), to = t.to === 'wife' ? person(w, p.spouse) : t.to === 'child' ? kids[0] : t.to === 'mother' ? person(w, p.mother) : Object.values(w.people).find((q) => isAlive(q) && q.sex !== p.sex && q.houseId !== p.houseId && q.outfitId === null && Math.abs(age(w, q) - age(w, p)) < 12 && age(w, q) > 19 && !not.has(q.id) && q.id !== me(w).id);
-    if (!to || to.id === me(w).id || (t.key === 'wife' && !person(w, p.spouse)) || (t.key === 'boy' && to.sex !== 'm') || (t.key === 'out' && to.sex !== 'f')) continue; raise(c, 'v2_d_hold', { who: p.id, to: to.id, key: t.key, sum: era(w, rng.int(180, 620)) }); return true;
+    if (!to || to.id === me(w).id || (t.key === 'wife' && !person(w, p.spouse)) || (t.key === 'boy' && to.sex !== 'm') || (t.key === 'out' && to.sex !== 'f')) continue; return { kind: 'v2_d_hold', with: { who: p.id, to: to.id, key: t.key, sum: era(w, rng.int(180, 620)) }, taken: () => { owedNow(w).had.brought = w.day; } };
   }
-  return false;
+  return undefined;
 }
-class Money extends SubDirector {
-  readonly name = 'money between people'; readonly claim = 1;
-  scenes() { return [ASK, HOLD, BACK, THEIRS, SOLD]; }
-  ready() { return false; }
-  pitches(): Pitch[] { return []; }
-}
+/** Has them come today, whatever the month is like. False if there's nobody. */
+export function now(c: Ctx, x: Offer | undefined): boolean { if (!x) return false; x.taken?.(c); return director.bring(c, x.kind, x.with ?? {}); }
+/** Whoever would like to borrow some this month, and whoever would like some looked after, for the Director to choose from. */
+export const MONEY_CALLS = new Caller('money between people', {
+  offers: (c) => {
+    const { w, rng } = c, o = owedOf(w), you: Person | undefined = me(w); if (!o || !free(w, you) || age(w, you) < 19) return [];
+    return [
+      you.wealth > era(w, 220) && w.day - (o.had.asked ?? -9999) > 200 && o.lent.length < 6 && rng.chance(0.145) ? asks(c) : undefined,
+      w.day - (o.had.brought ?? -9999) > 700 && o.tins.length < 3 && rng.chance(0.055) ? brings(c) : undefined,
+    ].filter((x) => x !== undefined);
+  },
+});
 
 // ---------------------------------------------------------------- the month
 
@@ -59,9 +66,6 @@ function month(c: Ctx) {
     const p = P(w, t.id); if (!p) { o.tins = o.tins.filter((x) => x !== t); continue; }
     if (!isAlive(p)) { if (!w.pending.some((e) => e.kind === 'v2_d_theirs')) raise(c, 'v2_d_theirs', { dead: t.id }); } else if (t.until <= w.day && free(w, p) && !w.pending.some((e) => e.kind === 'v2_d_back')) { t.until = w.day + 120; raise(c, 'v2_d_back', { who: p.id }); }
   }
-  if (!free(w, you) || age(w, you) < 19) return; const quiet = w.day - (o.had.asked ?? -9999), rich = you.wealth > era(w, 220);
-  if (rich && quiet > 200 && o.lent.length < 6 && rng.chance(0.13)) { if (asks(c)) o.had.asked = w.day; }
-  else if (w.day - (o.had.brought ?? -9999) > 700 && o.tins.length < 3 && rng.chance(0.05)) { if (brings(c)) o.had.brought = w.day; }
 }
 
 // ---------------------------------------------------------------- what can be pressed
@@ -95,7 +99,7 @@ export function owedView(z: Z) {
   };
 }
 export const owed: Part = {
-  key: 'owed', wire: () => { director.hire(new Money()); }, month, pages: { owed: owedView },
+  key: 'owed', wire: () => { director.add(ASK, HOLD, BACK, THEIRS, SOLD); director.hire(MONEY_CALLS); }, month, pages: { owed: owedView },
   keep: (w) => { const o = owedOf(w); return o ? [...o.lent.map((x) => x.id), ...o.owes.flatMap((x) => [x.id, ...(x.was !== undefined ? [x.was] : [])]), ...o.tins.flatMap((x) => [x.id, x.to])] : []; },
 };
 void him; void boss;

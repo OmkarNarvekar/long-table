@@ -67,7 +67,7 @@ function due(c: Ctx) {
   const own = d.matter.who === me(w).id;
   if (own && d.matter.key === 'pinch' && isInside(w, me(w))) { d.day = w.day + 30; return; }
   if (w.player.auto || isAway(w, me(w)) || (!own && isInside(w, me(w)))) { unheard(c, d); return; }
-  if (w.pending.length || w.v2!.work?.outing || w.v2!.small?.night) return; // something else is going on: tomorrow will do
+  if (!director.clear(w) || w.v2!.work?.outing || w.v2!.small?.night) return; // something else is going on: tomorrow will do
   const scene = director.scene(d.scene), cast = scene && prosecutor(w) && director.office.fill(c, scene, { docket: d.id });
   if (cast) director.bring(c, d.scene, cast, true);
   if (!x.open) unheard(c, d);

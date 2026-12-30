@@ -1,9 +1,10 @@
 // Fixing a price. Four or five who sell the same thing sit down and agree what it costs. It works, for as long as everybody keeps to it, and
 // each of them would do better by not keeping to it. He finds out who by sending the right person to the right shop.
+import type { Offer } from '../../directors/caller';
 import { evOpt as opt } from '../../events';
 import { He, he, him, his, nm } from '../../text';
 import { remember } from '../../world';
-import { acts, anew, cap, era, free, isAlive, lim, me, P, pay, raise, skill, yearOf, $, type Ctx, type World, type Z } from '../kit';
+import { acts, anew, cap, era, free, isAlive, lim, me, P, pay, skill, yearOf, $, type Ctx, type World, type Z } from '../kit';
 import { tradeOf } from '../honest/shop';
 import { did, honestOf, jotShop, shopAt, side } from '../honest/state';
 import type { ShopV2 } from '../honest/types';
@@ -34,8 +35,9 @@ function month(c: Ctx) {
   const loud = cutters(r).filter((b) => !b.found); if (loud.length) { const b = rng.pick(loud); if (!r.talk || w.day - r.talk.d > 55 || !cutters(r).some((x) => x.cuts === r.talk!.way)) r.talk = { d: w.day, way: b.cuts! }; } else r.talk = undefined;
   if (cutters(r).length >= 3) { jotShop(w, 'Nobody is keeping to the price any more. The last one to notice was you.'); side(w, 'trade', -6); endRing(w); return; }
   r.eyes = lim(r.eyes + 1.2 + (s.price === 2 ? 1.4 : 0) + (yearOf(w.day) > 1975 ? 1 : 0)); side(w, 'street', -0.7);
-  if (!r.asked && r.eyes > 22 && rng.chance((r.eyes - 20) / 170) && !w.player.auto) { r.asked = true; raise(c, 'v2_f_nine', { shop: s.id }); }
 }
+/** Somebody has bought the same thing in every shop. */
+const calls = ({ w, rng }: Ctx): Offer[] => { const r = ringOf(w), s = r && honestOf(w)?.shops.find((x) => x.trade === r.trade); return r && s && !r.asked && r.eyes > 22 && rng.chance((r.eyes - 20) / 155) ? [{ kind: 'v2_f_nine', with: { shop: s.id }, matters: 0.8, taken: () => { r.asked = true; } }] : []; };
 
 // ---------------------------------------------------------------- the man who bought the same thing in nine shops
 
@@ -92,7 +94,7 @@ export const ringView = (z: Z, s: ShopV2) => {
     bakers: r.bakers.map((b) => ({ id: b.id, shop: b.shop, found: b.found && b.cuts ? CUT[b.cuts].name : undefined, tried: b.seen.map((k) => EYES.find((e) => e.key === k)!.label.replace(/,.*/, '')) })) };
 };
 export const RING: Fiddle = {
-  key: 'ring', label: 'Agree a price with the others', gets: 'More money for all of you', pays: 'The street does. And then somebody goes behind your back.', acts: ['fr.ring', 'fr.stop'], month,
+  key: 'ring', label: 'Agree a price with the others', gets: 'More money for all of you', pays: 'The street does. And then somebody goes behind your back.', acts: ['fr.ring', 'fr.stop'], month, calls,
   lift: (w, s) => (inIt(w, s) ? { t: 'What you all agreed', l: { spend: 0.13 } } : undefined),
   draw: (w, s) => { const r = inIt(w, s), n = r ? cutters(r).length : 0; return n ? { t: 'Somebody isn\'t keeping to the price', n: -0.055 * n } : undefined; },
   now: (z, s) => { const r = inIt(z.w, s); return r ? `${r.bakers.length + 1} of you charge the same` : undefined; }, keep: (w) => ringOf(w)?.bakers.map((b) => b.id) ?? [],

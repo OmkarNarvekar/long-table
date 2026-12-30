@@ -2,7 +2,7 @@
 // count sacks. So to say that he sold more bread, he has to buy more flour, and tip it in the river.
 import { evOpt as opt } from '../../events';
 import { He, he, his, nm } from '../../text';
-import { acts, era, lim, me, pay, raise, skill, $, type Person, type World, type Z } from '../kit';
+import { acts, era, lim, me, pay, skill, $, type Person, type World, type Z } from '../kit';
 import { isShut, seats, sums, tradeOf } from '../honest/shop';
 import { did, honestOf, shopAt, side } from '../honest/state';
 import type { ShopV2 } from '../honest/types';
@@ -48,7 +48,8 @@ acts('ft', {
 export const TILL: Fiddle = {
   key: 'till', label: 'Have the till say something else', gets: 'Money that you can explain', pays: 'You do, in tax. And if the book says more than you could have sold, somebody counts the sacks.', acts: ['ft.up', 'ft.river'],
   now: (z, s) => { const t = tillOf(z.w, s.id); return t?.up ? `The book says ${$(extra(z.w, s))} a month more than it took. ${beyond(z.w, s) > 0.4 ? 'There aren\'t that many people on the street.' : beyond(z.w, s) > 0 ? 'It would be a very busy shop.' : 'It could be true.'}${t.sacks ? ` You've got receipts for about ${Math.round(t.sacks * 6)} months.` : ''}` : undefined; },
-  month: (c) => { const { w, rng } = c, f = fiddleOf(w); if (!f) return; for (const s of honestOf(w)?.shops ?? []) { const t = f.till[s.id]; if (!t?.up) continue; pay(w, -Math.round(extra(w, s) * 0.14), `tax, on what the till says at ${s.name}`); if (t.sacks > 0) { t.sacks = Math.max(0, t.sacks - 0.16); continue; } t.doubt = lim(t.doubt + 0.6 + beyond(w, s) * 7 + t.up * 0.7); if (t.doubt > 20 && !w.player.auto && rng.chance((t.doubt - 16) / 240)) { t.doubt -= 14; raise(c, 'v2_f_sacks', { shop: s.id, who: neighbour(c, (s.hood + 5) % w.hoods.length, [me(w).id]).id }); break; } } },
+  month: ({ w }) => { const f = fiddleOf(w); if (!f) return; for (const s of honestOf(w)?.shops ?? []) { const t = f.till[s.id]; if (!t?.up) continue; pay(w, -Math.round(extra(w, s) * 0.14), `tax, on what the till says at ${s.name}`); if (t.sacks > 0) { t.sacks = Math.max(0, t.sacks - 0.16); continue; } t.doubt = lim(t.doubt + 0.6 + beyond(w, s) * 7 + t.up * 0.7); } },
+  calls: (c) => { const { w, rng } = c; return (honestOf(w)?.shops ?? []).flatMap((s) => { const t = tillOf(w, s.id); return t?.up && t.sacks <= 0 && t.doubt > 20 && rng.chance((t.doubt - 16) / 220) ? [{ kind: 'v2_f_sacks', with: { shop: s.id, who: neighbour(c, (s.hood + 5) % w.hoods.length, [me(w).id]).id }, matters: 0.7, taken: () => { t.doubt -= 14; } }] : []; }); },
 };
 export const wireTill = () => addPay((w) => (honestOf(w)?.shops ?? []).map((s) => ({ t: `What the till says at ${s.name}`, n: extra(w, s) })));
 void ((_z: Z) => 0);
