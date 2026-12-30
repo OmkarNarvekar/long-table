@@ -2,6 +2,7 @@
 // round, men put their names up, and a month later the underboss or the consigliere takes one of them. Each of the two
 // crews has its own. Losing costs a man nothing, and there is another place along soon enough. The rest of the city fills
 // its places the same way without a story about it (pickedMonthly in crews.ts).
+import { director } from '../director';
 import type { Outfit, Person, Thread, World } from '../types';
 import { chron, isAlive, loyalty, remember, skill, type Ctx } from '../world';
 import { Cap, first, he, him, his, nm, He } from '../text';
@@ -70,7 +71,7 @@ const place: Arc = {
     const p = me(c), o = p && p.outfitId !== null ? w.outfits[p.outfitId] : undefined;
     if (!p || !isAlive(p) || !o || o.dissolved || w.player.auto) return;
     const cool = (w.player.cool ??= {});
-    let asked = w.pending.length >= 2;
+    let asked = !director.room(w);
     for (const seat of SEATS) {
       const k = members(w, o).find((q) => q.rank === seat);
       if (!k || isInside(w, k) || placeRoom(w, o, k) < 1 || live(w, 'place').some((t) => t.vars.seat === seat)) continue;

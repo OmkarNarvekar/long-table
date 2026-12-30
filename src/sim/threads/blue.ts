@@ -50,7 +50,7 @@ const blue: Arc = {
   },
   seed: (c) => {
     const { w, rng } = c, m = about(c);
-    if (!m || !threadReady(w, 'blue') || w.pending.length > 1 || m.p.rank === 'associate') return;
+    if (!m || !threadReady(w, 'blue') || m.p.rank === 'associate') return;
     const respect = w.hoodState[m.p.hood]?.sent[m.o.id]?.respect ?? 0;
     if (!rng.chance(0.011 + Math.max(0, respect) / 7000 + (m.top ? 0.003 : 0))) return;
     const y = yearOf(w.day), her = w.houses[m.p.houseId]?.heritage ?? m.p.heritage, house = newHouseFor(c, her, m.p.hood);

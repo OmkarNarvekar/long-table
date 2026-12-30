@@ -1,6 +1,7 @@
 // A score from the day it is taken on to the day the money is divided. The board offers it; taking it on opens a file; the men
 // go and look; on the night there is a letter on the desk, and behind the letter is the building. Everything the screens send
 // comes through cmdScore, and everything that waits for the player waits as a letter, so the clock of the city stops for it.
+import { director } from '../director';
 import { tookOn } from '../poach';
 import { JOB } from '../data/jobs';
 import { raise } from '../events';
@@ -201,7 +202,7 @@ export function scoreDaily(c: Ctx) {
     }
     if (s.after?.length) {
       const up = s.after.find((x) => x.day <= w.day);
-      if (up && !w.pending.length) { s.after = s.after.filter((x) => x !== up); if (!s.after.length) s.after = undefined; raise(c, up.k, { job: job.id, ...(up.who !== undefined ? { who: up.who } : {}), ...(up.n !== undefined ? { n: up.n } : {}) }, true); }
+      if (up && director.clear(w)) { s.after = s.after.filter((x) => x !== up); if (!s.after.length) s.after = undefined; raise(c, up.k, { job: job.id, ...(up.who !== undefined ? { who: up.who } : {}), ...(up.n !== undefined ? { n: up.n } : {}) }, true); }
     }
   }
 }

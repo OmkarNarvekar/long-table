@@ -5,6 +5,7 @@
 // pays for it himself if he can. If he can't, he goes to somebody who owes him, and then to whoever he knows with the money, the
 // office or the nerve for it, and that person says yes or no. Whoever says yes and does it is owed. Nobody is owed for anything
 // else, and nobody owes for a thing he did not agree to. The words and the cures are in troubles/home.ts and troubles/block.ts.
+import type { Offer } from './directors/caller';
 import { yearOf } from './calendar';
 import type { Favour, FavourSize, Person, SkillKey, Trouble, TroubleKind, World } from './types';
 import { age, chron, closeKin, ensureIndex, feel, getRel, has, hatred, he, him, houseMembers, isAlive, isInside, kinLabel, nid, P, remember, type Ctx } from './world';
@@ -459,14 +460,12 @@ export function knock(c: Ctx): Trouble | undefined {
 }
 
 /** The parish priest, about the church itself, if it is long enough since the last time. */
-export function churchAsks(c: Ctx, fr: Person): boolean {
+export function churchAsks(c: Ctx, fr: Person): Offer | undefined {
   const { w } = c;
   const old = openTroubles(w).find((t) => t.kind === 'steeple' && t.who === fr.id && !t.asked?.includes(w.player.charId));
   const f = old || !newToHim(w, 'steeple') || houseHas(w, fr.houseId) ? undefined : KINDS.steeple.find(c, fr);
   const t = old ?? (f && begin(c, fr, 'steeple', f));
-  if (!t || !canHelp(w, w.people[w.player.charId], t)) return false;
-  askPlayer(c, t);
-  return true;
+  return t && canHelp(w, w.people[w.player.charId], t) ? asking(c, t) : undefined;
 }
 
 // ---------------------------------------------------------------- whom he asks
@@ -560,15 +559,23 @@ function hasReasonToAsk(w: World, who: Person, pl: Person): boolean {
 
 /** It comes to the player as a letter: a neighbour at the door, or a man he knows across a table. */
 export function askPlayer(c: Ctx, t: Trouble) {
-  const { w } = c;
-  const who = P(w, t.who), pl = w.people[w.player.charId];
-  if (!who || !pl) return;
-  (w.player.cool ??= {})['trouble:ask'] = w.day + 40;
-  const n = tell(w, t);
-  if (!(t.asked ??= []).includes(pl.id)) t.asked.push(pl.id);
-  t.next = w.day + 45;   // he waits for an answer; the answer says when he goes elsewhere
-  if (who.tier !== 'full') { who.tier = 'full'; ensureIndex(w).full.add(who.id); }
-  raise(c, civilian(w, who) && !inOffice(w, who) ? 'neighbour' : 'favour_asked', { who: who.id, trouble: t.id, n });
+  const x = asking(c, t); if (!x) return;
+  x.taken!(c); raise(c, x.kind, x.with!);
+}
+/** He would like to ask the player: the letter, and what follows from its being sent. */
+export function asking(c: Ctx, t: Trouble): Offer | undefined {
+  const { w } = c, who = P(w, t.who), pl = w.people[w.player.charId];
+  if (!who || !pl) return undefined;
+  return {
+    kind: civilian(w, who) && !inOffice(w, who) ? 'neighbour' : 'favour_asked', with: { who: who.id, trouble: t.id, n: w.player.told?.[t.kind] ?? 0 },
+    taken: () => {
+      (w.player.cool ??= {})['trouble:ask'] = w.day + 40;
+      tell(w, t);
+      if (!(t.asked ??= []).includes(pl.id)) t.asked.push(pl.id);
+      t.next = w.day + 45;   // he waits for an answer; the answer says when he goes elsewhere
+      if (who.tier !== 'full') { who.tier = 'full'; ensureIndex(w).full.add(who.id); }
+    },
+  };
 }
 
 /** Somebody hears of it and offers before he is asked: a man on his way up, or a kind one. The one in trouble has to say yes. */

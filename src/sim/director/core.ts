@@ -40,7 +40,9 @@ export class Director {
   // ---------------------------------------------------------------- asking and choosing
 
   /** Is there room for something that nobody is waiting for? Whoever has a small thing of his own to say asks this, and not how full a desk is. */
-  room(w: World): boolean { return this.house.seat(w) === 'here' && this.house.lying(w).length < this.pace.rules.desk; }
+  room(w: World): boolean { return this.house.seat(w) === 'here' && !this.full(w); }
+  /** Has he as much in front of him already as he should have? */
+  full(w: World): boolean { return this.house.lying(w).length >= this.pace.rules.desk; }
   /** Is there nothing in front of him at all? For the next step of something that wants him to itself. */
   clear(w: World): boolean { return !this.house.lying(w).length; }
 

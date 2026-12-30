@@ -52,7 +52,7 @@ const file: Arc = {
   },
   seed: (c) => {
     const { w, rng } = c, m = about(c);
-    if (!m || !threadReady(w, 'file') || bigMatter(w, m.o) || w.pending.length > 1) return;
+    if (!m || !threadReady(w, 'file') || bigMatter(w, m.o)) return;
     const hot = (m.p.heat ?? 0) * 0.6 + (m.o.heat ?? 0) * 0.35 + (m.p.kills ?? 0) * 3 + (m.top ? 8 : 0);
     if (hot < 16 || !rng.chance(0.012 + hot / 2200)) return;
     const s = deskAt(w, m.p.hood);

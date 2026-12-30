@@ -1,10 +1,11 @@
 // Who comes after the player. He names somebody, sends him to learn from one of the men at the table, and brings him round
 // to the others; and the men he did not name watch him do it. When the chair falls empty the table seats the heir if enough
 // of it is behind him, and otherwise seats who it likes. A son who was passed over can gather a faction, and walk out with it.
+import { Caller } from './directors/caller';
 import { raise } from './events';
 import { canHold } from './crews';
 import { enlist, splitOutfit, startFaction } from './family';
-import { insideWhy } from './player';
+import { insideWhy } from './insidewhy';
 import { fillSeat, members, scoreFor, womenRun } from './outfits';
 import { seatsOf, touchHolds } from './seats';
 import { practise, specialities } from './trades';
@@ -199,6 +200,16 @@ export function roundBar(w: World, id: number): string | undefined {
 
 // ---------------------------------------------------------------- the months
 
+/** What the one he has named is learning at somebody's elbow. Once. */
+export const HEIR_CALLS = new Caller('the one he has named', {
+  often: 0.33,
+  offers: ({ w, rng }) => {
+    const st = w.player.heir, h = st && namedHeir(w), t = st && P(w, st.with);
+    if (!st || !h || !isAlive(t) || st.told || st.from === undefined || w.day - st.from <= 110 || !manual(w) || isInside(w, h) || isInside(w, t)) return [];
+    return [{ kind: 'heir_lesson', with: { heir: h.id, teacher: t.id, v: rng.int(0, 2) }, taken: () => { st.told = true; } }];
+  },
+});
+
 export function heirsMonthly(c: Ctx) {
   const { w, rng } = c;
   const st = w.player.heir;
@@ -218,7 +229,6 @@ export function heirsMonthly(c: Ctx) {
       remember(w, t.id, h.id, { kind: 'bond', act: 'taught_heir', w: 5, stack: 800 });
       remember(w, h.id, t.id, { kind: 'bond', act: 'learned_from', w: 5, stack: 800 });
       if (h.outfitId === o.id && h.standing < 32) h.standing = Math.min(100, h.standing + 0.7);
-      if (!st.told && st.from !== undefined && w.day - st.from > 110 && manual(w) && rng.chance(0.3)) { st.told = true; raise(c, 'heir_lesson', { heir: h.id, teacher: t.id, v: rng.int(0, 2) }); }
       if (st.until !== undefined && w.day >= st.until) {
         st.with = undefined;
         if (manual(w)) raise(c, 'notice', { title: `${first(h)} is back from ${nm(t)}`, text: `${nm(t)} brought ${first(h)} back ${his(t)} own self, fourteen months older and ten pounds heavier. "${He(h)}'ll do," ${he(t)} said, which from ${him(t)} is a parade. The table will have heard by tonight. What they make of it is on the House page.`, art: 'table' });

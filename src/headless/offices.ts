@@ -16,7 +16,8 @@ import { officeAct } from '../sim/office/cmds';
 import { seeTo, WANTS, wantsMonthly, waysFor } from '../sim/office/wants';
 import { worthMonthly } from '../sim/office/worth';
 import { blowOf, waysOut } from '../sim/office/blows';
-import { tellBlow, tellLost, tellWant } from '../sim/office/letters';
+import { director } from '../sim/director';
+import { blowCast, tellLost, tellWant } from '../sim/office/letters';
 import { lint, report, type Slips } from './slips';
 
 const seed = Number(process.argv[2] ?? 4242), years = Number(process.argv[3] ?? 3), show = process.argv.includes('show');
@@ -109,7 +110,7 @@ console.log('C. the letters');
     const h = holderOf(w, s), b = h && blowOf(w, s, o); if (!h || !b) continue;
     for (const y of waysOut(w, s, by).map((q) => q.key)) {
       if (seen.has(`${b.k}:${y}:${!!by}`) || waysOut(w, s, by).find((q) => q.key === y)?.block) continue;
-      w.pending = []; w.director = undefined; tellBlow(c, { s, h, by, ...b });
+      w.pending = []; w.director = undefined; director.bring(c, 'of_blow', blowCast({ s, h, by, ...b }));
       if (!answer(g, 'of_blow', y)) say(false, `no answer to ${b.k}, ${y}`);
       seen.add(`${b.k}:${y}:${!!by}`); for (const v of w.venues) if (v.owner === o.id) v.closedUntil = undefined;
     }

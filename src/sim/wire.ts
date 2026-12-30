@@ -31,11 +31,11 @@ import type { Scene } from './deaths';
 import { wireTies } from './tieletters';
 import { wireCrews } from './crewletters';
 import { wireHouses } from './houseletters';
-import { wireConnected } from './connletters';
+import { CONN_CALLS, wireConnected } from './connletters';
 import { wireFronts } from './places/front';
 import { wireLists } from './lists';
 import { wireCorner } from './corner/letters';
-import { wireFeared } from './fearedletters';
+import { PLACE_CALLS, wireFeared } from './fearedletters';
 import { wireGripes } from './gripeletters';
 import { wireHat } from './hat';
 import { wirePoach } from './poachletters';
@@ -46,8 +46,8 @@ import { wireKnows } from './knowletters';
 import { wireTurnings } from './turnings';
 import { wireTalk } from './talk';
 import { wireGather } from './gather';
-import { wireForce } from './force';
-import { wireOffices } from './office';
+import { FILE_CALLS, wireForce } from './force';
+import { OFFICE_CALLS, wireOffices } from './office';
 import { wireYard } from './yard';
 import { wirePen } from './pen';
 import { CHAIR } from './pen/home';
@@ -56,6 +56,15 @@ import { paper } from './paper';
 import { IN_YOUR_NAME } from './paper/inyourname';
 import { ROUNDS } from './rounds';
 import { WORD } from './troubles/word';
+import { WAR_CALLS } from './war';
+import { CRACK_CALLS } from './crackdown';
+import { CAPTAIN_CALLS } from './force/precinct';
+import { HOUSE_CALLS } from './house';
+import { NAME_CALLS } from './corner/name';
+import { OWED_CALLS } from './troubles/letters';
+import { DOOR_CALLS } from './letters';
+import { MATCH_CALLS, SCHOOL_CALLS } from './directors/household';
+import { HEIR_CALLS } from './heirs';
 import { ext } from './ext';
 
 let done = false;
@@ -132,6 +141,7 @@ export function wire() {
   wireScores();
   // the Director's company. A new mechanic with a sub-director of its own is hired here, or in ext.wire for v2
   director.standBy(OVERSEAS, HANDED_OVER, AS_USUAL);
+  director.hire(WAR_CALLS, CRACK_CALLS, OFFICE_CALLS, CAPTAIN_CALLS, FILE_CALLS, PLACE_CALLS, HOUSE_CALLS, CONN_CALLS, NAME_CALLS, OWED_CALLS, DOOR_CALLS, SCHOOL_CALLS, MATCH_CALLS, HEIR_CALLS);
   director.hire(ORDERS_DIRECTOR, WORK_DIRECTOR, new Company('small scenes', roomForOne, SMALL_SCENES), ...BROUGHT_LETTERS, ...SAGAS, LONG_STORIES);
   // what runs by itself, each with its one line on the paper down the right of the screen
   paper.hire(ROUNDS, CHAIR, WORD, IN_YOUR_NAME);
