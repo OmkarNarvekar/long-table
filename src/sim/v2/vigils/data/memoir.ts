@@ -254,7 +254,7 @@ export const MANUSCRIPT = new Vigil('memoir', {
   ends: {
     novel: { word: 'A novel', good: true, words: `You've left nearly all of it where it was. {captain.He} was in every room, and you were better than you are, and everybody had good lines. Somebody comes for it at eight. By ten {captain.he} has rung you up to ask if you're sure.`,
       does: [new Bond('captain', 'v2_mm_novel', 14), new Name('generosity', 3), rest] },
-    truth: { word: 'Forty pages', good: true, words: `When you take out everything that you've marked, it comes to {mm_thin} pages. Every word of that is so. You read it standing up, while the water boils. It's a good clean piece of work, and there's nobody in it whom you'd cross the road to meet.`,
+    truth: { word: 'The truth', good: true, words: `When you take out everything that you've marked, it comes to {mm_thin} pages. Every word of that is so. You read it standing up, while the water boils. It's a good clean piece of work, and there's nobody in it whom you'd cross the road to meet.`,
       does: [new Esteem('captain', 'v2_mm_truth', 8), new Name('honour', 5), rest] },
     black: { word: 'A black book', good: false, words: `{captain.He} rings you when {captain.he} has seen it. {captain.He} isn't angry. {captain.He} asks if you'd mind telling {captain.him} which of them {captain.he}'s allowed to remember. There'd been {mm_of} pages, and you could read what's left through a hole in a fence.`,
       does: [new Shame('captain', 'v2_mm_black', 12), new Slight('captain', 'v2_mm_black', 8), new Name('honour', -4), rest] },
@@ -306,7 +306,7 @@ export const MANUSCRIPT = new Vigil('memoir', {
     v2_mm_read: '{who} read {you} a page about {you} in {yr}, and it was four men.', v2_mm_caught: '{who} read {you} a page in {yr} that wasn\'t there.', v2_mm_line: '{who} put {you} on a door in {yr}, on paper.', v2_mm_no: '{you} went to {who} in {yr} with an envelope, and it wasn\'t {your} book.',
     v2_mm_drove: '{who} wrote it down in {yr} that {you} drove.', v2_mm_ask: '{who} borrowed four photographs from {you} in {yr}.', v2_mm_page: '{who} found {you} the page in {yr}, at the kitchen table.', v2_mm_sat: '{who} read {you} the worst ones aloud in {yr}, until it got light.', v2_mm_hand: '{who} put a hand over something in {yr}, when {you} came down for a glass of water.',
     v2_mm_good: '{who} couldn\'t put it down, in {yr}, and said which bit.', v2_mm_six: '{who} wrote the last page for {you} in {yr}. It says that {you} got there.', v2_mm_soup: '{who} wrote {you} an ending in {yr}, and it had fourteen soups in it.', v2_mm_novel: '{who} read all of it in {yr}, and left it alone.',
-    v2_mm_truth: '{who} went through {your} book in {yr}, and it was forty pages when it came back.', v2_mm_black: '{who} went through {your} book in {yr}, and there wasn\'t much left that {you} could read.', v2_mm_hand2: '{who} wrote half of {your} book in {yr}, down the side, in pencil.', v2_mm_in: '{who} saw to it in {yr} that {you} got into the book.', v2_mm_burnt: '{who} put {your} life in a stove in {yr}. There was a copy.',
+    v2_mm_truth: '{who} went through {your} book in {yr}, and it was a good deal thinner when it came back.', v2_mm_black: '{who} went through {your} book in {yr}, and there wasn\'t much left that {you} could read.', v2_mm_hand2: '{who} wrote half of {your} book in {yr}, down the side, in pencil.', v2_mm_in: '{who} saw to it in {yr} that {you} got into the book.', v2_mm_burnt: '{who} put {your} life in a stove in {yr}. There was a copy.',
   },
 });
 
