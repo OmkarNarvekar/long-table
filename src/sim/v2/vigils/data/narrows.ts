@@ -250,7 +250,7 @@ export const NARROWS = new Vigil('narrows', {
     },
     offer: {
       title: 'A pair of boots', words: `{rival.first} has two hundred in {rival.his}, and wants to be off. {pilot.first} has had a look at the side of the boat, where there used to be some. Now {pilot.he} sits down on a case, takes {pilot.his} boots off, and puts them side by side under the seat. {rival.first} thinks that it's the funniest thing that {rival.he} has ever seen.\n\n"Follow us in, if you like," {rival.he} calls. "Fifty cases, and you can look at the best back in the harbour, all the way home."`,
-      who: 'rival', mood: 'joy',
+      who: 'rival', mood: 'easy',
       answers: {
         boots: { say: `"{pilot.first}. What have you taken your boots off for?"`, hint: `Somebody ought to ask, and it won't be {rival}.`, does: [new Esteem('pilot', 'v2_narrows_boots', 8)], goes: [
           { odds: by('presence', 0.3), does: [new Keeps('fate', 'light'), new Owes('rival', 'v2_narrows_truth', 14), leg('back')], ends: `"So that I can swim," says {pilot.first}. {rival.first} goes on laughing for a bit by {rival.self}. Then {rival.he} looks at the boots, and at the side of the boat, and begins to hand the cases up again.` },
