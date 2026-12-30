@@ -118,7 +118,7 @@ export const TAILOR = new Story('v2_s_tailor', {
     // -------------------------------------------------------------- side by side, and neither can move for pins
     mirrors_you: {
       stamp: 'THREE MIRRORS', art: 'door', mood: 'tense', size: 0.6, with: ['buyer', 'tailor'], broken: 'nobody', title: 'The other half of a suit',
-      words: `[came:found? You've come about the sleeve.|][came:suit? You've come to be fitted, and somebody else has been told to come at the same time, by somebody who'd like to see what happens.|][came:late? Somebody has come to ask why it won't be ready, and has been told whom to ask.|] There are two stools in the back room, and {buyer.name} is up on the other one, in half of a black suit. It's a good cut. There's chalk where the heart goes.\n\n"Who's died?" you say.\n\n"Nobody that you'd know," says {buyer.first} to the middle mirror. "It's more of a feeling." {buyer.He} looks at your jacket on the rail, with your name on it, that there was no hurry for. {tailor} has a pin at {buyer.his} neck, and has stopped breathing. Neither of you can get down without help.`,
+      words: `[came:found? You've come about the sleeve.|][came:suit? You've come to be fitted, and somebody else has been told to come at the same time, by somebody who'd like to see what happens.|][came:late? Somebody has come to ask why it won't be ready, and has been told whom to ask.|] There are two stools in the back room, and {buyer.name} is up on the other one, in half of a black suit. It's a good cut. There's chalk where the heart goes.\n\nYou ask {buyer.him} who's died.\n\n"Nobody that you'd know," says {buyer.first}, to the middle mirror. "It's more of a feeling." {buyer.He} looks at your jacket on the rail, with your name on it, that there was no hurry for. {tailor} has a pin at {buyer.his} neck, and has stopped breathing. Neither of you can get down without help.`,
       answers: {
         friday: { say: `"I'll want mine on Friday, {tailor}. I've plans for the summer."`, hint: `{buyer.He}'d see that you know, and that you're still here. It goes by your presence.`, goes: [
           { odds: by('presence', 0.35), does: [new Dread('buyer', 'v2_tail_friday', 24), new Name('cunning', 5), new Learns('you', 'presence', 0.6), (s) => new Marks('ended', 'talked').run(s)], ends: `Nobody says anything until the hem's done. Then {buyer.first} asks if it could be finished in grey, after all. "It's more use," {buyer.he} says. {tailor} has already cut it. There are people wearing worse things than a black suit with nobody to bury.` },
@@ -134,7 +134,7 @@ export const TAILOR = new Story('v2_s_tailor', {
     },
     mirrors_other: {
       stamp: 'THREE MIRRORS', art: 'door', mood: 'tense', size: 0.6, with: ['buyer', 'tailor', 'whom'], broken: 'nobody', title: 'The other half of a suit',
-      words: `[came:found? You've come about the sleeve.|][came:suit? You've come to be fitted, and somebody else has been told to come at the same time, by somebody who'd like to see what happens.|][came:late? Somebody has come to ask why it won't be ready, and has been told whom to ask.|] There are two stools in the back room, and {buyer.name} is up on the other one, in half of a black suit.\n\n"Was it anybody close?" you say.\n\n"Not very," says {buyer.first}. "We were never close." {tailor} goes away to look for the chalk, which is behind {tailor.his} ear.\n\nYou both look at the rail. {whom.name}'s good coat has been ready since last week, and somebody has turned the ticket to the wall. {buyer.first} has hated {whom.first} for years, in front of everybody, and lately {buyer.he} has stopped mentioning it.`,
+      words: `[came:found? You've come about the sleeve.|][came:suit? You've come to be fitted, and somebody else has been told to come at the same time, by somebody who'd like to see what happens.|][came:late? Somebody has come to ask why it won't be ready, and has been told whom to ask.|] There are two stools in the back room, and {buyer.name} is up on the other one, in half of a black suit.\n\nYou ask {buyer.him} if it was anybody close.\n\n"Not very," says {buyer.first}. "We were never close." {tailor} goes away to look for the chalk, which is behind {tailor.his} ear.\n\nYou both look at the rail. {whom.name}'s good coat has been ready since last week, and somebody has turned the ticket to the wall. {buyer.first} has hated {whom.first} for years, in front of everybody, and lately {buyer.he} has stopped mentioning it.`,
       answers: {
         grey: { say: `"I'd have it in grey, if I were you."`, hint: `{buyer.He}'d have to think about who else knew. It goes by your presence.`, goes: [
           { odds: by('presence', 0.35), does: [new Dread('buyer', 'v2_tail_grey', 14), new Slight('buyer', 'v2_tail_grey', 5), settles('buyer', 'whom', 'on a Saturday, over a coat'), new Name('honour', 4), new Marks('ended', 'talked')], ends: `{buyer.first} watches you do up your cuffs. "Grey," {buyer.he} says in the end, "makes me look like a bank." On Saturday {buyer.he} buys {whom.first} a drink, which neither of them enjoys, and {whom.first} never finds out what it was instead of.` },
@@ -214,23 +214,23 @@ export const TAILOR = new Story('v2_s_tailor', {
     },
   },
   memories: {
-    v2_tail_old: '{who} did something in {yr}, in front of people. {you} could tell you what the weather was like.',
-    v2_tail_friday: 'In {yr} {who} stood on the next stool, and wanted a jacket for the Friday. {you} had told the tailor that there was no hurry.',
+    v2_tail_old: '{who} did something in {yr}, in front of people, and it\'s remembered down to the weather.',
+    v2_tail_friday: '{who} stood on the next stool in {yr}, and wanted a jacket for the Friday.',
     v2_tail_asked: '{who} asked {you} in {yr} what it was all about, and really didn\'t know.',
-    v2_tail_shore: '{you} sat outside {who}\'s house all of one Saturday in {yr}, in a new suit.',
+    v2_tail_shore: '{who} stayed indoors all of one Saturday in {yr}, with {you} across the street in a new suit.',
     v2_tail_grey: '{who} told {you} in {yr} that a suit would look better in grey.',
-    v2_tail_stools: 'In {yr} {who} had a tailor put two people who weren\'t speaking on two stools, in their shirts.',
-    v2_tail_word: 'In {yr} {who} went to have a word with somebody about a suit with no back in it.',
-    v2_tail_charged: '{you} had to pay {who} in {yr} for the use of a shoulder.',
-    v2_tail_sold: 'In {yr} {who} told somebody what was going to be in the box, and after that it wasn\'t sand.',
+    v2_tail_stools: '{who} had a tailor put two people who weren\'t speaking on two stools in {yr}, in their shirts.',
+    v2_tail_word: '{who} went to have a word with somebody in {yr} about a suit with no back in it.',
+    v2_tail_charged: '{who} charged {you} in {yr} for the use of a shoulder.',
+    v2_tail_sold: '{who} told somebody in {yr} what was going to be in the box, and after that it wasn\'t sand.',
     v2_tail_window: '{who} came out of a tailor\'s window in {yr} with glass in one ear, and sent {you} the bill.',
     v2_tail_cloth: '{who} felt {your} sleeve at a funeral in {yr}, and asked who had made it.',
-    v2_tail_monday: 'In {yr} {who} had been measured for black on the Monday. The funeral was on the Saturday, and the shooting was in between.',
+    v2_tail_monday: '{who} was measured for black on a Monday in {yr}. The funeral was on the Saturday, and the shooting was in between.',
     v2_tail_told: '{who} told a family in {yr} what day {you} had been to the tailor.',
-    v2_tail_quiet: '{you} told {who} about a suit in {yr}, days before, and {who} only said to mind the lining.',
+    v2_tail_quiet: '{who} was told about a suit in {yr}, days before, and only said to mind the lining.',
     v2_tail_sang: '{who} sang one verse four times at a funeral in {yr}, so that nobody would hear the sand.',
-    v2_tail_sand: '{who} carried a box in {yr} that sounded like the seaside, and thought that {you} wouldn\'t notice.',
-    v2_tail_shook: 'At a funeral in {yr} {who} looked at {you} over the box, and gave one shake of the head.',
+    v2_tail_sand: '{who} carried a box in {yr} that sounded like the seaside, and hoped that nobody would say so.',
+    v2_tail_shook: '{who} looked across the box at a funeral in {yr}, and gave one shake of the head.',
   },
   after: (s) => ({
     talked: 'A tailor once told {you} that nobody had died yet, and {you.he} saw to it that nobody did.', peace: 'A tailor once told {you} about a black suit, and two people who weren\'t speaking ended up shaking hands in their shirts.', warned: 'A tailor told {you} who was going to be buried on the Saturday, and {you.he} told the person whom it was going to be.',
