@@ -94,7 +94,7 @@ const last = (s: Stage) => { const l = longOf(s.w), a = annexOf(s.w)!, p = dad(s
 addWords({ pages, lastpage: last, dadis: (s, form) => { const p = dad(s.w); return !p ? 'somebody' : form === 'kin' ? kinWord(s.w, s.you, p) ?? 'friend' : sayPerson(s.c, p, form); } });
 const he_ = (s: Stage) => dad(s.w)?.sex !== 'f';
 const cool = new NotePart(({ w }, x) => String(x.was ?? 'working') === 'cool' ? 'yes' : 'no');
-export const BACK = new Story('v2_al_back', {
+export const AT_THE_BACK = new Story('v2_al_back', {
   name: 'The Annex: people at the back', about: 'At the funeral there are people whom nobody in the family knows. One of them has something for you.',
   rests: 1, first: 'back', cast: { contact: contact() }, later: { kid: new Kept((w) => { const x = annexOf(w)?.long?.inside; return x && x.step >= 2 && x.who !== annexOf(w)?.contact ? x.who : undefined; }, true), cool, trunk: new NotePart(({ w }) => (secondTrunk(w) ? 'yes' : 'no')), all: new NotePart(({ w }) => (annexOf(w)?.long?.umbrellas ? 'yes' : 'no')) },
   doors: { back: (s) => (s.x.was === 'cool' ? 'hat' : 'back') },
@@ -136,14 +136,14 @@ export const BACK = new Story('v2_al_back', {
 });
 
 export const endIdea: Idea = {
-  key: 'end', stories: [DINNER, BACK],
+  key: 'end', stories: [DINNER, AT_THE_BACK],
   pitches: ({ w }, a, l) => (l.dined === undefined && a.did >= 3 && (a.stands === 'even' || l.doors.length >= 3) && ['boss', 'underboss', 'consigliere', 'capo'].includes(me(w).rank) && age(w, me(w)) >= 36 ? [pitch(DINNER, 2)] : []),
   // somebody at the table remembers who he is, and the police are reminded of other priorities
   year: ({ w }, _a, l) => { const p = l.seat && P(w, l.seat.who), o = mine(w); if (!p || !isAlive(p)) return; me(w).heat = (me(w).heat ?? 0) * 0.5; if (o) { const g = orgOf(w, o); g.noise.jobs = lim(g.noise.jobs * 0.65); g.noise.rackets = lim(g.noise.rackets * 0.65); } },
   heir: (c, a, _l, was) => {
     const { w, rng } = c, had = a.stands; a.stands = 'new'; if (bookOf(w)?.at === 'home') bookOf(w)!.moved = undefined;
     if (isAlive(was)) { a.stands = had; written(w, 'The name on the drawer has been changed. Somebody did it with a ruler.'); return; }
-    if (!isAlive(P(w, a.contact)) || !begin(c, BACK, { contact: a.contact, was: had }, rng.int(5, 11))) a.stands = had;
+    if (!isAlive(P(w, a.contact)) || !begin(c, AT_THE_BACK, { contact: a.contact, was: had }, rng.int(5, 11))) a.stands = had;
   },
   keep: (l) => [l.seat?.who, ...l.of.slice(-3)],
 };
