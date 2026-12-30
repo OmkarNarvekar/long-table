@@ -44,10 +44,12 @@ const friendly = (w: World, a: number, b: number) => [...(w.rels[`${a}>${b}`]?.m
 const kids = (w: World, p: Person) => p.children.flatMap((k) => [w.people[k], ...w.people[k].children.map((g) => w.people[g])]).filter((q) => isAlive(q) && age(w, q) >= 18 && age(w, q) <= 60);
 
 /** What this chair would do with a hand if it had to be put up now. */
-const wants = (s: Play, k: Chair): boolean => (k === 'eldest' ? s.g('e') >= 50 : k === 'hard' ? s.g('h') >= 50 : k === 'seller' ? s.x.freed === 'yes' || s.x.line === 'buyer' : s.x.lunch === 'kept' || wants(s, s.x.lead === 'hard' ? 'hard' : 'eldest'));
+const wants = (s: Play, k: Chair): boolean => (k === 'quiet' && s.x.down_quiet === 'yes' ? false : k === 'eldest' ? s.g('e') >= 50 : k === 'hard' ? s.g('h') >= 50 : k === 'seller' ? s.x.freed === 'yes' || s.x.line === 'buyer' : s.x.lunch === 'kept' || wants(s, s.x.lead === 'hard' ? 'hard' : 'eldest'));
 /** What they'd want if nobody could see, and nobody had paid. */
 const secretly = (s: Play) => 2 + (s.g('h') >= 40 ? 1 : 0) + (s.x.lunch === 'kept' ? 1 : 0);
 const present = (s: Play) => CHAIRS.filter((k) => s.x[`out_${k}`] === undefined);
+/** It's three to one, and one of the three only ever does what somebody else is doing. If he keeps his own hand down, that one comes down as well. */
+const follows = (s: Play) => present(s).length === 4 && yes(s) === 3 && s.x.lunch !== 'kept' && present(s).includes('quiet') && wants(s, 'quiet');
 const yes = (s: Play) => present(s).filter((k) => wants(s, k)).length;
 const clues = (s: Play) => ['phone', 'brand', 'car', 'medical'].filter((k) => s.x[k] === 'yes').length;
 /** How well a page goes down: what the table is like, whether it's the time for it, and how the player says things. */
@@ -85,7 +87,7 @@ const passed = (s: Play): string => { shut(s); lastLine(s); return s.x.slice ===
 function count(s: Play, up: boolean) {
   const n = yes(s) + (up ? 1 : 0), all = present(s).length + 1; s.x.up = up ? 'yes' : 'no'; s.x.yes = HOW_MANY[n]; s.x.no = HOW_MANY[all - n];
   if (n * 2 === all) s.to('tie'); else if (n * 2 > all) { if (s.x.line === undefined) s.to('last'); else s.end(passed(s)); }
-  else { const lost = s.x.out_seller === undefined && s.x.freed !== 'yes'; if (!up && s.x.took === 'yes') s.end('bought'); else s.end(lost && (n + 1) * 2 > all ? 'sold' : 'on'); }
+  else { const lost = s.x.out_seller === undefined && s.x.freed !== 'yes'; if (!up) s.end(s.x.took === 'yes' ? 'bought' : 'on'); else s.end(lost && (n + 1) * 2 > all ? 'sold' : 'on'); }
 }
 const order = (s: Play) => present(s);
 const now = (s: Play): Chair | undefined => order(s)[s.n('turn')];
@@ -314,7 +316,7 @@ export const DINER = new Vigil('diner', {
     out_quiet: { who: 'quiet', mood: 'uneasy', words: `{quiet.first} has brought {quiet.his} little book out with {quiet.him}, in case it wasn't there when {quiet.he} got back. [seen:quiet? "You saw the chair," {quiet.he} says. "There's only the one."|{quiet.He} has a room over a dry cleaner's. It's got a table in it, and one chair.] "I'd vote for whatever they like," {quiet.he} says. "It's only that I've bought the bus pass."`,
       answers: { lunch: { say: `"Nobody's said anything about stopping the lunch."`, hint: `It's the book that's full. There's nothing the matter with the meat loaf.`, noise: 'heart', does: [new Keeps('lunch', 'kept'), new Moves('warm', 10), new Bond('quiet', 'v2_diner_lunch', 20), new Notices(`{one.first} would put a hand up for anything, as long as there's still a Thursday.`, 'quiet'), new Passes()], ends: `{quiet.first} thinks about it from one end to the other. "We'd still come?" {quiet.he} says. "And not do anything?" {quiet.He} writes it down.` }, lead: { say: `"What if they're wrong?"`, hint: `It's never come up.`, does: [new Moves('tired', 3), new Passes()], ends: `"Then there's two of us," says {quiet.first}. "It's company."` } } },
     out_seller: { who: 'seller', mood: 'afraid',
-      words: [[is((s) => clues(s) === 0 && s.x.medical === undefined), `{seller.first} talks about the weather all the way down the ramp. {seller.He} doesn't look at the grey car, and {seller.he} takes such care over it that you do.`], `{seller.first} sees that you're standing between {seller.him} and the grey car, and sits down on the wheel stop. [reason:kidney? It's {kid.first}. It's {kid.his} kidneys. {kid.He}'s {kid.age}, and there's a list, and there's a way of not being on the list.|][reason:hip? It's {mate.first}'s hip. {mate.He} has been sleeping in the kitchen since the winter, because of the stairs.|][reason:house? It's the house. They were coming for it on the first.|] "{price}," {seller.he} says. "For keeping my hand down. I've done a lot worse for a lot less."`],
+      words: [[is((s) => clues(s) === 0 && s.x.medical === undefined), `{seller.first} talks about the weather all the way down the ramp. {seller.He} doesn't look at the grey car, and {seller.he} takes such care over it that you do.`], `{seller.first} sees that you're standing between {seller.him} and the grey car, and sits down on the wheel stop. [reason:kidney? It's {seller.his} {kid.kin}, {kid.first}, and it's the kidneys. {kid.He}'s {kid.age}, and there's a list of people waiting for one, and there's a way of being at the top of it.|][reason:hip? It's {seller.his} {mate.kin}, {mate.first}, and it's a hip. {mate.He} has been sleeping in the kitchen since the winter, because of the stairs.|][reason:house? It's the house. They were coming for it on the first.|] "{price}," {seller.he} says. "For keeping my hand down. I've done a lot worse for a lot less."`],
       answers: {
         ask: { say: `Ask what the car's for.`, if: is((s) => clues(s) === 0 && s.x.medical === undefined), hint: `{seller.He}'d lie. You'd hear how well.`, does: [new Keeps('car', 'yes'), new Keeps('phone', 'yes'), new Notices(`{one.first} says that {one.he} has never seen that grey car before. {one.He} said it before you'd pointed at one.`, 'seller'), new Passes()], ends: `"What car?" says {seller.first}. There are nine of them. {seller.He}'s looking at the only one that {seller.he} could mean.` },
         whole: { say: `Pay for all of it, and let {seller.him} vote how {seller.he} likes.`, if: is((s) => clues(s) > 0 || s.x.medical === 'yes'), cost: 'whole', booked: 'somebody else\'s trouble, all of it', hint: `It'd cost twice what they gave {seller.him}, and you'd be buying nothing.`, does: [new Keeps('freed', 'yes'), new Keeps('kidney', 'paid'), new Owes('seller', 'v2_diner_whole', 40), new Name('honour', 6), new Name('generosity', 8), new Notices(`{one.first} can vote however {one.he} likes. You've seen to it.`, 'seller'), new Passes()], ends: `{seller.first} wants to know what {seller.he} has to do for it. You tell {seller.him}, nothing. {seller.He} asks again. It's hard on {seller.him}. Nobody's ever left {seller.him} with nothing to do.` },
@@ -445,7 +447,10 @@ export const DINER = new Vigil('diner', {
       words: [[is((s) => yes(s) === 2 && present(s).length === 4), `Two for, and two against. It has been for years.\n\nThey're all looking at you. The sign goes red, and white, and red. {waitress.first} has stopped with a plate in each hand.`], `That's {have} for stopping, and {against} against. {waitress.first} has stopped with a plate in each hand. There's only you.`],
       answers: {
         up: { say: `Put your hand up.`, hint: `No more names. What they've got, they've got until they die, and nobody has it after.`, noise: 'gavel', does: [on((s) => count(s, true))] },
-        down: { say: `Keep it down.`, hint: `Somebody'd go and buy another book. You know who's got the money for it.`, noise: 'gavel', does: [on((s) => count(s, false))] },
+        down: { say: `Keep it down.`, noise: 'gavel',
+          hint: [[is(follows), `{quiet} only ever puts {quiet.his} hand where somebody else has put theirs, and {quiet.he}'s looking at yours.`], [is((s) => yes(s) * 2 > present(s).length + 1), `They've got enough without you. It'd be carried, and you'd be the one who hadn't.`], `Somebody'd go and buy another book. You know who's got the money for it.`],
+          does: [on((s) => { if (follows(s)) s.x.down_quiet = 'yes'; count(s, false); })],
+          ends: [[is((s) => s.x.down_quiet === 'yes'), `{quiet.first} looks at you, to see what you're doing. Then {quiet.he} looks at {quiet.his} own hand, up there in the red light, as though somebody had left it there, and {quiet.he} brings it down, and sits on it.\n\nThat's two for stopping, and three against.`], `You put it round your cup, with the other one.`] },
       },
     },
     tie: {
