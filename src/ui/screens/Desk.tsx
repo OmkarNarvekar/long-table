@@ -10,7 +10,7 @@ import type { Choice, DeskView } from '../../sim/force/view';
 import { Hover, T, typo, useNav, WhosIn } from '../components';
 import { sim } from '../client';
 import { Swatch } from '../citymap';
-import { Gauge, Nothing, Price, setTabsNow, tabsNow, useTab } from '../kit';
+import { Badge, Gauge, Nothing, Price, setTabsNow, tabsNow, useTab } from '../kit';
 import { PersonCard } from '../people';
 import { chanceOf } from '../sheet';
 import './desk.css';
@@ -117,7 +117,7 @@ export function Desk({ d, cmd = 'force', at, setAt, more, rows, quirk, lead }: D
         line={<>{d.whose && <Swatch pattern={d.whose.pattern} size={12} />}{typo([d.side, d.area].filter(Boolean).join(' · '))}{d.clean && <span className="tag">can’t be bought</span>}</>}
         flag={d.flag && <><b><T k={WANTS[cmd]}>Wants</T></b><span>{typo(d.flag.text)}{d.flag.due && `, by ${d.flag.due}`}{d.flag.tie && <em>{typo(d.flag.tie)}</em>}</span></>}
         rows={[d.places ? { k: 'Yours here', v: d.places } : undefined, ...d.rows.map((r) => ({ k: r.tip ? <Hover tip={r.tip}>{r.k}</Hover> : r.k, v: r.v, tone: r.tone })), ...(rows ?? [])]}
-        deeds={keys.length > 0 && <div className="desk-tabs dk-tabs">{keys.map((k) => <button key={k} type="button" className={`btn${tab === k ? ' on' : ''}${k === 'move' ? ' against' : ''}${k === 'give' && d.flag ? ' due' : ''}`} aria-expanded={tab === k} onClick={() => turn(tab === k ? undefined : k)}>{NAME[k]}</button>)}</div>}>
+        deeds={keys.length > 0 && <div className="desk-tabs dk-tabs">{keys.map((k) => <button key={k} type="button" className={`btn${tab === k ? ' on' : ''}${k === 'move' ? ' against' : ''}`} aria-expanded={tab === k} onClick={() => turn(tab === k ? undefined : k)}>{NAME[k]}{k === 'give' && d.flag && tab !== k ? <Badge n={1} soon={d.flag.soon} /> : null}</button>)}</div>}>
         <WhosIn cast={d.cast?.filter((x) => x.ref.id !== d.who?.id)} />
         {d.trust && <Gauge label="With you" n={d.trust.n} word={d.trust.word} tip={d.trust.tip} />}
         {d.notes.map((n, i) => <p key={i} className="dk-note">{typo(n)}</p>)}

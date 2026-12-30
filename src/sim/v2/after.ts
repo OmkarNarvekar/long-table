@@ -174,7 +174,7 @@ function weekly(c: Ctx) {
   }
   for (const s of [...x.secret]) if (w.day - s.since > 540 && !x.loose.some((l) => l.label === s.label) && !x.hauls.some((h) => h.job === s.job)) {
     x.secret = x.secret.filter((q) => q !== s); const it = rng.pick(orgs(w, 1, 2).filter((o) => o !== mine(w))); v2(w).law.quietDone.push({ d: w.day, what: '', label: s.label, take: s.take, blamed: it?.id }); if (it) noise(w, it, 'jobs', 14); storyLine(w, `${s.label}. Nobody ever knew.`);
-    tell(c, 'Nobody ever knew', `It's been eighteen months since “${s.label}”. The policeman who had the file has retired, and his son has been given it as a sort of joke. They think that it was ${it ? it.name : 'somebody from out of town'}. You could tell people, one day, when the name is worth more than the secret. You'd find that on this page, at the bottom of The Work.`);
+    tell(c, 'Nobody ever knew', `It's been eighteen months since “${s.label}”. The policeman who had the file has retired, and his son has been given it as a sort of joke. They think that it was ${it ? it.name : 'somebody from out of town'}. You could tell people, one day, when the name is worth more than the secret. You'd do it from The Work, under Loose ends.`);
   }
 }
 

@@ -7,7 +7,8 @@ import type { DeskProps } from '../screens/Desk';
 import { Acts, cap, usePage, W } from './bits';
 
 export type Extra = Pick<DeskProps, 'more' | 'rows' | 'quirk'>;
-const ABOUT: [keyof NonNullable<DeskProps['more']>, RegExp][] = [['ask', /^of\.ask/], ['give', /^of\.(name|boat|give|hush)/], ['move', /^of\.(dig|ruin)/]];
+/** The desk has its own way of finding out what somebody hides, so the talk's (`of.dig`) isn't offered beside it. */
+const ABOUT: [keyof NonNullable<DeskProps['more']>, RegExp][] = [['ask', /^of\.ask/], ['give', /^of\.(votes|boat|give|hush)/], ['move', /^of\.ruin/]];
 export function useOffice(): (seat: number) => Extra | undefined {
   const v = usePage<ReturnType<typeof townView>>('town');
   return (seat) => {

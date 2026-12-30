@@ -28,9 +28,6 @@ export function Chairs() {
   </>;
 }
 
-/** The page that it was, for the first list of screens in index.tsx. */
-export const V2Chairs = Chairs;
-
 /** What has been found out about him, and how much there is still to find. */
 export function KnownRows({ c }: { c: Chair }) {
   const known = c.rows.filter((r) => r.text);

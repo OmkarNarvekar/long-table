@@ -13,7 +13,8 @@ import { ToTheShop } from './honest/Shop';
 import { ToTheWork } from './lives/Living';
 import type { Brief } from './menu';
 import { ToThePractice } from './practice/Practice';
-import { Acts, cap, count, Gauge, KV, Log, Nothing, Notice, order, Section, usePage, W, type Row } from './bits';
+import { Acts, cap, count, Gauge, KV, Log, Nothing, Notice, order, Section, usePage, W } from './bits';
+import type { CardRow } from '../people';
 import './ledger/Ledger';
 
 type Step = NonNullable<ReturnType<typeof streetView>>;
@@ -52,7 +53,7 @@ function Friend({ f, r }: { f: V['friends'][number]; r: V['refs'] }) {
   const p = r[f.id];
   if (!p) return null;
   const good = GOOD[f.good].replace('his', p.sex === 'f' ? 'her' : 'his');
-  const rows: Row[] = [{ k: 'Good at', v: good }, { k: 'Wants', v: f.want ? `${cap(f.want)}${f.eased ? '. You’ve seen to it' : ''}` : 'You don’t know yet' }, ...(f.fear ? [{ k: 'Afraid of', v: cap(f.fear) }] : []), ...(f.secret ? [{ k: 'Secret', v: f.secret }] : [])];
+  const rows: CardRow[] = [{ k: 'Good at', v: good }, { k: 'Wants', v: f.want ? `${cap(f.want)}${f.eased ? '. You’ve seen to it' : ''}` : 'You don’t know yet' }, ...(f.fear ? [{ k: 'Afraid of', v: cap(f.fear) }] : []), ...(f.secret ? [{ k: 'Secret', v: f.secret }] : [])];
   return <PersonCard p={p} top={f.second ? 'Your second' : f.gone ? 'Went another way' : undefined} line={`${f.age}${f.away ? `, ${f.away}` : ''}`} flag={f.slip} rows={rows} deeds={f.acts.length ? <Acts list={f.acts} refs={r} art="alley" /> : undefined} press="Spend an hour"><Gauge label={<W k="heeds">Listens to you</W>} n={f.heeds} /></PersonCard>;
 }
 

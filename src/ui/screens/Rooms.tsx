@@ -52,7 +52,7 @@ export function Here({ you, act }: { you: You; act: Act }) {
       {guards.length > 0 && <><Sub aside={guard.map((g) => `${g.name}, ${g.trait}${g.owner ? `, paid by ${g.owner}` : ''}`).join('; ') || undefined}>The guards</Sub><Do list={guards} act={act} /></>}
       {first.length > 0 && <Sub>Who’s in here</Sub>}
       {first.map((x) => <Man key={x.ref.id} x={x} acts={men.get(x.ref.id)!} act={act} />)}
-      {others.length > 0 && <Fold id="yard.others" title={first.length ? 'And the rest of them' : 'Who’s in here'} aside={others.length} shut>{others.map((x) => <Man key={x.ref.id} x={x} acts={[]} act={act} />)}</Fold>}
+      {others.length > 0 && <Fold id="yard.others" title={first.length ? 'The rest' : 'Who’s in here'} aside={others.length} shut>{others.map((x) => <Man key={x.ref.id} x={x} acts={[]} act={act} />)}</Fold>}
       {!acts.length && <Nothing>Nothing to do here but be seen.</Nothing>}
     </Section>
   );
@@ -62,7 +62,7 @@ export function Here({ you, act }: { you: You; act: Act }) {
 export function Mine({ pl }: { pl: PlaceView }) {
   const n = pl.schemes.length + pl.owes.length + pl.owed.length + (pl.pipe ? 1 : 0); if (!n && !pl.news.length) return null;
   return (
-    <Section title="What you’ve got going" id="yard-books">
+    <Section title="Under way" id="yard-books">
       <ul className="dp-dated">
         {pl.pipe && <li><span>A line in: {typo(pl.pipe)}</span></li>}
         {pl.schemes.map((s) => <li key={s.name}><span>{typo(s.name)}. Next: {typo(s.step)}</span><time>{s.wait}</time></li>)}
@@ -79,14 +79,14 @@ export function Books({ pl }: { pl: PlaceView }) {
       {pl.marks.length > 0 && <Fold id="yard-marks" title="Marked men" aside={pl.marks.length} shut>{pl.marks.map((k) => <p key={k.name} className="yd-line"><b>{k.name}</b>. {k.saved ? 'Somebody stood beside him.' : typo(`${cap1(k.by)} mean to make an example of him.`)}</p>)}</Fold>}
       <Fold id="yard-cars" title="Who runs with whom" aside={pl.cars.length} shut><ul className="dp-dated">{pl.cars.map((c) => <li key={c.key} className={c.mine ? 'yours' : ''}><span><b>{typo(c.name)}</b>{c.boss && ` answer to ${c.boss}.`} {typo(holds(c.holds))}</span><time>{c.men} {c.men === 1 ? 'man' : 'men'}, weight {c.power}</time></li>)}</ul></Fold>
       <Fold id="yard-staff" title="The guards" aside={pl.staff.length} shut><ul className="dp-dated">{pl.staff.map((g) => <li key={g.id}><span><b>{g.name}</b>, {g.trait}. Walks {typo(g.post.replace(/^The /, 'the '))}.</span>{g.owner && <time>paid by {typo(g.owner)}</time>}</li>)}</ul></Fold>
-      <Fold id="yard-prices" title="What things cost in here" shut><KV rows={pl.prices.map((p) => ({ k: cap1(p.name), v: cap1(p.word) }))} /></Fold>
+      <Fold id="yard-prices" title="Prices" shut><KV rows={pl.prices.map((p) => ({ k: cap1(p.name), v: cap1(p.word) }))} /></Fold>
     </>
   );
 }
-export const Everybody = ({ you }: { you: You }) => (you.inmates.length ? <Fold id="yard-all" title="Everybody in here with you" aside={you.inmates.length} shut>{you.inmates.map((x) => <PersonRow key={x.ref.id} p={x.ref} note={x.side === 'ours' ? 'one of yours' : x.side || undefined} line={`In for ${x.crime}, out ${x.until}.${x.tag ? ` You’re ${x.tag} with him.` : ''}`} end={`juice ${x.juice}`} />)}</Fold> : null);
+export const Everybody = ({ you }: { you: You }) => (you.inmates.length ? <Fold id="yard-all" title="Everybody in here" aside={you.inmates.length} shut>{you.inmates.map((x) => <PersonRow key={x.ref.id} p={x.ref} note={x.side === 'ours' ? 'one of yours' : x.side || undefined} line={`In for ${x.crime}, out ${x.until}.${x.tag ? ` You’re ${x.tag} with him.` : ''}`} end={`juice ${x.juice}`} />)}</Fold> : null);
 
 export const TimeFacts = ({ you }: { you: You }) => (
-  <Section title="The paper on you">
+  <Section title="Your sentence">
     <KV rows={[{ k: 'Charged with', v: cap1(you.crime) }, { k: 'Since', v: you.since }, { k: you.pretrial ? 'Trial' : 'Out', v: you.until }, !!(you.parole || you.board) && { k: <T k="parole">Parole</T>, v: you.parole ?? 'The board will hear you now' }, !!you.job && { k: 'Works', v: `The ${you.job}` }]} />
   </Section>
 );
@@ -109,7 +109,7 @@ export function Rounds({ r }: { r: RoundsView }) {
     {hint && <p className="yd-line">{typo(hint)}</p>}
   </>;
   return (
-    <Section title="The hours you don’t spend" id="yard-rounds" tip="Each day, the hours you haven’t used are used for you: one thing for yourself, and one with one other man. It never fights and never goes over the wall, and it hands the day back when something needs you: a letter, a hurt, a riot, the parole board, the gate.">
+    <Section title="Hours left over" id="yard-rounds" tip="Each day, the hours you haven’t used are used for you: one thing for yourself, and one with one other man. It never fights and never goes over the wall, and it hands the day back when something needs you: a letter, a hurt, a riot, the parole board, the gate.">
       <Tick on={r.on} set={(on) => void set({ on })} say="Let them look after themselves" />
       {r.halt && <Notice tone="calm">{r.halt}</Notice>}
       {body}

@@ -201,7 +201,7 @@ const bondArc: Arc = {
     return [
       { key: 'evening', label: `Spend an evening with ${first(b)}`, hint: 'Dinner, a drive, a ball game. A bond is mostly time. 3h.', hours: 3, off: recent, req: recent ? 'You saw him lately' : undefined,
         run: (c2) => { t.vars.last = c2.w.day; bump(t, 'warm', 4); remember(c2.w, p.id, b.id, { kind: 'bond', act: 'long_evenings', w: 5, stack: 120 }); remember(c2.w, b.id, p.id, { kind: 'bond', act: 'long_evenings', w: 5, stack: 120 }); return `You and ${first(b)} spent the evening the way family does. Nothing was settled and nothing was asked, and there was a lot of food. He walked you to the car.`.replace('He walked', `${he(b) === 'he' ? 'He' : 'She'} walked`); } },
-      { key: 'gift', label: `Put something in ${first(b)}'s hand`, hint: `${money(asked(c.w, p, 250))}, for no reason. Nobody forgets an envelope from family. 1h.`, hours: 1, off: p.wealth < asked(c.w, p, 250), req: p.wealth < asked(c.w, p, 250) ? money(asked(c.w, p, 250)) : undefined,
+      { key: 'gift', label: `Put something in ${first(b)}'s hand`, hint: 'For no reason. Nobody forgets an envelope from family.', hours: 1, price: asked(c.w, p, 250), off: p.wealth < asked(c.w, p, 250), req: p.wealth < asked(c.w, p, 250) ? money(asked(c.w, p, 250)) : undefined,
         run: (c2) => { p.wealth -= asked(c2.w, p, 250); bump(t, 'warm', 3); owes(c2.w, b, p, 'came_through', 6); return `You gave ${first(b)} an envelope and said it was for the christening. There was no christening.`; } },
     ] satisfies TAct[];
   },

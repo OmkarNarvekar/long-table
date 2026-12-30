@@ -67,7 +67,6 @@
 .gs-glass b { display: block; font: 500 var(--f8)/1.1 var(--serif); text-wrap: balance; }
 .gs-glass span { font: 500 var(--f3) var(--cond); color: var(--ink-2); }
 /* a row that has been opened out: the face and the figure stay by the name */
-.ledger .pe-row:has(.answers, .choices) { align-items: flex-start; }
 
 @media (max-width: 760px) {
   .lg-book.two { grid-template-columns: minmax(0, 1fr); }
@@ -78,5 +77,11 @@
   .lb-page header, .lb-turn { gap: var(--s2); }
   .lb-turn b { min-width: 0; }
   .lg-house { grid-template-columns: minmax(0, 1fr); }
+  .lg-places, .lg-word { columns: 1; }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  .lg-book.two, .lg-house { grid-template-columns: minmax(0, 1fr); }
+  .lg-book.two .lb-page.true { grid-column: 1; grid-row: 1; border-left: 0; box-shadow: none; }
+  .lg-book.two .lb-page.open { grid-row: 2; border-right: 0; border-top: 1px solid var(--rule-2); }
   .lg-places, .lg-word { columns: 1; }
 }

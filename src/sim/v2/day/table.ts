@@ -59,8 +59,9 @@ const DESKS: Record<Desk, (z: Z) => Made[]> = {
   seats: ({ w }) => { const m = outfitOf(w); return m ? officesCalling(w, m).filter((x) => x.inst !== 'prison').map(caller(w, 'seats')) : []; },
   yard: ({ w }) => { const m = outfitOf(w); return m && !penCount(w) ? yardCalling(w, m).map(caller(w, 'yard')) : []; },
   family: (z) => {
-    const { w, o } = z; if (!o) return []; const f = officeOf(w, o);
+    const { w, o } = z; if (!o) return []; const f = officeOf(w, o), a = w.v2?.high?.ask;
     return [
+      ...(a ? [{ key: 'high', who: a.by, name: nm(w.people[a.by]), text: ASKS[a.k].label, days: a.due - w.day, when: left(a.due - w.day), soon: a.due - w.day < 10, at: ['above', 'own'], acts: offers(z, 0, 'as.pay', 'as.lend', 'as.tell', 'as.no') }] : []),
       ...deskView(z).matters.map((m) => ({ key: `matter${m.id}`, who: m.who, name: m.who === undefined ? m.desk : nm(w.people[m.who]), text: m.title, tale: m.text, days: m.days, when: left(m.days), soon: m.days < 5, at: ['up'], acts: m.acts })),
       ...(f.vote && f.vote.back === undefined && mayVote(w, o, me(w)) ? [{ key: 'vote', who: f.pencil, name: 'The Pencil', text: 'The men are voting, and you haven’t', days: f.vote.day - w.day, when: left(f.vote.day - w.day), soon: f.vote.day - w.day < 5, at: ['up'] }] : []),
     ];
@@ -85,9 +86,8 @@ const DESKS: Record<Desk, (z: Z) => Made[]> = {
   },
   mywars: ({ w, o }) => (o ? v2(w).killings.filter((k) => !k.answer && (k.from === o.id || k.to === o.id)).map((k) => ({ key: `dead${k.dead}`, who: k.dead, name: nm(w.people[k.dead]), text: 'He’s dead, and somebody has to answer for it', days: k.due - w.day, when: left(k.due - w.day), soon: k.due - w.day < 5, at: [] })) : []),
   chairs: (z) => {
-    const { w } = z, a = w.v2?.high?.ask;
+    const { w } = z;
     return [
-      ...(a ? [{ key: 'high', who: a.by, name: nm(w.people[a.by]), text: ASKS[a.k].label, days: a.due - w.day, when: left(a.due - w.day), soon: a.due - w.day < 10, at: ['own'], acts: offers(z, 0, 'as.pay', 'as.lend', 'as.tell', 'as.no') }] : []),
       ...errandsView(z).map((e) => ({ key: `errand${e.id}`, who: e.from, name: nm(w.people[e.from]), text: `A letter for ${nm(w.people[e.who])}`, days: e.days, when: left(e.days), soon: e.days < 3, at: ['errands'], acts: offers(z, e.id, 'er.give', 'er.read', 'er.change', 'er.sell', 'er.lose') })),
     ];
   },

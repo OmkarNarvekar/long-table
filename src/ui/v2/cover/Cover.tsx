@@ -5,6 +5,7 @@ import type { lawView } from '../../../sim/v2/law';
 import { Hover, Linked, money, typo } from '../../components';
 import { Face, Faces, Name, PersonCard, PersonRow } from '../../people';
 import { Acts, cap, count, Gauge, KV, Nothing, Notice, Section, Sub, W } from '../bits';
+import { OutfitName } from '../Outfits';
 import './cover.css';
 
 type LawV = Page<ReturnType<typeof lawView>>;
@@ -51,7 +52,7 @@ export function Cover({ v, law, words }: { v: V; law: LawV; words?: { label: str
       {v.acts.length > 0 && <Section title={<W k="cvask">Ask for something</W>} id="cover.ask"><Acts wide list={v.acts} refs={r} art="telephone" /></Section>}
       {(u || law.holds.length > 0 || law.acts.length > 0) && <Section title={<W k="cvrent">Somebody else’s</W>} id="cover.rent">
         {u && <p className="cv-say"><b>{typo(cap(u.from))}</b> hold one over you for {money(u.price)} a month. {typo(u.good)}.{u.left !== undefined && <> <W k="cvcalls">{u.left ? `${count(u.left, 'call')} left this year.` : 'You’ve used all of this year’s calls.'}</W></>}{u.both && ' They can ask your friends for things, too.'}</p>}
-        {law.holds.length > 0 && <p className="cv-say">You keep the rain off {law.holds.map((h, i) => <span key={h.id}>{i ? ', ' : ''}<Linked text={h.name} /> ({money(h.price)} a month)</span>)}. When the police look at them, one of your people has to ring.</p>}
+        {law.holds.length > 0 && <p className="cv-say">You keep the rain off {law.holds.map((h, i) => <span key={h.id}>{i ? (i === law.holds.length - 1 ? ' and ' : ', ') : ''}<OutfitName id={h.id}>{h.name}</OutfitName> ({money(h.price)} a month)</span>)}. When the police look at them, one of your people has to ring.</p>}
         <Acts wide list={law.acts} refs={r} art="envelope" /></Section>}
       {v.theirs.length > 0 && <Section title={<W k="cvtheirs">Who keeps the others dry</W>} id="cover.theirs"><div className="cv-theirs">{v.theirs.map((t) => <PersonCard key={t.id} p={r[t.id]} top={typo(t.title)} line={typo(t.outfit)} rows={[{ k: 'Carrying', v: t.word, tone: t.load > 80 ? 'blood' : undefined }]} press="Make it heavier" deeds={t.acts.length > 0 && <Acts list={t.acts} refs={r} art="telephone" />} />)}</div></Section>}
       {(v.signs.length > 0 || v.past.length > 0 || v.log.length > 0) && <Section title={<W k="cvsky">The sky</W>} id="cover.sky">{v.signs.map((t) => <p key={t} className="cv-line">{typo(t)}</p>)}

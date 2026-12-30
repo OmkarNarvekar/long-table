@@ -82,6 +82,7 @@ function About({ n, kin, side, match, shut }: { n: TreeNode; kin?: KinView | nul
 }
 
 /** One row for each thing that was done, and under it everybody who still has it by heart. */
+const weighs = (n: number) => (n >= 60 ? 'won’t be forgiven' : n >= 30 ? 'heavy' : n >= 12 ? 'still sore' : 'fading');
 function Wounds({ h }: { h: HouseView }) {
   const all = new Map<string, HouseView['grievances']>(), you = sim.latest?.player?.id;
   for (const g of h.grievances) { const k = `${g.subject.id}.${g.line.replace(/\b(his|her|your|their) (father|mother|brother|sister|son|daughter|husband|wife|uncle|aunt|cousin|nephew|niece|grand\w+)\b/g, '').split(' ').slice(0, 3).join(' ')}.${g.year}`; all.set(k, [...(all.get(k) ?? []), g]); }
@@ -89,7 +90,7 @@ function Wounds({ h }: { h: HouseView }) {
   return (
     <Section title={<T k="wound">What the house remembers</T>}>{[...all].slice(0, 8).map(([k, gs]) => {
       const mine = gs.find((g) => g.holder.id === you), told = mine ?? gs[0], others = gs.filter((g) => g !== mine).map((g) => g.holder);
-      return <PersonRow key={k} p={told.subject} line={cap(told.line)} end={<Hover tip="How heavy it lies on them, out of a hundred.">{Math.max(...gs.map((g) => g.weight))}</Hover>}><p className="hs-line">{mine && (others.length ? 'You, ' : 'You remember it.')}{others.length > 0 && <><Names list={others} max={4} /> {others.length > 1 || mine ? 'remember' : 'remembers'} it.</>}</p></PersonRow>;
+      return <PersonRow key={k} p={told.subject} line={cap(told.line)} end={<Hover tip={`How heavy it lies on them: ${Math.max(...gs.map((g) => g.weight))} of 100.`}>{weighs(Math.max(...gs.map((g) => g.weight)))}</Hover>}><p className="hs-line">{mine && (others.length ? 'You, ' : 'You remember it.')}{others.length > 0 && <><Names list={others} max={4} /> {others.length > 1 || mine ? 'remember' : 'remembers'} it.</>}</p></PersonRow>;
     })}</Section>
   );
 }

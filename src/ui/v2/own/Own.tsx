@@ -52,7 +52,7 @@ function Things({ v, shop }: { v: V; shop: () => void }) {
     {!have.length && <Nothing>You’ve got what you stand up in.</Nothing>}
     {none.length > 0 && have.length > 0 && <p className="own-none">Nothing yet under {none.map((s, i) => <span key={s.key}>{i ? (i === none.length - 1 ? ' or ' : ', ') : ''}<Hover tip={s.tip}>{s.label.toLowerCase()}</Hover></span>)}.</p>}
     <p className="own-none"><button type="button" className="plink" onClick={shop}>Go round the shops</button></p>
-    {v.lost.length > 0 && <Section title="What you used to have"><History rows={v.lost} /></Section>}
+    {v.lost.length > 0 && <Section title="Gone"><History rows={v.lost} /></Section>}
   </>;
 }
 
@@ -157,7 +157,7 @@ export function V2Own() {
       {tab === 'things' && <Things v={v} shop={() => setTab('shops')} />}
       {tab === 'home' && <Home v={v} />}
       {tab === 'shops' && <Dealers v={v} />}
-      <p className="own-none">Who owes you, and who you owe, is all in <button type="button" className="plink" onClick={() => nav.go('ledger', undefined, ['owed'])}>The Ledger</button>.</p>
+      {tab === 'things' && <p className="own-none">Who owes you, and who you owe, is all in <button type="button" className="plink" onClick={() => nav.go('ledger', undefined, ['owed'])}>The Ledger</button>.</p>}
     </div>
   );
 }

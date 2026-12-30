@@ -67,6 +67,7 @@
 
 /* two halves of one thing, side by side */
 .dp-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) var(--s7); align-items: start; }
+.dp-two > :only-child { grid-column: 1 / -1; }
 .dp-two .choices { margin-top: var(--s4); }
 .dp-room > .desk, .dp-two .desk { margin: 0; }
 .dp-tests { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--s4); margin: var(--s4) 0; }
@@ -84,4 +85,7 @@
   .dp-stair span { font-size: var(--f2); }
   .dp-case header { display: block; }
   .dp-case header > span { display: block; text-align: left; margin-top: var(--s1); }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  .dp-ladder, .dp-two { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
 }

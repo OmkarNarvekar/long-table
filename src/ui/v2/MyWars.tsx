@@ -4,7 +4,7 @@ import { sim } from '../client';
 import { Fold, typo } from '../components';
 import { Name, PersonRow } from '../people';
 import { Acts, cap, count, Gauge, Log, Notice, Pull, Section, W } from './bits';
-import { Sides, V2War, type Mine } from './Board';
+import { Sides, type Mine } from './Board';
 
 export const Killings = ({ m }: { m: Mine }) => <>{m.killings.map((k, i) => <Notice key={i}><b><W k="killing">A made man is dead.</W></b> {m.refs[k.by] && <Name p={m.refs[k.by]} quiet />} killed {m.refs[k.dead] ? <Name p={m.refs[k.dead]} quiet /> : 'him'}. {k.ours ? 'He’s one of yours, and they want an answer' : 'You’re owed an answer'} in {count(k.days, 'day')}.</Notice>)}</>;
 
@@ -31,5 +31,3 @@ export function Gangs({ m }: { m: Mine }) {
     </article>); })}</div></Section>;
 }
 export const OldFeuds = ({ m }: { m: Mine }) => (m.past.length ? <Section title="Your own">{m.past.map((o, i) => m.refs[o.who] && <PersonRow key={i} p={m.refs[o.who]} quiet note={`over ${typo(o.over)}`} line={o.how} />)}</Section> : null);
-/** The old page of its own. It is a tab of The War Room. */
-export const MyWars = () => <V2War />;

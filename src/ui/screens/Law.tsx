@@ -9,7 +9,7 @@ import { Fold, Hover, Linked, Loading, money, T, typo, useNav } from '../compone
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { KV, Nothing, Notice, PageHead, Section, Strip, Sub, type Fact } from '../kit';
-import { Face, Name, Names, PersonRow, PickPeople } from '../people';
+import { Face, fullName, Name, Names, PersonRow, PickPeople } from '../people';
 import { chanceOf, Tick } from '../sheet';
 import { Deeds, type Deed } from './house/Deeds';
 import { Choices, deskId, Desks } from './Desk';
@@ -18,6 +18,7 @@ import './law.css';
 export { Choices, Desk } from './Desk';
 
 const first = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const cap1 = first;
 const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 export interface Cause { k: string; n: number; word: string; tip: ReactNode }
 
@@ -68,7 +69,7 @@ export function Chain({ v }: { v: ChainView }) {
   if (!v.rank && !v.names.length && !v.you.length && !v.trails.length && !v.carrying && !v.carries.length) return null;
   const asking = v.trails.filter((t) => !t.over).length;
   return (
-    <Fold id="dept.chain" title="Whose word it was" tone={asking ? 'blood' : undefined} shut={!asking} aside={asking ? 'they’re asking' : v.names.length ? `${v.names.length} could name you` : 'nobody could name you'}>
+    <Fold id="dept.chain" title="Whose word" tone={asking ? 'blood' : undefined} shut={!asking} aside={asking ? 'they’re asking' : v.names.length ? `${v.names.length} could name you` : 'nobody could name you'}>
       {v.trails.map((t, i) => (
         <div key={i} className={`dp-trail${t.over ? ' over' : ''}`}>
           <h3><T k="chain">Up the chain</T>: {typo(t.what)}</h3>
@@ -101,7 +102,7 @@ export function Cooling({ v }: { v: LawView }) {
     return { key, label: one[0], hint: key === 'scrub' ? x.hint.replace(/^[^.]*\. /, '') : x.hint, tip, odds, subs: all.map((y) => ({ key: String(y.target), label: y.label.replace(one[1], ''), hint: [key === 'scrub' ? y.hint.split('.')[0] : '', money(y.cost)].filter(Boolean).join(' · '), off: y.enabled ? undefined : y.reason })), go: (a) => { const y = all.find((q) => String(q.target) === a); return y && cool(y, y.label); } };
   });
   return (
-    <Section title="Putting out the fire" id="dept.fire" tip="Heat fades by itself, and faster if you keep your head down. These work now and are paid once. The ones that lean on a policeman can go wrong, and each can be done only now and again.">
+    <Section title="Cooling off" id="dept.fire" tip="Heat fades by itself, and faster if you keep your head down. These work now and are paid once. The ones that lean on a policeman can go wrong, and each can be done only now and again.">
       {list.length ? <div className="dp-deeds"><Deeds list={list} /></div> : <Nothing>Nobody is looking hard enough to be worth paying.</Nothing>}
     </Section>
   );
@@ -109,7 +110,7 @@ export function Cooling({ v }: { v: LawView }) {
 export function HeadDown({ v }: { v: LawView }) {
   const nav = useNav(), turn = async (p: PrecautionView) => { const r = await sim.command<string>({ c: 'precaution', key: p.key, on: !p.on }); if (r) nav.toast(r); nav.refresh(); }, on = v.precautions.filter((p) => p.on);
   return (
-    <Fold id="dept.head" title="Keeping your head down" aside={on.length ? `${money(on.reduce((a, p) => a + p.price, 0))} a month` : 'nothing in place'} shut>
+    <Fold id="dept.head" title="Every month" aside={on.length ? `${money(on.reduce((a, p) => a + p.price, 0))} a month` : 'nothing in place'} shut>
       <div className="dp-ticks">{v.precautions.map((p) => <Tick key={p.key} on={p.on} set={() => void turn(p)} say={<Hover tip={<><h5>{typo(p.label)}</h5><div>{typo(p.blurb)}</div></>}>{typo(p.label)}</Hover>} hint={p.effect} end={`${money(p.price)} a month`} off={!p.enabled && !p.on ? p.reason : undefined} />)}</div>
     </Fold>
   );
@@ -118,8 +119,8 @@ const Dated = ({ rows }: { rows: { when: string; text: string }[] }) => <ul clas
 export function Known({ v }: { v: LawView }) {
   return (
     <>
-      {v.rats.length > 0 && <Fold id="dept.rats" title="Who turned out to be talking" aside={v.rats.length} shut>{v.rats.map((r) => <PersonRow key={r.ref.id} p={r.ref} line={r.outfit} end={r.status} />)}</Fold>}
-      {v.scandals.length > 0 && <Fold id="dept.heads" title="What the city is angry about" aside={v.scandals.length} shut><Dated rows={v.scandals.map((s) => ({ when: s.date, text: s.text }))} /></Fold>}
+      {v.rats.length > 0 && <Fold id="dept.rats" title="Who was talking" aside={v.rats.length} shut>{v.rats.map((r) => <PersonRow key={r.ref.id} p={r.ref} line={r.outfit} end={r.status} />)}</Fold>}
+      {v.scandals.length > 0 && <Fold id="dept.heads" title="Scandals" aside={v.scandals.length} shut><Dated rows={v.scandals.map((s) => ({ when: s.date, text: s.text }))} /></Fold>}
     </>
   );
 }
@@ -129,6 +130,8 @@ export function Precincts({ f, extra }: { f: ForceView; extra?: Parameters<typeo
   const { spot } = useNav(), far = spot?.findIndex((s) => f.rest.some((r) => deskId(r.id) === s)) ?? -1;
   // a captain with none of his ground here has no card: a link to him opens the list he's on
   if (far >= 0) spot![far] = 'dept.rest';
+  // the ones who can be asked about, or have something started about them, get a card
+  const known = f.rest.filter((r) => r.who && Object.keys(extra?.(r.id)?.more ?? {}).length > 0);
   const first = [...f.ground].sort((a, b) => Number(!!b.flag) - Number(!!a.flag) || Number(!!b.flag?.soon) - Number(!!a.flag?.soon));
   return (
     <>
@@ -160,7 +163,8 @@ export function Precincts({ f, extra }: { f: ForceView; extra?: Parameters<typeo
         <Desks list={f.downtown} extra={extra} />
       </Section>
       {f.rest.length > 0 && <Fold id="dept.rest" title="The other precincts" aside={f.rest.length} shut>
-        <div className="dp-rest">{f.rest.map((r) => r.who ? <PersonRow key={r.id} p={r.who} face={false} note={r.side} line={[r.house, r.area].filter(Boolean).join(', ')} /> : <p key={r.id} className="nothing">{typo(`Nobody has ${r.house}.`)}</p>)}</div>
+        {known.length > 0 && <Desks list={known.map((r) => ({ id: r.id, house: r.house, called: fullName(r.who!), who: r.who, side: cap1([r.side, r.area].filter(Boolean).join(', ')), quirk: '', home: false, rows: [], notes: [], groups: [] }))} extra={extra} />}
+        <div className="dp-rest">{f.rest.filter((r) => !known.includes(r)).map((r) => r.who ? <PersonRow key={r.id} p={r.who} face={false} note={r.side} line={[r.house, r.area].filter(Boolean).join(', ')} /> : <p key={r.id} className="nothing">{typo(`Nobody has ${r.house}.`)}</p>)}</div>
       </Fold>}
       {(f.log.length > 0 || f.wall.length > 0) && <Fold id="dept.log" title="What you’ve heard" aside={f.log[0]?.when} shut>
         <Dated rows={f.log} />

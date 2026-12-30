@@ -14,7 +14,7 @@ import { ARCS, heatWord, live, me, threadsOf } from './kit';
 import { circleOf } from './index';
 import { roadFor, type RoadView } from './ladder';
 
-export interface ThreadActView { key: string; label: string; hint: string; enabled: boolean; reason?: string; hours: number }
+export interface ThreadActView { key: string; label: string; hint: string; enabled: boolean; reason?: string; hours: number; price?: number }
 export interface ThreadCardView {
   id: number; kind: string; noun: string; name: string; line: string; heat: number; heatWord: string; since: string;
   /** The race for a chair is not a quarrel, so it shows how far along it is in place of how hot it is. */
@@ -89,7 +89,7 @@ export function threadsView(w: World): ThreadsView {
       id: t.id, kind: t.kind, noun: arc.noun, name: arc.name(c, t), line: arc.line(c, t), heat: Math.round(t.heat), heatWord: heatWord(t.heat), since: fmtMonth(t.since),
       ends: ends.map(rf), people: all.slice(2).map(rf),
       log: t.log.slice(-4).reverse().map((l) => ({ when: fmtMonth(l.day), text: ellipsis(l.text) })).filter((l) => l.text),
-      acts: (arc.acts?.(c, t) ?? []).map((a) => ({ key: a.key, label: a.label, hint: a.hint.replace(/\s*\b\d+h\.?$/, ''), enabled: !a.off, reason: a.req, hours: a.hours ?? 2 })),
+      acts: (arc.acts?.(c, t) ?? []).map((a) => ({ key: a.key, label: a.label, hint: a.hint.replace(/\s*\b\d+h\.?$/, ''), enabled: !a.off, reason: a.req, hours: a.hours ?? 2, price: a.price })),
       mine, waiting: w.pending.some((d) => d.kind === 'thread_beat' && d.ctx.th === t.id),
       progress: t.kind === 'race' ? raceProgress(c, t) : undefined,
     };

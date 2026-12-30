@@ -28,7 +28,6 @@
 .lt-matter .tale:empty { display: none; }
 .lt-way { margin: var(--s4) 0 0; font-size: var(--f3); color: var(--ink-2); }
 .lt-matter .deeds .choices { grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start; }
-.lt-matter .act .said { min-height: 0; }
 .lt-matter .deeds .more { margin: 0 0 var(--s4); font-size: var(--f4); }
 .lt-matter .deeds[inert] .choice:not(:has(.said)) { opacity: .45; }
 
@@ -58,4 +57,9 @@
   .lt-matter .deeds { grid-column: 1 / -1; }
   .lt-matter h2 { font-size: var(--f6); }
   .day-two { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  .lt-matter, .lt-matter.away { grid-template-columns: 92px minmax(0, 1fr); }
+  .lt-matter:has(.who:empty) { grid-template-columns: minmax(0, 1fr); }
+  .lt-matter .deeds { grid-column: 1 / -1; }
 }

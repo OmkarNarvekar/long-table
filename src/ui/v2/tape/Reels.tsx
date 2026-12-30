@@ -7,6 +7,7 @@ import { typo } from '../../components';
 import { W } from '../bits';
 import { room } from '../../stage/room';
 import { StAnswer, StAnswers, StCame, StCard, StPaper, StPips, StSaid, StSeats, StStamp, StTold, Stage, usePlay, Waiting, type Playing } from '../../stage/Stage';
+import { Jury } from '../court/Court';
 import './tape.css';
 
 type V = Page<NonNullable<ReturnType<typeof tapeView>>>;
@@ -121,9 +122,9 @@ function Thursday({ v, go, busy }: Has<'thursday'>) {
 const END: Record<string, [string, string]> = { won: ['Not guilty', 'They were out for forty minutes, and one of them was laughing when they came back.'], hung: ['No verdict', 'They couldn’t agree, and nobody wants to hear it all again.'], lost: ['Guilty', 'It was your voice.'] };
 function Played({ v, go, busy }: Has<'court'>) {
   const [heard, setHeard] = useState(-1), now = v.now, went = v.i > 0 ? v.lines[v.i - 1].went : undefined, said = heard >= v.i || !now?.t;
-  const twelve = <StPips label={<W k="tpjury">The twelve</W>} n={v.believe} of={v.of} />;
+  const twelve = <Jury k="tpjury" n={v.believe} need={v.need} />;
   if (!v.ready) return (
-    <Stage title="The pages" sub={`The night before, ${v.year}`} view="night" busy={busy} className="tp" strip={twelve} end={<>You need <b>{v.need}</b></>} set={<Machine on={false} full={0} />} table={<StCard>Exhibit 1</StCard>} foot={{ go: { label: 'Go in', on: () => void go({ do: 'ready' }, 'gavel') } }}>
+    <Stage title="The pages" sub={`The night before, ${v.year}`} view="night" busy={busy} className="tp" strip={twelve} set={<Machine on={false} full={0} />} table={<StCard>Exhibit 1</StCard>} foot={{ go: { label: 'Go in', on: () => void go({ do: 'ready' }, 'gavel') } }}>
       <StTold><p>This is what they’ll play.</p><p>Whatever you say that you were talking about, <W k="tpaccount">you’ll have to go on saying it</W> all day.</p></StTold>
       <ol className="tp-script">{v.lines.map((l, i) => <li key={i} className={l.plain ? 'straight' : ''}><b>{typo(l.t)}</b><small>{typo(l.asked)}{l.way ? ` You’d put it as if it were about ${l.way}.` : ''}</small></li>)}</ol>
     </Stage>);
@@ -134,7 +135,7 @@ function Played({ v, go, busy }: Has<'court'>) {
       {v.lines.map((l, i) => l.went && <div key={i} className="tp-sign" style={{ '--n': i } as CSSProperties}><StCame good={l.went.n > 0}>{l.went.t}</StCame></div>)}
     </Stage>);
   return (
-    <Stage title="The recording" sub={`On the stand, ${v.year}`} view={v.i} busy={busy} className="tp" strip={twelve} end={<>You need <b>{v.need}</b></>} set={<Machine on={!said} full={v.i / Math.max(1, v.lines.length)} />} table={<StCard>Exhibit 1</StCard>}
+    <Stage title="The recording" sub={`On the stand, ${v.year}`} view={v.i} busy={busy} className="tp" strip={twelve} set={<Machine on={!said} full={v.i / Math.max(1, v.lines.length)} />} table={<StCard>Exhibit 1</StCard>}
       foot={{ leave: { on: () => void go({ do: 'auto' }), label: 'Leave it to your lawyer', sure: 'He’ll answer for the rest of the day. Let him?', tip: 'He gets up and does it for you, one line after another. He’s read the pages, and he goes by them.' } }}>
       {now && <StPaper title={`Line ${v.i + 1} of ${v.lines.length}`}>{now.t ? <Typed key={v.i} t={now.t} onDone={() => setHeard(v.i)} /> : <i>Nobody says anything. Somebody is drawing on a tablecloth.</i>}</StPaper>}
       {said && now && <><StSaid who="The prosecutor">{`"${now.asked}"`}</StSaid>

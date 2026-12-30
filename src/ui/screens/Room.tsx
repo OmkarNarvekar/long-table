@@ -229,7 +229,7 @@ function ListCard({ v, reload }: { v: RoomView; reload: () => Promise<void> }) {
       </div>
       <div>
         <div className="head-table">{chair(p.beside[0], 'On your left')}<Face p={v.me} size="l" name="You" still />{chair(p.beside[1], 'On your right')}</div>
-        <p className="chairs"><b>{left || 'No'}</b> {left === 1 ? 'chair' : 'chairs'} left of {p.chairs}</p>
+        <p className="rm-chairs"><b>{left || 'No'}</b> {left === 1 ? 'chair' : 'chairs'} left of {p.chairs}</p>
         <p className="small ink2">Everybody will look to see who has the two chairs next to yours.</p>
         {off.length > 0 && <><Sub>Not on it, and will hear of it</Sub><p className="small">{off.map((x) => `${x.who.first} ${x.who.last}`).join(', ')}.</p></>}
       </div>

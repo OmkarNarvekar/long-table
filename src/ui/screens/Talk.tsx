@@ -26,7 +26,7 @@ export function Said({ lines, from, className = '' }: { lines: { by: 'you' | 'hi
     el.scrollTop = from === 0 ? 0 : first ? Math.min(first.offsetTop - el.offsetTop - 8, el.scrollHeight) : el.scrollHeight;
   }, [lines.length, from]);
   return (
-    <div className={`said ${className}`} ref={box} aria-live="polite">
+    <div className={`tk-said ${className}`} ref={box} aria-live="polite">
       {lines.map((l, i) => <p key={i} className={`${l.by}${i >= from ? ' new' : ''}`}>{l.by !== 'room' && <span className="by">{l.by === 'you' ? 'You' : l.who}</span>}<span>{typo(l.by === 'him' ? `"${l.text}"` : l.text)}</span></p>)}
     </div>
   );

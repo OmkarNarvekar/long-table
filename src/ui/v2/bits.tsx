@@ -4,9 +4,10 @@ import type { Act } from '../../sim/v2/kit';
 import type { Page } from '../../sim/v2/named';
 import type { PersonRef } from '../../sim/viewtypes';
 import { sim } from '../client';
-import { Hover, Linked, PersonLink, Portrait, T, typo, useNav } from '../components';
+import { Hover, Linked, Portrait, T, typo, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { Nothing, Price } from '../kit';
+import { PersonCard, type PersonCardProps } from '../people';
 import type { WordKey } from './words';
 
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -63,7 +64,7 @@ export function Acts({ list, art, refs, wide }: { list?: Act[]; art?: string; re
           return (
             <div key={a.key} className={`choice${on ? ' on' : ''}`}>
               <button type="button" className={`act${a.hard ? ' hard' : ''}${asked ? ' sure' : ''}`} disabled={off || busy} aria-expanded={a.subs ? on : undefined} onClick={() => (a.subs ? setOpen(on ? undefined : a.key) : a.hard && !asked ? setSure(a.key) : go(a))}>
-                <span className="l">{asked ? `${typo(a.label)}? There’s no going back.` : a.tip ? <Hover tip={<><h5>{typo(a.label)}</h5><div>{typo(a.tip)}</div></>}>{typo(a.label)}</Hover> : typo(a.label)}{a.subs && !off && !asked ? '…' : ''}</span>
+                <span className="l">{asked ? `${typo(a.label)}? There’s no going back.` : a.tip ? <Hover tip={<><h5>{typo(a.label)}</h5><div>{typo(a.tip)}</div></>}>{typo(a.label)}</Hover> : typo(a.label)}{a.subs && !off && !asked && !a.label.endsWith('?') ? '…' : ''}</span>
                 <span className={`h${said ? ' said' : ''}`} role={said ? 'status' : undefined}>{typo(said?.text ?? a.block ?? a.hint)}</span>
                 {!off && <Price hours={a.hours} money={a.price} odds={a.odds} />}
               </button>
@@ -78,19 +79,8 @@ export function Acts({ list, art, refs, wide }: { list?: Act[]; art?: string; re
 
 export { Badge, Gauge, KV, Nothing, Notice, PageHead, Price, Pull, Section, Seg, Strip, Sub, Tabs, useTab } from '../kit';
 
-export interface Row { k: ReactNode; v: ReactNode; tone?: 'blood' | 'law' }
-/** A person's card, the same shape as the ones on the Department, the Seats and the Yard. */
-export function Card({ p, top, name, line, flag, rows, quirk, acts, refs, tone = '', art, tabs, children }: { p?: PersonRef; top?: ReactNode; name?: ReactNode; line?: ReactNode; flag?: ReactNode; rows?: Row[]; quirk?: string; acts?: Act[]; refs?: Refs; tone?: string; art?: string; tabs?: string; children?: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <article className={`desk v2-card ${tone}${flag ? ' calling' : ''}`}>
-      <header>{p && <Portrait p={p} size={52} />}<div>{top && <div className="t">{top}</div>}<div className="n">{name ?? (p ? <PersonLink p={p} /> : 'Nobody')}</div>{line && <div className="small muted">{line}</div>}</div></header>
-      {flag && <div className="desk-flag soon">{flag}</div>}
-      {quirk && <p className="quirk">{typo(quirk)}</p>}
-      {rows && rows.length > 0 && <dl>{rows.map((r, i) => <div key={i} className={r.tone}><dt>{r.k}</dt><dd>{r.v}</dd></div>)}</dl>}
-      {children}
-      {acts && acts.length > 0 && <><div className="desk-tabs"><button className={`btn${open ? ' primary' : ''}`} aria-expanded={open} onClick={() => setOpen(!open)}>{tabs ?? 'What to do'}</button></div>{open && <Acts list={acts} refs={refs} art={art} />}</>}
-    </article>
-  );
+/** A person's card, with what can be done about him under a button. */
+export function Card({ acts, refs, tone = '', art, tabs, ...rest }: Omit<PersonCardProps, 'deeds' | 'press' | 'dim' | 'soon' | 'className'> & { acts?: Act[]; refs?: Refs; tone?: string; art?: string; tabs?: string }) {
+  return <PersonCard {...rest} deeds={acts?.length ? <Acts list={acts} refs={refs} art={art} /> : undefined} press={tabs} dim={tone.includes('dim')} soon={!!rest.flag} className={`v2-card ${tone}`} />;
 }
-export const Log = ({ rows, refs: _refs }: { rows: { d?: number; t: string }[]; refs?: Refs }) => (rows.length ? <ol className="v2-log">{rows.map((r, i) => <li key={i}><Linked text={r.t} /></li>)}</ol> : null);
+export const Log = ({ rows, refs: _refs }: { rows: { d?: number; t: string }[]; refs?: Refs }) => (rows.length ? <ol className="v2-log">{rows.map((r, i) => <li key={i}><Linked text={typo(r.t)} /></li>)}</ol> : null);

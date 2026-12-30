@@ -68,7 +68,7 @@ function ThreadStory({ t }: { t: ThreadCardView }) {
       {t.people.length > 0 && <p className="ink2">Also in it: <Names list={t.people} />.</p>}
       <Log log={t.log} line={t.line} />
       {!t.mine && t.acts.length > 0 && <p><button type="button" className="plink" aria-expanded={hand} onClick={() => setHand(!hand)}>{hand ? 'Leave them to it' : 'Take a hand in it'}</button></p>}
-      {(t.mine || hand) && <Deeds list={t.acts.map((x) => ({ key: x.key, label: x.label, hint: x.hint, block: x.enabled ? undefined : x.reason ?? 'Not today', hours: x.hours, run: () => act(x.key, x.label) }))} />}
+      {(t.mine || hand) && <Deeds list={t.acts.map((x) => ({ key: x.key, label: x.label, hint: x.hint, block: x.enabled ? undefined : x.reason ?? 'Not today', hours: x.hours, money: x.price, run: () => act(x.key, x.label) }))} />}
     </Story>
   );
 }
@@ -110,7 +110,7 @@ function Stories({ v }: { v: ThreadsView }) {
       {(alone.length > 0 || !!v.plots?.length) && <Section title="Set moving">{v.plots?.map((x) => <PlotCard key={x.id} p={x} />)}{alone.map((s) => <Scheme key={s.id} s={s} me={me} />)}</Section>}
       <Section title="Yours">{mine.length ? mine.map((t) => <ThreadStory key={t.id} t={t} />) : <Nothing>Nothing touches you directly. It won’t stay that way.</Nothing>}</Section>
       {v.sagas.map((s) => <Saga key={s.key} s={s} />)}
-      {v.around.length > 0 && <Section title="Talk in the club">{v.around.map((t) => <ThreadStory key={t.id} t={t} />)}</Section>}
+      {v.around.length > 0 && <Section title="Other people’s">{v.around.map((t) => <ThreadStory key={t.id} t={t} />)}</Section>}
       {v.road && (
         <Section title="Your road" aside={v.road.rank} id="t.road">
           <p>{typo(v.road.headline)}</p>
@@ -119,7 +119,7 @@ function Stories({ v }: { v: ThreadsView }) {
         </Section>
       )}
       {v.plans.length > 0 && (
-        <Fold id="t.plans" title="A plan against an outfit" shut>
+        <Fold id="t.plans" title="Plans" shut>
           <p className="ink2">A war starts with somebody who looks, then somebody who listens, then a reason. Nobody is committed until the last step.</p>
           <Deeds list={v.plans.map((x) => ({ key: `${x.id}`, label: x.name.replace(/^the /, 'The '), hint: `${x.kind.charAt(0).toUpperCase()}${x.kind.slice(1)}, ${x.weight}${x.war ? ', at war with you' : ''}${x.grudge > 40 ? ', and there is bad blood' : x.grudge > 0 ? ', and there is something between you' : ''}.`, run: () => plan(x.id, x.name) }))} />
         </Fold>

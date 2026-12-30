@@ -15,7 +15,7 @@ export function Clip({ e }: { e: ChronicleView }) {
     <div className={`clip ${e.mine ? 'mine' : ''} w${e.weight} ${e.cheat ? 'cheat' : ''}`}>
       <div className="when"><span>{e.date}</span></div>
       {e.head && e.weight >= 3 && <div className="head">{typo(e.head)}</div>}
-      <div><Named text={e.text} who={e.who} fmt={typo} /></div>
+      <div><Named text={e.text} who={e.who} fmt={typo} link /></div>
     </div>
   );
 }

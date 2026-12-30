@@ -44,7 +44,7 @@ export function CornerScreen({ step, line, under, wish = true }: CornerProps) {
       <PageHead line={line ?? (v.name.nick ? <>They call you <Hover tip={<><h5>{v.name.type}</h5><div>{typo(`${v.name.line} ${v.name.tip}`)}</div></>}>“{v.name.nick}”</Hover>.</> : 'Nobody has a name for you yet.')}>{under}</PageHead>
       {v.hoods.length > 1 && <div className="corner-where"><Seg label="Which neighbourhood" on={String(v.hood)} set={(k) => { setHood(Number(k)); setYear(undefined); }}
         list={v.hoods.map((x) => ({ k: String(x.id), l: <>{x.name}{x.calls > 0 && <Badge n={x.calls} soon={x.soon} />}</>, tip: x.table ? 'Your table is here.' : x.places ? `${x.places === 1 ? 'One place' : `${x.places} places`} of yours.` : undefined }))} /></div>}
-      <figure className="corner-scene">
+      <figure className={`corner-scene${now === tabs[0].key ? '' : ' rest'}`}>
         <StreetScene hood={v.hood} name={h.name} year={past?.y ?? v.street.year} month={past ? undefined : v.street.month} look={past?.s ?? v.street.look} heat={past ? 0 : v.street.heat} nick={past ? undefined : v.name.nick} table={v.hood === v.table && !past}
           places={past ? v.street.places.map((p) => ({ ...p, raid: false, shut: false, yours: mine.indexOf(p) >= 0 && mine.indexOf(p) < (past.s[4] ?? 0) })) : v.street.places} on={venue} onPick={setVenue} doors={past ? undefined : v.street.doors} />
         <figcaption>
@@ -60,7 +60,7 @@ export function CornerScreen({ step, line, under, wish = true }: CornerProps) {
       <Tabs<Tab> label="The Corner" on={now} set={setTab} list={tabs} />
       {now === 'step' && step?.body}
       {now === 'court' && <TableTab v={v} />}
-      {now === 'wants' && <RacketsBody hood={v.hoods.length > 1 ? v.hood : undefined} onPick={setVenue} angles={v.angles} off={!!v.locked} />}
+      {now === 'wants' && <RacketsBody onPick={setVenue} angles={v.angles} off={!!v.locked} />}
       {now === 'street' && <Street v={v} />}
       {now === 'name' && <Name v={v} wish={wish} />}
       {venue !== undefined && <RacketSheet key={venue} id={venue} onClose={() => setVenue(undefined)} />}
@@ -99,10 +99,10 @@ function TableTab({ v }: { v: CornerView }) {
         {c.last && <blockquote className="lastword"><Hover tip="Somebody tells you one thing as you’re getting your coat. It’s always true.">As you got your coat</Hover><p>{typo(c.last)}</p></blockquote>}
       </Fold>
       <div className="columns">
-        <Section title="How you usually are" tip="Your table, a wedding, a feast, a dinner or a wake can go the way that you usually are. You see everybody who wants a word first, and then whoever matters, and you answer as somebody of that kind would. You’re told what was said. Your word is never given for you, nor anybody’s name, and nothing is done that can’t be taken back.">
-          <Seg label="How you usually are" on={c.manner.k} set={(k) => void send(`manner.${k}`)} busy={busy} list={c.manner.all.map((x) => ({ k: x.k, l: x.label, tip: x.hint }))} />
+        <Section title="Your manner" tip="Your table, a wedding, a feast, a dinner or a wake can go the way that you usually are. You see everybody who wants a word first, and then whoever matters, and you answer as somebody of that kind would. You’re told what was said. Your word is never given for you, nor anybody’s name, and nothing is done that can’t be taken back.">
+          <Seg label="Your manner" on={c.manner.k} set={(k) => void send(`manner.${k}`)} busy={busy} list={c.manner.all.map((x) => ({ k: x.k, l: x.label, tip: x.hint }))} />
           <p className="rk-hint">{typo(m.hint)}</p>
-          <Tick on={c.manner.on} set={() => void send('manner.on')} say="Every evening goes this way, and I’m told afterwards" />
+          <Tick on={c.manner.on} set={() => void send('manner.on')} say="Every evening goes this way, and you’re told afterwards" />
           {c.left && c.seats > 0 && !off && <button type="button" className="btn" disabled={busy} onClick={() => void send('play', 'How the evening went', undefined, 'table')}>See tonight’s people that way</button>}
         </Section>
         <Section title="While you’re busy" tip="What happens if somebody is seen looking at a place of yours.">
@@ -110,10 +110,10 @@ function TableTab({ v }: { v: CornerView }) {
           <p className="rk-hint">{{ ask: 'You get a letter whenever somebody is seen looking at a place of yours.', pit: 'Two men and a crowbar are left to whoever runs the place. You still hear about anything bigger.', pay: 'If it’s only money that they’re after, they’re paid, and you’re told what it cost.' }[v.order]}</p>
         </Section>
       </div>
-      {(v.partners.length > 0 || v.hungry.length > 0) && <Fold id="corner.partners" title="Friends of your own" aside={v.partners.length ? `${v.partners.length} of 3` : undefined}>
+      {(v.partners.length > 0 || v.hungry.length > 0) && <Fold id="corner.partners" title="Your own friends" aside={v.partners.length ? `${v.partners.length} of 3` : undefined}>
         <p className="rk-line"><Hover tip="A brain, a gun and a talker, in other outfits. Each of them helps with something that you can’t do alone. The old men forbid it, and any of the three could sell you.">Friends you aren’t supposed to have</Hover>. {old ? <>If <Person p={old} /> heard about it, there’d be a conversation.</> : 'Nobody can tell you not to, now.'}</p>
         {v.partners.length > 0 && <Whos list={v.partners} off={off} />}
-        {v.hungry.length > 0 && <Fold id="corner.hungry" title="Might have supper with you" shut aside={`${v.hungry.length}`}><Whos list={v.hungry} off={off} /></Fold>}
+        {v.hungry.length > 0 && <Fold id="corner.hungry" title="Might come round" shut aside={`${v.hungry.length}`}><Whos list={v.hungry} off={off} /></Fold>}
       </Fold>}
       {c.near.length > 0 && <Fold id="corner.near" title="Who went home" shut aside={`${c.near.length}`}><Past rows={c.near} /></Fold>}
     </>
@@ -164,10 +164,12 @@ function Strike({ r, onClose }: { r: RaidView; onClose: () => void }) {
 
 function Street({ v }: { v: CornerView }) {
   const s = v.street, h = v.hoods.find((x) => x.id === v.hood)!, { send } = useSend('corner');
+  // twelve people who feel the same are told of once
+  const alike = s.people.length > 2 && s.people.every((x) => x.feel === s.people[0].feel) ? s.people[0].feel.charAt(0).toLowerCase() + s.people[0].feel.slice(1) : undefined;
   return (
     <>
       <div className="columns">
-        <Section title="How you can tell" aside={`${s.signs.filter((x) => x.on).length} of ${s.signs.length}`} tip="Nobody gives you these. They come one at a time, and they can go again.">
+        <Section title="The signs" aside={`${s.signs.filter((x) => x.on).length} of ${s.signs.length}`} tip="Nobody gives you these. They come one at a time, and they can go again.">
           <ul className="signs">{s.signs.map((x) => <li key={x.t} className={x.on ? 'on' : ''}><Hover tip={x.why}>{typo(x.t)}</Hover></li>)}</ul>
           <div className="lg-two">
             <Gauge label="Respect" n={s.respect} tip={`What people in ${h.name} feel for you. It moves with how you answer them, what you spend on them and what you do to them.`} />
@@ -176,7 +178,8 @@ function Street({ v }: { v: CornerView }) {
           {s.bar !== 'here' && <button type="button" className="btn" disabled={!!s.bar || !!v.locked} title={s.bar} onClick={() => void send(`table:${v.hood}`, 'Your table')}>{s.bar ? `Your table can’t move yet` : 'Sit here from now on'}</button>}
         </Section>
         <Section title="People you’d know" aside={`${s.people.length}`}>
-          {s.people.map((x) => <PersonRow key={x.ref.id} p={x.ref} line={typo(cap(x.why))} end={cap(x.feel)} />)}
+          {s.people.map((x) => <PersonRow key={x.ref.id} p={x.ref} line={typo(cap(x.why))} end={alike ? undefined : cap(x.feel)} />)}
+          {alike && <p className="rk-hint">Every one of them {typo(alike)}.</p>}
           {!s.people.length && <Nothing>Nobody, to talk to.</Nothing>}
         </Section>
       </div>
@@ -194,7 +197,7 @@ function Name({ v, wish }: { v: CornerView; wish: boolean }) {
       <section className="nameplate">
         <div className="nick"><Hover className="plain-tip" tip={<><h5>What they call you</h5><div>You don’t pick it. The street makes it out of what you do, and it changes if you do. It decides who comes to your table, gives you your own way of answering trouble, and has its own way of ending. Your heir inherits it.</div></>}>{n.nick ? `“${n.nick}”` : 'Nothing yet'}</Hover></div>
         {n.type && <div className="kindname">{n.type}{n.since ? `, since ${n.since}` : ''}</div>}
-        <p>{typo(n.line)}{n.opens ? ` ${typo(n.opens)}` : ''}{n.shuts ? ` ${typo(n.shuts)}` : ''}</p>
+        <p>{typo(n.nick ? n.line : n.line.replace('Nobody has a name for you yet. ', ''))}{n.opens ? ` ${typo(n.opens)}` : ''}{n.shuts ? ` ${typo(n.shuts)}` : ''}</p>
         {n.end && <p className="blood">How it usually ends: {typo(n.end.charAt(0).toLowerCase() + n.end.slice(1))}</p>}
         {n.next && <p>There are people who have started to think of you as {n.next}.</p>}
         {n.past.length > 0 && <p>Before that: {n.past.join('; ')}.</p>}
@@ -212,7 +215,7 @@ function Name({ v, wish }: { v: CornerView; wish: boolean }) {
 function Dream({ v }: { v: CornerView }) {
   const d = v.dream, { send, busy } = useSend('corner');
   return (
-    <Section title="What it’s all for" tip="One thing that you want, put by for a little at a time. You can take as many years as you like over it, and the street will see it when it comes.">
+    <Section title="Saving up" tip="One thing that you want, put by for a little at a time. You can take as many years as you like over it, and the street will see it when it comes.">
       {d.now ? <><p className="rk-line"><b>{typo(d.now.label)}</b>. {typo(d.now.line)}</p><Gauge label={`${money(d.now.saved)} of ${money(d.now.cost)}`} n={(d.now.saved / d.now.cost) * 100} /><button type="button" className="btn" disabled={busy || !!v.locked} onClick={() => void send('dream.save', d.now!.label, undefined, 'envelope')}>Put by {money(d.now.step)}</button></>
         : <Answers keys={false}>{d.can.map((x) => <Answer key={x.k} say={x.label} hint={x.line} price={{ money: x.cost }} busy={busy} onPick={() => void send('dream.pick', x.label, x.k, 'envelope')} />)}</Answers>}
       {d.done.length > 0 && <p className="rk-hint">You’ve had: {typo(d.done.join(', ').toLowerCase())}.</p>}

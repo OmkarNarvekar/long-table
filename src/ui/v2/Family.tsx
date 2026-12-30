@@ -9,15 +9,15 @@ import type { runsView } from '../../sim/v2/runs';
 import type { slipsView } from '../../sim/v2/slips/slips';
 import type { Dossier, FamilyView, GripesView, PersonRef } from '../../sim/viewtypes';
 import { sim } from '../client';
-import { deedOf, Deeds } from '../Deeds';
 import { Fold, Hover, Linked, Loading, money, T, typo, useNav } from '../components';
+import { Deeds } from '../Deeds';
 import { useQuery } from '../hooks';
 import { fullName, Name, Names, PersonCard, PersonRow } from '../people';
 import { Between } from '../screens/Between';
 import { Acts, cap, count, Gauge, KV, Log, Nothing, Notice, order, PageHead, Pull, Section, Seg, Strip, Sub, Tabs, usePage, useTab, W } from './bits';
 import { ClubHouse, type Club } from './Club';
 import { OwnChair } from './High';
-import { OutfitName } from './Outfits';
+import { Money, OutfitName } from './Outfits';
 import { NameBox } from './Street';
 import './family.css';
 
@@ -54,19 +54,6 @@ function Alone() {
   const f = useQuery<FamilyView>({ q: 'family' });
   return <div className="fam"><PageHead art="table" line="You don’t belong to anybody. That’s cheaper, and colder." />{f && f.business.length > 0 && <Section title="Ask for work"><Money list={f.business} /></Section>}<After /></div>;
 }
-/** The deeds that the base game answers for a whole outfit. */
-function Money({ list }: { list: Parameters<typeof deedOf>[0][] }) {
-  const nav = useNav();
-  return <Deeds wide list={list.map(deedOf)} run={async (key) => { const [k, target] = key.split(':'), a = list.find((x) => x.key === k && String(x.target) === target), r = await sim.command<string>({ c: 'biz', key: k, target: Number(target) }); nav.refresh(); if (r) nav.letter({ title: a?.label ?? 'Done', text: r, art: 'envelope' }); }} />;
-}
-/** War and peace, for whoever may say so. */
-function Others({ f }: { f?: FamilyView }) {
-  const [open, setOpen] = useState<number>(), list = (f?.others ?? []).filter((o) => o.actions.length && o.boss).sort((a, b) => Number(b.atWarWithYou) - Number(a.atWarWithYou) || b.strength - a.strength);
-  if (!list.length) return null;
-  return <Fold id="fam.others" title="War and peace" aside={`${list.length}`} shut>{list.map((o) => <div key={o.id} className="fam-court">
-    <PersonRow p={o.boss!} quiet note={<OutfitName id={o.id}>{cap(o.name)}</OutfitName>} line={`${count(o.members, 'person', 'people')} and ${count(o.venues, 'place')}.${o.atWarWithYou ? ' At war with you.' : ''}`} end={<button type="button" className="btn" aria-expanded={open === o.id} onClick={() => setOpen(open === o.id ? undefined : o.id)}>{o.atWarWithYou ? 'Sit down' : 'Go to war'}</button>} />
-    {open === o.id && <Money list={o.actions.map((a) => ({ ...a, hard: a.key === 'declare_war' }))} />}</div>)}</Fold>;
-}
 function After() {
   const v = usePage<ReturnType<typeof heirsView>>('heirs'), nav = useNav(); if (!v) return null;
   const h = v.who !== undefined ? v.refs[v.who] : undefined;
@@ -87,11 +74,11 @@ function House({ v, a }: { v: NonNullable<ReturnType<typeof usePage<Club>>>; a: 
         <Strip items={[{ k: <T k="kickup">Kick-up</T>, v: `${o.kickup}%`, word: 'of every racket and job' }, o.cash !== undefined && { k: 'The stash', v: money(o.cash), word: `and ${money(o.clean ?? 0)} clean` }, { k: 'Places', v: o.venues }, o.kind === 'family' && { k: <T k="made">The books</T>, v: o.booksOpen ? 'Open' : 'Closed', word: o.booksOpen ? 'men can be made' : 'nobody is being made' }, !small && { k: 'Narcotics', v: o.narcotics ? 'Allowed' : 'Forbidden' }]} />
         {o.goal && <p className="fam-line">This season: {typo(o.goal)}.</p>}
         {f.business.length > 0 && <Money list={f.business} />}
-        {o.oath && <p className="fam-line">{o.oath.ready ? 'Everything that the oath asks of you is there.' : `The oath still asks ${count(o.oath.checks.filter((k) => !k.ok).length, 'thing')} of you.`}{o.oath.voucher && <> <Name p={o.oath.voucher} quiet /> {o.oath.checks.find((k) => k.key === 'sponsor')?.ok ? 'speaks' : 'would have to speak'} for you.</>} {<Linked text="The Threads has the list." />}</p>}
+        {o.oath && <p className="fam-line">{o.oath.ready ? 'Everything that the oath asks of you is there.' : `The oath still asks ${count(o.oath.checks.filter((k) => !k.ok).length, 'thing')} of you.`}{o.oath.voucher && <> <Name p={o.oath.voucher} quiet /> {o.oath.checks.find((k) => k.key === 'sponsor')?.ok ? 'speaks' : 'would have to speak'} for you.</>} {<Linked text="The list is under The Threads." />}</p>}
       </Section>}
       {o && <Sides list={o.factions} past={o.past} />}
       {o && o.ops.length > 0 && <Section title="Under way" aside={`${o.ops.length}`}><div className="fam-ops">{o.ops.map((x) => <Gauge key={x.id} label={`${x.text}${x.mine ? ' (yours)' : ''}`} n={x.progress} />)}</div></Section>}
-      {small && <><Section title={<W k="patron">Above you</W>}><Patron a={a} /></Section><Others f={f} /><Fold id="fam.runs" title="Who runs what" shut><Runs bare /></Fold></>}
+      {small && <><Section title={<W k="patron">Above you</W>}><Patron a={a} /></Section><Fold id="fam.runs" title="Who runs what" shut><Runs bare /></Fold></>}
       <After />
     </>
   );
@@ -165,7 +152,7 @@ function Sides({ list, past }: { list: NonNullable<FamilyView['outfit']>['factio
   return <>
     {list.length > 0 && <Section title="Sides" tip="Men who want the same thing, and have noticed it. They talk, then they ask the boss, then they stop asking." aside={`${list.length}`}><div className="v2-grid">{list.map((x) => <PersonCard key={x.id} p={x.leader} name={x.leader ? undefined : cap(x.label)} top={x.leader ? cap(x.label) : `Since ${x.since}`} line={x.why} flag={x.demand ? `They asked the boss to ${x.demand}.` : undefined} soon={x.ultimatum}
       rows={[{ k: <Hover tip={HEARD[x.detail]}>How many</Hover>, v: x.members !== undefined ? count(x.members, 'man', 'men') : x.size }, x.known.length > 0 && { k: 'With him', v: <Names list={x.known} max={4} /> }, !!x.behind && { k: 'Behind it', v: x.behind }, { k: 'So far', v: x.stage }, x.yours && { k: 'You', v: 'You’re one of them', tone: 'brass' }]}>{x.news[0] && <p className="quirk">{x.news[0].date}. {typo(x.news[0].text)}</p>}</PersonCard>)}</div></Section>}
-    {past.length > 0 && <Fold id="fam.past" title="Sides that are over" aside={`${past.length}`} shut>{past.map((p, i) => <div key={i} className="ledger-row"><span className="yr">{p.ended}</span><span>{typo(p.label)}, since {p.since}. {typo(p.outcome)}</span></div>)}</Fold>}
+    {past.length > 0 && <Fold id="fam.past" title="Old sides" aside={`${past.length}`} shut>{past.map((p, i) => <div key={i} className="ledger-row"><span className="yr">{p.ended}</span><span>{typo(p.label)}, since {p.since}. {typo(p.outcome)}</span></div>)}</Fold>}
   </>;
 }
 
@@ -227,7 +214,7 @@ function Gangs() {
 
 // ---------------------------------------------------------------- who runs what
 
-const MODES = [{ k: 'ask', l: 'Ask me' }, { k: 'after', l: 'Tell me after' }, { k: 'handle', l: 'Handle it' }] as const;
+const MODES = [{ k: 'ask', l: 'Ask first' }, { k: 'after', l: 'Tell you after' }, { k: 'handle', l: 'Handle it' }] as const;
 type Mode = (typeof MODES)[number]['k'];
 function Runs({ bare }: { bare?: boolean }) {
   const nav = useNav(), v = usePage<ReturnType<typeof runsView>>('runs');
@@ -256,13 +243,12 @@ function Over({ a }: { a: NonNullable<ReturnType<typeof usePage<Above>>> }) {
     <>
       {a.steps.length > 0 && <Section title={<W k="above">Who you answer to</W>} aside={a.steps.length > 1 ? `${a.steps.length} steps` : undefined}><div className="fam-steps">{a.steps.map((s) => r[s.id] && <PersonRow key={s.id} p={r[s.id]} note={<Hover tip={typo(s.note)}>{s.as}</Hover>} line={s.id === k?.boss ? done : undefined}><Gauge label={s.stand} n={s.n} tone={s.n < 35 ? 'blood' : undefined} /></PersonRow>)}</div>
         {a.aim && <KV rows={[{ k: 'Asked of your crew', v: `${a.aim.line}. ${cap(a.aim.so)}, until ${a.aim.until}.` }]} />}</Section>}
-      {own && <OwnChair v={{ own, refs: r }} id="own" />}
+      {own && <OwnChair v={{ own, refs: r }} id="own" backers={false} />}
       {(a.patron || a.rank === 'boss' && !c) && <Section title={<W k="patron">Who you pay</W>}><Patron a={a} /></Section>}
       {c && <Section title={<T k="commission">The Commission</T>} aside={`since ${c.formed}`}>
-        <KV rows={[{ k: 'Seats', v: c.seats.map((s, i) => <span key={s.id}>{i ? ', ' : ''}<OutfitName id={s.id}>{s.name}</OutfitName>{s.chair ? ' (the chair)' : ''}</span>) }, { k: 'Its books', v: c.booksOpen ? 'Open: a family may make men, if it likes' : 'Closed: no family may make men' }, { k: 'Narcotics', v: c.narcotics === 'banned' ? 'Forbidden to the families' : 'Tolerated' }]} />
+        <KV rows={[{ k: 'Seats', v: c.seats.map((s, i) => <span key={s.id}>{i ? ', ' : ''}<OutfitName id={s.id}>{i ? s.name : cap(s.name)}</OutfitName>{s.chair ? ' (the chair)' : ''}</span>) }, { k: 'Its books', v: c.booksOpen ? 'Open: a family may make men, if it likes' : 'Closed: no family may make men' }, { k: 'Narcotics', v: c.narcotics === 'banned' ? 'Forbidden to the families' : 'Tolerated' }]} />
         {c.votes.length > 0 && <Fold id="fam.votes" title="How they voted" aside={`${c.votes.length}`} shut>{c.votes.map((x, i) => <div key={i} className="ledger-row"><span className="yr">{x.year}</span><span>{typo(cap(x.motion))}: {x.ayes} for, {x.nays} against.</span><span className="sz">{x.passed ? 'carried' : 'failed'}</span></div>)}</Fold>}
       </Section>}
-      <Others f={f} />
     </>
   );
 }

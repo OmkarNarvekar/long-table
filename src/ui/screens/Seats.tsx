@@ -60,7 +60,7 @@ export function SeatsScreen({ extra }: { extra?: (seat: number) => Extra | undef
         ); })}
         <section className="out"><h2><b /></h2><div>{link('law', 'The police', calls?.law?.n)}{link('yard', 'The prisons', calls?.yard?.n)}</div></section>
       </div>
-      {o.against.length > 0 && <Section title="Who could be used against you" id="seats.against">{o.against.map((x, i) => (x.ref ? <PersonRow key={i} p={x.ref} note={x.who.replace(fullName(x.ref), '').replace(/^, |, $/g, '')} line={`Could ${x.could}.`} end={`paid by ${x.by}`} tone="blood" /> : <p key={i}>{typo(`${x.who} could ${x.could}. ${x.by} pay for it.`)}</p>))}</Section>}
+      {o.against.length > 0 && <Section title="Against you" tip="People whom somebody else pays, and what each of them could do to you." id="seats.against">{o.against.map((x, i) => (x.ref ? <PersonRow key={i} p={x.ref} note={x.who.replace(fullName(x.ref), '').replace(/^, |, $/g, '')} line={`Could ${x.could}.`} end={`paid by ${x.by}`} tone="blood" /> : <p key={i}>{typo(`${x.who} could ${x.could}. ${x.by} pay for it.`)}</p>))}</Section>}
       {v.elections.length > 0 && <Section title="Elections" id="seats.votes"><div className="dir-votes">{v.elections.map((e, i) => (
         <article key={i}><header><h3>{typo(e.office)}</h3><time>{e.date}</time></header>
           {e.candidates.map((c, j) => <div key={j} className={c.backed ? 'yours' : ''}><span>{c.ref ? <Name p={c.ref} quiet /> : 'Somebody else'}{c.backed && <small>your money</small>}{c.reformer && <small>reform</small>}</span><b>{c.share}%</b><i><em style={{ width: `${c.share}%` }} /></i></div>)}

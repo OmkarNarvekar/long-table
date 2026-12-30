@@ -32,8 +32,8 @@ button.rm-plate:hover { border-color: var(--rule-2); }
 .rm-key { display: flex; gap: var(--s3); align-items: center; }
 
 .rm-side { display: flex; flex-direction: column; min-height: 0; }
-.rm-side .said p { font-size: var(--f4); grid-template-columns: 56px minmax(0, 1fr); gap: var(--s3); }
-.rm-side .said p.room { padding-left: 0; }
+.rm-side .tk-said p { font-size: var(--f4); grid-template-columns: 56px minmax(0, 1fr); gap: var(--s3); }
+.rm-side .tk-said p.room { padding-left: 0; }
 .rm-who { flex: none; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: var(--s4); margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--rule); }
 .rm-who h3 { font-size: var(--f5); line-height: 1.2; }
 .rm-who h3 small { margin-left: var(--s3); font-size: var(--f3); font-weight: 400; color: var(--ink-2); }
@@ -60,14 +60,14 @@ button.rm-plate:hover { border-color: var(--rule-2); }
 .guests .sh-body > div:last-child { position: sticky; top: 0; }
 .head-table { display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; justify-items: center; gap: var(--s3); padding: var(--s1) 0 var(--s4); border-bottom: 3px double var(--ink-2); }
 .head-table .empty b { font-weight: 400; color: var(--ink-2); }
-.chairs { margin: var(--s4) 0 var(--s2); font-size: var(--f4); }
-.chairs b { font: 600 var(--f8)/1 var(--cond); margin-right: var(--s2); }
+.rm-chairs { margin: var(--s4) 0 var(--s2); font-size: var(--f4); }
+.rm-chairs b { font: 600 var(--f8)/1 var(--cond); margin-right: var(--s2); }
 
 @media (max-width: 760px) {
   .sh.room .sh-body, .sh.guests .sh-body { display: flex; flex-direction: column; gap: var(--s5); overflow-y: auto; }
   .rm-floor { flex: none; overflow: visible; }
   .rm-spot { min-height: 0; padding-inline: var(--s2); }
   .rm-side { flex: none; }
-  .rm-side .said { max-height: 40dvh; } .rm-side .answers { max-height: none; }
+  .rm-side .tk-said { max-height: 40dvh; } .rm-side .answers { max-height: none; }
   .guests .sh-body > div:last-child { position: static; order: -1; width: 100%; }
 }

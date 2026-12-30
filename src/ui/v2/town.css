@@ -29,8 +29,8 @@
 .tw-law span { font: 500 var(--f3)/1.3 var(--cond); color: var(--ink-2); }
 .tw-law p { grid-column: 1 / -1; margin: 0; font-size: var(--f3); line-height: 1.4; max-width: 70ch; }
 @media (max-width: 760px) {
-  .tw-q .tw-head { grid-template-columns: minmax(0, 1fr); }
-  .tw-head .r { text-align: left; }
+  .tw-q .tw-head :is(h3, .r:last-child) { grid-column: 1 / -1; text-align: left; }
+  .tw-q .tw-head .r:not(:last-child) { grid-area: 2 / 2; }
   .tw-two { grid-template-columns: minmax(0, 1fr); }
   .tw-says .pull { grid-template-columns: 1fr auto; gap: var(--s2) var(--s4); }
   .tw-says .pull > .bar, .tw-says .pull > .bar-tip { grid-column: 1 / -1; grid-row: 2; }

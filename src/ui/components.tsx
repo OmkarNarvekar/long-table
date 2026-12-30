@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import type { CastRow, TradeView, PersonRef, DeadRow } from '../sim/viewtypes';
 import type { NamedRef } from '../sim/who';
 import { TRAITS } from '../sim/data/traits';
@@ -61,8 +60,11 @@ export function TipProvider({ children }: { children: ReactNode }) {
     // On a phone there is no hover: a tap opens a helper (see Hover), and a tap anywhere else closes it.
     const away = (e: PointerEvent) => { if (!(e.target as Element | null)?.closest?.('.tip, .term, .chip')) setStack([]); };
     window.addEventListener('keydown', esc);
+    // It stands where the word was, so it goes when the page moves from under it.
+    const moved = (e: Event) => { if (noHover() && !(e.target as Element | null)?.closest?.('.tip')) setStack([]); };
     window.addEventListener('pointerdown', away);
-    return () => { window.removeEventListener('keydown', esc); window.removeEventListener('pointerdown', away); };
+    window.addEventListener('scroll', moved, { capture: true, passive: true });
+    return () => { window.removeEventListener('keydown', esc); window.removeEventListener('pointerdown', away); window.removeEventListener('scroll', moved, true); };
   }, []);
   return (
     <TipCtx.Provider value={api}>
@@ -120,10 +122,6 @@ export function Hover({ tip, children, className, as = 'span' }: { tip: ReactNod
 }
 
 // ---------------------------------------------------------------- sheets
-
-/** A sheet a page opens over the whole window. It hangs beside the page (`#sheets` in App.tsx), never inside it: whatever moves, fades
- *  or blurs a page also frames anything `position: fixed` inside it, and the sheet would open in the middle of the page, out of sight. */
-export const Sheet = ({ children }: { children: ReactNode }) => createPortal(children, document.getElementById('sheets') ?? document.body);
 
 // ---------------------------------------------------------------- folds
 
@@ -296,7 +294,7 @@ export function TradeRow({ k }: { k: TradeView }) {
   return (
     <div className="trade-row">
       <Hover className="chip" tip={<><h5>{k.name}</h5><div>{k.use}</div><div className="muted small" style={{ marginTop: 4 }}>{k.next ? `Practice: ${k.practice} of the ${k.next} it takes to be ${LEVEL_WORD[k.level + 1].toLowerCase()}. ` : ''}Each step up adds a point of {k.skill}.</div></>}>{k.name}</Hover>
-      <span className="small"><Pips level={k.level} /> {LEVEL_WORD[k.level]} <span className="muted">· {k.from}</span></span>
+      <span className="small"><Pips level={k.level} /> {LEVEL_WORD[k.level]} <span className="muted">· {typo(k.from)}</span></span>
     </div>
   );
 }
@@ -305,6 +303,7 @@ const groupName = (g: string) => ({ temperament: 'Temperament', code: 'Code', vi
 
 // ---------------------------------------------------------------- portraits
 
+import { Name, PersonRow } from './people';
 import { Portrait } from './portrait';
 import type { Frame, Mood } from '../sim/face';
 export { Portrait, EngravingDefs };
@@ -381,20 +380,10 @@ export function HalftoneDefs() {
 /** A ledger of the dead: who, when, and where and how he went. */
 export function DeadList({ rows, empty }: { rows: DeadRow[]; empty?: string }) {
   if (!rows.length) return empty ? <div className="muted small">{empty}</div> : null;
-  return <>{rows.map((r, i) => <div key={`${r.ref.id}-${i}`} className="mem"><span><PersonLink p={r.ref} /> <span className="muted small">{r.ref.role}</span><div className="small ink2">{cap1(r.how)}.</div></span><span className="wt">{r.date}</span></div>)}</>;
+  return <>{rows.map((r, i) => <PersonRow key={`${r.ref.id}-${i}`} p={r.ref} face={false} note={r.ref.role} line={`${cap1(r.how)}.`} end={r.date} />)}</>;
 }
 
-export function PersonLink({ p, plain, as }: { p: PersonRef; plain?: boolean; as?: string }) {
-  const nav = useNav();
-  const label = as ? <>{as}</> : p.nick ? <>{p.first} <Hover tip={<><h5>“{p.nick}”</h5><div className="small">{p.nickWhy ? `Called this since ${p.nickWhy}.` : 'A name the street gave, and kept.'}</div></>}><i className="term">“{p.nick}”</i></Hover> {p.last}</> : <>{p.first} {p.last}</>;
-  const mark = p.tie && p.alive && !as ? <span className={`tie ${p.tie}`} title={p.tie === 'friend' ? 'Your friend' : 'Your rival'}>{p.tie}</span> : null;
-  if (plain) return <>{label}{mark}</>;
-  return (
-    <><Hover className="who" tip={() => <PersonCardTip p={p} />}>
-      <button className={`plink ${p.alive ? '' : 'dead'}`} onClick={() => nav.go('dossier', p.id)}>{label}</button>
-    </Hover>{mark}</>
-  );
-}
+export const PersonLink = ({ p, plain, as }: { p: PersonRef; plain?: boolean; as?: string }) => <Name p={p} as={as} flat={plain} />;
 
 /** A sentence that names somebody, with the first mention of him made into the way to his page. */
 export function Linked({ text, p }: { text: string; p?: PersonRef }) {
@@ -421,8 +410,8 @@ export function PlaceLink({ hood, venue, children }: { hood: number; venue?: Pla
   const h = HOODS[hood];
   if (!h) return <>{children}</>;
   const tip = venue
-    ? <><h5>{venue.name.charAt(0).toUpperCase() + venue.name.slice(1)}</h5><div className="small">On {venue.street}, in {h.name} ({h.borough}).</div><div className="small muted">Click to find it on the map.</div></>
-    : <><h5>{h.name}</h5><div className="small">{h.borough}{h.docks ? ', the docks' : ''}{h.night ? ', nightlife' : ''}.</div><div className="small muted">Click to find it on the map.</div></>;
+    ? <><h5>{venue.name.charAt(0).toUpperCase() + venue.name.slice(1)}</h5><div className="small">On {venue.street}, in {h.name} ({h.borough}).</div></>
+    : <><h5>{h.name}</h5><div className="small">{h.borough}{h.docks ? ', the docks' : ''}{h.night ? ', nightlife' : ''}.</div></>;
   return <Hover className="placelink" tip={tip}><button type="button" className="plink place-link" onClick={() => nav.map(hood, venue?.id)}>{children}</button></Hover>;
 }
 
@@ -453,21 +442,22 @@ function Pages({ text }: { text: string }) {
 }
 /** A word the reader does not know. Only an edition that explains it under `blank` writes them. */
 export const BLANK = /_{4,}/;
-function Places({ text }: { text: string }) {
+function Places({ text: raw }: { text: string }) {
+  const text = typo(raw);
   const { rows } = useContext(PlacesCtx);
   const find = useMemo(() => {
     const byName = new Map<string, PlaceRow>();
     for (const r of rows) if (!byName.has(r.name.toLowerCase())) byName.set(r.name.toLowerCase(), r);
     const names = new Set<string>(byName.keys());
     for (const h of HOODS) { names.add(h.name.toLowerCase()); if (h.name.startsWith('The ')) names.add(h.name.slice(4).toLowerCase()); }
-    const alts = [...names].sort((a, b) => b.length - a.length).map(escRe);
+    const alts = [...names].sort((a, b) => b.length - a.length).map((x) => escRe(typo(x)));
     return { byName, re: new RegExp(`(?<![\\p{L}])(${alts.join('|')})(?![\\p{L}])`, 'giu') };
   }, [rows]);
   const out: ReactNode[] = [];
   let last = 0, k = 0;
   find.re.lastIndex = 0;
   for (let m = find.re.exec(text); m; m = find.re.exec(text)) {
-    const low = m[1].toLowerCase();
+    const low = m[1].toLowerCase().replace(/’/g, '\'');
     const v = find.byName.get(low);
     const hid = v ? undefined : hoodNamed(low);
     if (!v && hid === undefined) continue;
@@ -477,20 +467,6 @@ function Places({ text }: { text: string }) {
   if (!out.length) return <>{text}</>;
   out.push(text.slice(last));
   return <>{out}</>;
-}
-
-function PersonCardTip({ p }: { p: PersonRef }) {
-  return (
-    <div style={{ display: 'flex', gap: 10 }}>
-      <Portrait p={p} size={46} />
-      <div>
-        <h5>{p.first} {p.last}</h5>
-        <div className="small">{p.alive ? `${p.age}, ` : `Died ${p.died}. `}{p.role}</div>
-        <div className="small muted">The {p.house} house{p.kin ? ` · your ${p.kin}` : ''}{p.tie ? ` · your ${p.tie}` : ''}</div>
-        {p.intel <= 0 && <div className="small muted"><i>You know only what the street knows.</i></div>}
-      </div>
-    </div>
-  );
 }
 
 export function Meter({ label, value, min = -100, max = 100, tip }: { label: ReactNode; value: number; min?: number; max?: number; tip?: ReactNode }) {
@@ -521,7 +497,7 @@ const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function NameLink({ x, children }: { x: NamedRef; children: ReactNode }) {
   const nav = useNav();
-  return <Hover className="who" tip={<><h5>{x.name}</h5>{x.tag && <div className="small">{cap1(x.tag)}.</div>}<div className="small muted">Click to open the file.</div></>}><button type="button" className="plink" onClick={() => nav.go('dossier', x.id)}>{children}</button></Hover>;
+  return <Hover className="who" tip={<><h5>{x.name}</h5>{x.tag && <div className="small">{cap1(x.tag)}.</div>}</>}><button type="button" className="plink" onClick={() => nav.go('dossier', x.id)}>{children}</button></Hover>;
 }
 /** Writing with the names in it placed: the first time a person is named, a small stamp says who he is to you. `seen` is shared
  *  by the paragraphs of one piece, so each person is placed once. With `link` there is no stamp: his name is the way to his page, and
@@ -548,7 +524,7 @@ export function Named({ text, who, seen, link, fmt = (s: string) => s }: { text:
 /** The people in a letter or a story, each with the way to his page. */
 export function WhosIn({ cast }: { cast?: CastRow[] }) {
   if (!cast?.length) return null;
-  return <div className="whosin"><span className="small-caps"><T k="whosin" /></span>{cast.map((r) => <div key={r.ref.id}><PersonLink p={r.ref} /> <span className="small ink2">{r.line}</span></div>)}</div>;
+  return <div className="whosin"><h4 className="sub"><T k="whosin">Who’s in this</T></h4>{cast.map((r) => <PersonRow key={r.ref.id} p={r.ref} line={r.line} />)}</div>;
 }
 
 export function Loading({ what = 'Fetching the file' }: { what?: string }) { return <div className="loading">{what}…</div>; }

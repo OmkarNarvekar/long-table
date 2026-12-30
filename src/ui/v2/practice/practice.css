@@ -2,4 +2,4 @@
 .pt-line > div:first-child { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: var(--s1); font: 600 var(--f3)/1.25 var(--cond); color: var(--ink-2); } .pt-line b { font-weight: 600; } .pt-line b.won { color: var(--yes); }
 .pt-line:has(b.won) > :last-child { border-left: var(--edge) solid var(--yes); } .pt .stg-page > .pt-line + .pt-line { margin-top: var(--s3); }
 .pt-type { font: var(--f4)/1.42 var(--type); }
-.pt-role { font: 500 var(--f4)/1.25 var(--cond); color: var(--ink-2); } .pt-spare { color: var(--ink-3); } .pt-jury .stg-seat em { right: 2%; } .pt-asked { padding: 2px var(--s2); background: var(--pic-soot); color: var(--brass); }
+.pt-role { font: 500 var(--f4)/1.25 var(--cond); color: var(--ink-2); } .pt-spare { color: var(--ink-3); } .pt-jury .stg-seat em { right: 2%; } @media (max-width: 760px) { .pt-jury .stg-seats { column-gap: 2px; } } .pt-asked { padding: 2px var(--s2); background: var(--pic-soot); color: var(--brass); }

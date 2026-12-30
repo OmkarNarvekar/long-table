@@ -21,7 +21,7 @@ export function V2Practice() {
       notice={v.shut && <Notice tone="law">You can’t practise until {v.shut.y}. It’s about {count(v.shut.left, 'month')}.</Notice>}
       window={(go) => <PracticeFront go={go} p={{ year: v.year, room: v.room, waiting: v.waiting.map((x) => ({ who: full(x.who), about: `${x.label}. ${money(x.fee)}, and will wait ${count(x.left, 'month')}.` })), deals: v.deals.length, phone: f ? `${cap(f.name ?? 'A family')} can ring it at any hour. That’s ${money(f.fee)} a month.` : undefined, clerks: v.clerks.length, shut: !!v.shut, grand: v.name > 65 }} />}
       figures={[
-        { k: <W k="prmonth">A month</W>, v: money(m.net), word: `${count(v.waiting.length, 'person', 'people')} waiting, and ${count(v.room, 'chair')}`, tone: m.net < 0 ? 'blood' : undefined },
+        { k: <W k="prmonth">A month</W>, v: money(m.net), word: 'If nothing changes', tone: m.net < 0 ? 'blood' : undefined },
         { k: <W k="prname">What people say</W>, v: said(v.name), word: v.rung.next ? `Next: ${v.rung.next.charAt(0).toLowerCase()}${v.rung.next.slice(1)}` : 'There’s nobody above you' },
         { k: <W k="prbar">The Bar</W>, v: v.bar > 50 ? 'Asking' : v.bar > 20 ? 'Listening' : 'Quiet', word: wordsOf(v.bar, [[21, 'They think that you’re dull'], [51, 'They’ve heard your name'], [76, 'Somebody has asked for your file'], [101, 'They’ve got a letter ready']]), tone: v.bar > 55 ? 'blood' : undefined },
       ]}

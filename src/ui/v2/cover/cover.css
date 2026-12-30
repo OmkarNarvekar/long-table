@@ -27,4 +27,4 @@
 .cv-line.blood { border-color: var(--blood); }
 .cv-say { margin: 0 0 var(--s4); font-size: var(--f4); line-height: 1.42; max-width: 46em; }
 .cv-theirs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--s4); align-items: start; }
-@media (max-width: 760px) { .cv-top, .cv-hold { grid-template-columns: minmax(0, 1fr); gap: var(--s5); } .cv-art { max-width: 290px; margin: 0 auto; } }
+@media (max-width: 960px) { .cv-top, .cv-hold { grid-template-columns: minmax(0, 1fr); gap: var(--s5); } .cv-art { max-width: 290px; margin: 0 auto; } }

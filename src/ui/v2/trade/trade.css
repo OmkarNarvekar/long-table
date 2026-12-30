@@ -47,3 +47,9 @@
   .tr-page > .strip :is(.v, .word) { grid-column: 2; text-align: right; }
   .tr-page > .strip .v { font-size: var(--f5); }
 }
+/* margins don't fold into each other through a grid, so a pair of heads would stand lower than a single one */
+.tabs + .tr-halves { margin-top: calc(-1 * var(--s5)); }
+/* a row that opens where it stands keeps the edge and the hairline of the rows around it */
+.tr-page .pe-row.pick:not(.on) { padding-inline: 0; }
+.tr-page div:not(:last-child) > .pe-row.pick { border-bottom: 1px dotted var(--rule-2); }
+.tr-page .pe-row.pick .nm { text-decoration: underline; text-decoration-color: var(--rule-2); text-decoration-thickness: 1px; text-underline-offset: 3px; }

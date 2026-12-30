@@ -111,7 +111,7 @@ export function coolOffers(w: World): CoolOffer[] {
     out.push({ key: x.key, scope: x.scope, target: x.target, label: x.label, hint: x.hint, cost: x.cost, odds: x.odds, enabled: !no, reason: no, wait: wait || undefined });
   };
   const h = pl.heat ?? 0;
-  const cold = (n: number, what: string) => (n < 10 ? `${what} ${what === 'You' ? 'are' : 'is'} cool enough already.` : undefined);
+  const cold = (n: number, what: string) => (n < 10 ? `${what === 'You' ? 'You\'re' : `${what} is`} cool enough already.` : undefined);
 
   add({ key: 'trip', scope: 'you', label: 'Leave town for a few weeks', odds: 1, cost: money(w, 300, pl), no: cold(h, 'You'),
     hint: 'A house on the water, a cousin upstate, nothing in the papers. It takes off about half your heat.' });

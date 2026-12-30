@@ -1,6 +1,7 @@
 // What an edition may change about the screens: its title, where its saves live, its menu, its own pages, the way a new
 // game begins, and a card of its own that takes the whole window. The base game changes nothing.
 import type { ComponentType, ReactNode } from 'react';
+import type { World } from '../sim/types';
 import type { CallCount, PersonRef, Summary } from '../sim/viewtypes';
 import type { Screen } from '../ui/components';
 
@@ -12,6 +13,8 @@ export interface Edition {
   title: string;
   /** The browser database the saves are kept in. */
   db: string;
+  /** Why a save can't be opened here, in a sentence, if it belongs to another edition. */
+  refuse?: (w: World) => string | undefined;
   Start?: ComponentType<{ onStarted: () => void }>;
   menu?: (s: Summary) => MenuGroup[];
   /** A link to a page that has moved, answered with where it is now. */
@@ -32,4 +35,4 @@ export interface Edition {
   OutfitName?: ComponentType<{ id: number; hood?: number; children: ReactNode }>;
 }
 
-export const edition: Edition = { title: 'The Long Table', db: 'the-long-table' };
+export const edition: Edition = { title: 'The Long Table', db: 'the-long-table', refuse: (w) => ('v2' in w ? 'That book was written in the second edition. Open it there.' : undefined) };

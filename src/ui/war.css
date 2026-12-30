@@ -60,6 +60,7 @@
 .war-place span { grid-row: 2; color: var(--ink-2); }
 .war-place i { font: 500 var(--f3)/1.25 var(--cond); color: var(--ink-2); }
 .war-place .choices { margin-bottom: var(--s4); }
+.sub + .war-orders { margin-top: var(--s3); }
 .war-orders { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: var(--s3); }
 .war-orders > .choices { display: contents; }
 .war-orders .choice.on, .war-orders > .nothing { grid-column: 1 / -1; }
@@ -130,4 +131,9 @@
   .war-told { display: block; }
   .war-told > i { display: block; }
   .war-sum tr > :first-child { width: 58px; }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  .war-ten > div { columns: 1; }
+  .war-board, .war-patience { grid-template-columns: minmax(0, 1fr); }
+  .war-board > section + section { border-left: 0; border-top: 1px solid var(--rule-2); }
 }

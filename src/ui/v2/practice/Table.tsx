@@ -72,7 +72,7 @@ function Read({ v, go: press, send, fresh, home, wait, touch, quake, busy }: Wit
       await fresh(); room.music('hush');
     } finally { setCut(undefined); setSlow(false); }
   };
-  const base: Omit<StageProps, 'set'> = { title: v.label, sub: `Signed in ${v.signed}. It’s ${v.year} now`, busy: held, className: 'pt', onTouch: touch, end: <><b>{money(v.stake)}</b> hangs on it</>, strip: <StPips label={<W k="prtries">You can read out</W>} n={v.tries} of={2} /> };
+  const base: Omit<StageProps, 'set'> = { title: v.label, sub: v.signed === v.year ? `Signed this year, ${v.year}` : `Signed in ${v.signed}. It’s ${v.year} now`, busy: held, className: 'pt', onTouch: touch, end: <><b>{money(v.stake)}</b> hangs on it</>, strip: <StPips label={<W k="prtries">You can read out</W>} n={v.tries} of={2} /> };
   if (cut) return <Stage {...base} view="cut" table="" over={cut.word && <StWord good={cut.good}>{cut.word}</StWord>} set={<><Chambers /><Opposite label="Across the table" p={foe} mood={cut.word ? (cut.good ? 'grief' : 'haughty') : 'wary'} /></>}><StTold>You read it out.</StTold><StPaper on>{cut.t}</StPaper></Stage>;
   const over = v.stage === 'over', mercy = v.stage === 'mercy', lost = v.how === 'lost';
   if (over || mercy) return (
@@ -97,15 +97,15 @@ function Jury({ v, go, home, busy, touch }: With<Panel>) {
   const [on, setOn] = useState<number>(), left = v.chairs.filter((x) => !x.home), sit = left.slice(0, 6), x = v.chairs.find((q) => q.id === on), p = x && v.refs[x.id], him = p?.sex === 'f' ? 'her' : 'him', over = v.stage === 'over', shown = over ? sit : v.chairs, asked = v.chairs.filter((q) => q.asked).length, sent = v.chairs.length - left.length;
   const pick = (id: number) => { room.play('blip', 260 + shown.findIndex((q) => q.id === id) * 30); setOn(on === id ? undefined : id); };
   return (
-    <Stage title="Choosing the jury" sub={v.own ? `It’s about ${v.crime}, and it’s you` : `${full(v.refs[v.who])}, about ${v.crime}`} view={`${on ?? ''}${v.stage}`} busy={busy} className="pt pt-jury" onTouch={touch} onEscape={() => setOn(undefined)}
-      strip={<><StPips label="Questions" n={v.asks} of={v.asks + asked} /><StPips label="You can send home" n={v.homes} of={v.homes + sent} /></>} end={<W k="prjury">{over ? 'Your six' : 'Six of these will sit'}</W>}
+    <Stage title="Choosing the jury" sub={v.own ? `It’s about ${v.crime}, and it’s you` : `${full(v.refs[v.who])}, about ${v.crime}`} view={`${on ?? ''}${v.stage}`} busy={busy} className="pt pt-jury" tall onTouch={touch} onEscape={() => setOn(undefined)}
+      strip={<><StPips label="Questions" n={v.asks} of={v.asks + asked} /><StPips label="You can send home" n={v.homes} of={v.homes + sent} /></>}
       set={<><JuryRoom /><StSeats label={over ? 'The six who will sit' : 'Who has been sent a letter'} on={on} onPick={pick} list={shown.map((q) => ({ p: v.refs[q.id], gone: q.home, note: q.home ? 'Gone home' : over || sit.includes(q) ? q.role : <span className="pt-spare">If there’s a chair</span>, mark: q.asked && !over ? <span className="pt-asked">Asked</span> : undefined }))} /></>}
       foot={{ go: over ? { label: 'Go home, and sleep', on: () => void home() } : { label: 'Let them swear', hint: 'The first six who are left.', on: () => { setOn(undefined); void go({ k: 'swear' }, 'gavel'); } }, quiet: p ? { label: 'Somebody else', on: () => setOn(undefined) } : undefined }}>
       {over && !p && <StTold>{v.ends ?? ''}</StTold>}
       {x && p ? <><header><h3>{full(p)}</h3>{!x.plain.startsWith(x.role) && <p className="pt-role">{typo(x.role)}</p>}</header><StTold>{x.plain}</StTold>{x.more && <StCame>{x.more}</StCame>}
         {!over && <StAnswers label={`What to do about ${p.first}`}><StAnswer say={`Ask ${him} something`} off={x.home ? `${p.first} has gone home.` : x.asked ? 'You’ve asked.' : v.asks < 1 && 'You’ve asked all that you’re allowed to.'} busy={busy} onPick={() => void go({ k: 'ask', id: x.id }, 'ask')} /><StAnswer say={`Send ${him} home`} hint="The next one moves up." off={x.home ? `${p.first} has gone home.` : v.homes < 1 && 'You can’t send home any more of them.'} busy={busy} onPick={() => void go({ k: 'home1', id: x.id }, 'shut')} /></StAnswers>}
         {over && v.price !== undefined && !x.home && <StAnswers><StAnswer say={`Go and see ${p.sex === 'f' ? 'her' : 'his'} mother`} hint={`It’s a crime, and ${p.first} will know your name for ever.`} hard sure="There’s no taking it back. Go?" price={{ money: v.price }} busy={busy} onPick={() => void go({ k: 'reach', id: x.id }, 'shut')} /></StAnswers>}</>
-      : <p>{over ? 'Six from you, and six from the other side.' : 'The ones at the front sit first. If you send one home, the next one moves up.'}</p>}
+      : <p><W k="prjury">{over ? 'Your six' : 'Six of these will sit'}</W>. {over ? 'The other side has six of its own.' : 'The ones at the front sit first. If you send one home, the next one moves up.'}</p>}
     </Stage>
   );
 }

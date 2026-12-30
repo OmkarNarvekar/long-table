@@ -166,7 +166,7 @@ const monthNo = (w: World) => Math.floor(w.day / 30);
 const left = (w: World) => { const p = w.people[w.player.charId], u = w.player.seatUsed; return (MONTHLY[p.rank] ?? 0) - (u && u.month === monthNo(w) ? u.n : 0); };
 export const powersLeft = (w: World): string => {
   const n = left(w), t = P(w, w.player.vow?.who);
-  return `${n > 0 ? `You can use your place ${n === 1 ? 'once' : 'twice'} more this month, from the page of whoever it is for.` : 'You have used your place enough for one month.'}${t ? ` You told ${nm(t)} ${he(t)}'d be hearing from you. People are waiting to see.` : ''}`;
+  return `${n > 0 ? `You can use your place ${n === 1 ? 'once' : 'twice'} more this month, from anybody\'s dossier.` : 'You have used your place enough for one month.'}${t ? ` You told ${nm(t)} ${he(t)}'d be hearing from you. People are waiting to see.` : ''}`;
 };
 /** Used once more this month, and any threat hanging over this one has been kept. */
 function use(c: Ctx, x: AX, good: boolean, n: number) {

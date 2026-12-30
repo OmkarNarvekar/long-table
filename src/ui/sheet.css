@@ -24,6 +24,7 @@
 .sh-body.more { border-bottom-width: 1px; }
 .sh-body > :first-child { margin-top: 0; }
 .sh-body > :last-child { margin-bottom: 0; }
+.sh-body .kv-rows + p { margin-top: var(--s4); }
 .sh.came .sh-body > p, .sh .reads p { font-size: var(--f5); line-height: var(--lh-read); }
 
 .sh-foot { display: flex; align-items: center; gap: var(--s5); padding: var(--s4) var(--s7) var(--s5); border-top: 1px solid var(--rule-2); }

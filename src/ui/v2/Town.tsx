@@ -5,7 +5,7 @@ import type { firmView } from '../../sim/v2/firm/firm';
 import type { Act } from '../../sim/v2/kit';
 import type { townView, Way } from '../../sim/v2/town/page';
 import type { tablesView } from '../../sim/v2/tables';
-import { Fold, Hover, Linked, Loading, money, typo } from '../components';
+import { Fold, Hover, Linked, Loading, money, typo, useNav } from '../components';
 import { fullName, Name, Names, PersonCard, PersonRow } from '../people';
 import { Acts, cap, count, Gauge, Log, Nothing, Notice, PageHead, Price, Pull, Section, Tabs, useDo, usePage, useTab, W, type Refs } from './bits';
 import { TableTop, Worth, type AtTable } from './Table';
@@ -30,7 +30,7 @@ export function V2Town() {
     <div className="v2-town">
       <PageHead art="street" line={v.questions.length ? `The city can't make up its mind about ${v.questions.length === 1 ? 'something' : `${v.questions.length} things`}.` : 'Nobody is arguing about anything. It won\'t last.'} tip={<>Every question has a day on it, and something changes hands when it comes. Everybody at a table has a voice, and you can go and see him about it.</>} tabs={
         <Tabs label="The Talk" on={tab} set={setTab} list={[{ key: 'questions', label: 'Questions', n: due.length, soon: soon(due) }, { key: 'tables', label: 'Tables', n: asked.length, soon: soon(asked) }, { key: 'promises', label: 'Promises', n: owed.length, soon: soon(owed) }, { key: 'trades', label: 'Trades' }, { key: 'remarks', label: 'Remarks' }, { key: 'council', label: 'The council' }]} />} />
-      {tab === 'questions' && <Questions v={v} />}{tab === 'tables' && <Tables v={t} t={v} />}{tab === 'promises' && <Promises v={v} />}{tab === 'trades' && <Trades v={v} />}{tab === 'remarks' && <Remarks v={v} />}{tab === 'council' && <Council v={v} />}
+      {tab === 'questions' && <Questions v={v} />}{tab === 'tables' && <Tables v={t} t={v} />}{tab === 'promises' && <Promises v={v} />}{tab === 'trades' && <Trades v={v} />}{tab === 'remarks' && <Remarks v={v} />}{tab === 'council' && <Council />}
     </div>
   );
 }
@@ -198,7 +198,8 @@ function Remark({ x, v }: { x: Tale; v: V }) {
 
 // ---------------------------------------------------------------- the council, and the people in office
 
-function Council({ v }: { v: V }) {
+function Council() {
+  const nav = useNav();
   const f = usePage<ReturnType<typeof firmView>>('firm');
   if (!f) return <Loading what="Finding the right corridor" />;
   return <>
@@ -207,18 +208,7 @@ function Council({ v }: { v: V }) {
       <Acts list={f.acts} refs={f.refs} art="table" wide />
     </Section>
     {f.promises.length > 0 && <Section title={<W k="frpromise">Promised for a vote</W>}>{f.promises.map((p, i) => f.refs[p.id] && <PersonRow key={i} p={f.refs[p.id]} quiet line={p.label} />)}</Section>}
-    <InOffice v={v} refs={v.refs} />
+    <p className="tw-line">Who has which office, and what each of them wants, is at <button type="button" className="plink" onClick={() => nav.go('seats')}>Seats of Power</button>. The police are at <button type="button" className="plink" onClick={() => nav.go('law', undefined, ['force'])}>The Department</button>.</p>
     {f.log.length > 0 && <Section title="Lately"><Log rows={f.log} refs={f.refs} /></Section>}
   </>;
-}
-function InOffice({ v, refs }: { v: V; refs: Refs }) {
-  if (!v.offices.length) return null;
-  return (
-    <Fold id="town.office" title={<W k="inoffice">In office</W>} aside={`${v.offices.length}`} shut>
-      <div className="v2-grid desk-grid">{v.offices.map((o) => { const p = refs[o.who], fall = o.falls.map((x) => refs[x.who]).filter(Boolean); return (
-        <PersonCard key={o.id} p={p} top={o.title} line={o.did ? `${o.did}.` : o.local ? 'On your streets' : undefined} quirk={o.want?.line} deeds={o.acts.length ? <Acts list={o.acts} refs={refs} art="street" /> : undefined} rows={[
-          o.want && { k: <W k="officewant">{hers(p, 'He wants', 'She wants')}</W>, v: cap(o.want.label.replace(/^Wants /, '')) }, o.friend ? { k: 'Friendly with', v: cap(o.friend) } : null, o.foe ? { k: 'Going after', v: cap(o.foe) } : null, o.paid.length > 0 && { k: 'Paid by', v: o.paid.map(cap).join(', ') },
-          o.dirt && { k: 'In your drawer', v: `Something about ${p ? fullName(p) : 'him'}` }, fall.length > 0 && { k: <W k="dominoes">{hers(p, 'If he falls', 'If she falls')}</W>, v: <><Names list={fall} /> may go too</> }]} />); })}</div>
-    </Fold>
-  );
 }

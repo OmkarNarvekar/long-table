@@ -88,3 +88,6 @@
   .rk-built, .step-class { columns: 1; }
   .rk-fit > .btn { min-height: var(--h-touch); }
 }
+
+/* on a phone the drawing is over the first tab only: the others start with what they are for */
+@media (max-width: 760px) { .corner-scene.rest { display: none; } }

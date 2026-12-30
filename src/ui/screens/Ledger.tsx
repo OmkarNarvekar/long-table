@@ -154,7 +154,7 @@ function Places({ l }: { l: LedgerView }) {
   return (
     <Fold id="ledger.places" title="Where it comes from" aside={`${money(sum([...l.mine, ...l.crew, ...l.family]))} last month`} shut={l.mine.length + l.crew.length + l.family.length > 12}>
       {l.mine.length > 0 && <><Sub aside={hs && <><T k="inhand">In hand</T>: {hs.hands.used} of {hs.hands.max}</>}>Yours</Sub><Rows xs={l.mine} /></>}
-      {l.crew.length > 0 && <><Sub aside={l.crewTight && <TightWord t={l.crewTight} />}>Your crew’s</Sub><Rows xs={l.crew} /></>}
+      {l.crew.length > 0 && <><Sub aside={l.crewTight && <>They’re <TightWord t={l.crewTight} /></>}>Your crew’s</Sub><Rows xs={l.crew} /></>}
       {l.family.length > 0 && <><Sub aside={`${l.family.length}`}>The family’s</Sub><Rows xs={l.family} /></>}
       {hs && hs.theirs > 0 && <Orders h={hs} />}
       {open !== undefined && <RacketSheet id={open} onClose={() => setOpen(undefined)} />}

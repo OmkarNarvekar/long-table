@@ -20,3 +20,6 @@
 .br .fold, .br .fold.shut { margin-top: var(--s4); }
 .br .fold > .tab-label { margin-top: 0; }
 .br-levers .act { width: 100%; }
+/* shut groups lie two abreast; one that is open takes the whole width */
+@media (min-width: 900px) { .br { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s7); align-items: start; } .br > :not(.fold.shut) { grid-column: 1 / -1; } }
+.br > .fold:not(.shut) { margin-bottom: var(--s4); }

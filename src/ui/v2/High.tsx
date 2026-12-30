@@ -29,7 +29,7 @@ export function Ladders({ v }: { v: Work }) {
 
 /** What the family is for and who is behind it, or, for a capo, what the man above him wants and who he keeps to himself. Given the page
  *  of The Chairs, or anything that carries its `own` and `refs`. */
-export function OwnChair({ v, id = 'own' }: { v: Pick<Chairs, 'own' | 'refs'>; id?: string }) {
+export function OwnChair({ v, id = 'own', backers = true }: { v: Pick<Chairs, 'own' | 'refs'>; id?: string; /** The capos, and how far behind him each one is. The Family says it on their own cards. */ backers?: boolean }) {
   const o = v.own; if (!o) return null; const l = o.line, k = o.cap, r = v.refs, boss = k?.boss !== undefined ? r[k.boss] : undefined;
   return <Section id={id} title={<W k="ownchair">Your own chair</W>}>
     {l && <>
@@ -41,8 +41,8 @@ export function OwnChair({ v, id = 'own' }: { v: Pick<Chairs, 'own' | 'refs'>; i
         </div>
         <Acts list={l.acts} refs={r} art="envelope" />
       </div>
-      <Sub><W k="behind">Are they behind you</W></Sub>
-      {l.caps.length === 0 ? <p className="nothing">You haven’t got any capos.</p> : <div className="v2-grid">{l.caps.map((c) => <PersonCard key={c.id} p={r[c.id]} line={count(c.men, 'man', 'men')} quirk={c.wants} deeds={c.acts.length > 0 && <Acts list={c.acts} refs={r} art="envelope" />} press="Bring round"><Gauge label="Behind you" n={c.n} word={c.word} /></PersonCard>)}</div>}
+      {backers && <><Sub><W k="behind">Are they behind you</W></Sub>
+      {l.caps.length === 0 ? <p className="nothing">You haven’t got any capos.</p> : <div className="v2-grid">{l.caps.map((c) => <PersonCard key={c.id} p={r[c.id]} line={count(c.men, 'man', 'men')} quirk={c.wants} deeds={c.acts.length > 0 && <Acts list={c.acts} refs={r} art="envelope" />} press="Bring round"><Gauge label="Behind you" n={c.n} word={c.word} /></PersonCard>)}</div>}</>}
     </>}
     {k && <div className="columns">
       <div>

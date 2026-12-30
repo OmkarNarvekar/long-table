@@ -4,13 +4,12 @@ import type { voteView } from '../../../sim/v2/firm/vote';
 import { money, typo } from '../../components';
 import { W } from '../bits';
 import { room } from '../../stage/room';
-import { StAnswer, StAnswers, StCame, StPips, StSaid, StSeats, StStamp, StTold, Stage, type StageProps } from '../../stage/Stage';
+import { quake, StAnswer, StAnswers, StCame, StPips, StSaid, StSeats, StStamp, StTold, Stage, type StageProps } from '../../stage/Stage';
 import type { Play } from '../lives/Now';
 import './firm.css';
 
 type V = NonNullable<ReturnType<typeof voteView>>;
 const low = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
-const quake = () => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelector('.stg-body')?.animate(['0,0', '-6px,4px', '6px,-4px', '0,0'].map((t) => ({ transform: `translate(${t})` })), { duration: 260 }); };
 /** The chamber: columns, and the city's arms over the chair. */
 const Chamber = () => (
   <svg className="vt-hall" viewBox="0 0 900 700" preserveAspectRatio="xMidYMin slice" aria-hidden="true">

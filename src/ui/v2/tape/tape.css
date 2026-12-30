@@ -16,7 +16,7 @@
 
 .tp-rest { opacity: 0; }
 .tp-tag { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s1) var(--s4); margin-top: var(--s2); font: 500 var(--f2)/1.25 var(--cond); color: var(--ink-2); } .tp-tag b { font-weight: 600; color: var(--ink); } .tp-tag.is-lie .term, .tp-tag.is-dead .term { color: var(--blood); }
-.tp .opt:has(.tp-tag.put) { border-left: var(--edge) solid var(--brass); } .tp .opt:has(.tp-tag.open) { background: var(--pick); border-color: var(--ink); }
+.tp .opt:has(.tp-tag.put) { border-left: var(--edge) solid var(--brass); } .tp .opt:has(.tp-tag.open) { outline: 2px solid var(--ink); outline-offset: -2px; }
 .tp-sign { animation: stg-up .4s ease-out both; animation-delay: calc(var(--n, 0) * .35s); }
 .tp-sworn { padding-top: var(--s3); border-top: 1px dotted var(--rule); font-size: var(--f3); color: var(--ink-2); } .tp-sworn b { font: 600 var(--f3)/1.25 var(--cond); color: var(--ink); margin-right: var(--s2); }
 .tp-script { padding: 0 0 0 var(--s6); } .tp-script li { margin-bottom: var(--s4); font: var(--f4)/1.42 var(--type); } .tp-script b { display: block; font-weight: 400; } .tp-script .straight b { text-decoration: underline; text-decoration-color: var(--blood); text-underline-offset: 3px; } .tp-script small { display: block; margin-top: var(--s1); font: 500 var(--f3)/1.3 var(--cond); color: var(--ink-2); }

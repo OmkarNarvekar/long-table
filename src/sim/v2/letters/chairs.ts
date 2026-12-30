@@ -81,7 +81,7 @@ export const CHAIR_LETTERS = [
     answers: {
       maybe: { is: 'take', say: '"I\'ve lost things before."', hint: 'It isn\'t a promise. {who.He}\'ll pay if it never gets there.', tells: (s) => asked(s, (e, p) => { e.lose = { who: p.id, pay: Number(s.x.pay) }; return `${nm(p)} put on ${he(p) === 'he' ? 'his' : 'her'} hat. "It's windy," ${he(p)} said.`; }) },
       no: { is: 'refuse', say: '"Not this week."', hint: '{who.He}\'ll remember it, and so will you.', tells: (s) => asked(s, (_e, p) => { remember(s.w, p.id, me(s.w).id, { kind: 'slight', act: 'v2_wouldnt_lose', w: 6 }); return `${He(p)} said that it had only been an idea.`; }) },
-      tell: { is: 'refuse', say: 'Tell the man who sent it', hint: 'That one of {from.his} own captains was at your door.', tells: (s) => asked(s, (e, p) => {
+      tell: { is: 'refuse', say: 'Tell the man who sent it', hint: 'That one of {from.his} own capos was at your door.', tells: (s) => asked(s, (e, p) => {
         const { w } = s, a = P(w, e.from); if (isAlive(a)) { remember(w, a.id, me(w).id, { kind: 'debt', act: 'v2_told', w: 14 }); remember(w, a.id, p.id, { kind: 'betrayal', act: 'v2_border', w: 14 }); rate(w, a, 12, 'talk', 'came back up the stairs to tell him something that he needed to know'); } remember(w, p.id, me(w).id, { kind: 'betrayal', act: 'v2_told_boss', w: 26 }); p.standing = Math.max(0, p.standing - 10); return `${a ? nm(a) : 'He'} thanked you, and didn't look surprised. ${nm(p)} knows who said it.`;
       }) },
     },
@@ -104,7 +104,7 @@ function carried(s: Stage, take: boolean): string {
   if (!take) { if (e.k === 'offer' && rng.chance(willing(w, q, o, e.pact as Terms))) agree(c, o, q, e.pact as Terms, 'It was put to him in a letter, and somebody else had carried it.'); return `${He(a)} nodded. ${He(a)} has a nephew with a bicycle.`; }
   e.due += w.day - e.day; e.day = w.day; city(w).errands.push(e);
   const foe = e.pact?.against !== undefined ? w.outfits[e.pact.against] : e.k === 'last' ? q : undefined, m = foe && capos(w, o).filter((p) => p.id !== me(w).id && stake(w, p, foe) < 0).sort((p, y) => stake(w, p, foe) - stake(w, y, foe))[0]; if (m && rng.chance(0.55)) raise(c, 'v2_lose', { e: e.id, who: m.id, pay: Math.round((e.pay * 2.5) / 5) * 5 });
-  return `It's in your coat. It's on the page called The Chairs as well, with everything that you could do about it.`;
+  return `It's in your coat. It's in Who's Who as well, with everything that you could do about it.`;
 }
 /** Somebody has asked him to lose it, and it is still in his coat. */
 function asked(s: Stage, how: (e: Errand, p: NonNullable<ReturnType<Stage['p']>>) => string): string {

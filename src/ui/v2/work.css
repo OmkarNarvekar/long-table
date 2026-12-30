@@ -17,6 +17,7 @@
 .wk-lead .wk-where { margin-top: var(--s1); }
 .wk-lead .wk-told { align-self: start; }
 .wk-lead footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); }
+.wk-lead footer .plink, .wk-trade .top > .plink { font: 500 var(--f3)/1.25 var(--cond); }
 .wk-lead footer .price { margin-left: auto; }
 .wk-lead footer .why { flex-basis: 100%; margin: 0; font-size: var(--f3); line-height: 1.32; color: var(--ink-2); border: 0; padding: 0; }
 .wk-lead.score { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--s6); align-items: center; }
@@ -80,5 +81,11 @@
   .wk-trade .top { grid-template-columns: minmax(0, 1fr) auto; }
   .wk-trade .top .who { grid-column: 1 / -1; grid-row: 2; }
   .wk-trade .top .plink { grid-column: 2; grid-row: 1; }
-  .wk-trade .top b + .term { grid-row: 3; }
+  .wk-trade .top b + .term { grid-row: 3; justify-self: start; }
+  .wk-trade .top .who:empty { display: none; }
+}
+@media (min-width: 761px) and (max-width: 1240px) {
+  .wk-trade .top { grid-template-columns: 116px auto minmax(0, 1fr); }
+  .wk-trade .top .plink { grid-column: 3; justify-self: end; }
+  .wk-trade .top .who { grid-column: 1 / -1; grid-row: 2; }
 }

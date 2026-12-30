@@ -4,6 +4,9 @@
 .wr-room .tag .term { color: inherit; }
 .wr-table, .wr-wall { padding: var(--s5) var(--s5) 0; }
 .wr-seats { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s5) var(--s4); min-height: 118px; }
+/* one over a full row would sit alone under it, so the rows are made even */
+.wr-seats:has(> :nth-child(8):last-child) { max-width: 480px; margin-inline: auto; }
+.wr-seats:has(> :nth-child(9)):not(:has(> :nth-child(11))) { max-width: 600px; margin-inline: auto; }
 .wr-seat { display: grid; justify-items: center; align-content: start; gap: var(--s1); width: 104px; padding: 0; border: 0; background: none; color: inherit; text-align: center; }
 .wr-seat i { width: 58px; height: 3px; }
 .wr-seat b { margin-top: var(--s2); font: 600 var(--f4)/1.1 var(--cond); overflow-wrap: anywhere; }
@@ -12,7 +15,7 @@
 .wr-seat:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .wr-seat.mine b, .wr-you b, .wr-group .mine { color: var(--brass); }
 .wr-seat:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-.wr-you { border: 0; }
+.wr-you { flex: none; border: 0; }
 .wr-wood { display: block; width: calc(100% + 2 * var(--s5)); height: 54px; margin: var(--s4) calc(-1 * var(--s5)) 0; }
 .wr-wood .top { fill: var(--pic-wood); } .wr-wood .edge { fill: var(--pic-roof); }
 .wr-wood .grain { stroke: var(--pic-black); opacity: .25; fill: none; vector-effect: non-scaling-stroke; }

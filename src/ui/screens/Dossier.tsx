@@ -77,6 +77,9 @@ function File({ d }: { d: Dossier }) {
   );
 }
 
+/** A quarrel by its noun, which may or may not have brought its own article. */
+const quarrel = (noun: string, you: boolean) => `a ${noun.replace(/^an? /i, '').toLowerCase()} between ${you ? 'you' : 'them'}`;
+
 function Facts({ d, v }: { d: Dossier; v: Voice }) {
   const nav = useNav(), p = d.ref;
   const known = ['only what the street knows', 'a little', 'well', 'through and through'][d.intel];
@@ -86,7 +89,7 @@ function Facts({ d, v }: { d: Dossier; v: Voice }) {
     { k: v.live ? 'Lives in' : 'Lived in', v: <HoodLink name={d.hood} /> },
     { k: 'House', v: <button type="button" className="plink" onClick={() => nav.go('house', p.houseId)}>{p.house}</button> },
     { k: <T k="standing">Standing</T>, v: p.standing },
-    d.wealth !== undefined && { k: 'Money', v: money(d.wealth) },
+    d.wealth !== undefined && !v.you && { k: 'Money', v: money(d.wealth) },
     d.health !== undefined && v.live && { k: 'Health', v: d.health >= 80 ? 'good' : d.health >= 55 ? 'fair' : d.health >= 30 ? 'poor' : 'failing', tone: d.health < 30 ? 'blood' : undefined },
     d.hand?.by && { k: <T k="righthand">Right hand</T>, v: <Name p={d.hand.by} quiet /> },
     d.hand?.of && { k: <T k="righthand">Speaks for</T>, v: <Name p={d.hand.of} quiet /> },
@@ -261,15 +264,15 @@ function What({ d, v }: { d: Dossier; v: Voice }) {
           <Section title={<T k="rackets">Places</T>} aside={<Hover tip={typo(r.line)}>{r.places.length >= r.cap ? 'no room for more' : `room for ${r.cap - r.places.length}`}</Hover>}>
             {r.places.length === 0 ? <Nothing>{`${v.He} ${v.you ? 'mind' : v.live ? 'minds' : 'minded'} no place.`}</Nothing> : r.places.map((x) => (
               <div key={x.id} className="pe-line">
-                <p><PlaceLink hood={x.hoodId} venue={{ id: x.id, name: x.name, hood: x.hoodId, hoodName: x.hood, kind: '', street: x.street }}>{x.name}</PlaceLink> <span className="ink2">{x.why ? typo(cap1(x.why)) : `${cap1(x.racketLabel ?? 'no racket')}, ${x.hood}.`}</span></p>
+                <p><PlaceLink hood={x.hoodId} venue={{ id: x.id, name: x.name, hood: x.hoodId, hoodName: x.hood, kind: '', street: x.street }}>{cap1(x.name)}</PlaceLink> <span className="ink2">{x.why ? typo(cap1(x.why)) : `${cap1(x.racketLabel ?? 'no racket')}, ${x.hood}.`}</span></p>
                 {x.earned !== undefined && <span>{money(x.earned)} last month</span>}
               </div>
             ))}
           </Section>
         )}
         {d.ahead && d.ahead.length > 0 && (
-          <Section title="What could change you" tip="When one of these comes you get a letter, and you choose which way it takes you.">
-            {d.ahead.map((x) => <div key={x.cause} className="pe-ahead"><Gauge label={x.cause} n={(x.now / Math.max(1, x.of)) * 100} word={x.now >= x.of ? 'any day now' : x.of > 1000 ? `${money(x.now)} of ${money(x.of)}` : x.of > 1 ? `${x.now} of ${x.of}` : 'not yet'} /><span className="ink2">{x.to.join(', or ')}</span></div>)}
+          <Section title="Turnings" tip="When one of these comes you get a letter, and you choose which way it takes you.">
+            {d.ahead.map((x) => <div key={x.cause} className="pe-ahead"><Gauge label={x.cause} n={(x.now / Math.max(1, x.of)) * 100} word={x.now >= x.of ? 'any day now' : x.of > 1000 ? `${money(x.now)} of ${money(x.of)}` : x.of > 1 ? `${x.now} of ${x.of}` : 'not yet'} /><span className="ink2">{x.to.map((t, i) => (i ? t : t.charAt(0).toUpperCase() + t.slice(1))).join(', or ')}</span></div>)}
           </Section>
         )}
       </div>
@@ -286,14 +289,14 @@ function Written({ d, v }: { d: Dossier; v: Voice }) {
     const add = (to: Map<number, Known>, who: PersonRef, x: { note?: string; end?: ReactNode; line?: string }) => { const k = to.get(who.id) ?? { who, note: [] }; if (x.note && !k.note.includes(x.note)) k.note.push(x.note); k.end ??= x.end; k.line ??= x.line; to.set(who.id, k); };
     d.associates?.forEach((a) => rel.set(a.who.id, a.rel)); d.family.forEach((f) => rel.set(f.who.id, f.rel));
     d.nemesisOf?.forEach((n) => add(foes, n, { end: 'sworn enemy' }));
-    d.grudges?.forEach((g) => add(foes, g.who, { note: g.quarrel && `a ${g.quarrel} between them`, end: <Hover tip={<><h5>{cap1(g.level)}</h5>{g.help && <div>{typo(g.help)}</div>}<div className="muted">Hatred {g.hatred} of 100.</div></>}>{g.level}</Hover>, line: g.line }));
+    d.grudges?.forEach((g) => add(foes, g.who, { note: g.quarrel && quarrel(g.quarrel, v.you), end: <Hover tip={<><h5>{cap1(g.level)}</h5>{g.help && <div>{typo(g.help)}</div>}<div className="muted">Hatred {g.hatred} of 100.</div></>}>{g.level}</Hover>, line: g.line }));
     d.rivalry?.forEach((b) => add(foes, b.who, { end: 'rival', line: b.line ?? `They are known to be rivals.` }));
     d.friends?.forEach((b) => add(friends, b.who, { end: 'sworn friend', line: b.line ?? 'They have given each other their word.' }));
     for (const x of [...foes.values(), ...friends.values()]) { const r = rel.get(x.who.id); if (r) x.note.unshift(r); }
     const warm = (d.bonds ?? []).filter((b) => !foes.has(b.who.id) && !friends.has(b.who.id)), close = new Set(warm.map((b) => b.who.id));
     const seen = new Set<number>(), circle: { who: PersonRef; rel: string }[] = [];
     for (const f of [...d.family, ...(d.associates ?? [])]) if (!seen.has(f.who.id) && !(close.has(f.who.id) && !kinOf.has(f.who.id)) && !foes.has(f.who.id) && !friends.has(f.who.id)) { seen.add(f.who.id); circle.push(f); }
-    return { foes: [...foes.values()], friends: [...friends.values()], circle, warm: warm.filter((b) => !kinOf.has(b.who.id)).map((b) => ({ who: b.who, rel: b.quarrel ? `a ${b.quarrel} between them` : rel.get(b.who.id) ?? (b.line?.match(/since (\d{4})/) ? `since ${b.line.match(/since (\d{4})/)![1]}` : '') })) };
+    return { foes: [...foes.values()], friends: [...friends.values()], circle, warm: warm.filter((b) => !kinOf.has(b.who.id)).map((b) => ({ who: b.who, rel: b.quarrel ? quarrel(b.quarrel, v.you) : rel.get(b.who.id) ?? (b.line?.match(/since (\d{4})/) ? `since ${b.line.match(/since (\d{4})/)![1]}` : '') })) };
   }, [d]);
   const kin = new Set(d.family.map((f) => f.who.id)), fam = circle.filter((c) => kin.has(c.who.id)), men = circle.filter((c) => !kin.has(c.who.id));
   const rows = (xs: Known[]) => xs.map((x) => <PersonRow key={x.who.id} p={x.who} quiet note={x.note.map((n) => told(n, v)).join(', ') || undefined} line={x.line && told(x.line, v)} end={x.end} />);

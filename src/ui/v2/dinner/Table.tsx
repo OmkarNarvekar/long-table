@@ -67,7 +67,7 @@ const Log = ({ v }: { v: V }) => <>{v.log.map((l, i) => <div key={i} className="
 function Courses({ v, go, busy }: Has) {
   const [on, setOn] = useState<number>(), p = v.peace!, g = v.guests.find((x) => x.id === on), ref = g && v.refs[g.id], who = (id: number) => p.signs.filter((s) => s.who.some((x) => x.id === id)).length;
   const act = (what: string, noise?: string) => { setOn(undefined); void go({ do: what, id: on }, noise); }, strip = <><StHours list={COURSE} at={v.stage === 'over' ? COURSE.length : p.n - 1} /><StBar label="The room" n={v.calm} low={v.calm < 32} word={v.room} /></>;
-  if (v.stage === 'over') return <Stage title="The peace dinner" sub={`The end of the evening, ${v.year}`} view="over" busy={busy} className="dn" tall strip={strip} set={<Round v={v} busy={busy} />} foot={{ go: { label: 'Go on', on: () => void go({ do: 'close' }, 'shut') } }}><Log v={v} /></Stage>;
+  if (v.stage === 'over') return <Stage title="The peace dinner" sub={`The end of the evening, ${v.year}`} view="over" busy={busy} className="dn" tall strip={strip} set={<Round v={v} busy={busy} />} foot={{ go: { label: 'Go on', on: () => void go({ do: 'close' }, 'shut') } }}><StTold>How it ended</StTold><Log v={v} /></Stage>;
   const cleared = (id: number) => v.guests.find((x) => x.id === id)?.cleared;
   return (
     <Stage title="The peace dinner" sub={`${v.guests.length} guests, ${v.year}`} view={`${p.n}${on ?? ''}`} busy={busy} className="dn" tall strip={strip} onEscape={() => setOn(undefined)}

@@ -145,6 +145,7 @@ export function forceView(w: World): ForceView {
     wall: (w.force?.dead ?? []).slice(-6).reverse().map((x) => ({ when: fmtMonth(x.day), text: `${cap(x.rank)} ${x.name}, in ${w.hoods[x.hood]?.name ?? 'the city'}.${x.how ? ` ${x.how}` : ''}` })),
     log: (w.force?.log ?? []).slice(-8).reverse().map((x) => ({ when: fmtMonth(x.day), text: x.text })),
   };
+  const restOf = (list: ReturnType<typeof desks>) => list.map((s) => { const q = holderOf(w, s); return { id: s.id, house: s.kind === 'captain' ? cap(house9(s)) : s.title, area: s.area, who: q ? ref(w, q, src) : undefined, side: q ? SIDE[sideOf(q)].one : '' }; });
   if (top && boss) v.chair = { who: seen(w, boss, src), called: `${race ? 'Acting commissioner' : 'Commissioner'} ${boss.last}`, side: race ? undefined : side, line: race ? 'An old man is minding the chair, and has been told not to touch anything.' : WEATHER[side].line, since: String(yearOf(top.since ?? w.day)) };
   if (!m) { v.shut = !p || p.outfitId === null ? 'You need an outfit behind you before the police will bother with you.' : 'You can look at it from in here. You can\'t do anything about it.'; }
   if (!o && p) { const r = rungOf(p.heat ?? 0); v.stand = { rung: r, rungs: LADDER.map((x) => x.label), line: LADDER[r].line, calm: '' }; }
@@ -174,8 +175,10 @@ export function forceView(w: World): ForceView {
     const g = cardsOn(w, m), near = new Set(g.map((x) => x.s.id));
     v.ground = g.map((x) => deskView(w, m, x.s, src, x.home));
     for (const k of ['commissioner', 'detectives', 'vice'] as const) { const s = seatsOf(w).find((x) => x.kind === k); if (s && !(k === 'commissioner' && race)) v.downtown.push(deskView(w, m, s, src, false)); }
-    v.rest = desks(w).filter((s) => !near.has(s.id)).map((s) => { const q = holderOf(w, s); return { id: s.id, house: cap(house9(s)), area: s.area, who: q ? ref(w, q, src) : undefined, side: q ? SIDE[sideOf(q)].one : '' }; });
+    v.rest = restOf(desks(w).filter((s) => !near.has(s.id)));
   }
+  // whoever has no outfit deals with none of them, and can still see who they are
+  else v.rest = restOf(seatsOf(w).filter((s) => s.kind === 'commissioner' || desks(w).includes(s)));
   return v;
 }
 export { BREATH };

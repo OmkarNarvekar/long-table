@@ -41,7 +41,7 @@ export function Succession({ h }: { h: HeirCard }) {
   ];
   const dad = x?.days && x.refs[x.days.dad], stand = h.table.filter((t) => t.stands === 'heir').length;
   return (
-    <Section id="heir" title="Who comes after you" tip="Money can be left to somebody. What people owe you passes only to whoever you told about it. The men, the corner and the chair were lent to you, and everybody decides again.">
+    <Section id="heir" title="Your heir" tip="Money can be left to somebody. What people owe you passes only to whoever you told about it. The men, the corner and the chair were lent to you, and everybody decides again.">
       {x?.days && <Notice tone="brass">Day {x.days.day} of a hundred.{dad && <> <Name p={dad} /> is gone, and they’re all watching what you do.</>} {['Nobody has made up his mind.', 'One or two people have stopped saying “your father”.'][x.days.signs] ?? 'Most of them use your own name now.'}</Notice>}
       {p ? <PersonRow p={p} note={h.named ? `named in ${h.since}` : 'if it was tonight'} line={h.bar ? `${h.bar} The chair would go to somebody else.` : h.named ? cap(`your ${h.kin}, ${h.word}`) : 'You haven’t said, so nobody is bound by it.'} tone={h.bar ? 'blood' : undefined}>
         {x && x.who === p.id && <Gauge label="How ready" n={x.ready} tip={`It grows with age, with what ${he.toLowerCase()} can do, and with whoever has taught ${them}.`} word={x.prep.told + x.prep.met + x.prep.deeds > 0 ? [x.prep.told && `knows ${x.prep.told} of your debts`, x.prep.met && `has met ${x.prep.met} of your people`, x.prep.deeds && 'has done something alone'].filter(Boolean).join(', ') : undefined} />}

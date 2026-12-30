@@ -51,7 +51,7 @@ export function read(c: Ctx, job: Job, o: { came: boolean; clean: boolean; noise
   const g = groundOf(w, job.hood, mine(w)?.id), pool = orgs(w, 1, 2).filter((q) => q !== mine(w) && q.boss !== f?.loser).flatMap((q) => members(w, q).filter((p) => (p.rank === 'capo' || p.rank === 'boss' || p.rank === 'consigliere') && free(w, p)).map((p) => ({ p, n: (q === g ? 3 : 1) * (p.rank === 'boss' ? 0.6 : 1.2) * (rates(w).some((r) => r.who === p.id) ? 3 : 1) })));
   const it = rng.weighted(pool, (q) => q.n)?.p; if (!it) return out;
   const was = rates(w).some((r) => r.who === it.id), why = anew(c, `v2:read:${k}`, READ[k]); rate(w, it, 5 + hard / 9 + good / 14, k, why); out.push(`${nm(it)} ${why}${was ? '' : ` ${He(it)} asked one man who it was.`}`);
-  teach(c, 'regard', 'Somebody good did that', 'You can be nobody on the street and somebody to the few who matter. A captain, a buyer or a boss who can read a job sees how it was done, and asks who did it. They don\'t tell anybody, because they want to use you themselves. They tell the man above them. Enough of that is as good as street cred, and nobody shoots at it. It\'s on The Work page, under who rates your work.');
+  teach(c, 'regard', 'Somebody good did that', 'You can be nobody on the street and somebody to the few who matter. A capo, a buyer or a boss who can read a job sees how it was done, and asks who did it. They don\'t tell anybody, because they want to use you themselves. They tell the man above them. Enough of that is as good as street cred, and nobody shoots at it. It\'s on The Work page, under who rates your work.');
   return out;
 }
 
@@ -108,7 +108,7 @@ acts('rg', {
 export function regardView(z: Z) {
   const { w } = z, x = work(w);
   return {
-    rates: [...(x.rates ?? [])].filter((r) => isAlive(w.people[r.who])).sort((a, b) => b.n * reach(w, w.people[b.who]) - a.n * reach(w, w.people[a.who])).slice(0, 8).map((r) => { const p = w.people[r.who], o = p.outfitId === null ? undefined : w.outfits[p.outfitId]; return { who: r.who, n: Math.round(r.n), what: o && !o.dissolved ? `${{ boss: 'the boss', capo: 'a captain', underboss: 'the underboss', consigliere: 'the consigliere' }[p.rank as string] ?? 'one'} of ${o.name}`.replace(/^one of/, 'with') : 'buys from you', why: `${He(p)} ${r.why}`, line: NIGHT[r.line].at }; }),
+    rates: [...(x.rates ?? [])].filter((r) => isAlive(w.people[r.who])).sort((a, b) => b.n * reach(w, w.people[b.who]) - a.n * reach(w, w.people[a.who])).slice(0, 8).map((r) => { const p = w.people[r.who], o = p.outfitId === null ? undefined : w.outfits[p.outfitId]; return { who: r.who, n: Math.round(r.n), what: o && !o.dissolved ? `${{ boss: 'the boss', capo: 'a capo', underboss: 'the underboss', consigliere: 'the consigliere' }[p.rank as string] ?? 'one'} of ${o.name}`.replace(/^one of/, 'with') : 'buys from you', why: `${He(p)} ${r.why}`, line: NIGHT[r.line].at }; }),
     regard: regardOf(w), called: x.called, acts: offers(z, 0, 'rg.speak'),
   };
 }

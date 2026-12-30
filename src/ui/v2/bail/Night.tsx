@@ -80,4 +80,4 @@ function Tonight({ v, go, home, busy, wait, touch, quake, send, fresh }: Playing
     </Stage>
   );
 }
-function tally(v: V) { const n = (k: 'home' | 'held' | 'talked') => v.men.filter((m: Man) => m.end?.k === k).length, h = n('home'), t = n('talked'); return t ? `${count(t, 'person', 'people')} talked. You’ll hear about it.` : h === v.men.length ? 'Everybody’s home, and nobody said a word.' : `${h} home, ${n('held')} held, and nobody said a word.`; }
+function tally(v: V) { const n = (k: 'home' | 'held' | 'talked') => v.men.filter((m: Man) => m.end?.k === k).length, h = n('home'), t = n('talked'); return t ? `${t === 1 ? 'Somebody' : count(t, 'person', 'people')} talked. You’ll hear about it.` : h === v.men.length ? 'Everybody’s home, and nobody said a word.' : `${h} home, ${n('held')} held, and nobody said a word.`; }

@@ -79,7 +79,7 @@ export function raided(c: Ctx, s: ShopV2) {
 const S = (z: Z, t: number) => shopAt(z.w, t), could = (w: World) => Object.values(RACKETS).filter((r) => r.hides(yearOf(w.day)));
 acts('hb', {
   start: {
-    label: 'Put something in the back', hint: 'It pays better than most shops do. It\'s against the law.', hard: true, hours: 2, tip: `You'd still be somebody who keeps a shop, and belongs to nobody. It goes on the page about your hands, in red, and somebody who works for you will know. At ${LICENCE.hits} raids in ${LICENCE.years} years, City Hall takes the shop.`,
+    label: 'Put something in the back', hint: 'It pays better than most shops do. It\'s against the law.', hard: true, hours: 2, tip: `You'd still be somebody who keeps a shop, and belongs to nobody. It goes down under your hands, in red, and somebody who works for you will know. At ${LICENCE.hits} raids in ${LICENCE.years} years, City Hall takes the shop.`,
     can: (z, t) => { const s = S(z, t); return !s || s.back || !isHonest(z.w) ? '' : isShut(z.w, s) ? 'It\'s shut.' : s.hands.length ? undefined : 'Somebody has to be out front while you\'re in the back.'; },
     subs: (z, t) => { const x = backed(z.w, S(z, t)!), o = x.over; return could(z.w).map((r) => ({ key: r.key, label: r.behind![0], hint: `${r.behind![1]} About ${$(x.kept(r.key))} a month${o ? `, after ${o.name} have had their third` : ''}.` })); },
     run: (z, t, a) => {
@@ -88,8 +88,8 @@ acts('hb', {
       return `You hung the curtain yourself. ${nm(P(z.w, k)!)} asked what it was for, and you said that it was for the draught. The first of them came at nine, and bought something on the way out, because he thought he ought to.`;
     },
   },
-  quiet: { label: 'Nothing in the back for two months', hint: 'Let them look at something else.', tip: 'It earns nothing while it\'s dark, and the attention wears off by about a tenth every month.', can: (z, t) => (S(z, t)?.back && backed(z.w, S(z, t)!).open ? undefined : ''), run: (z, t) => { backed(z.w, S(z, t)!).rest(60); return 'You turned the lamp off back there, and told them that it was the damp. Most of them have a damp place of their own.'; } },
-  stop: { label: 'Clear out the back', hint: 'It would be a shop again, and nothing else.', tip: 'What you did stays on the page about your hands, and the raids stay on the licence until City Hall forgets them.', can: (z, t) => (S(z, t)?.back ? undefined : ''),
+  quiet: { label: 'Nothing in the back for two months', hint: 'Let them look at something else.', tip: 'It earns nothing while it\'s dark, and the heat wears off by about a tenth every month.', can: (z, t) => (S(z, t)?.back && backed(z.w, S(z, t)!).open ? undefined : ''), run: (z, t) => { backed(z.w, S(z, t)!).rest(60); return 'You turned the lamp off back there, and told them that it was the damp. Most of them have a damp place of their own.'; } },
+  stop: { label: 'Clear out the back', hint: 'It would be a shop again, and nothing else.', tip: 'What you did stays down under your hands, and the raids stay on the licence until City Hall forgets them.', can: (z, t) => (S(z, t)?.back ? undefined : ''),
     run: (z, t) => { const s = S(z, t)!; did(z.w, `Cleared out the back of ${s.name}.`); s.back = undefined; named(s, 2); return 'It took one evening. There are sacks in there now, and the sacks have nothing behind them. You looked at it for longer than you needed to.'; } },
 });
 const low = (t: string) => t.charAt(0).toLowerCase() + t.slice(1), pct = (xs: Reason[], by: number) => xs.map((x) => ({ ...x, n: Math.round(x.n * by) }));

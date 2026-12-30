@@ -20,7 +20,7 @@ function Total() {
   return <>
     <Section title="Both sides">
       <p className="tl-line">{typo(t.line)}</p>
-      {t.share !== undefined && <><div className="tl-bar" role="img" aria-label={`${t.share} in every hundred was honest`}><i style={{ width: `${t.share}%` }} /></div><div className="tl-sides"><span><W k="frshare">Honest</W> <b>{money(t.open)}</b></span><span>The rest <b>{money(t.other)}</b></span></div></>}
+      {t.share !== undefined && <><div className="tl-bar" role="img" aria-label={`${t.share}% was honest`}><i style={{ width: `${t.share}%` }} /></div><div className="tl-sides"><span><W k="frshare">Honest</W> <b>{money(t.open)}</b></span><span>The rest <b>{money(t.other)}</b></span></div></>}
       <div className="tl-book">
         <div><Sub>What’s still there</Sub>{t.stands.length ? <ul>{t.stands.map((x) => <li key={x}>{typo(x)}</li>)}</ul> : <Nothing>Nothing yet.</Nothing>}</div>
         <div><Sub aside={t.deadAll || undefined}>Who isn’t</Sub>{t.dead.length ? years(t.dead).map(([y, l]) => <Year key={y} y={y} l={l} r={r} />) : <Nothing>Nobody has died of it.</Nothing>}{t.before.length > 0 && <Before l={t.before} />}</div>

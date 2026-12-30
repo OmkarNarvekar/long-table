@@ -1,6 +1,6 @@
 // The page for whichever honest trade he lives by. The frame is the same for all of them, and the rest belongs to the trade.
 import { useEffect, type ReactNode } from 'react';
-import { Loading, money, useNav } from '../../components';
+import { Hover, Loading, money, useNav } from '../../components';
 import type { Figure } from '../../kit';
 import { Nothing, PageHead, usePage, W } from '../bits';
 import { said, type TradeProps } from '../trade/Trade';
@@ -8,8 +8,6 @@ import { BankPage } from './Bank';
 import { BuildPage } from './Build';
 import { HallPage } from './Hall';
 import { PressPage } from './Press';
-import '../court/court.css';
-import '../books/books.css';
 import './lives.css';
 
 export interface Head { life: string; year: number; label: string; line: string; next?: string; name: number; log: { d: number; t: string }[] }
@@ -21,7 +19,7 @@ export function ToTheWork() { const nav = useNav(); useEffect(() => nav.go('livi
 /** What every one of them says about itself: the rung he is on, a month of it, and what people say. The third figure is the trade's own worry. */
 export const frame = (v: Head, month: number, word: string, worry: Figure): Pick<TradeProps, 'page' | 'kicker' | 'line' | 'log' | 'figures'> => ({
   page: 'living', kicker: v.label, line: v.line, log: v.log,
-  figures: [{ k: 'A month', v: money(month), word, tone: month < 0 ? 'blood' : undefined }, { k: <W k="lvname">What people say</W>, v: said(v.name), word: v.next ? `Next: ${v.next.charAt(0).toLowerCase()}${v.next.slice(1)}` : 'There’s nothing after this' }, worry],
+  figures: [{ k: <Hover tip={<><h5>A month</h5><div>What the work leaves you, as things are tonight.</div></>}>A month</Hover>, v: money(month), word, tone: month < 0 ? 'blood' : undefined }, { k: <W k="lvname">What people say</W>, v: said(v.name), word: v.next ? `Next: ${v.next.charAt(0).toLowerCase()}${v.next.slice(1)}` : 'There’s nothing after this' }, worry],
 });
 
 export function V2Living() {

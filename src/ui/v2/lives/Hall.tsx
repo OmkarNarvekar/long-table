@@ -23,7 +23,7 @@ export function HallPage({ v }: { v: V }) {
           {open.length > 0 && <Section title="The gates"><div className="tr-cards">{open.map((x) => <Gate key={x.k} v={v} x={x} />)}</div></Section>}
         </>,
         people: open.length > 0 && <>{open.map((x) => <Section key={x.k} title={x.name} aside={<W k="haleads">Who they listen to</W>}><div className="tr-two">{x.leads.map((l) => r[l.id] && <PersonRow key={l.id} p={r[l.id]} line={`${l.nerve}.`} end={`${l.n} behind ${r[l.id].sex === 'f' ? 'her' : 'him'}`} />)}</div></Section>)}</>,
-        money: <Section title="The tin"><KV rows={[{ k: <W k="hatin">In it</W>, v: money(v.tin) }, { k: <W k="hadues">Dues</W>, v: `${money(v.dues)} a month, from ${count(v.members, 'person', 'people')}` }, { k: 'It pays you', v: `${money(v.wage)} a month` }, ...open.map((x) => ({ k: x.name, v: <><W k="hasoup">Soup</W> for {count(x.weeks, 'week')}</> }))]} /></Section>,
+        money: <Section title="The tin"><KV rows={[{ k: <W k="hadues">Dues</W>, v: `${money(v.dues)} a month, from ${count(v.members, 'person', 'people')}` }, ...open.map((x) => ({ k: x.name, v: <><W k="hasoup">Soup</W> for {count(x.weeks, 'week')}</> }))]} /></Section>,
         kept: (won.length > 0 || v.won + v.lost > 0) && <Section title="What you got them" aside={v.won + v.lost > 0 ? `${v.won} won, ${v.lost} lost` : undefined}><KV rows={won.map((x) => ({ k: x.name, v: x.shut ? `Shut, ${x.shut}.` : `${x.signed ? `With you since ${x.signed}. ` : ''}${x.terms.join('. ')}${x.terms.length ? '.' : ''}`, tone: x.shut ? 'blood' as const : undefined }))} /></Section>,
       }} />
   );

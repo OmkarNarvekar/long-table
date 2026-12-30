@@ -80,6 +80,8 @@
 .fam-runs > div > b { font-weight: 500; font-size: var(--f5); }
 .fam-runs > .every { border-bottom: 1px solid var(--ink); }
 .fam-steps .gauge { max-width: 420px; }
+.fam-court { border-bottom: 1px dotted var(--rule-2); }
+.fam-court:last-child { border-bottom: 0; }
 .fam-court > .choices { margin: var(--s3) 0 var(--s5); }
 
 @media (max-width: 760px) {

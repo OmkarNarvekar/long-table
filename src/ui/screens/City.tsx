@@ -72,9 +72,9 @@ function Town({ m, city, onGo }: { m: MapView; city?: CityView; onGo: (hood: num
       <div className="cy-two">
         <Section title="This month" tip={SIGNS}><ThisMonth m={m} onGo={(t) => onGo(t.hood, t.op)} /></Section>
         <Section title="Who holds what" tip="Every outfit has a hatch of its own, and yours is the red. A gang that answers to one of them wears its colours. The harder it holds a neighbourhood, the darker the hatch. A dashed red edge means the precinct is under pressure there, and raids follow."><Outfits list={top} />
-          {rest.length > 0 && <Fold id="city.rest" title="The rest of them" aside={rest.length} shut><Outfits list={rest} /></Fold>}</Section>
+          {rest.length > 0 && <Fold id="city.rest" title="The rest" aside={rest.length} shut><Outfits list={rest} /></Fold>}</Section>
       </div>
-      {n > 0 && <Fold id="city.wars" title="Wars and blood feuds" aside={n} shut>
+      {n > 0 && <Fold id="city.wars" title="Wars and feuds" aside={n} shut>
         <ul className="cy-rows">
           {m.wars.map((x) => <li key={x.id}><span>{typo(cap(x.aName))} against {typo(x.bName)}, over {typo(x.cause)}.</span><time>since {x.started}, {x.losses} dead</time></li>)}
           {feuds.map((f, i) => <li key={`f${i}`}><span>The <button type="button" className="plink" onClick={() => nav.go('house', f.aId)}>{f.a}s</button> and the <button type="button" className="plink" onClick={() => nav.go('house', f.bId)}>{f.b}s</button>, a <T k="feud">blood feud</T>.</span><time>since {f.started}{f.deaths ? `, ${f.deaths} dead` : ''}</time></li>)}
@@ -123,7 +123,7 @@ function Streets({ h, hub, m, city, byId, marked, onClose }: { h: MapHood; hub?:
         {here.map((k) => <OpBox key={k.id} mk={k} box={k.op !== undefined ? m.favours[k.op] : undefined} picked={marked === k.id} />)}
       </Section>}
       {!hub ? <Nothing>{`Asking around ${h.name}…`}</Nothing> : <>
-        <Section title="Who has a stake" tip="A presence is any place at all, a foothold a quarter of them, control half, and dominion four in five. The more you hold, the more you hear of what happens here.">
+        <Section title="Who holds it" tip="A presence is any place at all, a foothold a quarter of them, control half, and dominion four in five. The more you hold, the more you hear of what happens here.">
           {hub.outfits.length === 0 && <Nothing>Nobody yet. It’s up for anyone with the nerve, and a few friends with bats.</Nothing>}
           {hub.outfits.map((o) => <Stake key={o.id} o={o} hood={h.id} level={h.control.find((x) => x.outfit === o.id)?.level} war={byId.get(o.id)?.atWarWithYou} />)}
         </Section>
@@ -132,7 +132,7 @@ function Streets({ h, hub, m, city, byId, marked, onClose }: { h: MapHood; hub?:
             <Gauge label={<T k="dread">Fear</T>} n={h.sentiment.fear} word={h.sentiment.fear > 60 ? 'they cross the street' : h.sentiment.fear > 25 ? 'they’re careful of you' : 'not much'} tip="How much the street dreads your outfit. It comes from violence and from the word going round. Fear keeps people paying, but nobody loves a man for it." /></>}
           {h.deeds && <Deeds list={h.deeds.map((d) => ({ key: d.key, label: d.label, hint: d.hint, off: d.enabled ? undefined : d.reason ?? 'Not now.', money: d.price || undefined }))} run={deed} />}
         </Section>}
-        {hub.opps.length > 0 && <Section title="Who means you harm here" tone="blood">{hub.opps.map((x) => <PersonRow key={x.ref.id} p={x.ref} quiet note={GRUDGE[x.level]} line={x.line ? cap(x.line) : cap(x.ref.role)} />)}</Section>}
+        {hub.opps.length > 0 && <Section title="Enemies here" tone="blood">{hub.opps.map((x) => <PersonRow key={x.ref.id} p={x.ref} quiet note={GRUDGE[x.level]} line={x.line ? cap(x.line) : cap(x.ref.role)} />)}</Section>}
         <Section title="The law here" aside={PRECINCT[hub.law.cover.word]}>
           {hub.law.seats.length === 0 && <Nothing>No official sits for these streets alone. The city’s big seats cover them all the same.</Nothing>}
           {hub.law.seats.map((x) => { const go = x.inst === 'police' ? 'law' : x.inst === 'prison' ? 'yard' : 'seats'; return <PersonRow key={x.id} p={x.holder} line={`${x.title}${x.take === 'yours' && x.pay ? `, ${money(x.pay)} a month` : x.take === 'theirs' ? `. Paid by ${x.by ?? 'another outfit'}` : ''}`} note={x.take === 'yours' ? 'yours' : undefined} end={<button type="button" className="btn" onClick={() => nav.go(go, undefined, [...(go === 'law' ? ['force'] : []), deskId(x.id)])}>What to do</button>} />; })}

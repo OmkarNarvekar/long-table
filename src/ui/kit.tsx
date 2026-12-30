@@ -25,7 +25,7 @@
 //   <Nothing>Nobody yet.</Nothing>                         one grey line, no box
 //   <Notice tone="calm | law | brass">...</Notice>         no tone is red: it is against you
 //   <KV rows={[{ k, v, tone? }]} />                        facts, a name and what it is
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Vignette, type ArtKey } from './art';
 import { Hover, Landing, money as dollars, typo, useNav, useSpot } from './components';
 import './kit.css';
@@ -65,8 +65,11 @@ export function Tabs<K extends string>({ list, on, set: pick, label }: { list: T
   const lost = list.length > 0 && !list.some((t) => t.key === on);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (lost) pick(list[0].key); }, [lost]);
+  // on a phone the row scrolls, and the open one is never off the end of it
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => { const r = row.current, b = r?.querySelector<HTMLElement>('[aria-selected="true"]'); if (r && b && r.scrollWidth > r.clientWidth) r.scrollLeft = b.offsetLeft - r.offsetLeft - (r.clientWidth - b.offsetWidth) / 2; }, [on, list.length]);
   return (
-    <div className="tabs" role="tablist" aria-label={label}>
+    <div ref={row} className="tabs" role="tablist" aria-label={label}>
       {list.map((t) => <button key={t.key} type="button" role="tab" aria-selected={on === t.key} onClick={() => pick(t.key)}>{set(t.label)}{t.n ? <Badge n={t.n} soon={t.soon} /> : null}</button>)}
     </div>
   );

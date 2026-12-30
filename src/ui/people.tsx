@@ -78,7 +78,7 @@ export function PersonTip({ p, why }: { p: PersonRef; why?: string }) {
 
 // ---------------------------------------------------------------- names
 
-const said = (p: PersonRef) => (p.nick ? <>{p.first} <i>“{typo(p.nick)}”</i> {p.last}</> : fullName(p));
+const said = (p: PersonRef) => (p.nick ? <>{p.first} <i>“{typo(p.nick)}”</i> {typo(p.last)}</> : typo(fullName(p)));
 export const Tie = ({ p }: { p: PersonRef }) => (p.tie && p.alive ? <span className={`pe-tie ${p.tie}`} title={TIE[p.tie]}>{p.tie}</span> : null);
 export function Name({ p, as, quiet, flat }: { p: PersonRef; as?: ReactNode; quiet?: boolean; flat?: boolean }) {
   const nav = useNav(), tie = as || quiet ? null : <Tie p={p} />;
@@ -126,7 +126,7 @@ export function PersonRow({ p, line, note, end, tone, off, on, face = true, quie
   const cls = `pe-row${face ? '' : ' plain'}${on ? ' on' : ''}${off ? ' off' : ''}`;
   const text = (link: boolean) => (
     <span className="is">
-      <span className="nm"><Name p={p} quiet={quiet} flat={!link} />{note && <span className="note">{set(note)}</span>}</span>
+      <span className="nm"><Name p={p} quiet={quiet} flat={!link} />{note && <> <span className="note">{set(note)}</span></>}</span>
       {(line || off) && <span className="ln">{set(off ?? line)}</span>}
       {children}
     </span>

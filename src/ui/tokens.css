@@ -42,7 +42,7 @@
 @media (hover: none) { :root { --h: 44px; --h-sm: 44px; } }
 
 /* The two palettes. The page wears one; any box can wear either: class "lit" is paper, class "night" is ink. */
-:root, .lit, .ct, .hst-slip, .hst-menu {
+:root, .lit, .ct {
   color-scheme: light;
   --paper: #eee8da; --paper-2: #e5ddcb; --paper-3: #d9cfba; --card: #f6f2e8;
   --ink: #1c1915; --ink-2: #4b4439; --ink-3: #665d4f;
@@ -54,7 +54,7 @@
   --lift: 0 1px 0 rgba(28, 25, 21, .08), 0 2px 4px -1px rgba(28, 25, 21, .12), 0 14px 28px -16px rgba(28, 25, 21, .5);
   --oc0: #7b1e1e; --oc1: #3f5f8a; --oc2: #3e6b4b; --oc3: #a5731c; --oc4: #6e3f6e; --oc5: #2f7777; --oc6: #b0562b; --oc7: #6e7a2c; --oc8: #a64d6c; --oc9: #6a4b30; --oc10: #5f6872; --oc11: #6f6c92; --oc12: #a99f88;
 }
-:root[data-theme='dark'], .night, .hst.st-night, .hst.st-road, .v2-night, .v2-club, .wr-room, .own-house, .console, .console-input {
+:root[data-theme='dark'], .night, .wr-room, .own-house, .console, .console-input {
   color-scheme: dark;
   --paper: #1b1915; --paper-2: #23201b; --paper-3: #35302a; --card: #26221c;
   --ink: #ebe3d1; --ink-2: #bdb29c; --ink-3: #a0957e;
@@ -67,13 +67,13 @@
   --oc0: #cf6656; --oc1: #7fa2d6; --oc2: #7fb68c; --oc3: #dba94a; --oc4: #bd8cbd; --oc5: #6fc0c0; --oc6: #e08f62; --oc7: #b5c45e; --oc8: #dc8fae; --oc9: #bd9468; --oc10: #a7b0ba; --oc11: #aeabd6; --oc12: #57503f;
 }
 :root[data-theme='dark'] { --spine: #100e0b; --spine-2: #211d17; --spine-rule: #373027; }
-:root[data-contrast='high'], :root[data-contrast='high'] :is(.lit, .ct, .hst-slip, .hst-menu) {
+:root[data-contrast='high'], :root[data-contrast='high'] :is(.lit, .ct) {
   --paper: #fffdf8; --paper-2: #f3efe4; --paper-3: #d8d0bd; --card: #ffffff;
   --ink: #000000; --ink-2: #1e1b16; --ink-3: #3c372e; --rule: #6c6555; --rule-2: #3c372e;
   --blood: #8c0000; --law: #1f2f6b; --brass: #5a3d00; --yes: #1f5430; --pick: #ffe08a;
   --oc0: #8c0000; --oc1: #1f3d66; --oc2: #1f5430; --oc3: #7a4f00; --oc4: #55224f; --oc5: #115c5c; --oc6: #8a3a14; --oc7: #4f5a10; --oc8: #8a2f55; --oc9: #4b2f17; --oc10: #3c444d; --oc11: #4b4a78; --oc12: #3c372e;
 }
-:root[data-theme='dark'][data-contrast='high'], :root[data-contrast='high'] :is(.night, .hst.st-night, .hst.st-road, .v2-night, .v2-club, .wr-room, .own-house, .console, .console-input) {
+:root[data-theme='dark'][data-contrast='high'], :root[data-contrast='high'] :is(.night, .wr-room, .own-house, .console, .console-input) {
   --paper: #000000; --paper-2: #0d0c0a; --paper-3: #3a352b; --card: #0d0c0a;
   --ink: #ffffff; --ink-2: #eee6d4; --ink-3: #cfc6b2; --rule: #8d8471; --rule-2: #cfc6b2;
   --blood: #ff8a78; --law: #b7c6ff; --brass: #ffcb5e; --yes: #a3e0b0; --pick: #5a4a10;

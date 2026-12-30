@@ -1,4 +1,4 @@
-/* Two people at a table (Talk.tsx), and what he weighs. `.said` is the room's as well. */
+/* Two people at a table (Talk.tsx), and what he weighs. `.tk-said` is the room's as well. */
 .sh.talk { height: min(800px, calc(100dvh - 2 * var(--s5))); }
 .sh.talk .sh-art { height: 84px; }
 .sh.talk .sh-body { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--s7); padding-top: var(--s4); border-top: 1px solid var(--rule); margin-top: var(--s3); }
@@ -8,13 +8,13 @@
 .talk-who p { margin: 0 0 var(--s2); line-height: var(--lh-ui); }
 .talk-mood { display: grid; gap: var(--s4); padding-top: var(--s4); border-top: 1px dotted var(--rule-2); }
 .talk-main { display: flex; flex-direction: column; min-height: 0; }
-.said { flex: 1 1 160px; min-height: 120px; overflow-y: auto; padding-right: var(--s4); }
-.said p { margin: 0 0 var(--s3); display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--s4); font-size: var(--f5); line-height: 1.4; color: var(--ink-3); }
-.said p.new { color: var(--ink); animation: cameOf .35s ease-out; }
-.said p.room { display: block; padding-left: calc(72px + var(--s4)); font-style: italic; font-size: var(--f4); }
-.said p.room.new { color: var(--ink-2); }
-.said .by { font: 500 var(--f3)/1.7 var(--cond); color: var(--ink-3); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.said p.new .by { color: var(--ink-2); }
+div.tk-said { flex: 1 1 160px; min-height: 120px; overflow-y: auto; padding-right: var(--s4); }
+.tk-said p { margin: 0 0 var(--s3); display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--s4); font-size: var(--f5); line-height: 1.4; color: var(--ink-3); }
+.tk-said p.new { color: var(--ink); animation: cameOf .35s ease-out; }
+.tk-said p.room { display: block; padding-left: calc(72px + var(--s4)); font-style: italic; font-size: var(--f4); }
+.tk-said p.room.new { color: var(--ink-2); }
+.tk-said .by { font: 500 var(--f3)/1.7 var(--cond); color: var(--ink-3); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-said p.new .by { color: var(--ink-2); }
 .talk-ask { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s5); margin: var(--s4) 0 0; font-size: var(--f4); font-style: italic; }
 .talk-ask .plink { font: 500 var(--f3)/1.25 var(--cond); }
 .talk-main .answers { flex: none; margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--rule); max-height: 52%; overflow-y: auto; align-content: start; }
@@ -40,7 +40,7 @@
   .talk-who svg { width: 84px; height: auto; }
   .talk-mood { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
   .talk-main { flex: none; }
-  .said { flex: none; max-height: 34dvh; }
-  .said p { grid-template-columns: 52px minmax(0, 1fr); gap: var(--s3); } .said p.room { padding-left: calc(52px + var(--s3)); }
+  div.tk-said { flex: none; max-height: 34dvh; }
+  .tk-said p { grid-template-columns: 52px minmax(0, 1fr); gap: var(--s3); } .tk-said p.room { padding-left: calc(52px + var(--s3)); }
   .talk-main .answers { max-height: none; }
 }

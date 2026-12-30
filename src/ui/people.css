@@ -1,6 +1,8 @@
 /* Everybody in the game (people.tsx), and the pages that are only about people: The Dossier and The Threads. */
 .who > .plink { text-align: inherit; }
 .pe-tie { margin-left: var(--s3); font: 500 var(--f2)/1.2 var(--cond); color: var(--brass); text-decoration: none; white-space: nowrap; }
+/* it marks a name that stands by itself, and never one in the middle of a sentence */
+:not(.nm, .n, h1, h2, h3, h4, b) > .pe-tie { display: none; }
 .pe-tie.rival { color: var(--blood); }
 .pe-tip { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--s4); align-items: start; min-width: 250px; }
 .pe-tip h5 { font: 500 var(--f5)/1.15 var(--serif); margin: 0 0 var(--s1); }
@@ -36,11 +38,18 @@ button.pe-face:focus-visible { outline: 2px solid var(--ink); outline-offset: 3p
 /* a row */
 .pe-row { display: flex; gap: var(--s4); align-items: center; width: 100%; padding: var(--s3) 0; border: 0; border-bottom: 1px dotted var(--rule-2); background: none; color: inherit; text-align: left; font-size: var(--f3); line-height: 1.32; }
 .pe-row:last-child { border-bottom: 0; }
+.pe-row:has(.answers, .choices) { align-items: flex-start; }
 .pe-row > .pe-hold, .pe-row > .pe-face { flex: none; }
+/* the face stands at the top, by the name */
+.pe-row:has(.ln) { align-items: flex-start; }
+.pe-row:has(.ln) > .end { padding-top: var(--s2); }
+.pe-row .is > :is(.plink, .btn) { justify-self: start; }
 .pe-row .is { flex: 1; min-width: 0; display: grid; gap: var(--s1); }
 .pe-row .nm { font-size: var(--f5); line-height: 1.2; }
+.pe-row .nm { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s3); }
+.pe-row .nm > .pe-tie, .pe-row .nm > .note { margin-left: 0; }
 .pe-row.plain .nm { font-size: var(--f4); }
-.pe-row .note { margin-left: var(--s3); font-size: var(--f3); color: var(--ink-2); }
+.pe-row .note { display: inline-block; margin-left: var(--s2); font-size: var(--f3); color: var(--ink-2); }
 .pe-row .ln { color: var(--ink-2); }
 .pe-row .end { flex: none; max-width: 42%; text-align: right; font: 500 var(--f3)/1.25 var(--cond); color: var(--ink-2); }
 .pe-row .end.blood { color: var(--blood); }
@@ -229,8 +238,21 @@ button.pe-face:focus-visible { outline: 2px solid var(--ink); outline-offset: 3p
   .pe-wall > div { gap: var(--s5) var(--s2); }
   .pe-wall .pin { width: 72px; }
   .pe-wall :is(.with, .against) .pin { transform: none; }
-  .pe-wall .own .pin { width: 64px; }
-  .pe-wall .pe-face b { font-size: var(--f2); }
+  .pe-wall .own .pin { width: 62px; }
+  .pe-wall .own .pin:nth-child(n):not(:first-child) { transform: none; }
+  .pe-wall .pe-face b { font-size: var(--f2); overflow-wrap: normal; }
+  .pe-wall .pe-face:not(.on) :is(b, small) { padding: 0; }
   .pe-wall .own .pe-face.l .portrait { width: 72px; height: auto; }
   .pe-said { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+}
+
+/* on a phone the word at the end stands beside the name, and the lines under it have the whole width */
+@media (max-width: 760px) {
+  .pe-row:not(.pick) { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: var(--s1) var(--s4); }
+  .pe-row.plain:not(.pick) { grid-template-columns: 0 minmax(0, 1fr) auto; column-gap: 0; }
+  .pe-row:not(.pick) > .is { display: contents; }
+  .pe-row:not(.pick) > :is(.pe-hold, .pe-face) { grid-row: 1 / span 3; }
+  .pe-row:not(.pick) > .is > * { grid-column: 2 / -1; }
+  .pe-row:not(.pick) > .is > .nm { grid-column: 2; }
+  .pe-row:not(.pick) > .end { grid-column: 3; grid-row: 1; max-width: 46vw; padding-left: var(--s4); }
 }

@@ -119,12 +119,12 @@ function Run({ h, off, act, c, p, r, mine, go }: P & Rest & { mine: boolean; go:
   return (
     <div className="columns">
       <div>
-        <Section title="What it takes" aside={`${h.pct}% of an ordinary place`}>
-          <div className="rk-sum">
+        <Section title="What it takes" aside={h.lines.length ? `${h.pct}% of an ordinary place` : 'like any other'}>
+          {h.lines.length > 0 && <div className="rk-sum">
             <div><Hover tip="What a place of this size, in this trade and this neighbourhood, takes when somebody minds it and nobody does anything more. The head for money, the heat, the pace and the street are already in it.">An ordinary place</Hover><span>{money(h.base)}</span></div>
             {h.lines.map((l, i) => <div key={i} className={l.pct < 0 ? 'neg' : ''}><Hover tip={l.tip}>{l.label}</Hover><span>{pct(l.pct)}</span></div>)}
             <div className="all"><span>A month</span><span>{money(h.take)}</span></div>
-          </div>
+          </div>}
           {mine && <Year h={h} />}
           {h.time && <p className="rk-hint"><Hover tip={`A place in hand is run closely enough to feel the time of year: ${h.time.n}% up in the good months and down in the bad ones. ${h.time.line}`}>The season</Hover>: good in {months(h.time.up)}. Slow in {months(h.time.down)}.</p>}
           <p className="rk-hint"><Hover tip="How much notice it draws against an ordinary place. Half of whatever a place makes above the ordinary comes back as heat, before the door, the beat cop and the pace.">Heat</Hover>: {h.heat}% of ordinary.</p>

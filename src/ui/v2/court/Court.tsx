@@ -88,8 +88,8 @@ export function CourtOverlay() {
 
 // ---------------------------------------------------------------- the room
 
-const Jury = ({ n, hop, need }: { n: number; hop?: number; need: number }) => (
-  <div className="crt-jury"><span role="img" aria-label={`${n} of the twelve jurors are with you. You need ${need}.`}>{Array.from({ length: 12 }, (_, i) => <svg key={i} className={`${i < n ? 'on' : ''}${hop === i ? ' hop' : ''}${i === need - 1 ? ' need' : ''}`} viewBox="0 0 18 28" aria-hidden="true"><path d="M9 2a5 5.6 0 0 1 0 11.2A5 5.6 0 0 1 9 2M1.4 27c0-7 2.6-11 7.6-11s7.6 4 7.6 11Z" /></svg>)}</span><W k="ctjury">{n} of 12</W></div>
+export const Jury = ({ n, hop, need, k = 'ctjury' }: { n: number; hop?: number; need: number; k?: 'ctjury' | 'tpjury' }) => (
+  <div className="crt-jury"><span role="img" aria-label={`${n} of the twelve jurors are with you. You need ${need}.`}>{Array.from({ length: 12 }, (_, i) => <svg key={i} className={`${i < n ? 'on' : ''}${hop === i ? ' hop' : ''}${i === need - 1 ? ' need' : ''}`} viewBox="0 0 18 28" aria-hidden="true"><path d="M9 2a5 5.6 0 0 1 0 11.2A5 5.6 0 0 1 9 2M1.4 27c0-7 2.6-11 7.6-11s7.6 4 7.6 11Z" /></svg>)}</span><W k={k}>{n} of 12</W></div>
 );
 const Fright = ({ n, of }: { n: number; of: number }) => <span className={`crt-fright${n >= of - 1 ? ' hot' : ''}`}><W k="ctfright">Fright</W><span role="img" aria-label={`${n} of ${of}`}>{Array.from({ length: of }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</span></span>;
 /** Somebody else is standing there now. */

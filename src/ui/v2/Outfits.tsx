@@ -4,7 +4,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { chairsView } from '../../sim/v2/chairs/page';
 import type { roomsView } from '../../sim/v2/town/rooms';
 import type { blurbView, outfitsView, outfitView, OutfitCard } from '../../sim/v2/views';
+import type { FamilyView } from '../../sim/viewtypes';
+import { sim } from '../client';
 import { Hover, Linked, Loading, typo, useNav } from '../components';
+import { deedOf, Deeds } from '../Deeds';
 import { useQuery } from '../hooks';
 import { Face, Name, PersonCard, PersonRow } from '../people';
 import { Sheet } from '../sheet';
@@ -109,10 +112,16 @@ export function OutfitSheet({ id, go, onClose }: { id: number; go: (id: number) 
   if (!o) return <Sheet size="l" label="Asking about them" onClose={onClose} className="wr-sheet" tall><Loading what="Asking about them" /></Sheet>;
   return <Sheet size="l" kicker={`${o.size}, since ${o.since}`} title={`${cap(o.name)}${o.alias ? ` (“${o.alias}”)` : ''}`} beside={o.hood} onClose={onClose} className="wr-sheet" tall><Detail key={o.id} o={o} go={go} /></Sheet>;
 }
+/** The deeds that the base game answers for a whole outfit. */
+export function Money({ list }: { list: Parameters<typeof deedOf>[0][] }) {
+  const nav = useNav();
+  return <Deeds wide list={list.map(deedOf)} run={async (key) => { const [k, target] = key.split(':'), a = list.find((x) => x.key === k && String(x.target) === target), r = await sim.command<string>({ c: 'biz', key: k, target: Number(target) }); nav.refresh(); if (r) nav.letter({ title: a?.label ?? 'Done', text: r, art: 'envelope' }); }} />;
+}
 /** What the player said to a letter is his own business, and no news about them. */
 const told = (t: string) => !/^You (answered|said|told)\b/.test(t);
 function Detail({ o, go }: { o: Det; go: (id: number) => void }) {
   const nav = useNav(), c = usePage<ReturnType<typeof chairsView>>('chairs', { who: o.boss?.id ?? -1 }), chair = c?.chair && c.chair.id === o.boss?.id && !o.mine ? c.chair : undefined, knows = chair?.rows.some((r) => r.text);
+  const war = useQuery<FamilyView>({ q: 'family' })?.others.find((x) => x.id === o.id)?.actions ?? [];
   const jump = (id: number, name: string) => <button type="button" className="plink" onClick={() => go(id)}>{cap(name)}</button>;
   const people = [...o.chairs.map((k) => ({ p: k.p, line: `${k.label}${k.note ? `, ${k.note}` : ''}`, feel: o.known.find((x) => x.p.id === k.p.id)?.line })), ...o.known.filter((k) => !o.chairs.some((x) => x.p.id === k.p.id)).map((k) => ({ p: k.p, line: cap(k.p.role), feel: k.line as string | undefined }))].filter((x) => x.p.id !== o.boss?.id);
   const hoods = [...new Set(o.holds.map((h) => h.hood))], news = o.news.filter((n) => told(n.t)), how = o.passes.how.trim(), line = typo(o.passes.line);
@@ -124,9 +133,9 @@ function Detail({ o, go }: { o: Det; go: (id: number) => void }) {
     {o.between && o.between !== 'Nothing, so far.' && <Notice tone={/^(You are at war|There is bad blood)/.test(o.between) ? undefined : 'calm'}>{o.between}</Notice>}
     <div className="wr-cols">
       <div>
-        <Section title={<W k="patron">Who they're with</W>}>
+        <Section title={<W k="patron">Who they’re with</W>}>
           {o.patron ? <p className="wr-line">They answer to {jump(o.patron.id, o.patron.name)}{o.patron.who ? `, through ${o.patron.who}` : ''}.{o.deal && <> <Hover tip={<div>{typo(o.deal.hint)}</div>}>{typo(o.deal.label)}</Hover>.</>}</p> : <p className="wr-line">They answer to nobody.</p>}
-          {o.gangs.length > 0 && <p className="wr-line">Behind them: {o.gangs.map((g, i) => <span key={g.id}>{i ? ', ' : ''}{jump(g.id, g.name)}{g.who && <span className="muted"> through {g.who}</span>}</span>)}.</p>}
+          {o.gangs.length > 0 && <p className="wr-line">Behind them: {[...new Set(o.gangs.map((g) => g.who))].map((who, n) => <span key={who ?? ''}>{n ? '; ' : ''}{o.gangs.filter((g) => g.who === who).map((g, i) => <span key={g.id}>{i ? ', ' : ''}{jump(g.id, g.name)}</span>)}{who && <span className="muted">, through {who}</span>}</span>)}.</p>}
         </Section>
         {chair && knows && <Section title="From his chair" aside={<button type="button" className="plink" onClick={() => nav.go('outfits', undefined, ['chair'])}>All the chairs</button>}><KnownRows c={chair} /></Section>}
         {o.wars.length > 0 && <Section title="Wars">{o.wars.map((x) => <p key={x.id} className="wr-line"><b className={x.on ? 'blood' : ''}>{cap(x.vs)}</b>, {x.on ? `since ${x.year}` : x.year}. <span className="muted">They lost {x.lost} and killed {x.took}.</span></p>)}</Section>}
@@ -141,6 +150,6 @@ function Detail({ o, go }: { o: Det; go: (id: number) => void }) {
         {news.length > 0 && <Section title="What people say"><Log rows={news.map((n) => ({ t: `${n.date}. ${n.t}` }))} /></Section>}
       </div>
     </div>
-    {o.acts.length > 0 && <Section title="What to do"><Acts list={o.acts} art="table" wide /></Section>}
+    {(o.acts.length > 0 || war.length > 0) && <Section title="What to do">{war.length > 0 && <Money list={war.map((a) => ({ ...a, hard: a.key === 'declare_war' }))} />}<Acts list={o.acts} art="table" wide /></Section>}
   </>;
 }

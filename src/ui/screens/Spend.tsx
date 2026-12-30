@@ -3,7 +3,7 @@ import type { SpendCard, SpendView } from '../../sim/spend';
 import { sim } from '../client';
 import { Fold, Hover, money, useNav } from '../components';
 import { useQuery } from '../hooks';
-import { Nothing, Sub } from '../kit';
+import { KV, Nothing, Sub } from '../kit';
 import { PersonRow } from '../people';
 import { Answer, Answers } from '../sheet';
 
@@ -32,6 +32,7 @@ export function SpendSection() {
   return (
     <section className="section">
       <div className="tab-label"><span><Hover tip={<><h5>Where it goes</h5><div>Living as somebody of your place has to costs {money(v.living)} a month, and what you keep up costs {money(v.monthly)}. It’s all taken on the first. If you can’t pay one month you lose whatever you couldn’t pay for, and people notice.</div></>}>Where it goes</Hover></span><span>{money(v.living + v.monthly)} a month</span></div>
+      {v.monthly > 0 ? <KV rows={[{ k: 'Living the way you do', v: money(v.living) }, { k: 'What you keep up', v: money(v.monthly) }]} /> : <p className="rk-hint">All of it goes on living the way you do.</p>}
       {v.groups.map((g) => (
         <Fold key={g.key} id={`spend-${g.key}`} title={g.label} aside={aside(g)} shut>
           <div className="sp-list">{g.cards.map((c) => <Thing key={c.key} c={c} evening={g.key === 'party'} buy={buy} letGo={letGo} />)}</div>

@@ -19,11 +19,11 @@
 .dk .desk-flag em { display: block; font: 500 var(--f2)/1.3 var(--cond); color: var(--ink-2); }
 .dk .desk-flag em::first-letter { text-transform: uppercase; }
 .dk-note { margin: 0; font-size: var(--f3); line-height: 1.38; color: var(--ink-2); }
+.dk-tabs .badge { line-height: 1.2; vertical-align: 1px; margin-block: -3px; }
 .dk-tabs { gap: 0; }
 .dk-tabs .btn + .btn { margin-left: -1px; }
 .dk-tabs .btn:hover { position: relative; }
 .dk-tabs .btn.on { background: var(--ink); color: var(--paper); }
-.dk-tabs .btn.due:not(.on) { font-weight: 600; box-shadow: inset 0 calc(-1 * var(--edge)) 0 var(--ink); }
 @media (max-width: 760px) {
   .dk.open { display: block; }
   .dk-does { border-left: 0; border-top: 1px solid var(--rule-2); padding: var(--s4); }

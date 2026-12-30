@@ -61,6 +61,8 @@ const FOCUS = 'button:not(:disabled), [href], input:not(:disabled), [tabindex]:n
 // ---------------------------------------------------------------- the play
 
 export interface PlayOf { page: string; act: string; tune?: string; home?: unknown }
+/** Shakes the stage. */
+export const quake = () => { if (!still()) document.querySelector('.stg-body')?.animate(['0,0', '-6px,4px', '6px,-4px', '-4px,2px', '0,0'].map((t) => ({ transform: `translate(${t})` })), { duration: 280 }); };
 export function usePlay<V>({ page, act, tune = 'hush', home: bye = 'home' }: PlayOf) {
   const nav = useNav(), [v, setV] = useState<V | null>(), [busy, setBusy] = useState(false), live = useRef(true), at = useRef(false), skip = useRef<() => void>(undefined);
   const fresh = async () => { const x = await sim.query<V | null>({ q: 'ext', page }); if (live.current) setV(x ?? null); return x ?? null; };
@@ -73,7 +75,6 @@ export function usePlay<V>({ page, act, tune = 'hush', home: bye = 'home' }: Pla
   };
   const home = async () => { if (at.current) return; at.current = true; setBusy(true); try { room.music(''); room.play('page'); await send(bye); nav.refresh(); await fresh(); } finally { at.current = false; if (live.current) setBusy(false); } };
   const wait = (ms: number) => new Promise<void>((done) => { if (!live.current || still()) { done(); return; } const end = () => { clearTimeout(t); skip.current = undefined; done(); }, t = setTimeout(end, ms); skip.current = end; });
-  const quake = () => { if (!still()) document.querySelector('.stg-body')?.animate(['0,0', '-6px,4px', '6px,-4px', '-4px,2px', '0,0'].map((t) => ({ transform: `translate(${t})` })), { duration: 280 }); };
   return { v, go, send, fresh, home, busy, wait, touch: () => skip.current?.(), quake };
 }
 export type Playing<V> = Omit<ReturnType<typeof usePlay<V>>, 'v'> & { v: V };

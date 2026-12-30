@@ -33,7 +33,7 @@ function Outside({ v }: { v: OutsideView }) {
       {v.shut && <Notice tone="calm">{v.shut}</Notice>}
       <Section title={<T k="yourmen">Your people inside</T>} id="yard.men">
         {theirs.length > 0 ? <Desks list={theirs} cmd="yard" /> : <Nothing>When somebody of yours goes in, this is where you look after him.</Nothing>}
-        {rest.length > 0 && <Fold id="yard.rest" title="Others you know in there" aside={rest.length} shut>{rest.map((d) => d.who && <PersonRow key={d.id} p={d.who} line={`${d.house}. ${d.side}.`} end={d.rows[0] && `${d.rows[0].k.toLowerCase()} ${d.rows[0].v}`} />)}</Fold>}
+        {rest.length > 0 && <Fold id="yard.rest" title="Others you know" aside={rest.length} shut>{rest.map((d) => d.who && <PersonRow key={d.id} p={d.who} line={`${d.house}. ${d.side}.`} end={d.rows[0] && `${d.rows[0].k.toLowerCase()} ${d.rows[0].v}`} />)}</Fold>}
       </Section>
       {keys.length > 0 && <Section title={<T k="keyholders">Who holds the keys</T>} id="yard.keys"><Desks list={keys} cmd="office" /></Section>}
       {v.guards.map((g) => (
@@ -54,7 +54,7 @@ export function YardScreen() {
   const act = async (b: BizView) => { const r = await sim.command<string>({ c: 'inside', key: b.key, target: b.target }); nav.refresh(); if (r) nav.letter({ title: b.label, text: r, art: ART[b.key] ?? 'bars', stamp: 'THE YARD' }); };
   if (you) {
     const line = you.pretrial ? `Waiting on a trial for ${you.crime}, in ${you.until}.` : <>For {typo(you.crime)}. Out {you.until}{you.parole ? <>, and the <T k="parole">board</T> in {you.parole}</> : you.board ? <>, and the <T k="parole">parole board</T> will hear you now</> : null}.</>;
-    const ours = v.ours.length > 0 && <Section title="Your people in other rooms like it" id="yard.ours">{v.ours.map((x) => <PersonRow key={x.ref.id} p={x.ref} line={`${cap1(x.prison.replace(/^the /, ''))}, for ${x.crime}.`} end={x.pretrial ? `trial ${x.until}` : `out ${x.until}`} />)}</Section>;
+    const ours = v.ours.length > 0 && <Section title="Yours in other prisons" id="yard.ours">{v.ours.map((x) => <PersonRow key={x.ref.id} p={x.ref} line={`${cap1(x.prison.replace(/^the /, ''))}, for ${x.crime}.`} end={x.pretrial ? `trial ${x.until}` : `out ${x.until}`} />)}</Section>;
     return <PenPage v={pen ?? undefined} you={you} kicker={you.prison.replace(/^the /, '')} line={line} act={act} go={go} ours={ours} prisons={<Prisons v={v} />} />;
   }
   const n = out.men.filter((d) => d.groups.length > 0).length, w = out.wants.length;

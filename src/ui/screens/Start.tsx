@@ -4,6 +4,7 @@ import { sim } from '../client';
 import { Frontispiece } from '../frontispiece';
 import { Hover, Portrait, typo } from '../components';
 import { Section } from '../kit';
+import { edition } from '../../edition/ui';
 import type { Heritage, World } from '../../sim/types';
 import type { HistoryStep } from '../../sim/host';
 import { BOOKMARKS, heritagesFor, PATHS, type PathDef, type PathKey } from '../../sim/data/paths';
@@ -13,6 +14,8 @@ const pick = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
 
 /** Ways in that belong together, under one head. `either` is a life that a woman can lead as well: her name is enough. */
 export interface PathGroup { title: string; paths: (PathDef & { either?: boolean })[] }
+/** His name, and his house where the name doesn't already say it. */
+const titled = (s: SaveMeta) => (s.name.endsWith(` ${s.house}`) ? s.name : `${s.name} of the ${s.house} house`);
 /** `groups` replaces the ways in, in the order given. The first of them is the one that is picked to begin with. */
 export function StartScreen({ onStarted, groups = [{ title: 'How you came in', paths: PATHS }], sub = 'A chronicle of one family, across a hundred years' }: { onStarted: () => void; groups?: PathGroup[]; sub?: string }) {
   const paths = groups.flatMap((g) => g.paths), [older, setOlder] = useState(false);
@@ -63,9 +66,12 @@ export function StartScreen({ onStarted, groups = [{ title: 'How you came in', p
     setBusy(false);
   };
   const importFile = async (f: File) => {
+    setErr(undefined);
     try {
       const w = JSON.parse(await f.text()) as World;
       if (!w || typeof w.version !== 'number' || !w.people || !w.player) throw new Error('not a save');
+      const no = edition.refuse?.(w);
+      if (no) { setErr(no); return; }
       await sim.command({ c: 'load', world: w });
       onStarted();
     } catch { setErr('That file is not a Long Table save.'); }
@@ -87,15 +93,15 @@ export function StartScreen({ onStarted, groups = [{ title: 'How you came in', p
         {saves[0] && (
           <section className="again" aria-label="Your book">
             {saves[0].who ? <Portrait p={saves[0].who} size={84} /> : <span />}
-            <div><div className="n">{saves[0].name} of the {saves[0].house} house</div><div className="s">{saves[0].date}{saves[0].who?.age ? `. ${saves[0].who.age} years old` : ''}</div></div>
-            <button type="button" className="btn primary open-book" onClick={() => cont(saves[0].slot)} disabled={busy}>Open the book</button>
+            <div><div className="n">{titled(saves[0])}</div><div className="s">{saves[0].date}{saves[0].who?.age ? `. ${saves[0].who.age} years old` : ''}</div></div>
+            <button type="button" className="btn primary open-book" onClick={() => cont(saves[0].slot)} disabled={busy}>Carry on</button>
           </section>
         )}
         <div className="others">
           {saves.length > 1 && <button type="button" className="plink" aria-expanded={older} onClick={() => setOlder(!older)}>{older ? 'Put the others back' : 'Other books'}</button>}
           {older && saves.slice(1, 6).map((s) => (
             <button key={s.slot} type="button" className="act" onClick={() => cont(s.slot)} disabled={busy}>
-              <span className="l">{s.name} of the {s.house} house</span>
+              <span className="l">{titled(s)}</span>
               <span className="h">{s.date}. Saved {new Date(s.savedAt).toLocaleString()}</span>
             </button>
           ))}

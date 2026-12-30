@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { PRESS } from '../../../sim/v2/lives/press/press';
 import { money, typo } from '../../components';
 import { PersonRow } from '../../people';
-import { Acts, KV, Nothing, Section, W } from '../bits';
+import { Acts, Nothing, Section, W } from '../bits';
 import { Halves, Trade } from '../trade/Trade';
 import { PaperFront } from '../trade/windows';
 import { frame, type PageOf } from './Living';
@@ -40,7 +40,6 @@ export function PressPage({ v }: { v: V }) {
             <Section title={<W k="prfoesn">Who’s been in it</W>}>{v.foes.map((f) => r[f.id] && <PersonRow key={f.id} p={r[f.id]} line={f.head} end={f.year} />)}{!v.foes.length && <Nothing>Nobody yet.</Nothing>}</Section>
           </Halves>
         </>,
-        money: <Section title={v.paper}><KV rows={[{ k: <W k="prsold">It sells</W>, v: v.sold.toLocaleString('en-US') }, { k: 'It pays you', v: `${money(v.wage)} a month` }]} /></Section>,
         kept: v.pages.length > 0 && <Section title="Front pages" aside={`${v.right} right${v.wrong ? `, ${v.wrong} wrong` : ''}`}>{at && <Front f={at} paper={v.paper} />}<div className="pr-drawer">{v.pages.map((p) => <button key={p.n} type="button" aria-pressed={p.n === open} aria-label={`${p.year}. ${p.head}`} onClick={() => setOpen(p.n === open ? undefined : p.n)}><Front f={p} paper={v.paper} small /></button>)}</div></Section>,
       }} />
   );
