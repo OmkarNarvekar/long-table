@@ -235,13 +235,13 @@ const lawTrouble = new Matter('law_trouble', {
     inv: given(), man: named(),
     bail: new NotePart(({ w }, x) => (w.cases?.find((v) => v.id === Number(x.inv))?.defendants?.find((d) => d.id === Number(x.man))?.bail === false ? 'no' : 'yes')),
   },
-  title: `{man} is indicted`,
-  words: `{man.full} was picked up this morning, charged with {trialmancharge}. [bail:no? {man.He} is on Halloran Island until the trial.|{man.He} made bail.] A {man.man} who is looked after keeps {man.his} mouth shut. A {man.man} who is not starts doing arithmetic.`,
+  title: [`{man} is indicted`, `They've charged {man}`, `{man} needs a lawyer`],
+  words: [`{man.full} was picked up this morning, charged with {trialmancharge}. [bail:no? {man.He} is on Halloran Island until the trial.|{man.He} made bail.] A {man.man} who is looked after keeps {man.his} mouth shut. A {man.man} who is not starts doing arithmetic.`, `{man.full} missed an appointment this morning. {man.He} had another one, downtown, with a photographer and an ink pad. They've charged {man.him} with {trialmancharge}, and [bail:no? {man.he}'ll be on Halloran Island until the trial|{man.he} was out on bail by the afternoon]. {man.He} hasn't said anything to anybody yet. {man.He} has asked who's paying for the lawyer.`, `They came for {man.full} with four cars, and three of them turned out to be for show. It's {trialmancharge}. [bail:no? No bail. {man.He} went over to Halloran Island in the last boat, holding {man.his} belt in {man.his} hand.|{man.He} made bail, and walked home, because nobody had thought to send a car.] What {man.he} does next depends a good deal on what you do.`, `They read it out to {man.full} downtown this morning: {trialmancharge}. “Is that all?” {man.he} said. [bail:no? {man.He} was very cheerful until the judge said that there wouldn't be any bail.|{man.He} was very cheerful about it, and {man.he} made bail, and {man.he} has been less cheerful since.] There'll be a trial. {man.He}'d like to hear from you before there's a lawyer.`],
   answers: {
     best: {
       say: `"Get {man.him} {triallawyer}."`, hint: `$2,500 from the family.`,
       does: [(s) => { const o = outfit(s); if (o) o.cash -= 2500; his(s)!.lawyer = 2; lookedAfter(s, 'debt', 18); }],
-      ends: `{triallawyer} took the case.`,
+      ends: [`{triallawyer} took the case.`, `{triallawyer} took the case, and took {man} to lunch.`, `{triallawyer} has it now. He read the charge twice and sent out for a sandwich, which he does when he likes his chances.`],
     },
     local: {
       say: `"Get {man.him} the lawyer from the neighbourhood."`, hint: `$600.`,
@@ -251,12 +251,12 @@ const lawTrouble = new Matter('law_trouble', {
     lean: {
       say: `"Lean on the witnesses."`, hint: `Heat. Witnesses who are leaned on sometimes forget, and sometimes go to the newspapers.`,
       does: [(s) => { const d = his(s)!; d.tamper = (d.tamper ?? 0) + 0.08; addHeatTo(s.you, 12); const o = outfit(s); if (o) addOutfitHeat(o, 6); }],
-      ends: `Two men stood outside a witness's building for a week. Nobody said anything to anybody.`,
+      ends: [`Two men stood outside a witness's building for a week. Nobody said anything to anybody.`, `There's a witness who has gone to stay with a sister. Two men carried the cases down for him. He hadn't asked them to.`],
     },
     alone: {
       say: `"{man.He} is on {man.his} own."`, hint: `Nothing spent. {man.He} will remember it.`,
       does: [(s) => remember(s.w, man(s).id, s.you.id, { kind: 'betrayal', act: 'left_me_inside', w: 20 })],
-      ends: `{man} got the lawyer the court gave {man.him}.`,
+      ends: [`{man} got the lawyer the court gave {man.him}.`, `{man} has a lawyer from the court, who has called {man.him} by three different names so far.`, `The court found somebody for {man}. {man.He} asked if there'd been any word from you, and was told that there hadn't.`],
     },
   },
   auto: 'local',
@@ -271,7 +271,7 @@ const witness = new Matter('witness', {
   choice: (s) => (has(s.you, 'cruel') || has(s.you, 'vindictive') || has(s.you, 'hotblooded') ? 'kill' : 'family'),
   cast: { inv: given(), rat: named(), mum: mum('rat') },
   title: `{rat.last} on the witness list`,
-  words: `The prosecution's witness list has a name on it that nobody at your table expected: {rat.full}. {rat.He} sat at your table. {rat.He} has been talking since {trialsince}.`,
+  words: [`The prosecution's witness list has a name on it that nobody at your table expected: {rat.full}. {rat.He} sat at your table. {rat.He} has been talking since {trialsince}.`, `Your lawyer read you the witness list over the telephone, and stopped at the seventh name, and asked if you were sitting down. It's {rat.full}. {rat.He} has been to your table more often than the lawyer has. They've had {rat.him} talking since {trialsince}.`, `There are eleven names on the prosecution's list. Ten of them are policemen. The other one is {rat.full}, who has sat at your table and passed you the bread, and who's been telling them about it since {trialsince}.`],
   answers: {
     kill: {
       say: `"{rat} does not get to the courthouse."`, hint: `Blood and heat. If it works, the case loses its witness.`,
@@ -282,7 +282,7 @@ const witness = new Matter('witness', {
       say: `"Talk to {rat.his} family."`, hint: `Sometimes a {rat.man} recants for {rat.his} mother.`,
       goes: [
         { odds: 0.35, does: [unheard], ends: `{rat}'s [mum? mother|family] went to see the prosecutor. {rat} recanted on the stand.` },
-        { ends: `{rat}'s family closed the door.` },
+        { ends: [`{rat}'s family closed the door.`, `{rat}'s family didn't answer the bell. The curtain moved, upstairs, and then a light went off.`] },
       ],
     },
     let: { say: `"Let it be."`, hint: `The jury hears it.`, ends: '' },
