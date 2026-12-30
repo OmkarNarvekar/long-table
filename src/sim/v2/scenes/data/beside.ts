@@ -30,6 +30,7 @@ const school = (c: Ctx) => { const m = dateOf(c.w.day).m; return m >= 8 || m <= 
 /** Whoever's at the head of it: the one over him, or if there's nobody over him, the first of the ones under. */
 const head = (c: Ctx): Person | undefined => { const { w } = c, y = me(w), o = mine(w); return capoOf(w, y) ?? bossOf(w, y) ?? (o && members(w, o).filter((p) => p.id !== y.id && free(w, p)).sort((a, b) => rankValue(b.rank) - rankValue(a.rank) || b.standing - a.standing)[0]); };
 const mate = (...not: string[]) => (p: Person, c: Ctx, so: Cast) => ours(c.w, p) && notIn(...not)(p, c, so);
+const never = (what: string) => (s: Stage) => !s.holds(said(what));
 
 // ---------------------------------------------------------------- what he tells them
 
@@ -139,7 +140,7 @@ export const BESIDE = new Story('v2_beside', {
         `{other} is at the card table, and winning. The door to the back is open, and {top}'s in there with the paper. Nobody has done anything to anybody. Somebody has asked four times how a child is getting on.\n\nThere's more than one way to find out why, and most of them have a person at the other end who'd know afterwards that you'd been worrying.`,
       ],
       answers: {
-        other: { say: `Sit down, and ask {other} why.`, if: (s) => !said('supper:asked')(s), hint: `{other.He}'d know by the end of the sentence whose kitchen you'd been in.`, does: [new Marks('knows', 'yes')], goes: [
+        other: { say: `Sit down, and ask {other} why.`, if: never('supper:asked'), hint: `{other.He}'d know by the end of the sentence whose kitchen you'd been in.`, does: [new Marks('knows', 'yes')], goes: [
           { when: 'why:kind', does: [new Then('proof', [1, 2])], ends: `"You told us to," says {other}. "Last winter. You stood up." {other.He} puts down three queens to get at {other.his} wallet. There's a list in it of everybody's children, in very small writing, because {other.he} can't keep them straight. {friend}'s says "nine", and "cough", and the cough has been crossed out.` },
           { when: 'why:told', does: [new Marks('warned', 'yes'), new Then('proof', [1, 2])], ends: `"I was told to take an interest," says {other}. You ask who by. {other} deals you a hand that you hadn't asked for. Through the open door {top} has got to the end of a page of the newspaper, and hasn't turned it.` },
           { does: [new Then('proof', [1, 2])], ends: `"There's a place does pie, opposite the federal building," says {other}. "I have it Tuesdays. Five weeks ago I look up, and who's coming down those steps with a hat over {friend.his} ears?" {other.He} hasn't told a soul. {other.He} only wanted {friend} to know that somebody had been eating pie.` } ] },
@@ -147,7 +148,7 @@ export const BESIDE = new Story('v2_beside', {
           { when: 'why:kind', does: [new Then('proof', [1, 2])], ends: `{other} is there, on the other side of the road, by accident, with a bag of oranges. {kid} coughs, and is given one. {other.He} sees you and goes red. "You said," says {other}. [teacher? {teacher.name}, who has room nine, has been watching you both through the glass, and has written something down.|A person with a whistle has been watching you both, and has written something down.]` },
           { when: 'why:told', does: [new Then('proof', [1, 2])], ends: `{other} is parked across the road with the engine running. When the bell goes {other.he} writes the time on a pad, and then looks up {other.his} own sleeve at {other.his} watch, and corrects it. It's {top}'s car. [teacher? {teacher.name}, who has room nine, comes out and asks if {teacher.he} can help you.|A person with a whistle comes over and asks if you're anybody's uncle.]` },
           { does: [new Then('proof', [1, 2])], ends: `Nobody comes. [teacher? {teacher.name}, who has room nine, asks if {teacher.he} can help you.|A person with a whistle asks if you're anybody's uncle.] You go downtown for your tram, and pass the federal building, and there's {other} in the window opposite, with a slice of pie. It's Tuesday. From that stool you can count the steps.` } ] },
-        top: { say: `Ask {top} if it came from {top.him}.`, if: (s) => !said('ask:top')(s), hint: `If it didn't, {top.he}'d want to know what you were worrying about.`, does: [new Marks('warned', 'yes')], goes: [
+        top: { say: `Ask {top} if it came from {top.him}.`, if: never('ask:top'), hint: `If it didn't, {top.he}'d want to know what you were worrying about.`, does: [new Marks('warned', 'yes')], goes: [
           { when: 'why:told', does: [new Marks('knows', 'yes'), new Then('proof', [1, 2])], ends: `"Somebody wasn't eating," says {top}. "I like to know why people aren't eating." {top.He} folds the paper into four. {other} had only been asked to mention the family, that was all, so that {friend} would remember having one. "Is there a reason that you ask?" says {top}.` },
           { does: [new Then('ask', [1, 2])], ends: `"No," says {top}. "Should it have?" It's said very pleasantly. {top.He} tears the edge off the newspaper, and you don't see what {top.he} writes on it, only that it isn't long.` } ] },
         think: { say: `Go home, and go over the supper again.`, hint: `You were there. Nobody need ever know that you'd wondered.`, does: [new Then('think', [0, 1])], ends: `You take off your shoes on the landing, and lie down in the dark with seven people and a goat.` },
@@ -292,7 +293,7 @@ export const BESIDE = new Story('v2_beside', {
     v2_beside_town: '{who} found out in {yr} where a telephone had been ringing from, and told {you}.',
   },
   after: (s) => {
-    const h = (k: string) => said(k)(s);
+    const h = (k: string) => s.holds(said(k));
     if (h('hall:line')) return `{friend.name} told a judge everything about {you}, until {you} said six or seven words to {friend.him}, and {friend.he} did the goat.`;
     if (h('hall:jacket')) return `{friend.name} swore that it was {you} who burned the ice house, and was asked to take off {friend.his} jacket.`;
     if (h('hall')) return `{friend.name} sat beside {you} for years, and then told a courtroom about it, and nineteen other things.`;
