@@ -35,18 +35,19 @@ const Shaft = ({ him }: { him?: PersonRef }) => (
     {[0, 1, 2].map((i) => <g key={i} transform={`translate(${96 + i * 92} ${300 + i * 128}) scale(${1 - i * 0.26})`}><path className="door" d="M0 0l64 100v96L0 112Z" /><path className="slit" d="M2 4l60 94" /></g>)}
     <path className="cable" d="M690 0L520 700M722 0L540 700" />
     <circle className="glow g2" cx="246" cy="276" r="250" /><circle className="glow" cx="246" cy="276" r="150" />
-    <g className="hang">
+    <g transform="translate(0 -38)"><g className="hang">
       <path className="trouser" d="M392 470h124l-6 66-16 84h-34l-4-78-22 70-36-8 8-72Z" /><path className="sock" d="M458 620h36l8 30q2 18-18 16l-22-4ZM398 604l36 8-14 36q-12 18-28 6t-2-22Z" /><circle className="hole" cx="404" cy="645" r="5" />
       <path className="sleeve" d="M486 408q40-6 56-60l20-160-34-6-32 142-30 34Z" />
       <path className="sleeve" d="M398 410q-50 10-96-14l-42-46 24-24 44 36 80 8Z" />
       <Cut p={him} x={322} y={222} size={262} mood="uneasy" />
-    </g>
-    <path className="skin" d="M258 350q-22-4-22-24l12-14 30 8 6 20q-8 14-26 10Z" />
+    </g></g>
+    <g transform="translate(0 -38)"><path className="skin" d="M258 350q-22-4-22-24l12-14 30 8 6 20q-8 14-26 10Z" />
     <path className="wax" d="M238 318v-52q12-6 24 0v54Z" /><Flame x={250} y={262} s={1.5} />
     <g className="grip">
       <path className="skin" d="M528 190l4-44q6-22 26-18l18 8-10 52Z" />
       <path className="arm" d="M700-10L566 112l-30 26 34 40 34-28L790 40V-10Z" /><path className="cuff" d="M566 112l38 38-18 16-40-44Z" />
       <path className="skin" d="M548 122q-22 8-30 28-6 18 6 20t18-16q-2 22 8 26t14-18q2 18 12 16t8-24l-4-22Z" />
+    </g>
     </g>
     <path className="lip" d="M0 0H900V34L640 52 260 52 0 34Z" />
   </svg>
@@ -80,7 +81,7 @@ export const lift: Drawing | undefined = ({ v, d, met }) => {
       {!on && <><Dark c="d1" x={x} y={y - 30} r={lit ? reach * 1.75 : 0} /><Dark c="d2" x={x} y={y - 30} r={lit ? reach * 1.2 : 0} />{lit && <Dark c="d3" x={x} y={y - 30} r={reach * 2.4} />}</>}
       {!on && <g className="slot"><path className={d.feet ? 'warm' : ''} d="M178 171H722" /></g>}
       {(lit || on) && !burning && <g className="candle"><ellipse className="saucer" cx={x} cy="624" rx="44" ry="9" /><path className="wax" d={`M${x - 11} 622V${y}q11-6 22 0V622Z`} /><path className="drip" d={`M${x - 11} ${y + 6}q-7 12-4 ${Math.min(30, tall * 0.4)}q4 6 6-4ZM${x + 11} ${y + 3}q6 10 3 ${Math.min(22, tall * 0.3)}q-4 5-5-3Z`} /><path className="wick" d={`M${x} ${y}v-8`} />{lit && <Flame x={x} y={y - 5} />}</g>}
-      {dim && <g className="eyes">{[[134, 432, 'a'], ...(near ? [] : [[566, 372, 'b']])].map(([ex, ey, k]) => <g key={k} className={`pairof ${k}`} transform={`translate(${ex} ${ey})`}>{[-21, 21].map((o) => <g key={o}><path d={`M${o - 13} 0q13-12 26 0q-13 10-26 0Z`} /><circle cx={o + (k === 'a' ? 4 : -5)} cy="-1" r="4.5" /></g>)}</g>)}</g>}
+      {dim && <g className="eyes">{[[134, 432, 'a'], ...(near ? [] : [[566, 372, 'b']])].map(([ex, ey, k]) => <g key={k} className={`pairof ${k}`} transform={`translate(${ex} ${ey}) scale(1.45)`}>{[-21, 21].map((o) => <g key={o}><path d={`M${o - 13} 0q13-12 26 0q-13 10-26 0Z`} /><circle cx={o + (k === 'a' ? 4 : -5)} cy="-1" r="4.5" /></g>)}</g>)}</g>}
       {burning && <g className="page" transform="translate(0 -64)"><path className="leaf" d="M560 640l118-26 26 106-120 22Z" /><path className="char" d="M560 640l118-26 5 20q-30 2-44 16-20-2-34 8-22-4-40 2Z" /><path className="ink" d="M592 688l92-18M596 704l70-14" /><Flame x={590} y={636} s={1.5} /><Flame x={640} y={626} s={1.9} /><Flame x={676} y={618} s={1.2} /><path className="thumb" d="M690 700q-20-20-4-34 14-6 24 12l18 32Z" /></g>}
       {on && <g className="mess"><path className="crumb" d="M250 668h7M300 684h9M362 676h6M560 688h8M716 672h7M770 686h9" />{[0, 1, 2].map((i) => <g key={i} transform={`translate(${716 + i * 26} ${640 + (i % 2) * 12})`}><path className="wax" d="M-7 0v-9q7-4 14 0V0Z" /></g>)}{d.hatgone ? <g className="ruin" transform="translate(790 640)"><path d="M-54 18q54 18 108 0-8-12-22-12l-4-30q-28-14-56 0l-4 30q-14 0-22 12Z" /><path className="band" d="M-31-2q31 10 62 0" /></g> : null}</g>}
     </svg>
