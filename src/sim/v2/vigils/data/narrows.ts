@@ -71,6 +71,8 @@ const steered = 'bow:pilot', both = 'crew:both';
 const FAST: Record<number, number> = { 0: 8, 50: 14, 100: 28, 150: 48, 200: 78 }, SLOW: Record<number, number> = { 0: 3, 50: 7, 100: 16, 150: 32, 200: 58 };
 const ships = (s: Stage, fast: boolean) => (fast ? FAST : SLOW)[load(s)] + (s.x.bow === 'pilot' ? 0 : 10) + (s.x.follow === 'yes' ? -8 : 0);
 const wet = (fast: boolean) => new Moves('boat', (s) => ships(s, fast));
+/** With everything in her that she'd take, whoever runs the bar brings it home with him. Nobody can bail that fast. */
+const brims = (s: Stage) => { if (load(s) >= 200) play(s).add('boat', 30); };
 /** The rest of the way in, with whatever she's got in her. */
 const home = (s: Stage) => {
   const n = load(s); if (s.x.fate === 'drowned' && s.x.lied === 'yes') return 'calm';
@@ -277,7 +279,7 @@ export const NARROWS = new Vigil('narrows', {
       noise: 'water',
       answers: {
         slow: { say: `Take it slowly, with her head up.`, hint: `It'd be an hour. She'd ship less of it.`, does: [wet(false), new Passes(2), at('bar'), after], ends: [[(s) => load(s) >= 150, `It takes an hour, and at the end of it nobody can feel their hands. She goes up each one like somebody carrying a piano, and stands at the top, and thinks about the piano.`], [(s) => load(s) < 150, `It takes an hour. You put her nose into every one of them, and wait, and let her come up by herself. {hand.first} has started counting them, and has to be asked to stop.`]] },
-        run: { say: `Run it.`, hint: `Half an hour, and a good deal of the bar would be coming with you.`, noise: 'engine', does: [wet(true), new Moves('lamp', 10), new Passes(), at('bar'), after], ends: [[(s) => play(s).g('boat') >= 60, `You're over in half the time, and so is most of the bar. It's up to the seats, and the straw's floating.`], [(s) => play(s).g('boat') < 60, `You go over it like a tin tray down a stair, with everybody's teeth shut, and you're half an hour to the good.`]] },
+        run: { say: `Run it.`, hint: `Half an hour, and a good deal of the bar would be coming with you.`, noise: 'engine', does: [wet(true), new Moves('lamp', 10), new Passes(), brims, at('bar'), after], ends: [[(s) => play(s).g('boat') >= 60, `You're over in half the time, and so is most of the bar. It's up to the seats, and the straw's floating.`], [(s) => play(s).g('boat') < 60, `You go over it like a tin tray down a stair, with everybody's teeth shut, and you're half an hour to the good.`]] },
         lighten: { say: `Put fifty over, and then go in.`, if: (s) => load(s) >= 100, hint: `It's {fifty}. Nobody would thank you, or know.`, noise: 'fall', does: [new Cases(-50), wet(false), new Passes(2), at('bar'), after], ends: `They go in without any fuss, one after another. {hand.first} takes {hand.his} cap off.` },
       },
     },
