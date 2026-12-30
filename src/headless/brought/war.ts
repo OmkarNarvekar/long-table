@@ -36,6 +36,17 @@ const withWar = (ok: (p: Person) => boolean, more: (c: Ctx, p: Person, war: War)
   const war = warFor(c, p); if (!war) return;
   const x = more(c, p, war); return x && { war: war.id, ...x };
 };
+/** The ways that a war can come about: the first, one after another with the same people, one more on top, and one that somebody came into for a friend,
+ *  on the other side or on this one. */
+function breaksOut(c: Ctx, p: Person, n: number): Cast | undefined {
+  const war = warFor(c, p); if (!war) return;
+  const mine = p.outfitId!, other = war.a === mine ? war.b : war.a, k = Math.floor(n / 3) % 5, friend = Object.values(c.w.outfits).find((o) => !o.dissolved && o.id !== mine && o.id !== other);
+  c.w.wars = c.w.wars.filter((q) => q === war);
+  if (k === 1) c.w.wars.push({ ...structuredClone(war), id: -1, started: war.started - 900, ended: war.started - 400 });
+  if (k === 2 && friend) c.w.wars.push({ ...structuredClone(war), id: -2, a: mine, b: friend.id });
+  if (k >= 3 && friend) { war.cause = `what they are doing to ${friend.name}`; [war.a, war.b] = k === 3 ? [other, mine] : [mine, other]; } else { war.cause = 'a parking space'; if (n % 2) [war.a, war.b] = [war.b, war.a]; }
+  return { war: war.id };
+}
 
 export const BROUGHT = {
   crackdown: withCd(() => true),
@@ -48,10 +59,10 @@ export const BROUGHT = {
   cd_squeeze: withCd((p) => !senior(p)),
   cd_end: withCd(() => true, (c, _p, cd, n) => { cd.outcome = n % 2 ? 'victory' : 'collapse'; cd.log.push({ day: c.w.day, front: 'state', text: n % 2 ? 'The office declared victory on the courthouse steps.' : 'The inquiry ran out of money, and then out of friends.' }); return {}; }),
   // every third time it is read to a boss, who is the only one asked how to fight it
-  war: (c: Ctx, p: Person, n: number) => (n % 3 === 2 && p.rank !== 'boss' ? undefined : withWar(() => true)(c, p)),
+  war: (c: Ctx, p: Person, n: number) => (n % 3 === 2 && p.rank !== 'boss' ? undefined : breaksOut(c, p, n)),
   war_ambush: withWar(() => true),
   war_chance: withWar((p) => p.rank !== 'boss', (c, p, war) => { const t = theirs(c, p, war, ['capo', 'soldier']); return t && { target: t.id }; }),
   war_defector: withWar(senior, (c, p, war) => { let hid = c.rng.int(0, 2); for (const y of members(c.w, them(c, p, war))) { y.hiding = undefined; if (hid > 0 && y.rank !== 'boss') { y.hiding = c.w.day + 60; hid--; } } war.found = []; const all = members(c.w, them(c, p, war)).filter((m) => (m.rank === 'soldier' || m.rank === 'associate') && !isInside(c.w, m) && !has(m, 'made')); const m = pick(c, all); return m && { man: m.id }; }),
-  war_feeler: withWar((p) => p.rank === 'boss'),
+  war_feeler: withWar((p) => p.rank === 'boss', (_c, _p, war) => { war.losses = { a: 2, b: 1 }; return {}; }),
   war_restless: withWar((p) => p.rank === 'capo' || p.rank === 'boss'),
 };
