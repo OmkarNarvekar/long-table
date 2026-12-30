@@ -48,7 +48,7 @@ export const HAT = new Story('v2_s_hat', {
   doors: { saturday: (s) => (s.x.truth === 'faith' ? 'well' : 'truth') },
   chapters: {
     works: {
-      stamp: 'THE BACK ROOM', art: 'table', mood: 'light', size: 0.4, with: ['man'], meets: ['kid', 'young'],
+      stamp: 'THE BACK ROOM', art: 'table', mood: 'light', size: 0.4, with: ['man'], meets: ['kid', 'young', 'share'],
       title: ['Hat, grey, one', 'The best that there is isn\'t coming'],
       words: [
         `There's a job on Friday, and it wants {man.name} and nobody else, because there's no better [trade:wheelman? driver|][trade:mechanic? hand with a safe|][trade:gun? shot|] in the outfit. {man.He} won't do it. {man.His} hat's in a police evidence room, with a number on it, and {man.he} doesn't work without {man.his} hat.\n\nIt went when they raided the card game, with nine chairs and a cake. It's grey. {man.He} won it at a dentists' dance, in a raffle. {man.He} was wearing it when somebody missed {man.him} from across a street, and there's a hole in the brim that {man.he} likes to put a finger through.\n\n[truth:hands? There's coffee in {man}'s saucer. Nobody else has spilt any.|][truth:child? {man} blows {man.his} nose, and puts the handkerchief away quickly. It's a very small sock.|][truth:faith? While {man.he} tells you this {man}'s building a house out of the sugar lumps. It's on its third floor.|] Everybody at the table is looking at you.`,
@@ -73,9 +73,9 @@ export const HAT = new Story('v2_s_hat', {
     // -------------------------------------------------------------- three ways to a hat
     room: {
       stamp: 'THE EVIDENCE ROOM', art: 'bars', mood: 'light', size: 0.3, with: ['clerk'], meets: ['clerk', 'own'], title: 'There are three of them',
-      words: `It's in the cellar, behind a cage, and {clerk.name} has the key, a cheese sandwich and a cold. "Hat, grey, one," {clerk.he} reads. {clerk.He} puts three on the counter. The labels came off in the flood.\n\nThey've all got a hole in them. It's been that sort of year. The first has {own} inside it, in gold. The second has nothing inside it, and smells of cloves. {clerk} can't smell anything, and has to take your word for it. The third has a green feather, and it's much the best hat of the three.\n\n"You can sign for one," {clerk.he} says.`,
+      words: `It's in the cellar, behind a cage, and {clerk.name} has the key, a cheese sandwich and a cold. "Hat, grey, one," {clerk.he} reads. {clerk.He} puts three on the counter. The labels came off in the flood.\n\nThey've all got a hole in them. It's been that sort of year. Inside the first there are two gold letters, {own} The second has nothing inside it, and smells of cloves. {clerk} can't smell anything, and has to take your word for it. The third has a green feather, and it's much the best hat of the three.\n\n"You can sign for one," {clerk.he} says.`,
       answers: {
-        gold: { say: `The one with {own} in it.`, hint: `They're the right letters.`, does: [new Marks('got', 'gold'), new Bond('clerk', 'v2_hat_clerk', 4), new Then('saturday', [3, 5])], ends: `{clerk} is glad to have cleared something up. You're on the stairs before it comes to you that nobody puts your initials in a hat that you won in a raffle.` },
+        gold: { say: `The one with the gold letters.`, hint: `They're the right letters.`, does: [new Marks('got', 'gold'), new Bond('clerk', 'v2_hat_clerk', 4), new Then('saturday', [3, 5])], ends: `{clerk} is glad to have cleared something up. You're on the stairs before it comes to you that nobody puts your initials in a hat that you won in a raffle.` },
         cloves: { say: `The one that smells of cloves.`, hint: `It isn't what most people look for in a hat.`, does: [new Marks('got', 'hat'), new Learns('you', 'acumen', 0.5), new Bond('clerk', 'v2_hat_clerk', 4), new Then('saturday', [3, 5])], ends: `You put your face in it, to be sure. It's like having a tooth out. "Somebody's going to be pleased," says {clerk}, and sneezes into the feather.` },
         feather: { say: `The one with the feather.`, hint: `If you were going to be shot at, you'd want to look like that.`, does: [new Marks('got', 'feather'), new Bond('clerk', 'v2_hat_clerk', 4), new Then('saturday', [3, 5])], ends: `It's a lovely hat. You try it on in a shop window on the way home. The feather bothers you. Nobody had said anything about a feather.` },
         all: { say: `"I'll take the three."`, cost: 'small', booked: 'two more hats', hint: `{man} could choose. But the other two belong to somebody's trial.`, does: [new Marks('got', 'hat'), new Heat(4), new Noise('jobs', 2), new Name('cunning', 1), new Then('saturday', [3, 5])], ends: `{man} does it with {man.his} eyes shut, by the smell, and it takes {man.him} about a second. Upstairs, a man whom you've never met walks out of his trial, because nobody can find his hat.` },
@@ -115,7 +115,7 @@ export const HAT = new Story('v2_s_hat', {
 
     // -------------------------------------------------------------- what it was about
     truth: {
-      stamp: 'THE BACK STEP', art: 'car', mood: 'tense', size: 0.6, with: ['man'], meets: ['young', 'kid'], opens: [new Marks('friday', (s) => (s.x.got !== undefined && !s.holds(said('hatter:plain')) ? 'done' : 'coming'))],
+      stamp: 'THE BACK STEP', art: 'car', mood: 'tense', size: 0.6, with: ['man'], meets: ['young', 'kid', 'share'], opens: [new Marks('friday', (s) => (s.x.got !== undefined && !s.holds(said('hatter:plain')) ? 'done' : 'coming'))],
       title: [['truth:hands', '"Do the key for me, would you?"'], ['truth:child', 'Whose sock it was'], 'Nothing to do with a hat'],
       words: [
         [(s) => worked(s) && s.x.truth === 'hands', `[got:none? {man} went, in the end, without it.|{man} went, with a hat on.] They're all talking about how well it came off. You're the only one who has come out to the car.\n\n{man.He}'s behind the wheel, and has been for an hour. "Do the key for me, would you?" {man.he} says. {man.He} holds {man.his} hands up in front of {man.him}, and the two of you watch them. They're dealing cards to nobody. It's been a year. It took {man.him} three times as long as it ought to have, tonight, and there was a moment that {man.he} isn't going to tell you about. "I was so glad when they took that hat," {man.he} says.`],
@@ -134,7 +134,7 @@ export const HAT = new Story('v2_s_hat', {
       },
     },
     well: {
-      stamp: 'SATURDAY MORNING', art: 'table', mood: 'warm', size: 0.4, with: ['man'],
+      stamp: 'SATURDAY MORNING', art: 'table', mood: 'warm', size: 0.4, with: ['man'], meets: ['share'],
       title: [['got:hat,shared', 'Home for breakfast'], ['got:none', 'In a bare head'], 'It fits him perfectly'],
       words: [
         ['got:shared', `Twelve jobs, and home for breakfast. {man} has put the hat on the table, next to the eggs, and nobody's allowed to pass the salt over it.\n\nIt has to be behind the library by Thursday. {man.He} brushed it on the way home, though nobody told {man.him} to. There was a note in the lining from {det.name}. It says that {det.he} hopes that it went well, and doesn't want to know what. "Lovely handwriting," says {man}.`],
