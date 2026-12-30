@@ -53,7 +53,7 @@ export const BETWEEN = new Vigil('lift', {
     old: new PersonPart({ optional: true, life: false, age: [66, 96], also: (p, c, so) => p.houseId !== me(c.w).houseId && p.wealth > 1500 && !p.children.some((k) => isAlive(P(c.w, k))) && notIn('lady', 'porter')(p, c, so), better: (p, { w }) => (p.hood === me(w).hood ? 5 : 1) }),
     truth: new ReasonPart({ home: (_c, so) => (so.home === undefined ? 0 : 3), boss: (_c, so) => (so.boss === undefined ? 0 : 3), old: (_c, so) => (so.old === undefined ? 0 : 2) }),
     // somebody whose name could be borrowed, if it comes to that: his own sex, and another surname
-    friend: new Close([RING.friends, RING.cousins, RING.siblings], { optional: true, age: [18, 85], never: [outranks, atOdds, (p, { w }) => p.sex !== me(w).sex || p.last === me(w).last] }),
+    friend: new Close([RING.friends, RING.cousins, RING.siblings, RING.mates, RING.men], { optional: true, age: [18, 85], never: [outranks, atOdds, (p, { w }) => p.sex !== me(w).sex || p.last === me(w).last] }),
     lost: new DeadPart((p, { w }) => p.died! < w.day - 60 && w.day - p.born > 20 * 365 && (feel(w, me(w).id, p.id).affection > 6 || p.houseId === me(w).houseId), { optional: true, better: (p, { w }) => 1 + feel(w, me(w).id, p.id).affection }),
     foe: new PersonPart({ optional: true, age: [20, 90], also: (p, { w }) => p.houseId !== me(w).houseId && hatred(w, p.id, me(w).id) > 3, better: (p, { w }) => hatred(w, p.id, me(w).id) }),
   },
