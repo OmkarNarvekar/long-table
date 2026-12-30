@@ -82,8 +82,10 @@ export class Chapter extends Card {
     const all = { ...story.def.cast, ...story.def.later };
     super(`${story.id}_${key}`, { ...own, waits: null, cast: Object.fromEntries(Object.entries(all).map(([k, p]) => [k, own.with?.includes(k) ? firm(p) : loose(p)])) });
     const costs = Object.values(own.answers).flatMap((a) => (a.cost === undefined ? [] : [typeof a.cost === 'string' ? a.cost : a.cost[0]]));
+    // A result that pays a sum nobody has said out loud: it has to be worked out as well, or it pays nothing.
+    const paid = [...own.opens ?? [], ...Object.values(own.answers).flatMap((a) => [...a.does ?? [], ...(a.goes ?? []).flatMap((o) => o.does ?? [])])].flatMap((d) => (typeof d === 'object' && 'sum' in d ? [String(d.sum)] : []));
     const asked = (when: When | undefined): string[] => (typeof when === 'string' ? [when.replace('!', '').split(':')[0]] : Array.isArray(when) ? when.flatMap(asked) : []), whens = Object.values(own.answers).flatMap((a) => [a.if, ...(a.goes ?? []).map((o) => o.when)]).flatMap(asked);
-    for (const k of [...this.written().flatMap((l) => { const a = asksFor(l.line, this.parts); return [...a.uses.map((u) => u.key), ...a.whens.flatMap(asked), ...asked(l.when)]; }), ...whens, ...costs]) if (this.parts[k] && ['note', 'sum'].includes(this.parts[k].of)) this.says.add(k);
+    for (const k of [...this.written().flatMap((l) => { const a = asksFor(l.line, this.parts); return [...a.uses.map((u) => u.key), ...a.whens.flatMap(asked), ...asked(l.when)]; }), ...whens, ...costs, ...paid]) if (this.parts[k] && ['note', 'sum'].includes(this.parts[k].of)) this.says.add(k);
   }
   /** The sums and the words that it says. It works them out for itself: only people have to be asked for (`meets`). */
   private readonly says = new Set<string>();
