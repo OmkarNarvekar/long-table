@@ -34,8 +34,12 @@ const slips = (n: number) => new Moves('story', (s) => (knows(s) ? 0 : -n));
 const warms = (n: number) => new Moves('trust', n);
 /** The trade that he offers back, which is the one that he was told, or one that he wasn't. Settled when the question comes up. */
 const offered = (s: Stage) => ((s as Play).v.dice % 2 ? String(s.x.trade) : TRADES.find((k) => k !== s.x.trade)!);
-/** Three ways to say that nothing is happening, one after the other, so that it never reads the same twice running. */
-const turns = (is: (s: Play) => boolean, ...ls: string[]): Line[] => ls.map((l, i) => [(s: Stage) => is(s as Play) && (s as Play).at % ls.length === i, l] as const);
+/** What's to be heard when nothing is happening. No hour is told twice: each is crossed off as it goes by. */
+const HOURLY: [(s: Play) => boolean, string[]][] = [];
+const heard = (s: Stage) => String(s.x.heard ?? '').split(' ');
+const turns = (is: (s: Play) => boolean, ...ls: string[]): Line[] => { const k = HOURLY.push([is, ls]) - 1; return ls.map((l, i) => [(s: Stage) => s.x.now === `${k}.${i}`, l] as const); };
+/** Picked as he comes back to it, so that the page holds still while he reads. */
+const pick = (s: Play) => { const all = HOURLY.flatMap(([is, ls], k) => (is(s) ? ls.map((_, i) => `${k}.${i}`) : [])); s.x.now = all.find((id) => !heard(s).includes(id)) ?? ''; s.x.heard = `${String(s.x.heard ?? '')} ${s.x.now}`; };
 /** Something true gets something true, and more of it if nobody can see anybody's face. */
 const trusts = new Moves('trust', (s) => (lit(s) ? 12 : 20));
 /** The name that somebody says in the dark. */
@@ -80,17 +84,18 @@ export const BETWEEN = new Vigil('lift', {
     s.x.seen ??= s.rng.chance(0.55) ? 'yes' : 'no'; s.x.knows ??= s.x.seen === 'no' || s.rng.chance(0.35) ? 'yes' : 'no';
     s.x.him ??= arrival(s.c, { role: 'clerk', ages: [50, 60], sex: 'm' });
     s.x.payer = s.n(String(s.x.truth)); s.x.since = knows(s) ? '5.27' : ''; s.x.open = 'no'; s.x.lit = 'no'; s.x.calm = 0; s.x.gave = 0;
+    if (s.x.let === 'yes') s.add('trust', 15); if (s.x.hurt === 'yes') s.add('trust', -10);
     s.gets('hat'); s.comes(s.n('him')); s.comes(s.n('lady'));
   },
-  first: 'stops', hub: (s) => (s.left ? 'dark' : 'lights'),
+  first: 'stops', hub: (s) => { if (!s.left) return 'lights'; pick(s); return 'dark'; },
   // a man whose story has run out isn't told so. From then on nothing that he says can hurt him, and it ought to worry him
   done: (s) => { if (!knows(s) && s.g('story') <= 0) { s.x.knows = 'yes'; s.x.since = s.clock[s.at]; s.v.g.story = 100; } return undefined; },
-  hour: (s) => { if (lit(s)) { s.add('light', s.has('candles') ? -5 : -17); if (s.g('light') <= 0) s.x.lit = 'no'; } if (s.at >= 9) s.add('trust', 2); },
+  hour: (s) => { if (lit(s)) { s.add('light', s.has('candles') ? -5 : -17); if (s.g('light') <= 0) { s.x.lit = 'no'; s.log('The candle burned out.'); } } if (s.at >= 9) s.add('trust', 2); },
   beats: {
     stops: {
       words: [
         ['seen:yes', `You've gone up seventeen floors behind a man in a good brown hat, who's looking for you, and who has said "after you". On your other side there's {lady.name}, who bakes, and {liftknew}. She's got a wedding cake for eighty in her arms. She has looked at him, and at you, and then very hard at the cake.\n\nAt 5.27 the lift stops, and the light goes out.`],
-        `You nearly missed it. A man in a good brown hat held the gate for you with his foot and asked which floor. There's also {lady.name}, who bakes, and {liftknew}. She's got a wedding cake for eighty in her arms, and she hasn't said good evening, which isn't like her.\n\nAt 5.27 the lift stops, and the light goes out.`,
+        `You nearly missed it. A man in a good brown hat had his foot in the gate before you were halfway across the lobby, and then he asked which floor. There's also {lady.name}, who bakes, and {liftknew}. She's got a wedding cake for eighty in her arms, and she hasn't said good evening, which isn't like her.\n\nAt 5.27 the lift stops, and the light goes out.`,
       ],
       says: { who: 'him', t: `Nobody's touching anything, are they?` }, noise: 'fall',
       answers: {
@@ -101,7 +106,7 @@ export const BETWEEN = new Vigil('lift', {
     },
     names: {
       words: [
-        ['knows:yes', `"{him.name}," says the man, with the candle under his chin. "How do you do." He shakes hands with both of you. He doesn't ask what you're called.\n\nIt's {lady.first} who does. She has known what you're called for a very long time. "And what do we call you, dear?" she says, and she looks you in the eye until you've understood.`],
+        ['knows:yes', `"{him.name}," says the man, with the candle under his chin. "How do you do." He shakes hands with both of you. He doesn't ask what you're called.\n\nIt's {lady.first} who does. She has known what you're called for a very long time. "And what do we call you, dear?" she says, and she looks you in the eye until you've understood.[pic:yes? While the candle's up you see the edge of a photograph in his hatband. It was in the photographer's window.|][let:yes? "I've had a very nice month," he tells her. "Tailors, mostly."|][hurt:yes? He holds his jaw on the left side when he talks.|]`],
         `"{him.name}," says the man, with the candle under his chin. "How do you do. And you are?"\n\nHe has a pencil behind his ear. {lady.first} has known what you're called for a very long time. "Yes," she says, "what do we call you, dear?" and she looks you in the eye until you've understood.`,
       ],
       who: 'him', mood: 'easy',
@@ -185,7 +190,7 @@ export const BETWEEN = new Vigil('lift', {
       },
     },
     asks: {
-      at: [4, 5],
+      at: [4, 5], if: (s) => !open(s),
       words: [
         [(s) => offered(s) === 'hats', `{him.first} has been thinking. "It must be hard," he says, "with young people not wearing them. Hats. My nephew hasn't got one. Do you worry about it?"`],
         [(s) => offered(s) === 'teeth', `{him.first} has been thinking. "What I'd never manage," he says, "is them looking up at you. All day, with their mouths open. Is it true that they bite?"`],
@@ -209,7 +214,7 @@ export const BETWEEN = new Vigil('lift', {
       },
     },
     callsyou: {
-      at: [6, 8],
+      at: [6, 8], if: (s) => !open(s),
       words: `Somebody has pinched out the candle, to save it, and nobody has spoken for a while. You'd thought that he was asleep.\n\n"Are you awake, {liftcalls}?" says {him.first}, out of the dark.`,
       noise: 'ask',
       answers: {
@@ -267,37 +272,37 @@ export const BETWEEN = new Vigil('lift', {
     // ---------------------------------------------------------------- the hours between, which are for talking
     dark: {
       words: [
-        ...turns((s) => lit(s) && !open(s) && s.at < 7,
+        ...turns((s) => lit(s) && !open(s),
           `It's {oclock}. The candle has made a small yellow room in the middle of the lift, and the corners aren't in it. {him.first} is winding his watch. {lady.first} has [cake:cut? shut the empty box, and tied it up again with the same bow|her hands on the cake box, to keep it warm, or the other way about].`,
           `It's {oclock}. Somebody has stuck the candle to the floor in its own wax. When it leans, all three of you lean in to look after it, and then you all sit back and don't mention it. {him.first}'s shoes are very clean on top.`,
-          `It's {oclock}. Ten floors up they're dancing in the dark. You can't hear the tune, only the feet. {lady.first} has her head back against the wall, and she's counting. "They're behind," she says.`),
-        ...turns((s) => lit(s) && !open(s),
+          `It's {oclock}. Ten floors up they're dancing in the dark. You can't hear the tune, only the feet. {lady.first} has her head back against the wall, and she's counting. "They're behind," she says.`,
           `It's {oclock}. His shadow goes up the wall and halfway across the ceiling, and whenever he scratches his ear it's an event. {lady.first} breathes in and out. There's nothing at all to hear in the whole of the city.`,
           `It's {oclock}. There's a notice by the telephone that says not more than twelve persons. You've read it so often that you've begun to know who they were. You can see your breath.`,
           `It's {oclock}. Everybody has moved up to the candle, by about the same amount, and your knee's against {him.first}'s knee. Nobody has said anything about it. It's a warm knee.`),
-        ...turns((s) => !lit(s) && !open(s) && s.at < 7,
+        ...turns((s) => !lit(s) && !open(s),
           `It's {oclock}, by the sound of a church. You can't see your own hand. Somebody's stomach has said something, and nobody has owned up.`,
           `It's {oclock}. Without a light the lift has got bigger. {him.first} has a cough that he does before he says something, and another one for when he's decided against it. He does that one.`,
-          `It's {oclock}. A long way down somebody's directing the traffic by shouting at it. "Not you!" he says. "You!" {lady.first} laughs until she has to hold on to your sleeve.`),
-        ...turns((s) => !lit(s) && !open(s),
+          `It's {oclock}. A long way down somebody's directing the traffic by shouting at it. "Not you!" he says. "You!" {lady.first} laughs until she has to hold on to your sleeve.`,
           `It's {oclock}, or it feels like it. It's the sort of dark that you can lean on. {him.first} is talking in a lower voice than he had in the light, and he leaves longer between things.`,
           `It's {oclock}. You know where everybody is, by the breathing. {lady.first}'s has a whistle in it. {him.first}'s stops whenever yours does.`,
           `It's {oclock}. There's a bit of moon in the gap over the bricks, about as much as you'd give a cat. "You could be anybody," says {him.first}, quite kindly, to one of you.`),
         ...turns(open,
           `It's {oclock}. There isn't anything left to be careful about, and it's surprising how much room that leaves in a lift. {him.first} has undone his collar. "Go on," he says. "You ask one."`,
           `It's {oclock}. "Did you ever find that umbrella?" says {him.first}. You'd forgotten that you'd lost it. It was in the spring of last year. He tells you where it is.`,
-          `It's {oclock}. {him.first} keeps feeling for his pencil, and then remembering. "I had you down as shorter," he says. He's said it before. He isn't over it.`),
+          `It's {oclock}. {him.first} keeps feeling for his pencil, and then remembering. "I had you down as shorter," he says. He still isn't over it.`,
+          `It's {oclock}. {him.first} is telling {lady.first} about you, as if you'd gone out. She corrects him on two points.`,
+          `It's {oclock}. You ask what he'll do when this job's finished. {him.first} thinks. "Find out about somebody dull," he says.`),
         `It's {oclock}.`,
       ],
       who: (s) => (lit(s) ? s.p('him')?.id : undefined), mood: (s) => (s.g('trust') >= 60 ? 'warm' : s.g('story') < 50 ? 'wary' : 'calm'),
       answers: (s) => ({
-        work: { say: `"What sort of forms?"`, hint: `He said that he was in paper.`, once: true, does: [warms(8), new Notices('{him} says that he\'s in paper. He looks at his shoes when he says it. They\'ve been soled three times.', 'him'), new Passes()], ends: `"All sorts," he says. He tells you about carbon paper, and he tells it well. But he's looking at his shoes, and they've walked a great deal further than anybody does for carbon paper.` },
-        finds: { say: `"You don't sell forms."`, if: (q) => (q as Play).seen('dark:work') && (q as Play).g('trust') >= 28, hint: `He's a bad liar, for somebody who listens to them all day.`, once: true, does: [warms(10), new Keeps('told1', 'yes'), new Passes(), (q) => (q as Play).note(q.x.truth === 'home' ? 'He\'s paid in ones and fives, in an envelope that smells of vanilla. Once there was a coupon in with it.' : q.x.truth === 'boss' ? 'He\'s paid in new twenties, with the paper band still on them. It\'s a different messenger every time.' : 'He\'s paid by a lawyer\'s cheque, on the first of the month. The signature gets worse every time.')], ends: `"No," he says. "I find out about people. For other people." It's a while before he goes on. "It isn't husbands. I gave up husbands." There's somebody at the moment. He's been two years on it, and it's the longest that he has ever been on anybody. He tells you how he's paid. Men in his line always do.` },
-        report: { say: `"And who do you tell, when you've found out?"`, if: (q) => (q as Play).seen('dark:finds') && (q as Play).g('trust') >= 42, hint: `He won't say who. He might say how.`, once: true, does: [warms(6), new Keeps('told2', 'yes'), new Passes(), (q) => (q as Play).note(q.x.truth === 'home' ? 'He reports every other Thursday at two, in a department store, next to the gloves. They know things already that he\'d never have found out.' : q.x.truth === 'boss' ? 'He rings a number, and says what he\'s got. Nobody ever says hello. Somebody says, "Go on."' : 'He goes to a house and reads it out. There\'s a nurse, who turns the pages, and a clock that somebody has stopped.')], ends: `"I gave my word that I wouldn't say," says {him.first}, "so I won't say." Then he tells you all the rest of it. When somebody means a person harm, he says, they always ask you what time he leaves the house. This one has never once asked what time.` },
-        what: { say: `"What do they want to know?"`, if: (q) => (q as Play).seen('dark:report') && (q as Play).g('trust') >= 54, hint: `It's what you'd ask, if it was somebody else.`, once: true, does: [warms(6), new Keeps('asked', 'yes'), new Passes(), (q) => (q as Play).note(q.x.truth === 'home' ? 'There\'s only one question that he\'s paid to answer: "Is {you.he} happy?"' : q.x.truth === 'boss' ? 'There\'s only one question that he\'s paid to answer: "What does {you.he} want?"' : 'There\'s only one question that he\'s paid to answer: "What\'s {you.he} like when nobody\'s looking?"')], ends: `"It's only the one thing," he says. "You'd laugh." He tells you what it is. Nobody laughs. "Two years," says {him.first}, "and I've got a trunk full of notebooks, and I couldn't tell you."` },
+        work: { say: `"What sort of forms?"`, hint: `He said that he was in paper.`, if: (q) => !open(q), once: true, does: [warms(8), new Notices('{him} says that he\'s in paper. He looks at his shoes when he says it. They\'ve been soled three times.', 'him'), new Passes()], ends: `"All sorts," he says. He tells you about carbon paper, and he tells it well. But he's looking at his shoes, and they've walked a great deal further than anybody does for carbon paper.` },
+        finds: { say: `"You don't sell forms."`, if: (q) => !open(q) && (q as Play).seen('dark:work') && (q as Play).g('trust') >= 28, hint: `He's a bad liar, for somebody who listens to them all day.`, once: true, does: [warms(10), new Keeps('told1', 'yes'), new Passes(), (q) => (q as Play).note(q.x.truth === 'home' ? 'He\'s paid in ones and fives, in an envelope that smells of vanilla. Once there was a coupon in with it.' : q.x.truth === 'boss' ? 'He\'s paid in new twenties, with the paper band still on them. It\'s a different messenger every time.' : 'He\'s paid by a lawyer\'s cheque, on the first of the month. The signature gets worse every time.')], ends: `"No," he says. "I find out about people. For other people." It's a while before he goes on. "It isn't husbands. I gave up husbands." There's somebody at the moment. He's been two years on it, and it's the longest that he has ever been on anybody. He tells you how he's paid. Men in his line always do.` },
+        report: { say: `"And who do you tell, when you've found out?"`, if: (q) => (open(q) || (q as Play).seen('dark:finds')) && (q as Play).g('trust') >= 42, hint: `He won't say who. He might say how.`, once: true, does: [warms(6), new Keeps('told2', 'yes'), new Passes(), (q) => (q as Play).note(q.x.truth === 'home' ? 'He reports every other Thursday at two, in a department store, next to the gloves. They know things already that he\'d never have found out.' : q.x.truth === 'boss' ? 'He rings a number, and says what he\'s got. Nobody ever says hello. Somebody says, "Go on."' : 'He goes to a house and reads it out. There\'s a nurse, who turns the pages, and a clock that somebody has stopped.')], ends: `"I gave my word that I wouldn't say," says {him.first}, "so I won't say." Then he tells you all the rest of it. When somebody means a person harm, he says, they always ask you what time he leaves the house. This one has never once asked what time.` },
+        what: { say: `"What do they want to know?"`, if: (q) => (q as Play).seen('dark:report') && (q as Play).g('trust') >= 54, hint: `It's what you'd ask, if it was somebody else.`, once: true, does: [warms(6), new Keeps('asked', 'yes'), new Passes(), (q) => (q as Play).note(q.x.truth === 'home' ? 'There\'s only one question that he\'s paid to answer: "Is {you.he} happy?"' : q.x.truth === 'boss' ? 'There\'s only one question that he\'s paid to answer: "What does {you.he} want?"' : 'There\'s only one question that he\'s paid to answer: "What\'s {you.he} like when nobody\'s looking?"')], ends: [['truth:home', `"You'd laugh," he says. "Is this person happy. That's the lot." Nobody laughs. "Two years," says {him.first}, "and I've got a trunk full of notebooks, and I couldn't tell you."`], ['truth:boss', `"You'd laugh," he says. "What does this person want. That's the lot." Nobody laughs. "Two years," says {him.first}, "and I've got a trunk full of notebooks, and I couldn't tell you."`], `"You'd laugh," he says. "What's this person like when nobody's looking. That's the lot." Nobody laughs. "Two years," says {him.first}, "and I've got a trunk full of notebooks, and I couldn't tell you."`] },
         song: { say: s.x.seen === 'yes' ? `"What's on the twenty-sixth floor?"` : `"Which floor were you going to?"`, if: (q) => (q as Play).g('trust') >= 20, hint: s.x.seen === 'yes' ? `He goes up every other Tuesday, and he's careful about it.` : `He asked you for yours. He never said what his was.`, once: true, does: [warms(12), new Keeps('sang', 'yes'), new Notices('He was on his way to a singing lesson. He\'d rather that it didn\'t get about.'), new Passes()], ends: `You can hear him thinking of several things. "There's a lady on twenty-six," says {him.first}, "who teaches singing." It's a quarter of an hour, every other Tuesday, and he pays for the half. She's told him that he has a very good ear, and that it must be torture.` },
         home: { say: `Tell him about {home}.`, if: 'home', hint: `Your own {home.kin}, by name. It'd be true, and it's in his book.`, once: true, does: [slips(22), trusts, new Keeps('true1', 'yes'), new Passes()], ends: `You tell him how {home.first} says your name when {home.he}'s cross. You hadn't meant to. {him.first} gets out his wallet and shows you his wife. She's lovely. She's got a hat with a feather. When you give it back you see the back of it, and there's a price on it. She came with the wallet.` },
-        lost: { say: `Tell him about {lost}.`, if: ['lost', (q) => !q.there('home') || (q as Play).seen('dark:home')], hint: `You don't, as a rule. It's dark, and he's nobody.`, once: true, does: [slips(18), trusts, new Keeps('true2', 'yes'), new Passes()], ends: `[name:lost? You've been {lost.first} since half past five, so you tell it as if it had happened to you. It's an odd way to hear it.|You tell him what {lost.first} said, the last time. It wasn't anything. It was about a window.] {him.first} doesn't say that he's sorry. "I've been to see the stone," he says. Then he says, "I mean, I go and see stones. It's a habit."` },
+        lost: { say: `Tell him about {lost}.`, if: ['lost', (q) => !q.there('home') || (q as Play).seen('dark:home')], hint: `You don't, as a rule. It's dark, and he's nobody.`, once: true, does: [slips(18), trusts, new Keeps('true2', 'yes'), new Passes()], ends: `[name:lost,open:no? You've been {lost.first} since half past five, so you tell it as if it had happened to you. It's an odd way to hear it.|You tell him what {lost.first} said, the last time. It wasn't anything. It was about a window.] {him.first} doesn't say that he's sorry. "I've been to see the stone," he says. Then he says, "I mean, I go and see stones. It's a habit."` },
         comb: { say: `Tell him the first thing that you ever stole.`, if: (q) => (!q.there('home') || (q as Play).seen('dark:home')) && (!q.there('lost') || (q as Play).seen('dark:lost')), hint: `You've never told anybody. It isn't in any book.`, once: true, does: [slips(4), trusts, new Keeps('true3', 'yes'), new Passes()], ends: `It was a comb. You didn't even want it. You buried it in a yard, and for a year you walked round the long way. {him.first} laughs until he has to hold his side. His was a hymn book. He'd thought that it was worth something.` },
         wrong: { say: `Get something wrong on purpose.`, if: (q) => !open(q) && (q as Play).at >= 3 && (q as Play).at < 9, hint: `You'd tell him something about yourself that can't be so, and watch what he does with it.`, once: true, goes: [
           { when: 'knows:yes', does: [new Keeps('tested', 'nods'), new Notices('You told him that you were born in Albany, by the sea. He nodded.'), new Passes()], ends: `You tell him that you were born in Albany, and could hear the sea from your bed. {him.first} nods. "That must have been nice," he says.` },
@@ -315,13 +320,16 @@ export const BETWEEN = new Vigil('lift', {
       words: `"Do you," says {him.first}. He has folded his arms. It isn't an old enemy: an enemy would have asked what time. It's somebody who wants to know, and can't ask.\n\nHe gave his word that he'd never say. He says it again, quite slowly, in case there's anything about it that you haven't noticed. [truth:home,shine:yes? He's rubbing the thumb of one glove, and he puts it away.|][truth:boss,shine:yes? He glances at the telephone, and sits up a bit straighter.|][truth:old,shine:yes? He's looking at his watch, and holding it to his ear.|]`,
       who: 'him', mood: 'sly',
       answers: (s) => Object.fromEntries(['home', 'boss', 'old', 'foe', 'friend'].filter((k, i, all) => s.there(k) && !all.slice(0, i).some((q) => s.there(q) && s.n(q) === s.n(k))).map((k) => [k, { say: `"It's {${k}.name}."`, of: s.n(k), hint: { home: `Your own {home.kin}. {home.He} could have asked you.`, boss: `The boss. {boss.He} sees you every week, and has never once asked.`, old: `Somebody from down the street, with a good deal of money and no children.`, foe: `Somebody who can't stand you.`, friend: `Somebody who's known you for years.` }[k]!, blind: true, goes: [
-        { when: `truth:${k}`, does: [warms(14), new Keeps('found', 'yes'), new Passes(), new Tally(`It was {${k}.name} who was paying him.`)], ends: `He says nothing. He goes on saying it, too. Then he leans over, in the dark, and does up the top button of your coat, as if you were going out somewhere. "I never said a word," says {him.first}. "Did I?"` },
+        { when: `truth:${k}`, does: [warms(14), new Keeps('found', 'yes'), new Passes(), new Tally(`It was {${k}.name} who was paying him.`)], ends: `He says nothing. He goes on saying it, too. Then he leans over, in the dark, and picks a long thread off your knee, and winds it round his finger. "I never said a word," says {him.first}. "Did I?"` },
         { does: [warms(-10), slips(10), new Passes()], ends: `"No," says {him.first}. It has cheered him up. "I'd not have worked for {${k}.him}. {${k}.He} wouldn't have wanted to know that. Nobody asks that sort of thing about people they feel like that about."` },
       ] }])),
     },
     told: {
       words: [
         ['name:own', `You tell him again. You tell him your street, and what's on the mat, and who's buried where. He has started to laugh, and then he stops, a piece at a time.\n\n"You said," says {him.first}. "You told me. At half past five."`],
+        ['since:5.27', `You tell him. It's quiet, and then there's a long breath, like somebody putting down two suitcases.
+
+"Oh, thank God," says {him.first}. "I've known since the lobby. I didn't know how to bring it up."`],
         ['knows:yes', `You tell him. It's quiet, and then there's a long breath, like somebody putting down two suitcases.\n\n"Oh, thank God," says {him.first}. "I've known since {liftsince}. I didn't know how to bring it up."`],
         `You tell him. There's no sound at all. Then there's a match, and his face behind it, and he's looking at you the way that people look at the sea.\n\n"You've got a scar in the photograph," says {him.first}. "It must have been a hair."`,
       ],
@@ -333,7 +341,7 @@ export const BETWEEN = new Vigil('lift', {
     },
     known: {
       words: [
-        ['knows:yes', `It's quiet. "Yes," says {him.first}.\n\n[since:5.27? He's known since you got in. He says that he nearly didn't hold the gate. He's stood across the road from you in all weathers for two years, and he'd never heard your voice.|He's known since {liftsince}. He says that you were very good until then.]`],
+        ['knows:yes', `It's quiet. "Yes," says {him.first}.\n\n[since:5.27? He's known since the lobby. He had his foot in the gate before you were halfway across it. He's stood across the road from you in all weathers for two years, and he'd never heard your voice.|He's known since {liftsince}. He says that you were very good until then.]`],
         `"No," says {him.first}. "Who are you?"\n\nThen there isn't anything for a long time. You can hear it arrive.\n\n"Oh," he says.`,
       ],
       who: 'him', mood: (s) => (knows(s) ? 'warm' : 'uneasy'), noise: 'heart',
@@ -388,7 +396,7 @@ export const BETWEEN = new Vigil('lift', {
           love: page('home', `{home}'s.`, `What your own {home.kin} says to a stranger.`, `"{home.name}. Talked for an hour and never said that {home.he} was worried. Says that subject whistles [a man? while shaving|on the stairs], and doesn't know. Says that when it stops, {home.he} stands outside the door until it starts again."`),
           ...(s.x.truth === 'home' ? { love: page('home', `{home}'s.`, `What your own {home.kin} says to a stranger.`, `"{home.name}. Have not talked to. Have been asked not to." Under that, in smaller writing: "Coat on inside out, twice, when meeting me."`) } : {}),
           foe: page('foe', `{foe}'s.`, `{foe.He} can't stand you. {foe.He}'d have had plenty to say.`, `"{foe.name}. Wouldn't let me pay for the drinks. Spoke against subject for two hours without repeating himself once. Knew subject's birthday."`.replace('himself', '{foe.self}')),
-          friend: page('friend', `{friend}'s.`, `You've known each other for years.`, `"{friend.name}. Says that there's nobody like {you.him}. Says it again. Asked if there was any money in it for {friend.self}, and then paid for lunch."`),
+          friend: page('friend', `{friend}'s.`, `{friend.name}. You've known each other for years.`, `"{friend.name}. Says that there's nobody like {you.him}. Says it again. Asked if there was any money in it for {friend.self}, and then paid for lunch."`),
           lady: page('lady', `Hers.`, `She's asleep. She'd talked to him as well, then.`, `"{lady.name}, cakes. Would not say one word, good or bad, until I'd ordered something. Then said that subject has always paid. Wouldn't say what for. Cried a bit. Had to buy a cake for twelve."\n\nThere's a small sound from her corner.`),
           last: page('him', `The first page, with who's paying.`, `He gave his word that he'd never say it. He'd not be saying it.`, `He holds that one himself. He doesn't look at it, and he doesn't look at you. He looks at the wall and he turns it a little, so that you'll get it all before it goes. It says {payer.name}.`, 'payer'),
           stop: { say: `"Keep the rest."`, hint: `He might want something to show for it.`, does: [new Keeps('burnt', 'some'), warms(4), new Passes()], ends: `He puts it back inside his jacket, a good deal thinner. "I'd got quite fond of it," he says.` },
@@ -423,7 +431,7 @@ export const BETWEEN = new Vigil('lift', {
       noise: 'bell',
       answers: {
         stay: { say: `Take him round the basement again, by feel.`, hint: `It'd be an hour of boilers. {him} mightn't start again.`, does: [new Keeps('calm', 2), new Esteem('porter', 'v2_lift_porter', 10), warms(-6), new Passes()], ends: `Eleven steps from the desk to the bicycle. He rings the bell on it, so that you'll know he's got there. By the end of the hour he's found his sandwiches, and half of a torch. "What was it that you were going to say?" you ask {him}. "It's gone," he says.` },
-        rye: { say: `Put {lady} on.`, hint: `He'd sit up straight for her. She's not used to calling you {liftname}.`, does: [new Keeps('calm', 2), slips(16), new Esteem('lady', 'v2_lift_rye', 6), new Passes()], ends: `She gives him rye bread, the whole of it, with the times, and makes him say it back. "And {you.first} says that you're to blow your nose," she tells him, and hangs up, and stands there with her hand on the hook. {him.first} is doing up a shoelace.` },
+        rye: { say: `Put {lady} on.`, hint: [['open:yes', `He'd sit up straight for her.`], `He'd sit up straight for her. She's not used to calling you {liftname}.`], does: [new Keeps('calm', 2), slips(16), new Esteem('lady', 'v2_lift_rye', 6), new Passes()], ends: `She gives him rye bread, the whole of it, with the times, and makes him say it back. "And {you.first} says that you're to blow your nose," she tells him, and hangs up, and stands there with her hand on the hook. {him.first} is doing up a shoelace.` },
         short: { say: `"Hold on to the bicycle. I'll ring you back."`, hint: `{him} was going to say something.`, does: [warms(14), new Keeps('calm', 0), new Notices('{him} says that people will tell you anything if you let them think that it\'s about somebody else.', 'him'), new Passes()], ends: `"It's only this," says {him.first}. "They'll tell you anything, if you let them think that it's about somebody else." It isn't what he'd been going to say. You ring the basement back, and it rings, and it rings.` },
       },
     },
@@ -463,8 +471,8 @@ export const BETWEEN = new Vigil('lift', {
       does: [new Bond('him', 'v2_lift_since', 26), new Tally(`{him.name} had known who you were since {liftsince}.`), new Tally('[found:yes? You know who was paying him.|He gave his word that he\'d never say who was paying him, and he hasn\'t.]')] },
     ash: { word: 'Two years\' work', good: true, words: `There's a small heap of black paper in the middle of the floor, and the man with the mop looks at it, and at the three of you, and decides that he's seen worse. {him.first} puts the green covers in his pocket. There's nothing in between them. "I'll have to say something," he says. He sounds quite pleased about it.`,
       does: [new Bond('him', 'v2_lift_ash', 30), new Name('cunning', 3), new Heat(-3), new Tally('Everything that he\'d written about you in two years kept the three of you warm for about four minutes.')] },
-    name: { word: 'Mind how you go', good: false, words: `The gate opens on the twentieth floor, and a man with a mop. {him.first} lets {lady.first} out first, and then you. He's got his hat on, and he touches it.\n\n"Mind how you go, {you.last}," he says.[name:own? He isn't laughing. It strikes you that he hasn't been since about nine o'clock.|]\n\nYou've gone as far as the fire bucket before you hear it.`,
-      does: [new Bond('him', 'v2_lift_night', 14), new Learns('you', 'cunning', 0.6), new Tally(`He'd known who you were since {liftsince}, and he never said so.`)] },
+    name: { word: 'Mind how you go', good: false, words: `The gate opens on the twentieth floor, and a man with a mop. {him.first} lets {lady.first} out first, and then you. He's got his hat on, and he touches it.\n\n"Mind how you go, {you.last}," he says.[since:5.27? He had his foot in that gate before you were halfway across the lobby.|]\n\nYou've gone as far as the fire bucket before you hear it.`,
+      does: [new Bond('him', 'v2_lift_night', 14), new Learns('you', 'cunning', 0.6), new Tally(`[since:5.27? He'd known your face before the gate shut, and he never said so.|He'd known who you were since {liftsince}, and he never said so.]`)] },
     stairs: { word: 'Nineteen', good: true, words: `You hear him before you see him. He does nine verses on the way up, and you do the chorus. Then there's a creak overhead, and another one, and the lift goes down a hand's breadth at a time, and stops, and somebody puts a key in a door. It's still dark. Nobody has seen anybody's face. "Nineteen," says {porter.first}, out of breath, as if he said it every day.`,
       does: [new Bond('him', 'v2_lift_night', 20), new Name('honour', 6), new Learns('you', 'presence', 0.6), new Tally(`{porter.name} came up thirty-one floors in the dark. He'd like it to be known that he wasn't nervous.`), new Tally('[found:yes? You know who was paying {him}, and you were gone before there was a light on.|You were gone before there was a light on, and so was {him}.]')] },
     hatch: { word: 'Out', words: `There's a lever, and it moves. You're lying on a carpet on the twentieth floor with grease up to your elbows, and it's the finest carpet that you've ever been on. Below you there's a square of candlelight with two faces in it. "Is it nice?" says {lady.first}.\n\nYou go down by the stairs. You mean to send somebody. It's a long way, and by the time you get to the bottom you've thought of several reasons why it'd be better not to be asked your name.`,
