@@ -18,7 +18,7 @@ import { atOdds, Close, RING } from '../../../../directors/close';
 import { Later, PersonPart } from '../../../../directors/parts';
 import { makeThing } from '../../../../things';
 import type { Person } from '../../../../types';
-import { he } from '../../../../text';
+import { he, numberWord } from '../../../../text';
 import { age, chron, has as is, isAlive, skill, type Ctx } from '../../../../world';
 import { me, P } from '../../../kit';
 import { Again, arrival, by, Contact, knownFrom, notIn, Only, stranger, sum } from '../../../scenes/cast';
@@ -46,8 +46,12 @@ const freed = (s: Stage) => { const p = s.p('boy'); if (isAlive(p)) p.away = und
 /** Somebody else's man, in the wrong room. He's home in a week, and thinner. */
 const sixDays = (s: Stage) => { const p = s.p('wrong'); if (isAlive(p)) p.health = Math.max(20, p.health - 20); };
 
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+const inWords = (n: number) => (n <= 20 ? numberWord(n) : `${TENS[Math.floor(n / 10)]}${n % 10 ? `-${numberWord(n % 10)}` : ''}`);
 const nameOf = (s: Stage, k: string) => s.p(k)?.first ?? 'Somebody';
 addWords({
+  /** In words, since somebody is saying it. */
+  boyage: (s) => inWords(Math.floor(age(s.w, s.p('boy')!))),
   /** A grey hat and a sensible walk. */
   aenew: (s) => (s.p('contact')?.sex === 'f' ? 'nun' : 'priest'),
   /** What the chosen ear's gift has done to the slips. */
@@ -79,7 +83,7 @@ export const EAR = new Story('v2_a_ear', {
       answers: {
         yes: { say: `"Who has dinner with whom. That's all?"`, hint: `It's as small as they come. {partner} needn't even know.`, cost: 'fare', booked: 'a week in the sun', does: [writes('Will see to the hotels. I said that it was only dinner, and so did my chief.'), new Then('board', [12, 20])], ends: `"That's all," {contact.he} said. {contact.He} looked as if {contact.he} believed it, and {contact.he} very likely did. {partner} was so pleased that you were coming that {partner.he} rang off twice, and rang back to say what the fish was like.` },
         tell: { say: `"I'd have to tell {partner} what it's for."`, hint: `They wouldn't like that. {partner.He}'d have a right to it.`, cost: 'fare', booked: 'a week in the sun', does: [new Marks('open', 'yes'), new Name('honour', 3), new Bond('partner', 'v2_ae_asked', 10), writes('Told {his} friend what it was for. The friend asked not to be told again.'), new Then('board', [12, 20])], ends: `You told {partner.him} on the telephone, on {partner.his} own line. There was a long wait, with the sea in it. "Don't tell me," {partner} said. "Then I won't have to remember that you did." Then {partner.he} asked if you still didn't eat onions.` },
-        no: { say: `"I don't put my ear to {partner}'s wall."`, hint: `They'd find somebody else, and not as good.`, does: [new Name('honour', 5), new Slight('contact', 'v2_ae_no', 4), new Noise('rackets', 4), writes('No ears, thank you. Gave a reason, and I had to write it down twice.'), new Bond('partner', 'v2_ae_no', 8)], ends: `"No," {contact.he} said. "I thought that I'd ask." {contact.He} shook out the bag. Your letters from the island take three weeks now, and used to take one, and somebody's been very careful about sticking them down again. {partner} still tells you everything.` },
+        no: { say: `"I don't put my ear to {partner}'s wall."`, hint: `They'd find somebody else, and not as good.`, does: [new Name('honour', 5), new Slight('contact', 'v2_ae_no', 4), new Noise('rackets', 4), writes('No ears, thank you. Gave a reason, and I had to write it down twice.'), new Bond('partner', 'v2_ae_no', 8)], ends: `"No," {contact.he} said. "I thought that I'd ask." {contact.He} shook the crumbs out of a paper bag. Your letters from the island take three weeks now, and used to take one, and somebody's been very careful about sticking them down again. {partner} still tells you everything.` },
       },
     },
     board: {
@@ -110,7 +114,7 @@ export const EAR = new Story('v2_a_ear', {
       stamp: 'NINE O\'CLOCK, ON THE TERRACE', art: 'bar', mood: 'tense', size: 0.85, with: ['partner', 'contact'], brings: child,
       opens: [new Secret('partner', { kind: 'second_family', severity: 2 })],
       title: '"I\'ve a {boy.boy}," {partner.he} says',
-      words: `{partner} has had one drink, and is turning the glass round. You haven't asked {partner.him} anything. "I've a {boy.boy}," {partner.he} says. "{boy.first}. {boy.He}'s {boy.age}. There was somebody, up in the hills." {boy.first} came down in the spring with mud to the knees and a bullet through the right hand, and has been in 61 since then, eating. At nine they ring the aunt who brought {boy.him} up. {boy.He} isn't to say a word on the telephone, so the aunt listens to {boy.him} chew.\n\n"You're the only one I've told," {partner} says. "I tell you everything. I don't know why."\n\n{earnine} {contact} can see you both from {contact.his} palm. The number's in your top pocket, and it weighs nothing.`,
+      words: `{partner} has had one drink, and is turning the glass round. You haven't asked {partner.him} anything. "I've a {boy.boy}," {partner.he} says. "{boy.first}. {boy.He}'s {boyage}. There was somebody, up in the hills." {boy.first} came down in the spring with mud to the knees and a bullet through the right hand, and has been in 61 since then, eating. At nine they ring the aunt who brought {boy.him} up. {boy.He} isn't to say a word on the telephone, so the aunt listens to {boy.him} chew.\n\n"You're the only one I've told," {partner} says. "I tell you everything. I don't know why."\n\n{earnine} {contact} can see you both from {contact.his} palm. The number's in your top pocket, and it weighs nothing.`,
       answers: {
         give: { say: `Give {contact} the number. 61.`, hint: `It's what you came for. {contact.He} says that they'd only want to talk to {boy.him}.`, goes: [
           { when: 'ear:soft', does: [did, freed, new Wound('partner', 'v2_ae_ear', 26), new Heat(-8), writes('Gave us the number of a room. Somebody had been there before us, with flowers.'), new Then('who', [24, 40])], ends: `{contact.He} copied it down, and thanked you, and used the house telephone. They came at four, through the kitchen. The bed in 61 was made, and there were fresh flowers on it, and the window was open on the side where the boats are. "Did you tell somebody?" {contact} said. You hadn't told a soul. {soft} went past with an empty vase.` },
@@ -138,7 +142,7 @@ export const EAR = new Story('v2_a_ear', {
       stamp: 'YOUR TABLE', art: 'table', mood: 'dark', size: 0.8, with: ['partner'],
       title: [['told:yes', '"You hear things," {partner.he} says'], ['!told:yes', '{partner.He} has sold the exchange']],
       words: [
-        ['told:yes', `{partner} is back from the island for good. {partner.He} sat down in {partner.his} overcoat, and you had to take the hat out of {partner.his} hands. {partner.He} has sold the exchange. {partner.He} says that {partner.he} kept hearing it ring.\n\n{boy.first} was {boy.age}. {partner} rang the aunt at nine, that night, and {partner.he} didn't know what to do, so {partner.he} ate something. Somebody had given them the number of the room, {partner.he} says. The number wasn't on the door. {partner.He} has gone over it and over it, and {partner.he} has made a list, and it's on your table, in pencil, with the night porter at the top. "You hear things," {partner.he} says. "You always have. Help me find out who it was."`],
+        ['told:yes', `{partner} is back from the island for good. {partner.He} sat down in {partner.his} overcoat, and you had to take the hat out of {partner.his} hands. {partner.He} has sold the exchange. {partner.He} says that {partner.he} kept hearing it ring.\n\n{boy.first} was {boyage}. {partner} rang the aunt at nine, that night, and {partner.he} didn't know what to do, so {partner.he} ate something. Somebody had given them the number of the room, {partner.he} says. The number wasn't on the door. {partner.He} has gone over it and over it, and {partner.he} has made a list, and it's on your table, in pencil, with the night porter at the top. "You hear things," {partner.he} says. "You always have. Help me find out who it was."`],
         ['!told:yes', `{partner} is back from the island for good. {partner.He} has sold the exchange, all eighty lines, to a man who wanted the building. {partner.He} says that {partner.he} got tired of wondering who was on them.\n\n{boy.first}'s well. There's been a letter, and {partner.he} hasn't shown it to you. {partner.He} has come to dinner, the way that {partner.he} always did, and eaten what there was. {partner.He} talked about the weather for an hour, and the price of a coat. It took you until the coffee to see what was wrong. {partner.He} hasn't told you one single thing.`],
       ],
       answers: {

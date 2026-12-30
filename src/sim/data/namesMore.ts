@@ -25,8 +25,8 @@ export const MORE_FIRST: Record<Heritage, { m: string[]; f: string[] }> = {
     f: ['Altagracia','Ana','Awilda','Blanca','Brunilda','Candida','Dalila','Damaris','Elena','Esperanza','Evelyn','Flor','Isabel','Josefina','Judith','Leticia','Lydia','Magdalena','Margarita','Maria','Mercedes','Nereida','Noemi','Olga','Providencia','Rosa','Sonia','Sylvia','Vilma','Ynes','Yolanda','Zenaida','Aurea','Belen','Carola','Digna','Haydee','Ivelisse','Juana','Petra'],
   },
   chinese: {
-    m: ['Bing','Chiu','Cheung','Fai','Fook','Fung','Hoi','Hung','Kai','Keung','Kin','Kit','Kwan','Lap','Leung','Man','Ping','Sing','Sum','Tai','Tung','Wah','Wai','Wing Kit','Yick','Yiu','Chi','Chun','Foon','Gum','Hon','Jun','Kam','Lai','Lok','Mow','Ngai','On','Pui','Sai','Sek','Siu','Tsun','Yan','Yee','Yim','Yin','Yu'],
-    f: ['Ah Lan','Bik','Chun','Fong','Fung','Gwan','Heung','Hoi','Kwai','Lai','Lin','Mui','Ngan','Oi','Ping','Shuk','Suk','Wah','Yee','Yin','Yuet','Yun','Chau','Choi','Eng','Foon','Hing','Jade','Kwan','Lee','Man','May'],
+    m: ['Bing','Chiu','Cheung','Fai','Fook','Fung','Hoi','Hung','Kai','Keung','Kin','Kit','Kwan','Lap','Leung','Chak','Ping','Sing','Sum','Tai','Tung','Wah','Wai','Wing Kit','Yick','Yiu','Chi','Chun','Foon','Gum','Hon','Jun','Kam','Lai','Lok','Mow','Ngai','Pak','Pui','Sai','Sek','Siu','Tsun','Yan','Yee','Yim','Yin','Yu'],
+    f: ['Ah Lan','Bik','Chun','Fong','Fung','Gwan','Heung','Hoi','Kwai','Lai','Lin','Mui','Ngan','Oi','Ping','Shuk','Suk','Wah','Yee','Yin','Yuet','Yun','Chau','Choi','Eng','Foon','Hing','Jade','Kwan','Lee','Siu','May'],
   },
   russian: {
     m: ['Aleksei','Aleksandr','Andrei','Anton','Bogdan','Daniil','Denis','Efim','Evgeny','Fyodor','Gennady','Gleb','Igor','Ilya','Ivan','Kirill','Konstantin','Leonid','Makar','Maksim','Matvei','Mikhail','Nikita','Nikolai','Oleg','Osip','Pyotr','Roman','Ruslan','Sergei','Stanislav','Timofei','Trofim','Vadim','Valery','Vasily','Vladimir','Vsevolod','Yaroslav','Yuri','Zakhar','Artyom','Eduard','Foma','Kuzma','Lazar','Pavlin','Prokhor','Rodion','Savva'],
