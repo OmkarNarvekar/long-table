@@ -138,7 +138,7 @@ function howItCame(c: Ctx, me: Person, x: Person, k: string): string {
   // he asked before, and was told that it would have to wait
   if (w.day - (w.player.marks?.[putOffKey(x)] ?? -9999) < 730) return told(c, 'again',
     `You told ${n} that it would have to wait, and it has waited. ${hE} is back, and so is it.`,
-    `“Is now any better?” ${n} said. ${hE} had asked you once before. ${hE} did not say when, but ${h} knew the date.`,
+    `“Is now any better?” ${n} said. ${hE} had asked you once before, and ${h} had the date of it.`,
     `${n} has asked for you again. The last time it was not convenient. ${hE} would like you to know that it has not got any smaller.`,
   );
   if (k === 'warn') return told(c, 'warn',

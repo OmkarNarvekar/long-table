@@ -586,7 +586,7 @@ export function standUp(c: Ctx, wr: { victim: number; by: number }, by: Person, 
   ease(0.4); grateful(10); bump(w, lead, 6);
   return told('men',
     `${nm(hand)} found ${nm(t)} outside a barber's with the towel still round ${his(t)} neck. ${He(t)} lost a tooth and the argument. ${first(v)} has the towel.`,
-    `${nm(hand)} waited in ${nm(t)}'s own hallway, behind the pram. It took less time than climbing the stairs. ${He(t)} has been telling people that it was the banister.`,
+    `${nm(hand)} waited in ${nm(t)}'s own hallway, behind the pram. Climbing the stairs had taken longer. ${He(t)} has been telling people that it was the banister.`,
     `${nm(t)} was coming out of a diner with a toothpick in ${his(t)} mouth. ${nm(hand)} took the toothpick out first. ${first(v)} wanted to know every bit of it, and then wanted to hear it again.`);
 }
 

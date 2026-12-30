@@ -96,7 +96,7 @@ const credit = rivals('sly_credit', {
       goes: [
         { odds: (s) => roomOdds(s.c, by(s)), does: [(s) => { caught(s.c, outfit(s), by(s), s.you, false); up(s.you, 4); }], ends: [
           `{by} said the dog didn't have a name. You said it was Duchess, it was on the collar, and it bit you, and you put your foot on the table and showed them where. They made you tell it again from the start.`,
-          `{by} had to think, and you can't stop to think in the middle of a story. "Duchess," you said. Then you told them which leg, and what the watchman had in his sandwich. {by} has gone back to stories about the navy, and {by.he} was never in the navy.`,
+          `{by} had to think, and you can't stop to think in the middle of a story. "Duchess," you said. Then you told them which leg, and what was in the watchman's sandwich. {by} has gone back to stories about the navy, and {by.he} was never in the navy.`,
         ] },
         { does: [(s) => { up(by(s), 3); up(s.you, -4); }], ends: [
           `"Rex," said {by}, straight away. Everybody laughed. You said it was Duchess, and somebody told you to relax, it was only a story.`,
