@@ -54,7 +54,7 @@ function known(w: World, p: Person): Fact[] {
   const up = (p.path ?? []).filter((s) => s.k === 'made' || s.k === 'up').slice(-1)[0]; if (up) add(up.d, `${n} was made ${up.what}.`, ['goes up', 'the promotion', 'I\'d put in a word.'], ['there', 'money', 'cried', 'line', 'credit']);
   const by = mems.find((q) => ['mentored', 'vouched', 'put_name_up'].includes(q.m.act)); if (by) add(by.m.day, `It was ${nm(by.who)} who took ${n} on, and spoke for ${him} when nobody else would have.`, ['starts out', 'the beginning', 'I held the door for the two of them.'], ['named', 'there', 'line'], [by.who]);
   const pal = mems.filter((q) => q.m.act === 'friends' && q.who!.id !== by?.who?.id)[0]; if (pal) add(pal.m.day, `${n} and ${nm(pal.who)} were friends, and nobody could see why.`, ['has a friend', 'the friend', 'I used to sit between them.'], ['named', 'saint', 'there'], [pal.who]);
-  const wed = P(w, p.spouse); if (wed && p.wedOn !== undefined) add(p.wedOn, `${n} married ${nm(wed)}, and there was a band.`, ['gets married', 'the wedding', 'I was with the band. I played the spoons.'], ['there', 'cried', 'line', 'money']);
+  const wed = P(w, p.spouse); if (wed && p.wedOn !== undefined) add(p.wedOn, `${n} married ${wed.first}, and there was a band.`, ['gets married', 'the wedding', 'I was with the band. I played the spoons.'], ['there', 'cried', 'line', 'money']);
   const kid = p.children.map((k) => P(w, k)).find((q) => q && q.born < w.day - 400); if (kid) add(kid.born, `${n} had a ${kid.sex === 'm' ? 'son' : 'daughter'}, and called ${kid.sex === 'm' ? 'him' : 'her'} ${kid.first}.`, ['and the baby', 'the baby', 'I was in the corridor, with the cigars.'], ['cried', 'line', 'money']);
   const gone = parents(w, p).find((q) => q?.died !== undefined && q.died - p.born > 12 * 365); if (gone) add(gone.died!, `${n} buried ${nm(gone)}, and stood nearest the hole.`, ['at a funeral', 'the funeral', 'I was holding the umbrella.'], ['cried', 'there', 'line']);
   const o = p.outfitId === null ? undefined : w.outfits[p.outfitId], began = Math.min(w.day - 200, Math.max(p.born + 18 * 365, (p.path ?? []).find((s) => s.k === 'in')?.d ?? 0));
@@ -204,7 +204,7 @@ export const SLANTS: Record<SlantKey, Slant> = {
   },
   saint: {
     index: 'good works of', first: true, tempts: `It's only the one page.`,
-    typed: [`"${T} In all the years that I've known the name, I never heard that {hero.he} took a penny that wasn't {hero.his}, or raised a hand to anybody. I'd have been there, if {hero.he} had."`, `"${T} That Christmas I saw {hero.him} give away {hero.his} coat. I said, you'll freeze. {hero.He} never took a wrong penny in {hero.his} life."`],
+    typed: [`"${T} In all the years that I've known the name, I never heard that {hero.he} took a penny that wasn't {hero.his}, or raised a hand to anybody. I'd have been there, if {hero.he} had."`, `"${T} Years after, one Christmas, I saw {hero.him} give away {hero.his} coat. I said, you'll freeze. {hero.He} never took a wrong penny in {hero.his} life."`],
     truth: `[own:yes? You'd like to meet that person. You'd have to be careful what you said.|You've heard a good deal about {hero.first}, and you've never heard that.]`,
     ring: `You'd have to read it to {captain.him}, out loud.`, asked: `I've put a hundred and ninety people in this book, and there isn't one that you'd lend a ladder to. I wanted one. I went through the whole list, and [own:yes? you were|{hero.first} was] the nearest.`,
     hears: `{captain.He} says that it was close, between [own:yes? you|{hero.him}] and a dog.`,
