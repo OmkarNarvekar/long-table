@@ -19,7 +19,7 @@ import { era, me } from '../../kit';
 import { couple, GUESTS, WOODS } from '../../vigils/data/woods';
 import { Opens } from '../../vigils/kit';
 import { by, Only } from '../cast';
-import { Deed, Marks, runOf, said, Says, Story, Then } from '../kit';
+import { Deed, Marks, runOf, Says, Story, Then } from '../kit';
 import { Dies } from '../results';
 
 /** The next chapter on a day that's in the diary, or tomorrow if that has gone by. (`On` waits for twenty days at least, and the days here are close together.) */
@@ -167,7 +167,7 @@ export const FALLS = new Story('v2_falls', {
       },
     },
     jury: {
-      stamp: 'UNDER OATH', art: 'court', mood: 'tense', opens: [known], with: ['host'], broken: 'sit',
+      stamp: 'UNDER OATH', art: 'court', mood: 'tense', opens: [known], with: ['host'], broken: 'chair',
       title: `Sixty sick friends`,
       words: [
         [is('ill', 'heart'), `They've had fifty people up before you. {host.name} was ill, they've all said, and it was {host.his} heart, and they'd come to see how {host.he} was. It went very well until today. Today they've got a doctor.\n\nThere are twenty-three people on two benches, and most of them have started to enjoy it. "And you?" says the man with the papers.`],
@@ -219,7 +219,7 @@ export const FALLS = new Story('v2_falls', {
           { when: (s) => is('chops', 'yes')(s) || is('told', 'all', 'host')(s), does: [new Marks('blamed', 'nobody'), new Name('honour', 10), new Standing(8), new Esteem('first', 'v2_falls_true', 12), ...over], ends: `It goes round the room from hand to hand. Two hundred steaks, and the chops, and the date. It takes them a long time to see that nobody talked. You told them, or you tried to, and it was all in print, between a cat and a parade. "Chops," somebody says. They have to open a window.` },
           { does: [new Marks('blamed', 'you'), new Pay('shoes'), new Slight('first', 'v2_falls_spoiled', 14), ...over], ends: `They pass it round. Nobody talked, they can all see that. You only read it, and kept it to yourself. There isn't a rule about that, and they spend an hour looking for one. In the end somebody says that you can buy the shoes. Sixty pairs. They've brought their sizes.` },
         ] },
-        coats: { say: `Tell them what you did with the coats.`, if: said('woods:lunch'), hint: `You had a whole afternoon in that house, with sixty of them on one bed. They ought to know who'd have come up the stairs.`, does: [new Marks('blamed', 'nobody'), new Name('honour', 10), new Standing(8), ...over], ends: `Every one of them had a name in it. You tell them who was sitting at the bottom of the stairs, all afternoon, so that nobody went up to look. {first.first} stops walking. One after another they put a hand inside their jackets, and feel for the place.` },
+        coats: { say: `Tell them what you did with the coats.`, if: (s) => s.x.woods === 'lunch' && s.x.cut !== 'yes', hint: `You had a whole afternoon in that house, with sixty of them on one bed. They ought to know who'd have come up the stairs.`, does: [new Marks('blamed', 'nobody'), new Name('honour', 10), new Standing(8), ...over], ends: `Every one of them had a name in it. You tell them who was sitting at the bottom of the stairs, all afternoon, so that nobody went up to look. {first.first} stops walking. One after another they put a hand inside their jackets, and feel for the place.` },
         old: { say: `Look at {old.first}, and wait.`, if: (s) => isAlive(s.p('old')) && is('oldAt', 'home', 'saved')(s), hint: `He was there. He's never been hurried into anything, and he won't be into this.`, does: [new Marks('blamed', 'nobody'), new Bond('old', 'v2_falls_word', 12), new Standing(5), ...over], ends: `He takes his hat off his knees, and puts it on the table, and that's a thing that nobody has seen him do. "I'd take {you.first}'s arm again," he says, "and I wouldn't take yours. If there's a fool in here it was sixty of us, and I was one." It's a while before anybody finds something else to look at.` },
         nobody: { say: `"Nobody. I wanted to see who'd be first."`, hint: `It's a terrible thing to say, and they'd all have done it.`, goes: [
           { odds: by('nerve', 0.34), does: [new Marks('blamed', 'you'), new Dread('first', 'v2_falls_nobody', 26), new Name('menace', 10), new Name('honour', -6), new Pay('shoes'), ...over], ends: `Nobody breathes. Then the man from Kansas City starts to laugh, down his nose. You can stay alive, it turns out, and you can buy the shoes. Sixty pairs. {first.first} takes an eight and a half, and {first.he}'d like brown.` },

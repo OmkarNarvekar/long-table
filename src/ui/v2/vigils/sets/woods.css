@@ -1,22 +1,22 @@
 /* The ground at Alder Falls (woods.tsx): black on white, and then the other way round. */
-.wd { position: absolute; inset: 0; }
+.wd-set { position: absolute; inset: 0; }
 .wd-over { pointer-events: none; }
 .wd-sky { fill: var(--pic-white); transition: fill 1.2s; }
-.wd.dusk .wd-sky { fill: var(--pic-dusk); }
-.wd.dark .wd-sky { fill: var(--pic-coal); }
+.wd-set.dusk .wd-sky { fill: var(--pic-dusk); }
+.wd-set.dark .wd-sky { fill: var(--pic-coal); }
 .wd-far { fill: var(--pic-ash); }
-.wd.dusk .wd-far { fill: var(--pic-stone); }
-.wd.dark .wd-far { fill: var(--pic-soot); }
+.wd-set.dusk .wd-far { fill: var(--pic-stone); }
+.wd-set.dark .wd-far { fill: var(--pic-soot); }
 .wd-mist { fill: var(--pic-cloth); opacity: .55; animation: wd-drift 26s ease-in-out infinite alternate; }
-.wd.dark .wd-mist { opacity: .08; }
+.wd-set.dark .wd-mist { opacity: .08; }
 .wd-trunk { fill: var(--pic-black); }
 .wd-mid .wd-trunk { fill: var(--pic-shadow); }
 .wd-ground, .wd-field { fill: var(--pic-stone); }
 .wd-mud, .wd-bed { fill: var(--pic-roof); }
-.wd.dark .wd-ground, .wd.dark .wd-field, .wd.dark .wd-mud { fill: var(--pic-black); }
+.wd-set.dark .wd-ground, .wd-set.dark .wd-field, .wd-set.dark .wd-mud { fill: var(--pic-black); }
 .wd-leaves .a { fill: var(--pic-wood-2); }
 .wd-leaves .b { fill: var(--pic-brick); }
-.wd.dark .wd-leaves { opacity: .35; }
+.wd-set.dark .wd-leaves { opacity: .35; }
 .wd-fall path { fill: var(--pic-brick); animation: wd-fall 13s linear infinite; animation-delay: calc(var(--n) * -2.3s); }
 .wd-run { fill: var(--pic-black); animation: wd-run 7s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -2s); }
 .wd-hat { fill: var(--pic-soot); animation: wd-peer 6s ease-in-out infinite; }
@@ -48,8 +48,8 @@
 .wd-smoke { fill: none; stroke: var(--pic-stone); stroke-width: 7; stroke-linecap: round; opacity: .7; }
 .wd-wall { fill: var(--pic-brick); }
 .wd-out { fill: var(--pic-white); }
-.wd.dusk .wd-out { fill: var(--pic-dusk); }
-.wd.dark .wd-out { fill: var(--pic-black); }
+.wd-set.dusk .wd-out { fill: var(--pic-dusk); }
+.wd-set.dark .wd-out { fill: var(--pic-black); }
 .wd-drive { fill: var(--pic-sand); }
 .wd-frame { fill: var(--pic-cloth); fill-rule: evenodd; stroke: var(--pic-soot); stroke-width: 2; }
 .wd-curtain { fill: var(--pic-red); }
@@ -118,4 +118,4 @@
 @keyframes wd-tail { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-26deg); } 80% { transform: rotate(14deg); } }
 @keyframes wd-glint { 50% { opacity: .2; } }
 @keyframes wd-blink { 0%, 92%, 100% { opacity: 1; } 95% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .wd * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .wd-set * { animation: none !important; } }
