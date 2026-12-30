@@ -31,7 +31,6 @@ addWords({
 });
 /** The two whose cake it was did get married, ten floors up, by candlelight. */
 const weds = (s: Stage) => { const a = s.p('groom'), b = s.p('bride'); if (a && b && free(s.w, a) && free(s.w, b) && single(s.w, a) && single(s.w, b)) wedding(s.c, a, b); };
-const comes = (s: Stage) => s.x.him ?? arrival(s.c, { role: 'clerk', ages: [50, 60], sex: 'm' });
 const ninth = new On('day', 1965, 10, 9);
 
 export const LIFT = new Story('v2_lift', {
@@ -66,8 +65,8 @@ export const LIFT = new Story('v2_lift', {
       },
     },
     tuesdays: {
-      stamp: 'A HOTEL BY THE STATION', art: 'door', mood: 'plain', size: 0.4, title: 'Every other Tuesday', brings: (c) => ({ him: arrival(c, { role: 'clerk', ages: [50, 60], sex: 'm' }) }),
-      words: `His name's {him.name}, and he's {him.age}. He came from somewhere else to do this, and nobody writes to him. He feeds a cat that isn't his. [limp:yes? He's asked eleven people what you look like, and he's got eleven people written down.|He's got no picture of you. He's asked for one all over the city, and somebody always gets to the shop first.]
+      stamp: 'A HOTEL BY THE STATION', art: 'door', mood: 'plain', size: 0.4, title: 'Every other Tuesday', brings: (c, x) => ({ him: arrival(c, { role: 'clerk', ages: [50, 60], sex: 'm' }), payer: Number(x[String(x.truth)]) }),
+      words: `His name's {him.name}, and he's {him.age}. He came from somewhere else to do this, and nobody writes to him. He feeds a cat that isn't his. [limp:yes? He's asked nine people what you look like, and he's got nine people written down.|He's got no picture of you. He's asked for one all over the city, and somebody always gets to the shop first.]
 
 Every other Tuesday, at twenty past five, he goes up in the lift of an office building downtown, to the twenty-sixth floor. A quarter of an hour later he comes down with his hat in his hand. There are nineteen doors on that corridor, and he's careful.`,
       answers: {
@@ -76,7 +75,7 @@ Every other Tuesday, at twenty past five, he goes up in the lift of an office bu
       },
     },
     window: {
-      stamp: 'THE PHOTOGRAPHER\'S', art: 'street', mood: 'tense', size: 0.4, title: 'The one from the side', brings: (c, x) => ({ him: x.him ?? arrival(c, { role: 'clerk', ages: [50, 60], sex: 'm' }) }),
+      stamp: 'THE PHOTOGRAPHER\'S', art: 'street', mood: 'tense', size: 0.4, title: 'The one from the side', brings: (c, x) => ({ him: x.him ?? arrival(c, { role: 'clerk', ages: [50, 60], sex: 'm' }), payer: Number(x[String(x.truth)]) }),
       words: `There was a picture of you in the photographer's window, from somebody's wedding, with a card on it that said it wasn't for sale. It's been sold.
 
 "He was so nice about it," says the woman in the shop. He'd looked at it for a long time. He'd asked if she had one from the side. He'd wanted to know if you'd been cold that day, because you'd got your hands in your sleeves.`,
@@ -96,7 +95,7 @@ The lift's standing there with its gate open. There's an old woman going into it
       },
     },
     missed: {
-      stamp: 'THE MORNING AFTER', art: 'paper', mood: 'light', size: 0.4, title: 'You\'re in hats', meets: ['lady'], brings: (c, x) => ({ him: x.him ?? comes({ c, x } as unknown as Stage) }),
+      stamp: 'THE MORNING AFTER', art: 'paper', mood: 'light', size: 0.4, title: 'You\'re in hats', meets: ['lady'], brings: (c, x) => ({ him: x.him ?? arrival(c, { role: 'clerk', ages: [50, 60], sex: 'm' }), payer: Number(x[String(x.truth)]) }),
       words: `On the night that the lights went out along the whole coast, a lift stuck between two floors downtown for thirteen hours. {him.name} was in it. So was {lady.name}, who does cakes, and so was a man in hats, from Albany, who never stopped talking.
 
 {lady.first} has come to tell you about it. The one with the green book asked the hat man who he was, she says, and she doesn't know what came over her. "I said that he was you."`,
@@ -115,7 +114,7 @@ Now there's an envelope behind the clock that smells of vanilla, and a sheet of 
 {home.He}'s got {home.his} back to you. {home.He} has made the coffee. It has three sugars in it.`,
       answers: {
         yes: { say: `Drink it, and say that it's good coffee.`, hint: `{home.He} asked a stranger. It'd be some sort of answer.`, does: [new Bond('home', 'v2_lift_coffee', 24), new Marks('found', 'yes'), new On('year', 1966, 10, 9)], ends: `It isn't. It's been terrible since the spring. "I knew there was something," says {home.first}. "He couldn't find out what it was." You sit there and drink the whole pot.` },
-        ask: { say: `"You could have asked me."`, hint: `It's true. {home.He}'d have something to say to it.`, does: [new Marks('found', 'yes'), new Learns('you', 'presence', 0.4), new Bond('home', 'v2_lift_asked', 10), new On('year', 1966, 10, 9)], ends: `"I did," says {home.first}. "Every morning. You said 'fine'." {home.He} puts the plate down. "I got eleven notebooks out of him."` },
+        ask: { say: `"You could have asked me."`, hint: `It's true. {home.He}'d have something to say to it.`, does: [new Marks('found', 'yes'), new Learns('you', 'presence', 0.4), new Bond('home', 'v2_lift_asked', 10), new On('year', 1966, 10, 9)], ends: `"I did," says {home.first}. "Every morning. You said 'fine'." {home.He} puts the plate down. "I got a trunk full of notebooks out of him."` },
         cost: { say: `"What did he charge you?"`, hint: `It was two years. It was your money.`, does: [new Slight('home', 'v2_lift_cost', 16), new Marks('found', 'yes'), new On('year', 1966, 10, 9)], ends: `{home.first} tells you, to the penny. It came out of the housekeeping. You think back over two years of dinners, and several things are explained.` },
       },
     },
@@ -134,7 +133,7 @@ Now there's an envelope behind the clock that smells of vanilla, and a sheet of 
           { does: [new Esteem('boss', 'v2_lift_asked', 16), new Standing(4), new Marks('found', 'yes'), new On('year', 1966, 10, 9)], ends: `"So I'm asking," says {boss.first}. It takes you both by surprise. You're in there for an hour and a half. The coffee's cold by the time that they're let back in with it, and nobody ever finds out what was said.` },
         ] },
         joke: { say: `"He can't sing either."`, hint: `{boss.He} hired him. {boss.He} might have wondered.`, does: [new Bond('boss', 'v2_lift_joke', 10), new Marks('found', 'yes'), new Learns('you', 'presence', 0.4), new On('year', 1966, 10, 9)], ends: `{boss.first}'s face doesn't move at all. Then {boss.he} wants to know what you sang. By the time that the others come back with the coffee, {boss.he}'s doing the bass.` },
-        why: { say: `"You see me every week."`, hint: `It's a fair thing to say. Not everybody would say it to {boss.him}.`, does: [new Marks('found', 'yes'), new Slight('boss', 'v2_lift_week', 6), new Name('honour', 3), new On('year', 1966, 10, 9)], ends: `"Every week," says {boss.first}, "eleven people tell me that they're fine." {boss.He} tears the sheet across, and then across again. "I shan't do that twice," {boss.he} says. {boss.He} rings you up on the Friday, and asks how you are, and waits for all of it.` },
+        why: { say: `"You see me every week."`, hint: `It's a fair thing to say. Not everybody would say it to {boss.him}.`, does: [new Marks('found', 'yes'), new Slight('boss', 'v2_lift_week', 6), new Name('honour', 3), new On('year', 1966, 10, 9)], ends: `"Every week," says {boss.first}, "everybody tells me that they're fine." {boss.He} tears the sheet across, and then across again. "I shan't do that twice," {boss.he} says. {boss.He} rings you up on the Friday, and asks how you are, and waits for all of it.` },
       },
     },
     bedside: {
