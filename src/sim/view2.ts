@@ -9,7 +9,7 @@ import { fmtDate, fmtMonth, yearOf } from './calendar';
 import { RACKETS, VENUE_KINDS } from './data/rackets';
 import type { Outfit, Person, Venue, World } from './types';
 import { STANCE_GLOSS } from './data/gloss';
-import type { Dossier, FamilyView, LedgerView, MapView, OutfitRow, TimesView, VenueView } from './viewtypes';
+import type { Dossier, FamilyView, LedgerView, MapView, MoneyMonth, OutfitRow, TimesView, VenueView } from './viewtypes';
 import { ERA, stanceOf } from './data/eras';
 import { ensureEras } from './eras';
 import { ensureIndex, isAlive, P, skill } from './world';
@@ -214,12 +214,24 @@ export function familyView(w: World): FamilyView {
   return out;
 }
 
+/** The player's own money for the last year and a bit, a page for each month that had any in it. */
+function moneyMonths(w: World): MoneyMonth[] {
+  const out = new Map<string, MoneyMonth>(), now = fmtMonth(w.day);
+  for (const l of [...(w.ledger ?? [])].sort((a, b) => b.day - a.day)) {
+    if (!Math.round(l.amount)) continue;
+    const label = fmtMonth(l.day), m = out.get(label) ?? { label, now: label === now, in: [], out: [], got: 0, spent: 0 };
+    if (!out.has(label)) { if (out.size >= 14) break; out.set(label, m); }
+    const side = l.amount > 0 ? m.in : m.out, line = cap(l.line), n = Math.abs(l.amount), same = side.find((x) => x.line === line);
+    if (same) { same.amount += n; if (!same.when.includes(fmtDate(l.day))) same.when.push(fmtDate(l.day)); } else side.push({ line, amount: n, when: [fmtDate(l.day)] });
+    if (l.amount > 0) m.got += n; else m.spent += n;
+  }
+  for (const m of out.values()) { m.in.sort((a, b) => b.amount - a.amount); m.out.sort((a, b) => b.amount - a.amount); }
+  return [...out.values()];
+}
 export function ledgerView(w: World): LedgerView {
   const pl = me(w);
   const src = sources(w);
   const o = pl && pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined;
-  const led = (w.ledger ?? []).slice().reverse();
-  const lastMonth = led.filter((l) => w.day - l.day <= 31).reduce((n, l) => n + l.amount, 0);
   const mine = w.venues.filter((v) => pl && v.manager === pl.id).map((v) => venueView(w, v, src));
   const crew = pl && leads(pl) ? w.venues.filter((v) => v.owner === o?.id && v.manager !== pl.id && P(w, v.manager)?.capo === pl.id).map((v) => venueView(w, v, src)) : [];
   const family = pl && o && (pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere' || !w.player.fog) ? venuesOf(w, o).filter((v) => v.manager !== pl.id).map((v) => venueView(w, v, src)) : [];
@@ -228,8 +240,7 @@ export function ledgerView(w: World): LedgerView {
   const high = !!pl && (pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere' || !w.player.fog);
   const book = pl ? bookOf(w, pl.houseId, src) : { owedTo: [], owes: [] };
   return {
-    wealth: pl ? Math.round(pl.wealth) : 0, lastMonth,
-    lines: led.slice(0, 40).map((l) => ({ date: fmtDate(l.day), line: cap(l.line), amount: l.amount })),
+    wealth: pl ? Math.round(pl.wealth) : 0, months: moneyMonths(w),
     mine, crew, family, houses: houseRows(w), crewTight: myCrewTight(w),
     outfit: o && high ? { name: o.name, cash: Math.round(o.cash), clean: Math.round(o.clean), kickup: Math.round(o.kickup * 100), income: (o.income ?? []).slice(), washes, fronts: venuesOf(w, o).filter((v) => v.front).length } : o ? { name: o.name, kickup: Math.round(o.kickup * 100) } : undefined,
     ...book, word: wordOfTrouble(w, src),

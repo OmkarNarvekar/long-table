@@ -65,7 +65,7 @@ export function newFind(c: Ctx, hood: number, not: string[]): { lead: Lead; whos
 /** A third of what it would fetch was never enough to get four men out of bed. */
 const PAYS = 3;
 const onStreet = (w: World, s: string, l: Lead) => s.replace(/\{s\}/g, streetName(w, l.hood));
-const show = (w: World, l: Lead) => ({ place: cap(onStreet(w, PLACE[l.place].name, l)), line: PLACE[l.place].line, prize: PRIZE[l.prize].name, about: PRIZE[l.prize].line, way: wayName(w, l), wayLine: WAY[l.way].line, tip: l.tip, pay: Math.round(l.pay / 10) * 10, risk: l.risk <= 0.02 ? 'easy' : l.risk < 0.07 ? 'fair' : l.risk < 0.12 ? 'risky' : 'very risky' });
+const show = (w: World, l: Lead) => ({ place: cap(onStreet(w, PLACE[l.place].name, l)), line: PLACE[l.place].line, prize: PRIZE[l.prize].name, about: PRIZE[l.prize].line, way: wayName(w, l), wayLine: WAY[l.way].line, tip: l.tip, pay: Math.round(l.pay / 10) * 10, risk: l.risk <= 0.02 ? 'quiet' : l.risk < 0.12 ? 'some risk' : 'dangerous' });
 newFind.show = show;
 newFind.place = (w: World, l: Lead) => onStreet(w, PLACE[l.place].name, l);
 

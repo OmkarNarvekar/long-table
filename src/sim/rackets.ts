@@ -279,7 +279,7 @@ function card(w: World, v: Venue, h: Hand): Omit<DeskView, 'sideKey'> {
 
 export function racketsView(w: World, id?: number, hood?: number): RacketsView {
   const pl = P(w, w.player.charId), all = (pl && isAlive(pl) ? racketsOf(w) : []).filter((v) => hood === undefined || v.hood === hood);
-  if (!pl || !all.length) return { none: 'You have no racket to run yet. Ask your capo for one, or take one, and it will be here.', rows: [], wants: [], staff: [] };
+  if (!pl || !all.length) return { none: `You have no racket to run yet. ${pl?.rank !== 'boss' ? 'Ask your capo for one, or take one,' : 'Take one,'} and it will be here.`, rows: [], wants: [], staff: [] };
   const wants = racketsCalling(w).filter((x) => all.some((v) => v.id === x.venue)), v = all.find((x) => x.id === id) ?? all.find((x) => x.id === wants[0]?.venue) ?? all[0], pit = pitOf(w, v) ?? P(w, v.pit), m = P(w, v.manager), mine = v.manager === pl.id;
   const locked = isInside(w, pl) ? 'You are locked up. The rackets run the way you left them.' : pl.rank === 'boss' && w.player.delegate?.street ? 'Your underboss sees to the street.' : undefined;
   const near = (n: number) => (n >= 200 ? Math.round(n / 50) * 50 : Math.round(n / 10) * 10);

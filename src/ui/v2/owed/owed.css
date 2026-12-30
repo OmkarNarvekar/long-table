@@ -1,0 +1,5 @@
+/* Who owes what (Owed.tsx), a part of The Ledger. */
+.owed .pe-row .choices { margin-top: var(--s3); }
+.owed .choices { grid-template-columns: minmax(0, 1fr); }
+.owed .nothing + .choices { margin-top: var(--s4); }
+.owed-told { margin: var(--s3) 0 0; padding-left: var(--s4); border-left: var(--edge) solid var(--rule-2); font-size: var(--f4); line-height: 1.38; }

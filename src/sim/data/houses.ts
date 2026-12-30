@@ -199,11 +199,11 @@ export const SPECS: SpecDef[] = [
   { key: 'blind', label: 'The blind house', desc: 'The police have been in twice, and both times it was a sewing circle. Adds 9% to the take, and draws less than half the heat.', take: 0.09, heat: 0.45,
     needs: [{ label: 'A boy on the roof', ok: (s) => s.fit.includes('lookout') }, { label: 'Shutters and thick curtains', ok: (s) => s.fit.includes('curtains') }, { label: 'A buzzer under the counter', ok: (s) => s.fit.includes('buzzer') }, { label: 'Discretion of 12 or better on the pavement', ok: (s) => s.street >= GOOD_AT }] },
   { key: 'bazaar', label: 'The bazaar', desc: 'You can get anything there, and most people do. Adds 15% to the take.', take: 0.15,
-    needs: [{ label: 'Four things on the side', ok: (s) => s.sides >= 4 }, { label: 'Custom at 60', ok: (s) => s.reg >= 60 }, { label: 'Cunning of 12 or better on the deals', ok: (s) => s.deal >= GOOD_AT }] },
+    needs: [{ label: 'Four things on the side', ok: (s) => s.sides >= 4 }, { label: 'Regulars at 60', ok: (s) => s.reg >= 60 }, { label: 'Cunning of 12 or better on the deals', ok: (s) => s.deal >= GOOD_AT }] },
   { key: 'showpiece', label: 'The one with the famous thing in it', desc: 'People bring their cousins to look at it. Adds 14% to the take.', take: 0.14,
     needs: [{ label: 'One improvement at grade 4', ok: (s) => s.grade >= 4 }, { label: 'Condition at 75', ok: (s) => s.cond >= 75 }] },
   { key: 'palace', label: 'The palace', desc: 'There is nothing else like it in the borough, and there won\'t be. Adds 26% to the take, and a tenth more heat.', take: 0.26, heat: 1.1,
-    needs: [{ label: 'Ten improvements', ok: (s) => s.fit.filter((k) => !FITS[k].step).length >= 10 }, { label: 'Condition at 85', ok: (s) => s.cond >= 85 }, { label: 'Custom at 80', ok: (s) => s.reg >= 80 }, { label: 'Run by somebody who is good at it', ok: (s) => s.level >= 2 }] },
+    needs: [{ label: 'Ten improvements', ok: (s) => s.fit.filter((k) => !FITS[k].step).length >= 10 }, { label: 'Condition at 85', ok: (s) => s.cond >= 85 }, { label: 'Regulars at 80', ok: (s) => s.reg >= 80 }, { label: 'Run by somebody who is good at it', ok: (s) => s.level >= 2 }] },
   { key: 'old', label: 'The old hands', desc: 'Nobody has to be told anything. Adds 8% to the take.', take: 0.08,
     needs: [{ label: 'People at four of the posts', ok: (s) => s.full }, { label: 'Run by somebody who is good at it', ok: (s) => s.level >= 2 }] },
 ];

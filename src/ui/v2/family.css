@@ -1,0 +1,95 @@
+/* The Family: the house cut open, the card under it, and the lists behind the other tabs. */
+.fam-lean { max-width: 460px; margin: 0 0 var(--s4); }
+.fam-line { margin: var(--s3) 0; font-size: var(--f4); line-height: var(--lh-ui); max-width: 46em; }
+.fam-after { margin: var(--s7) 0 0; font-size: var(--f4); color: var(--ink-2); }
+.fam-ops { display: grid; gap: var(--s4); }
+.fam-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: var(--s4) var(--s7); align-items: end; margin-bottom: var(--s5); }
+
+.fam .v2-grid { align-items: stretch; }
+.fam .v2-grid + .choices { margin-top: var(--s5); }
+
+/* the house */
+.cl-house { margin: 0; background: var(--paper); color: var(--ink); border: 1px solid var(--rule-2); overflow: hidden; }
+.cl-house .roof { height: 12px; background: repeating-linear-gradient(90deg, var(--pic-coal) 0 22px, var(--pic-roof) 22px 24px); border-bottom: var(--edge) solid var(--rule-2); }
+.cl-floor { position: relative; display: grid; grid-template-columns: 116px minmax(0, 1fr) 44px; align-items: stretch; background: var(--paper-2); border-bottom: 4px solid var(--rule-2); }
+.cl-floor.hall { background: var(--pic-soot); }
+.cl-floor.street { background: var(--pic-dusk); border-bottom: 10px solid var(--pic-black); }
+.cl-house .tag { white-space: normal; border: 0; padding: 0; margin: 0; color: var(--ink-2); }
+.cl-floor > .tag { padding: var(--s4) 0 0 var(--s4); }
+.cl-house .tag .term { color: inherit; }
+.cl-room { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--s3) var(--s5); padding: var(--s3) var(--s3) var(--s4); }
+.cl-floor.street .cl-room, .cl-floor.hall .cl-room { gap: var(--s3) var(--s6); }
+.cl-room > p { align-self: center; margin: var(--s4) 0; font-style: italic; font-size: var(--f3); color: var(--ink-2); }
+.cl-stairs { width: 44px; height: 100%; border-left: 1px solid var(--rule); fill: none; stroke: var(--rule-2); stroke-width: 1.5; }
+.cl-stairs.lit { stroke: var(--brass); stroke-width: 2.5; }
+
+/* one seat: the lamp, its light, and whoever is under it */
+.cl-seat { position: relative; display: grid; justify-items: center; align-content: start; gap: var(--s1); width: 82px; padding-top: 14px; }
+.cl-seat .lamp { position: absolute; top: 0; left: 50%; width: 26px; height: 8px; margin-left: -13px; background: var(--pic-lamp); clip-path: polygon(28% 0, 72% 0, 100% 100%, 0 100%); }
+.cl-seat::before { content: ''; position: absolute; top: 8px; left: 50%; width: 78px; height: 70px; margin-left: -39px; background: var(--pic-lamp); opacity: .16; clip-path: polygon(33% 0, 67% 0, 100% 100%, 0 100%); pointer-events: none; }
+.cl-seat.big::before { width: 98px; height: 88px; margin-left: -49px; }
+.cl-seat.half .lamp { background: var(--pic-straw); }
+.cl-seat.half::before { opacity: .05; }
+.cl-seat.half .portrait { opacity: .62; }
+.cl-seat.out .lamp { background: var(--pic-shadow); }
+.cl-seat.out::before { content: none; }
+.cl-hold { position: relative; }
+.cl-seat button { display: grid; justify-items: center; gap: var(--s2); padding: 0; border: 0; background: none; color: inherit; min-height: 44px; }
+.cl-seat .pic { position: relative; display: block; line-height: 0; }
+.cl-seat .portrait { outline: 1px solid var(--rule-2); }
+.cl-seat b { font: 600 var(--f3)/1.1 var(--cond); }
+.cl-seat small { font: 400 var(--f3)/1.15 var(--serif); color: var(--ink-2); text-align: center; }
+.cl-seat small .term { color: inherit; }
+.cl-seat button:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.cl-seat button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.cl-seat.line .portrait { outline: 2px solid var(--brass); }
+.cl-seat.me b { color: var(--brass); }
+.cl-seat.on b { background: var(--ink); color: var(--paper); padding: 1px var(--s2); }
+.cl-chair { fill: none; stroke: var(--pic-stone); stroke-width: 2.5; }
+.cl-seat.bare .cl-chair { stroke-dasharray: 3 3; }
+.cl-hat { position: absolute; left: 50%; bottom: 12px; margin-left: -17px; fill: var(--pic-ash); }
+.cl-hat .band { fill: var(--pic-black); }
+.cl-back { position: absolute; left: -3px; right: -3px; bottom: 0; width: calc(100% + 6px); fill: var(--pic-wood); stroke: var(--pic-black); stroke-width: 1; }
+.cl-note { position: absolute; top: -4px; right: -7px; width: 13px; height: 16px; background: repeating-linear-gradient(0deg, transparent 0 3px, var(--pic-stone) 3px 4px) 2px 2px / 9px 11px no-repeat, var(--pic-white); outline: 1px solid var(--pic-black); transform: rotate(6deg); }
+.cl-note.soon { background-color: var(--pic-hot); }
+.cl-why { margin-top: var(--s3); }
+
+/* a crew: whoever leads it, and the men round him */
+.cl-crew { display: grid; justify-items: center; align-content: start; gap: var(--s3); }
+.cl-lead { display: flex; justify-content: center; gap: var(--s2); }
+.cl-men { display: flex; align-items: flex-end; gap: 1px; max-width: 190px; border: 0; }
+.cl-men svg { fill: var(--pic-ash); }
+.cl-men svg.sore { fill: var(--pic-shadow); }
+.cl-men svg.gone { fill: none; stroke: var(--pic-stone); stroke-width: 1; }
+.cl-men em { margin-left: var(--s2); font: 500 var(--f2)/1 var(--cond); color: var(--ink-2); }
+.cl-kerb { grid-column: 1 / -1; display: grid; grid-template-columns: 116px minmax(0, 1fr) 44px; border-top: 1px solid var(--rule-2); padding: var(--s4) 0; }
+.cl-kerb > .tag { padding-left: var(--s4); }
+.cl-kerb > div { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: var(--s2) var(--s5); font: 500 var(--f3)/1.3 var(--cond); }
+
+/* the card under the house */
+.fam-card { position: relative; margin-top: var(--s4); min-height: 120px; border-left: var(--edge) solid var(--ink); scroll-margin: 96px 0 var(--s5); }
+.fam-shut { position: absolute; top: var(--s4); right: var(--s5); z-index: 1; font: 500 var(--f3)/1.3 var(--cond); }
+.fam-men { columns: 2 260px; column-gap: var(--s7); }
+.fam-men > div { break-inside: avoid; }
+.fam-men > .deep { margin-left: var(--s6); }
+.fam-gripe + .fam-gripe { margin-top: var(--s5); }
+.fam-name { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; margin: var(--s3) 0; }
+
+/* the other tabs */
+.fam-runs > div { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto; gap: var(--s5); align-items: center; padding: var(--s3) 0; border-bottom: 1px dotted var(--rule-2); font-size: var(--f4); }
+.fam-runs > div > b { font-weight: 500; font-size: var(--f5); }
+.fam-runs > .every { border-bottom: 1px solid var(--ink); }
+.fam-steps .gauge { max-width: 420px; }
+.fam-court > .choices { margin: var(--s3) 0 var(--s5); }
+
+@media (max-width: 760px) {
+  .cl-floor, .cl-kerb { grid-template-columns: minmax(0, 1fr) 30px; }
+  .cl-floor > .tag, .cl-kerb > .tag { grid-column: 1 / -1; padding: var(--s3) 0 0 var(--s3); }
+  .cl-floor > .cl-room { grid-column: 1; }
+  .cl-stairs { width: 30px; }
+  .cl-room { gap: var(--s3) var(--s2); padding-inline: var(--s2); }
+  .cl-seat { width: 76px; }
+  .fam-runs > div { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2) var(--s4); }
+  .fam-runs .seg { grid-column: 1 / -1; }
+  .fam-runs > .every > span { display: none; }
+}

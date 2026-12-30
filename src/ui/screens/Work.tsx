@@ -40,7 +40,7 @@ export const ARCH_DESC: Record<string, string> = {
 const ODDS_WHY = 'The way in, what the men who come are good at, whether they have worked together, and what has been said about the job. An empty place costs you.';
 const pts = (n: number) => `${n > 0 ? '+' : '\u2212'}${Math.abs(Math.round(n * 100))}`;
 /** What a man at this level in a place does for a job, from the same tables the odds are worked from. */
-const levelTip = (lvl: number) => `${LEVELS[lvl].word[0].toUpperCase()}${LEVELS[lvl].word.slice(1)}: ${LEVELS[lvl].does}. Moves the odds of the whole job by ${pts(LEVEL_ODDS[lvl])} points, and a tight spot in the middle of it by ${pts(LEVEL_BEAT[lvl])}. Only the best man in each place counts, and an empty place costs ${Math.round(-LEVEL_ODDS[0] * 100)} points.`;
+export const levelTip = (lvl: number) => `${LEVELS[lvl].word[0].toUpperCase()}${LEVELS[lvl].word.slice(1)}: ${LEVELS[lvl].does}. Moves the odds of the whole job by ${pts(LEVEL_ODDS[lvl])} points, and a tight spot in the middle of it by ${pts(LEVEL_BEAT[lvl])}. Only the best man in each place counts, and an empty place costs ${Math.round(-LEVEL_ODDS[0] * 100)} points.`;
 const FACT_TIP: Record<string, string> = {
   Risk: 'How rough it gets for the men on it if it goes wrong. Your crew and the way in you pick change it.',
   Takes: 'How long it runs before it pays out.',

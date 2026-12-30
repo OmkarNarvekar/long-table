@@ -1,0 +1,61 @@
+/* The Day (Day.tsx), and the table that it opens on (LongTable.tsx). */
+.lt-room { position: relative; margin: 0 0 var(--s5); background: var(--pic-soot); overflow: hidden; line-height: 0; }
+.lt-room.step { background: var(--pic-roof); }
+.lt-floor { position: relative; margin: 0 auto; }
+.lt-floor > svg { display: block; }
+.lt-face { position: absolute; transform: translate(-50%, -50%); outline: 1px solid var(--pic-black); outline-offset: 0; background: var(--pic-sand); }
+.lt-face.you { outline: 2px solid var(--pic-gold); }
+.lt-face.door { background: none; outline: 0; transform: none; }
+.lt-face .lt-tip, .lt-face button { display: block; width: 100%; height: 100%; }
+.lt-face button { position: relative; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .18s var(--ease); }
+.lt-face button.soon::before { content: ''; position: absolute; inset: 0 auto 0 calc(-1 * var(--edge)); width: var(--edge); background: var(--pic-hot); }
+.lt-face button:hover, .lt-face button:focus-visible { outline: 2px solid var(--pic-white); }
+.lt-face button.on { outline: 3px solid var(--pic-white); outline-offset: 1px; }
+.lt-quiet { margin: 0 0 var(--s5); font-size: var(--f5); color: var(--ink-2); }
+
+/* What he wants, on the page under the table. */
+.lt-matter { display: grid; grid-template-columns: 92px minmax(0, 1fr) minmax(280px, 40%); gap: var(--s3) var(--s6); align-items: start; margin-bottom: 0; }
+.lt-matter.away { grid-template-columns: 92px minmax(0, 1fr); }
+.lt-matter .who:empty { display: none; }
+.lt-matter:has(.who:empty) { grid-template-columns: minmax(0, 1fr) minmax(280px, 40%); }
+.lt-matter.away:has(.who:empty) { grid-template-columns: minmax(0, 1fr); }
+.lt-matter h2 { margin: 0; font-size: var(--f7); line-height: var(--lh-tight); text-wrap: balance; }
+.lt-matter .by { margin: var(--s2) 0 0; font-size: var(--f4); }
+.lt-matter .by > span:not(.who):not(.pe-tie) { font: 500 var(--f3)/1.3 var(--cond); color: var(--ink-2); }
+.lt-matter .by > span:not(.who):not(.pe-tie):not(:first-child)::before { content: '·'; margin: 0 var(--s3); color: var(--ink-3); }
+.lt-matter .by > span.blood { color: var(--blood); }
+.lt-matter .tale { margin: var(--s4) 0 0; font-size: var(--f5); line-height: var(--lh-read); max-width: 36em; text-wrap: pretty; }
+.lt-matter .tale:empty { display: none; }
+.lt-way { margin: var(--s4) 0 0; font-size: var(--f3); color: var(--ink-2); }
+.lt-matter .deeds .choices { grid-template-columns: minmax(0, 1fr); align-content: start; align-items: start; }
+.lt-matter .act .said { min-height: 0; }
+.lt-matter .deeds .more { margin: 0 0 var(--s4); font-size: var(--f4); }
+.lt-matter .deeds[inert] .choice:not(:has(.said)) { opacity: .45; }
+
+.day-name { margin: 0; font-size: var(--f6); }
+.day-line { margin: var(--s2) 0 var(--s4); font-size: var(--f4); color: var(--ink-2); max-width: 40em; }
+.day-had { margin: var(--s4) 0 0; font-size: var(--f3); color: var(--ink-3); }
+.day-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) var(--s6); margin: 0 0 var(--s4); align-items: end; }
+.day-learned { margin: var(--s4) 0; padding-left: var(--s5); font-size: var(--f4); }
+.day .section > .pe-row + .choices, .day-line + .choices, .day .nothing + .choices { margin-top: var(--s4); }
+.day-steps { list-style: none; padding: 0; margin: 0 0 var(--s4); }
+.day-steps li { position: relative; padding: var(--s3) 0 var(--s3) var(--s6); border-bottom: 1px dotted var(--rule-2); font-size: var(--f4); }
+.day-steps li::before { content: ''; position: absolute; left: 2px; top: 14px; width: 11px; height: 11px; border: 1px solid var(--ink-3); }
+.day-steps li.done { color: var(--ink-3); }
+.day-steps li.done::before { background: var(--ink); border-color: var(--ink); }
+.day-wish { margin-top: var(--s5); }
+.day-wish .act { width: 100%; }
+.day-wish .gauge + .act { margin-top: var(--s4); }
+.day-home { margin: 0 0 var(--s5); }
+.day-home p { margin: 0 0 var(--s3); font-size: var(--f4); }
+.day-home .seg { margin-top: var(--s4); }
+.day-home .day-had { margin: var(--s3) 0 0; font-size: var(--f3); }
+
+@media (max-width: 760px) {
+  .lt-room { margin-inline: calc(-1 * var(--s5)); }
+  .lt-matter, .lt-matter.away { grid-template-columns: 92px minmax(0, 1fr); gap: var(--s4); }
+  .lt-matter:has(.who:empty) { grid-template-columns: minmax(0, 1fr); }
+  .lt-matter .deeds { grid-column: 1 / -1; }
+  .lt-matter h2 { font-size: var(--f6); }
+  .day-two { grid-template-columns: minmax(0, 1fr); }
+}

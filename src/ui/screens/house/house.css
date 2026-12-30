@@ -1,0 +1,35 @@
+/* The House (House.tsx, Kin.tsx). */
+.hs-tree { overflow-x: auto; margin: 0 0 var(--s5); padding: var(--s3) 0; border-bottom: 1px solid var(--rule); }
+.hs-tree .in { position: relative; min-width: max-content; }
+.hs-tree .lines { position: absolute; inset: 0 auto auto 0; pointer-events: none; }
+.hs-tree .lines path { fill: none; stroke: var(--rule-2); stroke-width: 1.5; }
+.hs-tree .gen-row { position: relative; padding-bottom: 46px; }
+.hs-tree .gen-row:last-child { padding-bottom: var(--s4); }
+.hs-tree .row-in { display: flex; justify-content: center; gap: var(--s7); padding: 0 var(--s4); }
+.hs-tree .pair { display: flex; gap: var(--s5); position: relative; }
+.hs-tree .pair.two::before { content: ''; position: absolute; left: 40px; right: 40px; top: 34px; border-top: 1.5px solid var(--rule-2); }
+.hs-tree .pair > span { position: relative; width: 82px; text-align: center; }
+.hs-tree .pe-face .pic { background: var(--paper); }
+.hs-tree .pe-face :is(b, small) { background: var(--paper); }
+.hs-tree .pe-face.on b { background: var(--ink); }
+.hs-tree .you .pic { box-shadow: calc(-1 * var(--edge)) 0 0 var(--brass); }
+.hs-tree .under { position: sticky; left: 0; padding-top: var(--s4); }
+.hs-about { position: relative; background: var(--paper); }
+.hs-about .choices { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); margin-top: var(--s4); }
+.hs-about .pe-card .end { font: 400 var(--f4)/1.3 var(--serif); align-self: start; }
+.hs-line { margin: var(--s3) 0; font-size: var(--f3); line-height: 1.4; color: var(--ink-2); }
+.hs-owes { margin: var(--s6) 0 0; font-size: var(--f4); color: var(--ink-2); }
+.hs-page .kv-rows { margin: var(--s4) 0; }
+.hs-round { display: block; margin-top: var(--s2); font: 500 var(--f2)/1.4 var(--cond); text-align: left; }
+.hs-round:disabled { color: var(--ink-3); text-decoration: none; cursor: default; }
+.hs-union { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s4); padding: var(--s4) 0; border-bottom: 1px dotted var(--rule-2); }
+.hs-union .nm { font-size: var(--f5); margin-bottom: var(--s3); }
+.hs-union .note { color: var(--ink-3); font-size: var(--f3); }
+.hs-union .choices { margin-top: var(--s4); }
+.hs-pair { display: flex; gap: var(--s2); }
+.hs-feud { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--s4); padding: var(--s3) 0; border-bottom: 1px dotted var(--rule-2); }
+.hs-feud b { font-weight: 500; font-size: var(--f5); }
+.hs-feud span { grid-column: 1; font-size: var(--f3); color: var(--ink-2); }
+.hs-feud em { grid-area: 1 / 2; font: 600 var(--f3)/1.4 var(--cond); color: var(--blood); }
+.pe-row .hs-line { margin: var(--s2) 0 0; }
+@media (max-width: 760px) { .hs-tree { margin-inline: calc(-1 * var(--s5)); padding-inline: var(--s5); } .hs-tree .row-in { justify-content: flex-start; } }

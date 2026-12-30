@@ -1,0 +1,31 @@
+/* The card of somebody with a desk (Desk.tsx). Open, it takes the whole row: who he is at the left, what can be done at the right. */
+.dk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: var(--s4); align-items: start; grid-auto-flow: dense; }
+.dk { min-width: 0; border: 1px solid var(--rule-2); background: var(--card); }
+.dk.yours { border-left: var(--edge) solid var(--brass); }
+.dk:has(> .desk.dim) { border-style: dashed; background: none; }
+.dk > .desk { border: 0; background: none; }
+.dk.open { grid-column: 1 / -1; border-color: var(--ink-2); display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); align-items: start; }
+.dk.yours.open { border-left-color: var(--brass); }
+.dk-does { align-self: stretch; padding: var(--s4) var(--s5); border-left: 1px solid var(--rule-2); background: var(--paper); }
+.dk-does .choices { grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr)); align-items: stretch; }
+.dk-does .choices + .choices { margin-top: var(--s3); }
+.dk-does .choice .act { height: 100%; display: grid; align-content: start; }
+.dk-does .choice.on { grid-column: 1 / -1; }
+.dk-does .choice.on .act { height: auto; }
+.dk-does .pick { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.dk-does .pick .k { grid-column: 1 / -1; }
+.dk .swatch { display: inline-block; vertical-align: -1px; margin-right: var(--s3); }
+.dk .ln .tag { display: table; margin: var(--s2) 0 0; }
+.dk .desk-flag em { display: block; font: 500 var(--f2)/1.3 var(--cond); color: var(--ink-2); }
+.dk .desk-flag em::first-letter { text-transform: uppercase; }
+.dk-note { margin: 0; font-size: var(--f3); line-height: 1.38; color: var(--ink-2); }
+.dk-tabs { gap: 0; }
+.dk-tabs .btn + .btn { margin-left: -1px; }
+.dk-tabs .btn:hover { position: relative; }
+.dk-tabs .btn.on { background: var(--ink); color: var(--paper); }
+.dk-tabs .btn.due:not(.on) { font-weight: 600; box-shadow: inset 0 calc(-1 * var(--edge)) 0 var(--ink); }
+@media (max-width: 760px) {
+  .dk.open { display: block; }
+  .dk-does { border-left: 0; border-top: 1px solid var(--rule-2); padding: var(--s4); }
+  .dk-tabs .btn { min-height: 44px; }
+}

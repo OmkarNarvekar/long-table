@@ -579,10 +579,13 @@ export interface InHandView {
   known?: { label: string; hint: string }; best: number; needs: { cond: number; reg: number; months: number };
 }
 
+export interface MoneyLine { line: string; amount: number; when: string[] }
+export interface MoneyMonth { label: string; now: boolean; in: MoneyLine[]; out: MoneyLine[]; got: number; spent: number }
 export interface LedgerView {
   houses?: HousesView;
-  wealth: number; lastMonth: number;
-  lines: { date: string; line: string; amount: number }[];
+  wealth: number;
+  /** His own money by the month, the newest first. The same thing twice in a month is one line, with the days in `when`. */
+  months: MoneyMonth[];
   mine: VenueView[]; crew: VenueView[]; family: VenueView[];
   /** How tight your own crew is. */
   crewTight?: { word: string; note: string; n: number };

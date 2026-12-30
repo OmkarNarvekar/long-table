@@ -1,9 +1,23 @@
+// The War Room of the first edition, and the state's war on the family, which both editions show.
 import type { CrackCard, WarAct, WarCard, WarResult, WarRoomView } from '../../sim/warroom';
-import { DeadList, Hover, Loading, T, PersonLink, useNav } from '../components';
-import { useState } from 'react';
-import { useQuery } from '../hooks';
-import { PastWars } from './PastWars';
 import { sim } from '../client';
+import { DeadList, Hover, Loading, PersonLink, typo, useNav } from '../components';
+import { deedOf, Deeds } from '../Deeds';
+import { useQuery } from '../hooks';
+import { Gauge, Notice, PageHead, Seg, Sub, Tabs, useTab } from '../kit';
+import { Name, PersonCard } from '../people';
+import { PastWars } from './PastWars';
+import '../war.css';
+
+/** What the base game's own war orders do when they are given. */
+export function useWar() {
+  const nav = useNav();
+  return (list: WarAct[]) => async (k: string) => {
+    const a = list.find((x) => deedOf(x).key === k); if (!a) return;
+    const r = await sim.command<WarResult>({ c: 'war', key: a.key, target: a.target, arg: a.arg }); nav.refresh();
+    if (r) nav.letter({ title: r.ok ? r.title : a.label, text: r.job ? `${r.text}\n\nIt’s among your leads on The Work.` : r.text, art: r.art });
+  };
+}
 
 const hoursWord = (h?: number) => (h === 1 ? 'One hour' : `${h ?? 2} hours`);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -27,7 +41,7 @@ function Tug({ ours }: { ours: number }) {
 
 export function WarRoomScreen() {
   const nav = useNav();
-  const [past, setPast] = useState(false);
+  const [tab, setTab] = useTab<'now' | 'past'>('war', 'now');
   const v = useQuery<WarRoomView>({ q: 'war' });
   if (!v) return <Loading what="Unfolding the map on the table" />;
   const onAct = async (a: WarAct) => {
@@ -36,27 +50,21 @@ export function WarRoomScreen() {
     if (!r.ok) { nav.toast(r.text); nav.refresh(); return; }
     nav.letter({ title: r.title, text: r.job ? `${r.text}\n\nYou will find it on The Work.` : r.text, art: r.art, stamp: r.stamp });
   };
-  const quiet = !v.wars.length && !v.crackdowns.length;
   return (
     <div className="war-room">
-      <div className="filters" role="tablist" aria-label="Which wars">
-        <button role="tab" aria-selected={!past} className={past ? '' : 'on'} onClick={() => setPast(false)}>Now</button>
-        <button role="tab" aria-selected={past} className={past ? 'on' : ''} onClick={() => setPast(true)}>Past wars{v.past ? ` (${v.past})` : ''}</button>
-      </div>
-      {past ? <PastWars /> : <>
-      <h1>The War Room</h1>
-      <p className="ink2">A war is fought over neighbourhoods, one corner at a time, and decided by who is still standing. A crackdown is a war with the state: a named man, a task force, and a budget that lasts as long as the newspapers stay angry. Both are fought in the street and in the shadows. What you can do about either depends on where you sit at the table.</p>
+      <PageHead art="cards" line={v.you.line} tip="A war is fought over neighbourhoods, one corner at a time, and decided by who is still standing. A crackdown is a war with the state: a named man, a task force, and a budget that lasts as long as the newspapers stay angry. What you can do about either depends on where you sit at the table."
+        tabs={<Tabs label="Which wars" on={tab} set={setTab} list={[{ key: 'now', label: 'Now' }, { key: 'past', label: 'Past' }]} />} />
+      {tab === 'past' ? <PastWars /> : <>
       <div className="ledger-top">
         <div className="big-number"><span className="k">You are</span><span className="v cover-word">{v.you.rank}</span>{v.you.outfit && <span className="small muted">with {v.you.outfit}</span>}</div>
         <div className="big-number"><span className="k">Hours left today</span><span className="v">{v.you.hours}</span></div>
         <div className="big-number"><span className="k"><Hover tip="How much the law is looking at you.">Your heat</Hover></span><span className="v">{v.you.heat}</span></div>
         <div className="big-number"><span className="k">Where you sleep</span><span className="v cover-word">{v.you.hiding ? 'elsewhere' : 'at home'}</span>{v.you.hidingUntil && <span className="small muted">until {v.you.hidingUntil}</span>}</div>
       </div>
-      <div className={`notice${quiet ? ' calm' : ''}`}>{v.you.line}</div>
       {v.you.actions.length > 0 && <div className="actions">{v.you.actions.map((a) => <Act key={a.key} a={a} onAct={onAct} full />)}</div>}
 
       {v.wars.map((war) => <War key={war.id} war={war} onAct={onAct} />)}
-      {v.crackdowns.map((cd) => <Crackdown key={cd.id} cd={cd} onAct={onAct} />)}
+      {v.crackdowns.map((cd) => <section key={cd.id} className="crack-card"><div className="tab-label law"><span>{cd.name}</span><span>{cd.level === 'federal' ? 'federal' : 'the city'}</span></div><Crackdown cd={cd} /></section>)}
 
       <div className="columns">
         <div>
@@ -141,74 +149,42 @@ function War({ war, onAct }: { war: WarCard; onAct: (a: WarAct) => void }) {
   );
 }
 
-const FRONT_TAG: Record<string, string> = { street: 'the street', shadow: 'the shadows', state: 'downtown' };
+const FRONT_TAG: Record<string, string> = { street: 'The street', shadow: 'The shadows', state: 'Downtown' };
 
-function Crackdown({ cd, onAct }: { cd: CrackCard; onAct: (a: WarAct) => void }) {
+/** The state's war on the family: who leads it, how much heart it has left, and what can be done about it from this chair. */
+export function Crackdown({ cd }: { cd: CrackCard }) {
+  const run = useWar(), us = cd.level === 'federal' ? 'agents' : 'detectives', c = cd.counts, now = cd.stances.find((a) => a.current), him = cd.lead && cd.actions.filter((a) => a.key === 'tail' || a.key === 'lead'), rest = cd.actions.filter((a) => !him?.includes(a));
+  const toll = [plural(c.raids, 'raid'), plural(c.arrests, 'arrest'), c.shootouts > 0 && plural(c.shootouts, 'gunfight'), c.dead > 0 && `${c.dead} of yours shot down`, c.copsDead > 0 && `${c.copsDead} of theirs killed`].filter(Boolean).join(', ');
   return (
-    <section className="crack-card">
-      <div className="tab-label law"><span>{cd.name.toUpperCase()}</span><span>{cd.level === 'federal' ? 'federal' : 'the city'} · since {cd.started}</span></div>
-      <div className="small ink2">{cd.why}.</div>
-      <div className="crack-lead">
-        {cd.lead && <div><span className="small muted">Led by the {cd.leadTitle}</span><div className="cond big"><PersonLink p={cd.lead} /></div><div className="small">{cd.leadLine}</div></div>}
-        <div className="will">
-          <span className="k"><Hover tip="How much heart the crackdown has left. It fades unless the papers feed it, and the crackdown collapses when it runs out.">Its will</Hover></span>
-          <span className="op-bar"><i style={{ width: `${cd.will}%` }} /></span>
-          <span className="small">{cd.willWord}</span>
+    <div className="war-crack">
+      <div className="columns">
+        <PersonCard p={cd.lead} name={cd.lead ? undefined : 'Nobody leads it'} top={cap(cd.leadTitle)} quirk={cd.leadLine} press="What to do about him" deeds={him && him.length > 0 && <Deeds list={him.map(deedOf)} run={run(him)} />} />
+        <div className="war-gauges">
+          <Gauge label="Its will" n={cd.will} tone="law" word={cap(cd.willWord)} tip="How much heart it has left. It fades unless the papers feed it, and the crackdown collapses when it runs out." />
+          <Gauge label="Scalps" n={(cd.scalps / Math.max(1, cd.appetite)) * 100} tone="blood" word={`${cd.scalps} of ${cd.appetite}`} tip="What it has taken so far, against the number it wants. When it has them, it is satisfied and ends." />
+          <Gauge label="The street" n={cd.street} word={cap(cd.streetWord)} tip="How close the two sides are to shooting." />
+          <p className="war-line">{typo(cap(cd.why))}. {toll}, since {cd.started}.</p>
         </div>
-        <div className="will">
-          <span className="k"><Hover tip="What it has taken so far, against the number it wants. When it has them, it is satisfied and ends.">Scalps</Hover></span>
-          <span className="op-bar scalps"><i style={{ width: `${Math.min(100, (cd.scalps / Math.max(1, cd.appetite)) * 100)}%` }} /></span>
-          <span className="small">{cd.scalps} of the {cd.appetite} it needs</span>
-        </div>
-        <div className="will"><span className="k">The street</span><span className="small">{cd.streetWord}</span></div>
       </div>
-      <div className="small muted">{plural(cd.counts.raids, 'raid')}, {plural(cd.counts.arrests, 'arrest')}{cd.counts.shootouts ? `, ${plural(cd.counts.shootouts, 'gunfight')}` : ''}{cd.counts.dead ? `, ${cd.counts.dead} of ours shot down` : ''}{cd.counts.copsDead ? `, ${cd.counts.copsDead} of theirs killed` : ''}.{cd.stance ? ` We are ${cd.stance}.` : ''}{cd.inside ? '' : ''}</div>
-      {cd.inside && <div className="notice">You have a man inside: <PersonLink p={cd.inside} />. He calls before they come.</div>}
-
-      {cd.stances.length > 0 && (
-        <>
-          <div className="tab-label"><span>THE WORD TO THE FAMILY</span></div>
-          <div className="actions">{cd.stances.map((a) => <Act key={a.key} a={a} onAct={onAct} full />)}</div>
-        </>
-      )}
-      <div className="tab-label"><span>WHAT YOU CAN DO</span></div>
-      <div className="actions">{cd.actions.map((a) => <Act key={a.key} a={a} onAct={onAct} full />)}</div>
-
+      {cd.inside && !cd.force.some((f) => f.inside) && <Notice tone="brass">You have a man inside: <Name p={cd.inside} quiet />. He calls before they come.</Notice>}
+      {cd.stances.length > 0 ? <div className="war-how"><Seg label="The word to the family" on={now?.key} set={(k) => { const a = cd.stances.find((x) => x.key === k); if (a) void run([a])(deedOf(a).key); }} list={cd.stances.map((a) => ({ k: a.key, l: a.label, tip: a.hint, off: a.enabled || a.current ? undefined : a.reason }))} /></div> : cd.stance && <p className="war-line">The family is {cd.stance}.</p>}
+      <Deeds wide list={rest.map(deedOf)} run={run(rest)} />
       <div className="columns">
         <div>
-          <div className="tab-label"><span>THE TASK FORCE</span></div>
-          {!cd.known && <div className="fogged">{cd.unknownForce ? `${cd.unknownForce} ${cd.level === 'federal' ? 'agents' : 'detectives'} whose names you do not know.` : 'Nobody you can name.'}</div>}
-          {cd.force.map((f) => (
-            <div key={f.ref?.id} className="hunt-row">
-              <div>{f.ref && <PersonLink p={f.ref} />}{f.inside && <span className="tag blood">ours</span>}{f.weakness && <div className="small">{f.weakness[0].toUpperCase() + f.weakness.slice(1)}.</div>}</div>
-              <div className="actions compact">{f.actions.map((a) => <Act key={a.key} a={a} onAct={onAct} />)}</div>
-            </div>
-          ))}
-          <div className="tab-label"><span>WITNESSES</span></div>
-          {cd.witnesses.length === 0 && <div className="muted small">Nobody is talking to them that you know of. Silence in this city is never empty.</div>}
-          {cd.witnesses.map((x) => (
-            <div key={x.ref.id} className="hunt-row">
-              <div><PersonLink p={x.ref} /> <span className="small muted">{x.ref.role}</span></div>
-              <div className="actions compact">{x.actions.map((a) => <Act key={a.key} a={a} onAct={onAct} />)}</div>
-            </div>
-          ))}
-          {cd.rivals.length > 0 && (
-            <>
-              <div className="tab-label"><span>WHO ELSE THEY MIGHT LIKE</span></div>
-              {cd.rivals.map((r) => (
-                <div key={r.id} className="hunt-row">
-                  <div><b className="cond">{cap(r.name)}</b><span className="small muted">, {r.kind}</span>{r.fed && <span className="tag law">given</span>}</div>
-                  <div className="actions compact">{r.actions.map((a) => <Act key={a.key} a={a} onAct={onAct} />)}</div>
-                </div>
-              ))}
-            </>
-          )}
+          <Sub aside={cd.force.length || undefined}>The task force</Sub>
+          {!cd.known && <p className="nothing">{cd.unknownForce ? `${cd.unknownForce} ${us}, and you don’t know their names.` : 'Nobody you can name.'}</p>}
+          {cd.force.map((f) => f.ref && <PersonCard key={f.ref.id} p={f.ref} line={f.inside ? 'Yours. He calls before they come.' : undefined} quirk={f.weakness ? `${cap(f.weakness)}.` : undefined} deeds={f.actions.length > 0 && <Deeds list={f.actions.map(deedOf)} run={run(f.actions)} />} />)}
+          <Sub>Witnesses</Sub>
+          {cd.witnesses.length === 0 && <p className="nothing">Nobody is talking to them that you know of.</p>}
+          {cd.witnesses.map((x) => <PersonCard key={x.ref.id} p={x.ref} line={x.actions.length ? cap(x.ref.role) : `Only a child. You leave ${x.ref.sex === 'f' ? 'her' : 'him'} alone.`} deeds={x.actions.length > 0 && <Deeds list={x.actions.map(deedOf)} run={run(x.actions)} />} />)}
         </div>
         <div>
-          <div className="tab-label"><span>THE CRACKDOWN, AS IT GOES</span></div>
-          {cd.log.map((l, i) => <div key={i} className={`clip log-${l.front}`}><div className="when"><span>{l.date}</span><span>{FRONT_TAG[l.front]}</span></div>{l.text}</div>)}
+          {cd.rivals.length > 0 && <><Sub tip="An address in an envelope with no name on it. Feeding a family to the government is the one thing that the others never forgive.">Who else they’d like</Sub>
+            {cd.rivals.map((r) => <div key={r.id} className="war-row"><div><b>{cap(typo(r.name))}</b><span>{cap(r.kind)}.</span></div>{r.fed ? <i>given</i> : <Deeds list={r.actions.map((a) => ({ ...deedOf(a), label: 'Give them up', hint: '' }))} run={run(r.actions)} />}</div>)}</>}
+          <Sub>So far</Sub>
+          {cd.log.map((l, i) => <div key={i} className="war-day"><Hover tip={FRONT_TAG[l.front]}>{l.date}</Hover>{typo(l.text)}</div>)}
         </div>
       </div>
-    </section>
+    </div>
   );
 }
