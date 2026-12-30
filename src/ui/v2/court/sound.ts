@@ -19,12 +19,29 @@ const TUNES: Record<string, Tune> = {
     if (j === 2 || j === 6) o.hiss('bandpass', 2100, t, 0.2, 0.002, 0.12, o.band); if (j === 0 || j === 3) o.wave('sine', 120, t, 0.5, 0.002, 0.13, o.band, 0, 45);
     o.hiss('highpass', 7600, t, 0.028, 0.002, 0.035, o.band); if (CHASE_TOP[i]) { o.pluck(CHASE_TOP[i], t, 0.11); o.pluck(CHASE_TOP[i] - 12, t, 0.08); } if (j === 0) for (const m of [0, 7]) o.pluck(r + 24 + m, t, 0.07);
   } },
+  // the long nights: iron on iron, water on wood, a hot street with nothing working, a room where everybody is listening
+  rails: { bpm: 100, steps: 16, play: (o, i, t) => { if (i % 8 === 0 || i % 8 === 1) { o.hiss('bandpass', i % 8 ? 620 : 480, t, 0.16, 0.002, 0.07, o.band, 2); o.wave('sine', 74, t, 0.2, 0.002, 0.1, o.band, 0, 50); } if (i % 4 === 0) o.hiss('lowpass', 260, t, 0.11, 0.3, 0.9, o.band); if (i % 2) o.hiss('highpass', 5200, t, 0.012, 0.02, 0.2, o.band); if (i === 0) o.bow(45, t, 0.03, 4); } },
+  sea: { bpm: 40, steps: 32, play: (o, i, t) => { if (i % 4 === 0) o.hiss('lowpass', 420, t, 0.2, 0.9, 1.5, o.band); if (i % 8 === 3) o.hiss('bandpass', 1500, t, 0.03, 0.5, 0.9, o.band); if (i % 6 === 5) o.wave('sine', 190, t, 0.05, 0.02, 0.16, o.band, 0, 120); if (i === 20) FX.horn(o, t, 0); if (i % 16 === 0) o.bow(38, t, 0.045, 6); } },
+  heat: { bpm: 90, steps: 32, play: (o, i, t) => { if (i % 2 === 0) for (const q of [0, 0.03, 0.06]) o.wave('sine', 4300, t + q, 0.012, 0.004, 0.018, o.band); if (i % 16 === 6) o.wave('sine', 520, t, 0.018, 0.6, 1.4, o.band, 0, 760); if (i % 16 === 0) { o.bass(33, t, 0.2); o.bow(45, t, 0.028, 5); } if (i === 25) o.hiss('highpass', 2600, t, 0.05, 0.002, 0.3, o.band); } },
+  room: { bpm: 54, steps: 16, play: (o, i, t) => { if (i % 2 === 0) o.hiss('highpass', 3600, t, 0.03, 0.001, 0.02, o.band, 2); if (i % 8 === 0) o.wave('sine', 62, t, 0.24, 0.01, 0.2, o.band, 0, 42); if (i % 8 === 1) o.wave('sine', 58, t, 0.16, 0.01, 0.2, o.band, 0, 40); if (i === 0) o.bow(41, t, 0.045, 6); if (i === 8) o.bow(44, t, 0.04, 6); } },
   hush: { bpm: 60, steps: 16, play: (o, i, t) => { if (i % 2 === 0) o.hiss('highpass', 3800, t, i % 4 ? 0.04 : 0.065, 0.001, 0.02, o.band, 2); if (i === 0) o.bow(50, t, 0.035, 5); if (i === 8) o.bow(53, t, 0.03, 5); } },
 };
 const FX: Record<string, (o: Room, t: number, n: number) => void> = {
   blip: (o, t, n) => o.wave('triangle', n || 330, t, 0.07, 0.002, 0.03, o.out, 1800),
   page: (o, t) => { o.hiss('bandpass', 2600, t, 0.22, 0.03, 0.16, o.out); o.hiss('lowpass', 700, t + 0.18, 0.2, 0.004, 0.07, o.out); },
   ask: (o, t) => o.wave('triangle', 520, t, 0.16, 0.003, 0.09, o.out),
+  horn: (o, t) => { for (const f of [87, 88.4]) o.wave('sawtooth', f, t, 0.16, 0.18, 1.7, o.out, 380); },
+  bell: (o, t) => { for (const q of [0, 0.22]) for (const [f, v] of [[1180, 0.2], [2370, 0.08]]) o.wave('sine', f, t + q, v, 0.002, 0.5, o.out); },
+  phone: (o, t) => { for (let i = 0; i < 26; i++) o.wave('sine', i % 2 ? 1330 : 1080, t + i * 0.04 + (i > 12 ? 0.35 : 0), 0.13, 0.003, 0.05, o.out); },
+  siren: (o, t) => { for (const q of [0, 0.9]) { o.wave('triangle', 430, t + q, 0.09, 0.2, 0.7, o.out, 1500, 880); } },
+  shot: (o, t) => { o.hiss('lowpass', 2600, t, 1, 0.001, 0.16, o.out); o.wave('sine', 110, t, 0.9, 0.001, 0.22, o.out, 0, 30); o.hiss('bandpass', 700, t + 0.12, 0.2, 0.05, 0.7, o.out); },
+  glass: (o, t) => { o.hiss('highpass', 4200, t, 0.5, 0.001, 0.14, o.out); for (let i = 0; i < 7; i++) o.wave('sine', 2300 + ((i * 731) % 2600), t + 0.04 + i * 0.05, 0.07, 0.001, 0.16, o.out); },
+  match: (o, t) => { o.hiss('highpass', 2800, t, 0.24, 0.05, 0.2, o.out); o.hiss('bandpass', 900, t + 0.14, 0.12, 0.08, 0.6, o.out); },
+  knock: (o, t) => { for (const q of [0, 0.19, 0.38]) { o.wave('sine', 170, t + q, 0.5, 0.001, 0.09, o.out, 0, 90); o.hiss('lowpass', 1100, t + q, 0.25, 0.001, 0.04, o.out); } },
+  flash: (o, t) => { o.hiss('highpass', 3000, t, 0.4, 0.001, 0.05, o.out); o.hiss('bandpass', 1200, t + 0.03, 0.14, 0.02, 0.4, o.out); },
+  engine: (o, t) => { for (let i = 0; i < 16; i++) o.wave('sawtooth', 52 + i * 0.8, t + i * 0.085, 0.16, 0.01, 0.07, o.out, 300); },
+  coin: (o, t) => { for (const [q, f] of [[0, 2600], [0.07, 3400], [0.13, 2900]]) o.wave('sine', f, t + q, 0.12, 0.001, 0.12, o.out); },
+  water: (o, t) => { o.hiss('lowpass', 900, t, 0.35, 0.05, 0.5, o.out); o.hiss('bandpass', 2200, t + 0.1, 0.1, 0.05, 0.4, o.out); },
   shut: (o, t) => { o.wave('sine', 150, t, 0.6, 0.002, 0.14, o.out, 0, 60); o.hiss('lowpass', 900, t, 0.35, 0.001, 0.06, o.out); },
   slam: (o, t) => { o.wave('sine', 130, t, 1, 0.002, 0.5, o.out, 0, 34); o.hiss('lowpass', 1700, t, 0.8, 0.001, 0.2, o.out); o.hiss('highpass', 3000, t, 0.2, 0.001, 0.07, o.out); },
   gavel: (o, t) => { for (const q of [0, 0.24]) { o.wave('sine', 310, t + q, 0.55, 0.001, 0.08, o.out, 0, 150); o.hiss('bandpass', 1300, t + q, 0.5, 0.001, 0.05, o.out); } },

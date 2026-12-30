@@ -52,7 +52,7 @@ export interface StoryDef {
   later?: Record<string, Part>;
   needs?: readonly string[];
   years?: readonly [number, number];
-  /** The first chapter. A name that is in `doors` is settled on the day, by how things stand. */
+  /** The first chapter. A name that is in `doors` is settled on the day, by how things stand. A door that says '' is the end of it. */
   first: string;
   doors?: Record<string, (s: Stage) => string>;
   deeds?: Record<string, (s: Stage) => void>;
@@ -154,6 +154,7 @@ function remembers(c: Ctx, r: RunV2, ending: string) {
 export function tellNext(c: Ctx, r: RunV2) {
   const { w } = c, story = STORIES.get(r.story); if (!story || r.next === undefined) return;
   const s = story.stage(c, r), key = story.def.doors?.[r.next]?.(s) ?? r.next, ch = story.chapters[key];
+  if (key === '') { finish(c, r, r.said[r.said.length - 1]?.split(':').pop() ?? 'over'); return; }
   const gone = (def: ChapterDef) => def.with?.some((k) => r.cast[k] !== undefined && !free(w, s.p(k)));
   // somebody is away, or inside: it can wait for him for a while
   if (ch && gone(ch.own) && ch.own.with!.every((k) => r.cast[k] === undefined || isAlive(s.p(k))) && w.day - r.day < 45) return;

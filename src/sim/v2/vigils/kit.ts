@@ -2,23 +2,22 @@
 // gauge or two, whoever is there, what he brought with him, and something in front of him that he has to do something about. Which one it is
 // comes from `data/`, one file each, written in the same way as a set piece: a beat is words and answers, an answer has results.
 //
-// This file knows no vigil, no story and no picture. A story puts one on with `Opens` and looks at how it went with `vigilEnd`. The page
-// (ui/v2/vigils) draws whichever is on. Read "A night by the hour" in docs/STORIES.md before writing one.
+// This file knows no vigil, no story and no picture. A story puts one on with `Opens`, and afterwards has how it went in its cast, by the
+// vigil's key: [tram:soup? ...]. The page (ui/v2/vigils) draws whichever is on. Read "A night by the hour" in docs/STORIES.md before writing one.
 import type { Answer, Outcome } from '../../cards/card';
 import { Result, type Does } from '../../cards/results';
-import { openLines, speak, type Say } from '../../cards/say';
+import { addWords, openLines, speak, type Say } from '../../cards/say';
 import { Stage, type When } from '../../cards/stage';
 import { director, type Cast, type Part } from '../../director';
 import { dollars, Later } from '../../directors/parts';
 import type { Mood } from '../../face';
+import { MEMORIES } from '../data/memories';
 import { free, isAlive, lim, me, P, v2, yearOf, type Ctx, type Person, type World } from '../kit';
 import { runOf } from '../scenes/kit';
 import type { VigilV2 } from './types';
 
 export const vigilOf = (w: World): VigilV2 | undefined => w.v2?.vigil;
 export const keeping = (w: World) => !!w.v2?.vigil && !w.v2.vigil.over;
-/** How the last one went, if it was that one. */
-export const vigilEnd = (w: World, key: string): string | undefined => (w.v2?.vigil?.key === key ? w.v2.vigil.end : undefined);
 
 export interface GaugeDef {
   /** What it's called on the strip, and the helper on it: what moves it, and what happens when it's gone. */
@@ -36,15 +35,17 @@ export interface VigilAnswer extends Answer {
   needs?: string;
   /** Whoever it's about. In its words, and in what comes of it, {one} is that person. */
   of?: number;
-  /** How likely it is isn't shown. (It is, as a rule: in words, with `why` as the helper.) */
-  blind?: boolean; why?: string;
+  /** How likely it is isn't shown. It is, as a rule: in words, with `why` as the helper that says what it goes by. An answer whose chance would
+   *  give away what he hasn't found out has to be blind. */
+  blind?: boolean; why?: Say;
   /** It hurts somebody, or can't be taken back: pressed twice, and `sure` is what the second press says. */
   hard?: boolean; sure?: string;
   /** Once in the whole vigil. */
   once?: boolean;
   /** Where it is in the picture, for a drawing that can be pressed. */
   spot?: string;
-  /** What it sounds like: page, ask, shut, slam, gavel, heart, crowd, fall, blip. */
+  /** What it sounds like: page, ask, shut, slam, gavel, heart, crowd, gasp, fall, horn, bell, phone, siren, shot, glass, match, knock, flash,
+   *  engine, coin, water (ui/v2/court/sound.ts). */
   noise?: string;
 }
 export interface BeatDef {
@@ -56,8 +57,10 @@ export interface BeatDef {
   /** Whoever is in front of him, and how they look. */
   who?: string | ((s: Play) => number | undefined); mood?: Mood | ((s: Play) => Mood);
   answers: Record<string, VigilAnswer> | ((s: Play) => Record<string, VigilAnswer>);
-  /** It comes by itself: at this step of the strip, or between these two, if this is so. Once, unless `again`. */
+  /** It comes by itself: at this step of the strip, or on one of the steps between these two, if this is so. Once, unless `again`. */
   at?: number | readonly [number, number]; if?: When; weight?: number; again?: boolean;
+  /** Before anything else that is due. */
+  now?: boolean;
   noise?: string;
 }
 export interface EndDef {
@@ -77,8 +80,8 @@ export interface VigilDef {
   later?: Record<string, Part>;
   /** The head: what this is, and where and when. */
   title: Say; where: Say;
-  /** The strip: hours, courses, days, months. And the helper on it. */
-  clock: readonly string[]; clockTip: string;
+  /** The strip: hours, courses, days, stops. As many of them every time that it's asked. And the helper on it. */
+  clock: readonly string[] | ((s: Play) => readonly string[]); clockTip: string;
   gauges?: Record<string, GaugeDef>;
   things?: Record<string, ThingDef>;
   /** Puts everybody where they are, hides what's hidden (`s.x.gun = 12`), hands him what he's earned (`s.gets('lamp')`). */
@@ -100,10 +103,12 @@ export interface VigilDef {
   sense: (s: Play, open: string[]) => string;
   /** What "Leave it to them" means here. And walking out, if he can: how it ends, what's said about it, and what the second press says. */
   leave?: string; walk?: { end: string; tip: string; sure: string };
-  /** What is under it: hush, press, court, chase. */
+  /** What is under it: hush, rails, sea, heat, room, press, court, chase. */
   tune?: string;
   /** What the story that put it on is told afterwards: names in `x`. */
   gives?: readonly string[];
+  /** How people remember what is done in it, as in data/memories.ts. */
+  memories?: Record<string, string>;
   /** For the Back Room and the check: what has to be so before there's anything for it to be about. */
   arranges?: (c: Ctx) => void;
 }
@@ -111,7 +116,7 @@ export interface VigilDef {
 export class Vigil {
   /** Who it can't begin without, and everybody that it may talk about. */
   readonly parts: Record<string, Part>; readonly all: Record<string, Part>;
-  constructor(readonly key: string, readonly def: VigilDef) { this.parts = def.cast ?? {}; this.all = { ...def.cast, ...def.later, one: new Later() }; VIGILS.set(key, this); }
+  constructor(readonly key: string, readonly def: VigilDef) { this.parts = def.cast ?? {}; this.all = { ...def.cast, ...def.later, one: new Later() }; Object.assign(MEMORIES, def.memories); VIGILS.set(key, this); }
 }
 export const VIGILS = new Map<string, Vigil>();
 
@@ -121,8 +126,10 @@ export class Play extends Stage {
   goes?: string;
   constructor(c: Ctx, readonly v: VigilV2, readonly vigil: Vigil) { super(c, v.x, vigil.all); }
   get at() { return this.v.at; }
+  private strip?: readonly string[];
+  get clock(): readonly string[] { return (this.strip ??= typeof this.vigil.def.clock === 'function' ? this.vigil.def.clock(this) : this.vigil.def.clock); }
   /** How many steps of the strip are left after this one. */
-  get left() { return this.vigil.def.clock.length - 1 - this.v.at; }
+  get left() { return this.clock.length - 1 - this.v.at; }
   g(k: string) { return this.v.g[k] ?? 0; }
   add(k: string, by: number) { this.v.g[k] = lim(this.g(k) + by); }
   has(thing: string) { return this.v.have.includes(thing); }
@@ -142,13 +149,15 @@ export class Play extends Stage {
   log(line: string, one?: number) { this.v.log.push(this.say(line, one)); }
   mark(line: string, one?: number) { const t = this.say(line, one); if (!this.v.marks.includes(t)) this.v.marks.push(t); }
   /** Time goes by. */
-  pass(n = 1) { for (let i = 0; i < n && !this.v.end; i++) { if (this.v.at < this.vigil.def.clock.length - 1) this.v.at++; this.vigil.def.hour?.(this); } }
+  pass(n = 1) { for (let i = 0; i < n && !this.v.end; i++) { if (this.left > 0) this.v.at++; this.vigil.def.hour?.(this); } }
   to(beat: string) { this.goes = beat; }
   /** It's over. What the ending does is done now, once. */
   end(key: string) { if (this.v.end) return; const e = this.vigil.def.ends[key]; if (!e) throw new Error(`${this.vigil.key} has no ending called "${key}"`); this.v.end = key; perform(this, e.does); }
 }
+// {now} is where the strip is, and {next} is the step after it
+addWords({ now: (s) => (s instanceof Play ? s.clock[s.at] : 'now'), next: (s) => (s instanceof Play ? s.clock[Math.min(s.at + 1, s.clock.length - 1)] : 'later') });
 const perform = (s: Stage, does: readonly Does[] = []) => { for (const d of does) if (typeof d === 'function') d(s); else d.run(s); };
-const playOf = (c: Ctx): Play | undefined => { const v = vigilOf(c.w), vigil = v && VIGILS.get(v.key); return v && vigil ? new Play(c, v, vigil) : undefined; };
+export const playOf = (c: Ctx): Play | undefined => { const v = vigilOf(c.w), vigil = v && VIGILS.get(v.key); return v && vigil ? new Play(c, v, vigil) : undefined; };
 
 /** Puts one on. The people who are named already keep their parts, whoever they are by now, and the casting office finds the rest. */
 export function openVigil(c: Ctx, vigil: Vigil, given: Cast = {}): boolean {
@@ -181,7 +190,7 @@ const line = (s: Play, say: Say | undefined, one?: number) => (say === undefined
 
 /** Whatever comes up by itself at this hour, if there's anything that he hasn't been through. */
 function due(s: Play): string | undefined {
-  const here = Object.entries(s.vigil.def.beats).filter(([k, b]) => { if (b.at === undefined || (!b.again && s.seen(k))) return false; const [a, z] = typeof b.at === 'number' ? [b.at, b.at] : b.at; return s.at >= a && s.at <= z && s.holds(b.if); });
+  const all = Object.entries(s.vigil.def.beats).filter(([k, b]) => { if (b.at === undefined || (!b.again && s.seen(k))) return false; const [a, z] = typeof b.at === 'number' ? [b.at, b.at] : b.at; return s.at >= a && s.at <= z && s.holds(b.if) && (b.now || s.rng.chance(1 / (z - s.at + 1))); }), now = all.filter(([, b]) => b.now), here = now.length ? now : all;
   return here.length ? s.rng.weighted(here.map(([k]) => k), (k) => s.vigil.def.beats[k].weight ?? 1) : undefined;
 }
 /** He does one of the things that he can do. What came of it is on the page, and something else is in front of him. */
@@ -208,10 +217,11 @@ export function byItself(c: Ctx) {
   const s = playOf(c); if (s && !s.v.end) s.end(Object.keys(s.vigil.def.ends)[0]);
 }
 export function walkOut(c: Ctx) { const s = playOf(c), walk = s?.vigil.def.walk; if (s && walk && !s.v.end) { s.v.came = undefined; s.end(walk.end); } }
-/** He goes home, and whoever put it on is told how it went. */
+/** He goes home, and the story that put it on is told how it went: how it ended, by its key ([tram:soup? ...], said('tram:soup')), and whatever it `gives`. */
 export function goHome(c: Ctx) {
-  const s = playOf(c); if (!s || !s.v.end) return; s.v.over = true; const r = runOf(c.w, s.v.run);
-  if (r) for (const k of s.vigil.def.gives ?? []) if (s.x[k] !== undefined) r.cast[k] = s.x[k];
+  const s = playOf(c); if (!s || !s.v.end) return; s.v.over = true; const r = runOf(c.w, s.v.run); if (!r) return;
+  for (const k of s.vigil.def.gives ?? []) if (s.x[k] !== undefined) r.cast[k] = s.x[k];
+  r.cast[s.v.key] = s.v.end; r.said.push(`${s.v.key}:${s.v.end}`);
 }
 
 // ---------------------------------------------------------------- the page
@@ -219,14 +229,16 @@ export function goHome(c: Ctx) {
 export function vigilView(c: Ctx) {
   const s = playOf(c); if (!s || s.v.over) return null; const { v, vigil: { def } } = s, e = v.end ? def.ends[v.end] : undefined, b = e ? undefined : beatOf(s);
   const who = b?.who === undefined ? undefined : typeof b.who === 'function' ? b.who(s) : s.p(b.who)?.id;
+  const seats = def.seats ? def.seats(s) : v.people.map((id) => ({ id })), says = b?.says && s.there(b.says.who) ? s.p(b.says.who)!.id : undefined;
   return {
-    key: v.key, year: yearOf(c.w.day), title: line(s, def.title)!, where: line(s, def.where)!, tune: def.tune ?? 'hush', self: { id: s.you.id },
-    clock: { list: [...def.clock], at: v.at, tip: def.clockTip },
+    // everybody who's in front of him has a face, whatever else he knows of them
+    inRoom: [...seats.map((q) => q.id), who, says], key: v.key, year: yearOf(c.w.day), title: line(s, def.title)!, where: line(s, def.where)!, tune: def.tune ?? 'hush', self: { id: s.you.id },
+    clock: { list: [...s.clock], at: v.at, tip: def.clockTip },
     gauges: Object.entries(def.gauges ?? {}).map(([k, g]) => { const n = s.g(k), [side, at] = g.red ?? ['below', 25]; return { key: k, label: g.label, tip: g.tip, n: Math.round(n / 5) * 5, word: (g.words.find(([top]) => n <= top) ?? g.words[g.words.length - 1])[1], red: side === 'below' ? n < at : n > at }; }),
     have: v.have.map((k) => ({ key: k, ...(def.things?.[k] ?? { label: k, tip: '' }) })), notes: v.notes, log: v.log.slice(-6), came: v.came,
-    people: def.seats ? def.seats(s) : v.people.map((id) => ({ id })), drawn: def.drawn?.(s) ?? {},
-    beat: b && { key: v.beat, n: v.seen.length, title: line(s, b.title), words: line(s, b.words)!, says: b.says && s.there(b.says.who) ? { who: { id: s.p(b.says.who)!.id }, t: line(s, b.says.t)! } : undefined, who: who === undefined ? undefined : { id: who, mood: typeof b.mood === 'function' ? b.mood(s) : b.mood }, noise: b.noise },
-    answers: b ? answersOf(s).map(({ key, a, off }) => { const p = a.blind ? undefined : oddsOf(s, a), cost = costs(s, a); return { key, say: line(s, a.say, a.of)!, hint: line(s, a.hint, a.of), off, odds: p, why: a.why, money: cost > 0 ? Math.round(cost) : undefined, hard: a.hard, sure: a.sure, of: a.of, spot: a.spot, noise: a.noise }; }) : [],
+    people: seats as { id: number; note?: string; mood?: Mood; gone?: boolean; stamp?: string; good?: boolean }[], drawn: def.drawn?.(s) ?? {},
+    beat: b && { key: v.beat, n: v.seen.length, title: line(s, b.title), words: line(s, b.words)!, says: says === undefined ? undefined : { who: { id: says }, t: line(s, b.says!.t)! }, who: who === undefined ? undefined : { id: who, mood: typeof b.mood === 'function' ? b.mood(s) : b.mood }, noise: b.noise },
+    answers: b ? answersOf(s).map(({ key, a, off }) => { const p = a.blind ? undefined : oddsOf(s, a), cost = costs(s, a); return { key, say: line(s, a.say, a.of)!, hint: line(s, a.hint, a.of), off, odds: p, why: line(s, a.why, a.of), money: cost > 0 ? Math.round(cost) : undefined, hard: a.hard, sure: a.sure, of: a.of, spot: a.spot, noise: a.noise }; }) : [],
     leave: def.leave, walk: def.walk && { tip: def.walk.tip, sure: def.walk.sure },
     end: e && { key: v.end!, word: e.word, good: e.good, words: line(s, e.words)!, marks: v.marks, home: e.home ?? 'Go home' },
   };

@@ -50,6 +50,7 @@
     "check:economy": "tsx src/headless/economy.ts 4242",
     "check:jobs": "tsx src/headless/jobs.ts 4242",
     "check:scenes": "tsx src/headless/v2scenes.ts 4242 6 30",
+    "check:vigils": "tsx src/headless/v2vigils.ts 4242 3 60",
     "check:books": "tsx src/headless/v2books.ts 4242 3 8 24",
     "check:practice": "tsx src/headless/v2practice.ts 4242 2 8 14",
     "check:fiddle": "tsx src/headless/v2fiddle.ts",
