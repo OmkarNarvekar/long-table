@@ -78,7 +78,7 @@ export const WOODS = new Vigil('woods', {
   gauges: {
     near: { label: 'How near they are', tip: 'A line of state troopers is going over the ground, one place after another. They don\'t go back to where they\'ve looked. Noise brings them on, and water doesn\'t.', start: 20, words: [[24, 'a whistle, a long way off'], [49, 'you can hear them talking'], [74, 'you can hear their boots'], [100, 'you can smell the tobacco']], red: ['above', 70] },
     cold: { label: 'The cold', tip: 'Wet leaves, and town shoes. A coat slows it, and so do a cow, a cat and a kitchen. If it gets all the way, you\'ll sit down for a minute and not get up.', start: 6, words: [[24, 'you\'ve been colder'], [49, 'your feet are wet'], [74, 'you can\'t feel your hands'], [100, 'you\'re thinking of sitting down']], red: ['above', 65] },
-    breath: { label: 'The old man\'s breath', tip: 'He has a bad heart and he won\'t mention it. Walking takes it out of him, and hills, and hurrying. A rest puts some back, and so does your arm.', start: 78, words: [[24, 'he\'s stopped talking'], [49, 'he stops at every gate'], [74, 'he\'d like you to slow down'], [100, 'he\'s telling you a story']], red: ['below', 30] },
+    breath: { label: 'The old man\'s breath', tip: 'He has a bad heart and he won\'t mention it. Walking takes it out of him, and hills, and hurrying. A rest puts some back, and so does your arm.', start: 64, words: [[24, 'he\'s stopped talking'], [49, 'he stops at every gate'], [74, 'he\'d like you to slow down'], [100, 'he\'s telling you a story']], red: ['below', 30] },
   },
   things: {
     boots: { label: 'Stout boots', tip: 'Under your good trousers. Your feet are dry, and nobody else\'s are. Somebody will notice that, sooner or later.' },
@@ -325,7 +325,7 @@ export const WOODS = new Vigil('woods', {
       }),
     },
     heart: {
-      at: [0, 24], now: true, if: (q) => withOld(q) && (q as Play).g('breath') <= 4, noise: 'heart',
+      at: [0, 24], now: true, if: (q) => withOld(q) && (q as Play).g('breath') <= 8, noise: 'heart',
       words: `{old.first} says, "One moment," and sits down where he is, on the ground, in his good trousers. He's the colour of the sky. He has got his hat on his knees, and he's holding it by the brim with both hands.\n\nThere's one doctor for eleven miles, and he's standing at the road block with the police, in case anybody falls over.`,
       who: 'old', mood: 'grief',
       answers: {
