@@ -1,5 +1,6 @@
 // The lawyer: a start that belongs to nobody, the sub-director that brings what happens to somebody who practises, and the month. The table is
 // in table.ts, the day that a paper is read out in reading.ts, the jury in panel.ts, and whoever is on the stairs in callers.ts.
+import { heard, unheard } from '../../again';
 import { FIRST } from '../../data/names';
 import { Card } from '../../cards/card';
 import { director, SubDirector, type Pitch, type Scene, type StandIn } from '../../director';
@@ -17,7 +18,7 @@ import { casesNow } from '../court/state';
 import { acts, era, free, isAlive, lim, me, mine, P, pay, raise, v2, yearOf, $, type Ctx, type Part, type World } from '../kit';
 import { gameOf } from '../small';
 import { caseCaller, opponent, paperCaller, stairs } from './callers';
-import { DECK, SENT, wants, type LawCard } from './data/deck';
+import { DECK, ERRANDS, SENT, wants, type LawCard } from './data/deck';
 import { paperOf } from './data/papers';
 import { call, pressPanel, seatable } from './panel';
 import { arrive, dueNow, pressReading, unread } from './reading';
@@ -84,7 +85,7 @@ function asking(c: Ctx): Offer[] {
   const f = b.family, top = f && P(w, f.boss);
   if (f && top && top.id !== p.id && isAlive(top) && !isInside(w, top)) {
     if (p.outfitId === null && f.trust > 72 && w.day - f.since > 1500 && !b.had.chair && rng.chance(0.22)) out.push({ kind: 'v2_p_chair', with: { who: top.id }, weight: 2, matters: 0.8, taken: () => { b.had.chair = w.day; } });
-    if (w.day - (b.had.work ?? -999) > 190 && rng.chance(0.26)) for (const kind of ['v2_p_company', 'v2_p_errand']) out.push({ kind, with: { who: top.id }, taken: () => { b.had.work = w.day; } });
+    if (w.day - (b.had.work ?? -999) > 190 && rng.chance(0.26)) { const what = unheard(c, 'p:errand', ERRANDS); for (const kind of ['v2_p_company', 'v2_p_errand']) out.push({ kind, with: { who: top.id, ...(kind === 'v2_p_errand' ? { what } : {}) }, taken: () => { b.had.work = w.day; if (kind === 'v2_p_errand') heard(w, 'p:errand', ERRANDS, what); } }); }
   }
   if (!f && b.name >= 26 && w.day - b.since > 450 && w.day - (b.had.family ?? -9999) > 1800 && (b.had.asked ?? 0) < 3 && rng.chance(0.28)) { const big = P(w, (mine(w) ?? wants(w))?.boss); if (big && big.id !== p.id && isAlive(big)) out.push({ kind: 'v2_p_family', with: { who: big.id }, matters: 0.8, taken: () => { b.had.family = w.day; b.had.asked = (b.had.asked ?? 0) + 1; } }); }
   if (!f && b.name >= 74 && b.had.bench === undefined && p.outfitId === null && w.day - (b.had.robe ?? -9999) > 2400 && rng.chance(0.17)) out.push({ kind: 'v2_p_bench', matters: 0.8, taken: () => { b.had.robe = w.day; } });
