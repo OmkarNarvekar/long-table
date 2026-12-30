@@ -1,13 +1,13 @@
 // The set pieces, played from the first chapter to the last, with other people in them each time. Everything that is said is linted, every
 // chapter and every answer has to turn up, nobody in it may be made up, and the save has to stay plain.
-//   npx tsx src/headless/v2scenes.ts [seed=4242] [cities=4] [lives in each=30]
+//   npx tsx src/headless/v2scenes.ts [seed=4242] [cities=4] [lives in each=30]      (twice as quick: node scripts/quick.mjs, and the same)
 import { installV2 } from '../sim/v2';
 import { cityIn } from './aged';
 import { isAlive } from '../sim/world';
 import { dinnerOf, dining } from '../sim/v2/dinner/kit';
 import { onAir } from '../sim/v2/tape/kit';
 import { answersOf, byItself, choose, goHome, keeping, Opens, playOf } from '../sim/v2/vigils/kit';
-import { me, mine, v2, yearOf, type Ctx } from '../sim/v2/kit';
+import { free, me, mine, v2, yearOf, type Ctx } from '../sim/v2/kit';
 import { ASKS } from '../sim/v2/annex/asks';
 import { LONG_STORIES } from '../sim/v2/annex/long';
 import { annexOf } from '../sim/v2/annex/state';
@@ -28,14 +28,20 @@ const PATHS = ['soldier', 'married', 'born', 'godson'], HERITAGE = ['italian', '
 const only = process.env.ONLY;
 /** The answers that put on a night by the hour. A dozen different things can come of one, so they're chosen far more often than the others. */
 const opens = new Set([...STORIES.values()].flatMap((s) => Object.values(s.chapters).flatMap((ch) => Object.entries(ch.own.answers).filter(([, a]) => [a, ...(a.goes ?? [])].some((o) => o.does?.some((d) => d instanceof Opens))).map(([k]) => `${ch.id}:${k}`))));
+/** A city is used for a few lives before it's read again, because reading it takes longer than a life in it. Whatever one life did to it is
+ *  there in the next, as it would be. It's read again at once if the player is dead, locked up, or isn't what he was. */
+const REUSE = Number(process.env.REUSE ?? 5);
 const often = (k: string) => (seen[k] ?? 0) / (opens.has(k) ? 8 : 1);
 for (let n = 0; n < cities; n++) {
   if (only !== undefined && Number(only) !== n) continue;
   const h = cityIn(YEARS[n % YEARS.length], seed + n, PATHS[n % PATHS.length], HERITAGE[n % 3]);
   const start = h.w!, fresh = JSON.stringify({ ...start, idx: undefined });
   const ours = [...SET_PIECES, ...ASKS, ...LONG_STORIES].filter((s) => { if (process.env.STORY && s.id !== process.env.STORY) return false; const y = yearOf(start.day), [a, b] = s.def.years ?? [0, 9999]; return y >= a && y <= b; }); if (!ours.length) continue;
+  const was = me(start), before = [was.id, was.rank, was.outfitId].join(), v2Before = JSON.stringify([start.v2?.scenes, start.v2?.annex]);
   for (let life = 0; life < lives; life++) {
-    h.load(JSON.parse(fresh) as World); const w = h.w!, c = (h as unknown as { c: Ctx }).c, rng = c.rng; for (let i = 0; i < life * 3 + n; i++) rng.next();
+    const now = me(h.w!); if (life % REUSE === 0 || !isAlive(now) || !free(h.w!, now) || [now.id, now.rank, now.outfitId].join() !== before) h.load(JSON.parse(fresh) as World);
+    else { const [scenes, annex] = JSON.parse(v2Before.replace(/undefined/g, 'null')) as unknown[]; Object.assign(h.w!.v2!, { scenes: scenes ?? undefined, annex: annex ?? undefined, vigil: undefined, tape: undefined, dinner: undefined }); h.w!.player.talk = undefined; }
+    const w = h.w!, c = (h as unknown as { c: Ctx }).c, rng = c.rng; for (let i = 0; i < life * 3 + n; i++) rng.next();
     for (const p of Object.values(w.people)) if (p.id === me(w).id) { p.wealth = 50000; if (life % 2 === 0) p.rep.honour = 40; }
     const story: Story = ours[Math.floor(life / 2 + (life % 2) * (ours.length > 1 ? 1 : 0)) % ours.length]; if (w.pending.length) w.pending = [];
     story.def.arranges?.(c); if (!begin(c, story)) { short++; continue; } told.add(story.id);
