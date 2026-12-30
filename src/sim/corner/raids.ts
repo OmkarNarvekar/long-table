@@ -16,13 +16,13 @@ import { crewMen, ownMen } from '../crews';
 import { GUARD, groundDef, outNow, sendOut } from '../out';
 import { members } from '../outfits';
 import { addHeat, claimVenue, moveSentiment, sentiment } from '../street';
-import { first, He, he, him, his, nm } from '../text';
+import { first, He, he, him, his, nm, numberWord } from '../text';
 import type { Operation, Person, Venue, World } from '../types';
 import { outfitHold } from '../unions';
 import { hatred, hoursFor, isAlive, isInside, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from '../world';
 import { ref } from '../view';
 import type { PersonRef } from '../viewtypes';
-import { $, busy, cap, cornerOf, deed, era, lim, mark, me, odds, oldMan, once, pct, rest, rested, say, spend, tale } from './kit';
+import { $, busy, cap, cornerOf, deed, era, fresh, lim, mark, me, odds, oldMan, once, pct, rest, rested, say, spend, tale } from './kit';
 import { TYPES, typeOf } from './types2';
 import type { Foe, Raid } from './types';
 
@@ -39,35 +39,36 @@ export const ownPlaces = (w: World): Venue[] => w.venues.filter((v) => ownPlace(
 
 // ---------------------------------------------------------------- how a place stands
 
-export interface Line { t: string; n: number }
+/** One thing that stands between them and the place. `how` is what it's called when the night is told: "Mario Russo on the door". */
+export interface Line { t: string; n: number; how?: string }
 const staff = (w: World, v: Venue): Person[] => (v.book?.on ? POSTS.map((k) => P(w, v.book!.posts[k])) : []).filter((p): p is Person => !!p && isAlive(p) && !isInside(w, p) && !(p.away && p.away.until > w.day));
 const has = (v: Venue, k: string) => !!v.book?.fit.some((x) => x === k);
 
 /** Everything that stands between a place and somebody who wants it. */
 export function defence(w: World, v: Venue, by: number | undefined, r?: Raid): { n: number; lines: Line[] } {
-  const out = outNow(w), pl = me(w), run = runner(w, v), lines: Line[] = [], add = (t: string, n: number) => { if (Math.abs(n) >= 0.3) lines.push({ t, n: Math.round(n * 10) / 10 }); };
+  const out = outNow(w), pl = me(w), run = runner(w, v), lines: Line[] = [], add = (t: string, n: number, how?: string) => { if (Math.abs(n) >= 0.3) lines.push({ t, n: Math.round(n * 10) / 10, how }); };
   const there = run && isAlive(run) && !isInside(w, run) && !out.has(run.id);
-  if (r?.self && isAlive(pl) && !isInside(w, pl)) add('You are standing there yourself', 3 + skill(pl, 'nerve') * 0.8);
-  if (there && !(r?.self && run.id === pl.id)) add(run.id === pl.id ? 'You mind it, and look in at night' : `${nm(run)}, who runs it`, skill(run, 'nerve') * (r?.self ? 0.3 : 0.8));
+  if (r?.self && isAlive(pl) && !isInside(w, pl)) add('You are standing there yourself', 3 + skill(pl, 'nerve') * 0.8, 'you on a chair facing the door');
+  if (there && !(r?.self && run.id === pl.id)) add(run.id === pl.id ? 'You mind it, and look in at night' : `${nm(run)}, who runs it`, skill(run, 'nerve') * (r?.self ? 0.3 : 0.8), run.id === pl.id ? 'you looking in on your way home' : nm(run));
   else if (!r?.self) add('Nobody is running it', 2);
   const men = staff(w, v).filter((p) => p.id !== run?.id && p.id !== r?.bought), door = v.book?.on ? P(w, v.book.posts.door) : undefined;
-  if (door && men.includes(door)) add(`${nm(door)} on the door`, 1 + skill(door, 'nerve') / 4);
+  if (door && men.includes(door)) add(`${nm(door)} on the door`, 1 + skill(door, 'nerve') / 4, `${nm(door)} on the door`);
   const rest = men.filter((p) => p !== door);
-  if (rest.length) add(rest.length === 1 ? 'One other on the staff' : `${rest.length} others on the staff`, rest.reduce((n, p) => n + 0.4 + skill(p, 'nerve') / 20, 0));
-  if (has(v, 'steel')) add(FITS.steel.label, 3);
-  if (has(v, 'gun')) add(FITS.gun.label, 5);
-  if (has(v, 'upstairs')) add(FITS.upstairs.label, 2);
-  if (has(v, 'buzzer')) add(r && !r.known ? 'The buzzer brings help' : FITS.buzzer.label, r && !r.known ? 4 : 1.5);
-  if ((v.guardUntil ?? 0) > w.day) add('Men are watching it', GUARD);
+  if (rest.length) add(rest.length === 1 ? 'One other on the staff' : `${rest.length} others on the staff`, rest.reduce((n, p) => n + 0.4 + skill(p, 'nerve') / 20, 0), rest.length === 1 ? nm(rest[0]) : `the ${numberWord(rest.length)} of them who work there`);
+  if (has(v, 'steel')) add(FITS.steel.label, 3, 'the steel door');
+  if (has(v, 'gun')) add(FITS.gun.label, 5, 'the gun under the counter');
+  if (has(v, 'upstairs')) add(FITS.upstairs.label, 2, 'whoever was awake upstairs');
+  if (has(v, 'buzzer')) add(r && !r.known ? 'The buzzer brings help' : FITS.buzzer.label, r && !r.known ? 4 : 1.5, 'the buzzer');
+  if ((v.guardUntil ?? 0) > w.day) add('Men are watching it', GUARD, 'the men in the car across the road');
   const s = v.owner !== undefined ? sentiment(w, v.hood, v.owner) : undefined;
-  if (s) add(s.respect > 0 ? 'The street would come out for you' : 'The street would watch', lim(s.respect / 18, -2, 4));
-  for (const id of r?.men ?? []) { const p = P(w, id); if (p && isAlive(p) && !isInside(w, p)) add(`${nm(p)}, sleeping there`, 1 + skill(p, 'nerve') / 4); }
-  if (r?.copper) add('A policeman outside', 5);
-  if (r?.bluff === 'weak' && ((r.men?.length ?? 0) > 0 || r.self)) add('They think that it is empty', 5);
+  if (s) add(s.respect > 0 ? 'The street would come out for you' : 'The street would watch', lim(s.respect / 18, -2, 4), s.respect > 0 ? 'the neighbours' : 'the street stood at its windows and watched');
+  for (const id of r?.men ?? []) { const p = P(w, id); if (p && isAlive(p) && !isInside(w, p)) add(`${nm(p)}, sleeping there`, 1 + skill(p, 'nerve') / 4, `${nm(p)} on a cot`); }
+  if (r?.copper) add('A policeman outside', 5, 'the policeman outside');
+  if (r?.bluff === 'weak' && ((r.men?.length ?? 0) > 0 || r.self)) add('They think that it is empty', 5, 'men where there weren\'t supposed to be any');
   const o = v.owner !== undefined ? w.outfits[v.owner] : undefined;
   if (o) { add(`The name of ${o.name}`, outfitStrength(w, o) / 6); if (o.mattresses && o.mattresses > w.day) add('Everybody is sleeping with his shoes on', 3); }
-  if (by !== undefined && v.weak && v.weak.by === by && v.weak.until > w.day) add('Somebody has been softening it up', -GUARD);
-  if (r?.bought !== undefined) add(r.seen ? `${nm(P(w, r.bought))} has been bought` : 'Something about it bothers you', -5);
+  if (by !== undefined && v.weak && v.weak.by === by && v.weak.until > w.day) add('Somebody has been softening it up', -GUARD, 'somebody had been softening it up for weeks');
+  if (r?.bought !== undefined) add(r.seen ? `${nm(P(w, r.bought))} has been bought` : 'Something about it bothers you', -5, `${nm(P(w, r.bought))} had been paid to leave it on the latch`);
   return { n: lines.reduce((n, x) => n + x.n, 0), lines };
 }
 /** What anybody can see from across the road: enough to make a man look for an easier place. */
@@ -304,18 +305,19 @@ export function raidNight(w: World, v: Venue, op: Operation): Snap | undefined {
   return { r, ...d, run: runner(w, v), staff: POSTS.flatMap((q) => { const p = v.book?.on ? P(w, v.book.posts[q]) : undefined; return p && isAlive(p) ? [{ p, as: POST[q].label }] : []; }) };
 }
 /** What decided it, said honestly: the two or three things that weighed most, and what was missing. */
-function account(w: World, v: Venue, s: Snap, win: boolean): string {
-  const up = s.lines.filter((x) => x.n > 0 && !x.t.startsWith('The name of')).sort((a, b) => b.n - a.n), down = s.lines.filter((x) => x.n < 0), miss: string[] = [];
-  if (!s.r.known) miss.push(ears(w, v).missing);
-  if (!has(v, 'steel')) miss.push('the door was only wood');
-  if (!s.staff.some((x) => x.as === POST.door.label)) miss.push('there was no man on the door');
-  const m = miss.slice(0, 2).map((x, i) => (i ? low1(x) : x)).join(', and ');
-  return win ? `${up[0] ? `The best thing you had there was this: ${low1(up[0].t)}.` : ''} ${m ? `${m}.` : ''} ${down.length ? `${down[0].t}.` : ''}`.replace(/ +/g, ' ').trim() : `${up.length ? `What held it: ${up.slice(0, 3).map((x) => low1(x.t)).join('; ')}.` : 'It held, and nobody could tell you why.'}${!s.r.known && m ? ` ${m}, so nobody had warned you.` : ''}`;
+function account(c: Ctx, v: Venue, s: Snap, win: boolean): string {
+  const { w } = c, said = s.lines.filter((x) => x.how), up = said.filter((x) => x.n > 0).sort((a, b) => b.n - a.n).map((x) => x.how!), down = said.filter((x) => x.n < 0).sort((a, b) => a.n - b.n)[0]?.how, best = up[0], deaf = s.r.known ? '' : ears(w, v).missing;
+  if (!win) {
+    const all = up.slice(0, 3), l = all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}` : best, warned = deaf ? ` ${deaf}, so you'd had no warning.` : '';
+    return `${best ? fresh(c, 'held', [`What held it was ${l}.`, `They got as far as ${best}, and no further.`, `It held. Ask anybody how, and you'll be told about ${best}.`, `They'd come ready for a lot of things, and not for ${best}.`]) : 'It held, and nobody could tell you how.'}${warned}`;
+  }
+  const wood = !has(v, 'steel'), open = !s.staff.some((x) => x.as === POST.door.label);
+  const miss = [deaf, wood && open ? 'The door was only wood, and nobody was minding it' : wood ? 'The door was only wood' : open ? 'Nobody was minding the door' : '', down ? cap(down) : ''].filter(Boolean).slice(0, 2);
+  return `${best ? fresh(c, 'lost', [`The best that you had there was ${best}.`, `They'd heard about ${best}, and had allowed for it.`, `There was one thing to get by, and it was ${best}.`, `It took them four minutes, and two of those were ${best}.`]) : 'There was nothing there to stop them.'}${miss.map((x) => ` ${x}.`).join('')}`;
 }
-const low1 = (t: string) => (/^(The|You|A|One|Nobody|There|Men|Somebody|Something|They|Everybody|\d)/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 
 export function raidOver(c: Ctx, v: Venue, op: Operation, win: boolean, lead: Person, s: Snap): boolean {
-  const { w, rng } = c, k = cornerOf(w), pl = me(w), what = account(w, v, s, win), door = s.staff.find((x) => x.as === POST.door.label)?.p ?? s.staff[0]?.p;
+  const { w, rng } = c, k = cornerOf(w), pl = me(w), what = account(c, v, s, win), door = s.staff.find((x) => x.as === POST.door.label)?.p ?? s.staff[0]?.p;
   k.raids = k.raids.filter((x) => x.op !== op.id); k.raidRest = w.day + 260 + rng.int(0, 260);
   let extra = '', dead = -1, stood = -1, inside = -1;
   const gun = has(v, 'gun');

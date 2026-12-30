@@ -22,7 +22,17 @@ import { backOdds, ownPlaces, raidLead, raidLetters, raidOf, raidView, takeBack,
 import { TYPES, type TypeDef } from './types2';
 import type { Raid, TypeKey, Waiting } from './types';
 
-const RAID_LINES = ['It mightn\'t be anything.', 'You don\'t get told twice, as a rule.', 'Nobody counts doors for his health.', 'It\'s how you\'d have gone about it.'];
+/** Somebody has looked a place over, and nobody knows who. */
+const LOOKED = [
+  'There was a stranger at {place} who asked what time it shut, and how many doors it had. Nobody counts doors for his health. You don\'t know whose man he was.',
+  'A man in new shoes has stopped outside {place} three nights running to tie his lace. He looks at the hinges while he\'s down there. You don\'t know whose man he is.',
+  'Somebody walked the length of {place} and back, on the other side of the road, moving his lips. The boy says that he was counting. You\'d know him again, but you don\'t know who sent him.',
+  'Two men had a flat tyre outside {place}, and took an hour over it. Somebody went to help, and there was nothing wrong with the tyre. You don\'t know who they\'re with.',
+  'Whoever rang {place} last night asked how many would be working on Friday, and after that he asked what sort of place it was. He didn\'t leave a name.',
+  'A coat was left at {place} on Tuesday, and nobody has come back for it. There was a drawing of the place in the pocket, with the doors marked. There was no name in the collar.',
+];
+/** It has been called off, for all that he'll ever hear of it. */
+const CAME_TO_NOTHING = ['Whoever it was has found something else to do.', 'They got as far as the corner, somebody says, and stopped to argue about it, and went home.', 'Nobody has asked about the doors for a month. You had the locks changed for nothing.'];
 
 const venue = () => new Spot(), told = () => new Told();
 /** The words are chosen when the letter is raised, so that it says the same thing however often it is read. */
@@ -117,11 +127,16 @@ class Raiding extends Live<Trouble> {
 }
 const RAID = new Raiding('cn_raid', {
   stamp: 'TROUBLE COMING', art: 'street', waits: 25, auto: 'leave',
-  cast: { l: chosenOnce('raid', RAID_LINES) },
+  cast: { l: chosenOnce('raid', LOOKED) },
   title: ({ w }, { r, v }) => (r && v ? (r.known > 1 ? `${raidLead(w, r) ? nm(raidLead(w, r)!) : 'Somebody'} wants ${v.name}` : `Somebody is looking at ${v.name}`) : 'It came to nothing'),
-  words: ({ w, x }, { r }) => { const v = r && raidView(w, r); return v ? (v.who ? `${v.who.name}, of ${v.outfit}, means to have ${v.place}. ${v.why ?? ''} ${v.when}` : `There was a stranger at ${v.place} who asked what time it shut, and how many doors it had. ${x.l} ${v.when} You don't know whose man he was.`) : 'Whoever it was has found something else to do.'; },
+  words: ({ c, w, x }, { r }) => { const v = r && raidView(w, r); return v ? (v.who ? `${v.who.name}, of ${v.outfit}, means to have ${v.place}. ${v.why ?? ''} ${v.when}` : `${String(x.l).replace('{place}', v.place)} ${v.when}`) : fresh(c, 'raid.off', CAME_TO_NOTHING); },
   choices: ({ w }, { r }) => { const v = r && raidView(w, r); return v ? [go('Everything that you can do about it is there.'), ...(v.answers.some((a) => a.key.startsWith('raid.pit')) ? [opt('pit', 'Leave it to the pit boss', 'He does what he can with who is there.')] : []), opt('leave', '"Let them come."', 'It would be settled by whoever is there on the night.')] : [opt('leave', 'Good', '')]; },
-  chosen: (_s, { r }, k) => { if (k === 'pit' && r) { r.told = 9; return 'He moved the good glasses downstairs, and sent the cat to his sister\'s.'; } return k === 'leave' && r ? 'You had the lock on the back door changed, and left the rest to whoever was there on the night.' : ''; },
+  chosen: ({ c, w }, { r, v }, k) => {
+    if (!r) return '';
+    const pit = P(w, v?.pit), m = (t: string) => (pit ? tell(t, pit) : '');
+    if (k === 'pit') { r.told = 9; return m(fresh(c, 'raid.pit', ['{n} moved the good glasses downstairs, and sent the cat to {his} sister\'s.', '{n} said that {he} had it. {He} took off {his} rings, and put them in the till.', '{n} has asked everybody who works there which hand they write with.'])); }
+    return k === 'leave' ? fresh(c, 'raid.leave', ['You had the lock on the back door changed, and left the rest to whoever was there on the night.', 'You told them that it\'d be soon, and to leave the lights on. Somebody asked if there\'d be sandwiches.', 'You had the best chairs carried upstairs. Everybody watched you do it, and nobody asked.']) : '';
+  },
 });
 const LOST = new Raiding('cn_lost', {
   stamp: 'IN THE NIGHT', art: 'alley', waits: 60, auto: 'let',
@@ -129,7 +144,7 @@ const LOST = new Raiding('cn_lost', {
   title: (_s, { v }) => `You have lost ${v?.name ?? 'the place'}`,
   words: ({ w, x }) => `${x.what}${Number(x.inside) >= 0 && isAlive(P(w, Number(x.inside))) ? ` ${nm(P(w, Number(x.inside))!)} has stayed on under them, and has sent you word. There's a side door.` : ''}`,
   choices: ({ w, x }, { v }) => [opt('now', 'Go straight back', `${pct(backOdds(w, Number(x.venue)))}. They don't know yet where the cups are kept.`), opt('table', 'Ask to sit down with them', `About ${$(era(w, 260 * (v?.tier ?? 1)))}, and ${pct(odds(w, 'presence', 0.2))}.`), go('You have about four months while they are still settling in.'), opt('let', 'Let it go', 'It would be over.')],
-  chosen: ({ c, x }, _m, k) => { if (k === 'now' || k === 'table') return takeBack(c, Number(x.venue), k); if (k === 'let') { const co = cornerOf(c.w); co.lost = co.lost.filter((q) => q.venue !== Number(x.venue)); return 'You walked by it once, on the other side. They\'d changed the curtains.'; } return ''; },
+  chosen: ({ c, x }, _m, k) => { if (k === 'now' || k === 'table') return takeBack(c, Number(x.venue), k); if (k === 'let') { const co = cornerOf(c.w); co.lost = co.lost.filter((q) => q.venue !== Number(x.venue)); return fresh(c, 'lost.let', ['You walked by it once, on the other side. They\'d changed the curtains.', 'They sent your hat round, in a box. It had been brushed.', 'It\'s busier than it was. People make a point of not telling you.', 'You\'ve still got the key. It\'s in the drawer with the others that don\'t open anything.']); } return ''; },
 });
 const HELD = new CornerCard('cn_held', {
   stamp: 'IN THE NIGHT', art: 'alley', waits: 60, formula: EVENT,
@@ -149,17 +164,17 @@ const HELD = new CornerCard('cn_held', {
     thank: {
       if: ['!dead', 'stood', (s) => isAlive(s.p('stood'))], say: 'See that {stood.full} is thanked', hint: 'About {cn_80}, in front of everybody.',
       does: [(s) => { const { w } = s, p = s.p('stood')!; spend(w, Math.min(era(w, 80), Math.max(0, me(w).wealth)), `for ${nm(p)}`); cornerOf(w).won[p.id] = w.day + 3650; deed(w, { love: 5 }); }],
-      ends: 'You stood up and said {stood.his} name. Everybody in the room clapped, and {stood} looked behind {stood.him} to see who it was for.',
+      ends: ['You stood up and said {stood.his} name. Everybody in the room clapped, and {stood} looked behind {stood.him} to see who it was for.', 'It was a watch, with the date on the back, and you had {stood} read it out. Everybody in the room has been shown it twice.', 'You poured {stood.him} the first glass out of the good bottle, before anybody else in the room, the priest included. {stood} didn\'t know what to do with it, and drank it.'],
     },
     word: {
       say: 'Let it be known how it went', hint: 'People would think twice. So would your friends.',
       does: [({ w }) => { const co = cornerOf(w); co.hard = Math.min(5, (co.hard ?? 0) + 1); deed(w, { fear: 5, show: 2 }); }],
-      ends: 'By the Friday there had been thirty of them, and you\'d done it with a chair.',
+      ends: ['By the Friday there had been thirty of them, and you\'d done it with a chair.', 'You only told the barber. A woman stopped you on Sunday, and asked which hand it was.', 'The children were playing at it in the street by the weekend. They\'d drawn lots for who had to be the other side.'],
     },
     quiet: {
       say: 'Say nothing, and mop the floor', hint: 'It goes quiet sooner.',
       does: [(s) => { const v = venueOf(s.w, s.n('venue')); if (v) v.heat *= 0.8; }],
-      ends: 'It was only a broken window. The insurance man was very interested in how it had been broken from the inside.',
+      ends: ['It was only a broken window. The insurance man was very interested in how it had been broken from the inside.', 'The floor was done by six, and you opened at nine. The first customer in asked if you\'d been painting.', 'You told the policeman that it was the cat, and he took down a description of the cat.'],
     },
   },
 });
@@ -195,10 +210,10 @@ const NAMED = new CornerCard('cn_name', {
     wear: {
       say: '"I\'ve been called worse."', hint: 'It sticks. More of the people who come to you will be of that kind.',
       does: [({ w, x }) => { const ax = Object.entries(TYPES[x.t as TypeKey].likes).filter(([, n]) => n! > 0.6).map(([a]) => a); deed(w, Object.fromEntries(ax.map((a) => [a, 5]))); }],
-      ends: 'You turned round when somebody said it. That\'s all that it takes.',
+      ends: ['You turned round when somebody said it. That\'s all that it takes.', 'Your dentist has used it, and so has his nurse. You\'ve stopped looking round to see who they mean.', 'It was on a cake by the Sunday, in icing. There was a piece left over with half of it on.'],
     },
-    laugh: { say: '"Who, me?"', hint: 'You make a joke of it. It would take longer to stick.', does: [({ w }) => deed(w, { love: 4 })], ends: 'You looked over your shoulder for {you.him}, and they laughed. They\'ll say it again tomorrow.' },
-    no: { say: 'Let it be known that you don\'t care for it', hint: 'Nobody will say it to your face. They will be a little afraid of you.', does: [({ w }) => deed(w, { fear: 6, love: -2 })], ends: 'It went very quiet. They call you mister now, and they call you the other thing when you\'ve gone round the corner.' },
+    laugh: { say: '"Who, me?"', hint: 'You make a joke of it. It would take longer to stick.', does: [({ w }) => deed(w, { love: 4 })], ends: ['You looked over your shoulder for {you.him}, and they laughed. They\'ll say it again tomorrow.', 'You said that they must be thinking of somebody taller. They thought it over, and said no.'] },
+    no: { say: 'Let it be known that you don\'t care for it', hint: 'Nobody will say it to your face. They will be a little afraid of you.', does: [({ w }) => deed(w, { fear: 6, love: -2 })], ends: ['It went very quiet. They call you mister now, and they call you the other thing when you\'ve gone round the corner.', 'You said it once, to the barber, and not loudly. He shaved you as if you were made of glass.'] },
   },
 });
 const HEIR = new CornerCard('cn_heir', {
@@ -256,26 +271,31 @@ const envelope = (s: Stage) => ({ w: s.w, p: s.p('who')!, e: cornerOf(s.w).env, 
 const SHORT = new CornerCard('cn_short', {
   stamp: 'THE ENVELOPE', art: 'envelope', waits: 45, formula: asWritten(new Reckoning('who')),
   cast: { who: new Named() },
-  title: 'About the envelope',
-  words: '{who.full} had it on the table in front of {who.him} when you came in. {who.He} hadn\'t opened it. {who.He} had put it on the kitchen scales. “It used to weigh more,” {who.he} said. “I\'m not saying anything. I\'m an old {who.man}, and I\'ve got bad scales.”',
+  title: ['About the envelope', 'What you send up', 'It has been counted'],
+  words: [
+    [(s) => age(s.w, s.p('who')!) >= 52, '{who.full} had it on the table in front of {who.him} when you came in. {who.He} hadn\'t opened it. {who.He} had put it on the kitchen scales. “It used to weigh more,” {who.he} said. “I\'m not saying anything. I\'m an old {who.man}, and I\'ve got bad scales.”'],
+    '{who.full} asked what you\'d paid for your shoes, and for dinner on Saturday, and wrote the two of them down on the back of your envelope. {who.He} added them up. “It\'s lucky that you don\'t have to live on what\'s in here,” {who.he} said.',
+    'They had a game with your envelope last night, says {who.full}. Everybody had to guess what was in it before it was opened, and nobody guessed low enough. It got a big laugh, {who.he} says. {who.He} hasn\'t got one for you.',
+    '{who.full} took you for a walk, and counted out loud everybody that you saw spending money. {who.He} had got to ninety by the bridge. “So I must have read your envelope wrong,” {who.he} said. {who.He} had it with {who.him}.',
+  ],
   auto: 'own',
   answers: {
     own: {
       is: 'own', say: '"I kept some back. Here it is."', hint: 'About {cn_220}, or all that you have put by. He might forgive a man who says so.',
       does: [(s) => { const { w, p, e, pl } = envelope(s), n = Math.min(Math.max(era(w, 220), Math.round(e.stash * 0.6)), purse(w)), stash = Math.min(e.stash, n); e.stash -= stash; if (n > stash) spend(w, n - stash, 'what was missing'); p.wealth += n; e.sus = Math.max(0, e.sus - 45); e.give = 'all'; pl.standing = Math.max(0, pl.standing - 3); deed(w, { family: 6 }); keep(s, 'sum', $(n)); }],
-      ends: 'You put {cn_sum} next to it. {who.full} moved it on to the scales with one finger. “There,” {who.he} said. “They only needed adjusting.” It goes up whole from now on, until you say otherwise.',
+      ends: ['You put {cn_sum} next to it. {who.full} moved the two of them together with one finger. “There,” {who.he} said. “I knew that I\'d been reading it wrong.” It goes up whole from now on, until you say otherwise.', 'You counted {cn_sum} on to the table, as if it had only been in your other coat. {who.full} said that {who.he} had a coat like that once. It goes up whole from now on, until you say otherwise.'],
     },
     slow: {
       is: 'deny', say: '"It\'s been a slow year."', hint: '{cn_cunning28} that you are believed.',
       goes: [
-        { odds: (s) => odds(s.w, 'cunning', 0.28), does: [(s) => { const { e } = envelope(s); e.sus = Math.max(0, e.sus - 20); }], ends: 'You told {who.him} about the rain, the police and the price of veal. {who.He} said that {who.he} remembered years like that, and gave you ten dollars out of it for yourself.' },
-        { does: [(s) => { const { e, pl } = envelope(s); e.sus = lim(e.sus + 18, 0, 100); pl.standing = Math.max(0, pl.standing - 7); }], ends: '{who.full} nodded all the way through. Then {who.he} took a piece of paper out of {who.his} pocket and read you your own figures. They were very good figures. They were better than yours.' },
+        { odds: (s) => odds(s.w, 'cunning', 0.28), does: [(s) => { const { e } = envelope(s); e.sus = Math.max(0, e.sus - 20); }], ends: ['You told {who.him} about the rain, the police and the price of veal. {who.He} said that {who.he} remembered years like that, and gave you ten dollars out of it for yourself.', '“It has,” said {who.full}, and told you about {who.his} own. It took until dinner, and you paid for dinner.'] },
+        { does: [(s) => { const { e, pl } = envelope(s); e.sus = lim(e.sus + 18, 0, 100); pl.standing = Math.max(0, pl.standing - 7); }], ends: ['{who.full} nodded all the way through. Then {who.he} took a piece of paper out of {who.his} pocket and read you your own figures. They were very good figures. They were better than yours.', '“Slow,” said {who.full}, and called your barber in from the next room. The barber wouldn\'t look at you. He says that you\'ve been tipping like a wedding.'] },
       ],
     },
     hot: {
-      is: 'stand', say: '"Then buy better scales."', hint: 'You could laugh it off with {who.him}, or not.',
+      is: 'stand', say: '"Then count it again."', hint: 'You could laugh it off with {who.him}, or not.',
       goes: [
-        { when: (s) => loyalty(s.w, s.n('who'), s.you.id) > 20, does: [(s) => { const { w, e } = envelope(s); e.sus = Math.max(0, e.sus - 12); deed(w, { show: 2, self: 2 }); }], ends: 'There was a terrible silence. Then {who.full} laughed until {who.he} had to be thumped on the back. {who.He} has told everybody. {who.He}\'s bought the scales as well.' },
+        { when: (s) => loyalty(s.w, s.n('who'), s.you.id) > 20, does: [(s) => { const { w, e } = envelope(s); e.sus = Math.max(0, e.sus - 12); deed(w, { show: 2, self: 2 }); }], ends: ['There was a terrible silence. Then {who.full} laughed until {who.he} had to be thumped on the back. {who.He} has told everybody. {who.He} does your voice.', '{who.full} did count it again, all of it, wetting {who.his} thumb. Then {who.he} gave you one back, for the cheek.'] },
         { does: [(s) => { const { w, e, pl } = envelope(s); e.sus = lim(e.sus + 22, 0, 100); pl.standing = Math.max(0, pl.standing - 9); deed(w, { self: 5, family: -8 }); }], ends: '{who.full} didn\'t laugh. {who.He} said that {who.he} would do that.' },
       ],
     },
@@ -287,7 +307,15 @@ const ANGLE = new CornerCard('cn_angle', {
   stamp: 'AN ANGLE', art: 'piers', waits: 60, formula: EVENT,
   cast: { k: new Angled() },
   title: '[k? {k}|Somebody else thought of it]',
-  words: '[k? {k.tell} Nobody else has seen it yet. It\'ll be there until {k.until}, or until somebody does.|It was a good idea. It was so good that it has been done.]',
+  words: [
+    ['!k', 'It was a good idea. It was so good that it has been done.'],
+    ['k', '{k.tell} Nobody else has seen it yet. It\'ll be there until {k.until}, or until somebody does.'],
+    ['k', '{k.tell} It won\'t keep past {k.until}.'],
+    ['k', '{k.tell} You looked round to see who else had heard. There was only the cat. Call it {k.until}, before somebody tells the cat.'],
+    ['k', '{k.tell} If you say nothing to the barber, you\'ve got it to yourself till {k.until}.'],
+    ['k', '{k.tell} So that\'s two of you who know. By {k.until} it\'ll be all of them.'],
+    ['k', '{k.tell} You wrote it down on a matchbook, and “{k.until}” under it, and put that in your other pocket.'],
+  ],
   auto: 'later',
   answers: {
     corner: goThere([[(s) => !!oldMan(s.w), `${START} You can tell the old man, or not.`], [(s) => !oldMan(s.w), START]], { if: unrun }),
@@ -298,7 +326,12 @@ const COPIED = new CornerCard('cn_copied', {
   stamp: 'AN ANGLE', art: 'street', waits: 60, formula: EVENT,
   cast: { k: new Angled() },
   title: '[k? {k}|It]: they have caught on',
-  words: '[k? {k.copy} It has made you {k.made}, and it will make less than half as much from now on. You could sell it while it still looks like something.|It had a good run.]',
+  words: [
+    ['!k', 'It had a good run.'],
+    ['k', '{k.copy} It has made you {k.made}, and it will make less than half as much from now on. You could sell it while it still looks like something.'],
+    ['k', '{k.copy} You\'ve had {k.made} out of it. A month of it is worth less than half of what it was, and there are still people who haven\'t heard, and one of them might buy it.'],
+    ['k', '{k.copy} That was {k.made}, all told. You can keep it for less than half as much, or find somebody who only knows what it used to pay.'],
+  ],
   auto: 'ok',
   answers: { corner: goThere('You can sell it there.'), ok: { say: 'It was good while it lasted', ends: '' } },
 });
@@ -352,11 +385,14 @@ const THEFT = new CornerCard('cn_theft', {
   stamp: 'THE CORNER', art: 'bar', waits: 60, formula: EVENT,
   cast: { venue: venue() },
   title: '[venue? It is short at {venue}|It is short at the place]',
-  words: 'It was short on Friday, and it was short on the Friday before. It isn\'t much. It\'s just more than anybody could drop. [venue? {venue}|The place] has only so many people in it, and you know all of their mothers. It\'ll go on until you find out who it is, and you\'ll hear a bit more every month.',
+  words: [
+    'It was short on Friday, and it was short on the Friday before. It isn\'t much. It\'s just more than anybody could drop. [venue? {venue}|The place] has only so many people in it, and you know all of their mothers. It\'ll go on until you find out who it is, and you\'ll hear a bit more every month.',
+    'You counted it, and then you sent out for a coffee and counted it again. Somebody at [venue? {venue}|the place] has been taking a little off every week, and never a round sum. That\'s what gave it away. You\'ll hear a bit more every month, for as long as it goes on.',
+  ],
   auto: 'wait',
   answers: {
     corner: goThere('What is known so far is there, and everybody who works in the place.'),
-    wait: { say: 'Say nothing, and watch', hint: 'There will be more to go on next month.', ends: 'You counted it yourself, and put it back as you\'d found it.' },
+    wait: { say: 'Say nothing, and watch', hint: 'There will be more to go on next month.', ends: ['You counted it yourself, and put it back as you\'d found it.', 'You said that it must have been your own adding up. Everybody was very kind about it, and one of them was relieved.'] },
   },
 });
 
