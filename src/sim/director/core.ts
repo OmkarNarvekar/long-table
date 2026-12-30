@@ -89,21 +89,23 @@ export class Director {
 
   // ---------------------------------------------------------------- bringing a scene, now or later
 
-  /** Something has happened, or been chosen. `now`: it has waited long enough. */
-  bring(c: Ctx, id: string, given: Cast, now = false) {
+  /** Something has happened, or been chosen. `now`: it has waited long enough. True if it is told, or kept for a quiet morning. */
+  bring(c: Ctx, id: string, given: Cast, now = false): boolean {
     const { w } = c, scene = this.byName.get(id);
-    if (!scene || !scene.reaches(c)) return;
-    if (this.house.seat(w) === 'nobody') { scene.alone(c, given); return; }
+    if (!scene || !scene.reaches(c)) return false;
+    if (this.house.seat(w) === 'nobody') { scene.alone(c, given); return true; }
     const cast = scene.ready(c, given);
-    for (const s of this.standIns) if (s.takes(c, scene, cast)) return;
+    for (const s of this.standIns) if (s.takes(c, scene, cast)) return true;
     // the same thing is not asked twice at once
-    if (this.house.lying(w).some((d) => d.kind === id && JSON.stringify(d.ctx) === JSON.stringify(cast))) return;
-    if (!now && this.holds(w, scene, cast)) return;
+    if (this.house.lying(w).some((d) => d.kind === id && JSON.stringify(d.ctx) === JSON.stringify(cast))) return false;
+    if (!now && this.holds(w, scene, cast)) return true;
     // it is open before it begins, so that one which is over at once has something to report on
     const open = { kind: id, ctx: cast };
     if (scene.runs) (notes(w).open ??= []).push(open);
-    if (scene.open(c, cast)) this.shown(w, scene, cast);
+    const told = scene.open(c, cast);
+    if (told) this.shown(w, scene, cast);
     else if (scene.runs) this.shut(notes(w), open);
+    return told;
   }
   private holds(w: World, scene: Scene, cast: Cast): boolean {
     if (scene.waits === undefined || scene.urgent(cast)) return false;
