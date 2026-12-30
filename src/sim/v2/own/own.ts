@@ -2,6 +2,7 @@
 // Things are in things.ts, the shops in dealers.ts, the house in home.ts, and the two figures that it all turns on in show.ts.
 import { frontOf } from '../../places/front';
 import { director, SubDirector, type Pitch, type Scene } from '../../director';
+import { Caller } from '../../directors/caller';
 import { nm } from '../../text';
 import { acts, anew, cap, era, free, me, P, tell, type Ctx, type Part, type Person, type World, type Z, $ } from '../kit';
 import { addGear } from '../gear';
@@ -22,7 +23,7 @@ class Belongings extends SubDirector {
   readonly name = 'what he owns';
   readonly claim = 1;
   scenes(): Scene[] { return [...SCENES]; }
-  ready({ w }: Ctx) { return !!w.v2?.own && !w.player.auto && free(w, me(w)) && w.day - (ownOf(w).last ?? -99) > 75; }
+  ready({ w }: Ctx) { return !!w.v2?.own && free(w, me(w)) && w.day - (ownOf(w).last ?? -99) > 75; }
   pitches(c: Ctx): Pitch[] { return reasons(c); }
   chosen(c: Ctx, p: Pitch) { const o = ownOf(c.w); o.last = c.w.day; o.had[p.scene.id] = c.w.day; }
 }
@@ -35,7 +36,12 @@ export function heard(c: Ctx, n = 1): void {
   }
 }
 /** Somebody has added it up. */
-export function taxed(c: Ctx): boolean { const { w } = c, cast = director.office.fill(c, TAX); if (!cast) return false; ownOf(w).had.tax = w.day; const n = w.pending.length; director.bring(c, TAX.id, cast, true); return w.pending.length > n; }
+export function taxed(c: Ctx): boolean { const { w } = c, cast = director.office.fill(c, TAX); if (!cast) return false; ownOf(w).had.tax = w.day; return director.bring(c, TAX.id, cast, true); }
+/** How loudly his money talks is how likely they are to come, and not twice in a year and a half. */
+const TAX_CALLS = new Caller('the tax office', {
+  often: ({ w }) => (w.v2?.own && free(w, me(w)) && loudness(w) > 35 && w.day - (ownOf(w).had.tax ?? -9999) > 480 ? (loudness(w) - 28) / 380 : 0),
+  offers: ({ w }) => [{ kind: TAX.id, matters: 0.8, taken: () => { ownOf(w).had.tax = w.day; } }],
+});
 function month(c: Ctx) {
   const { w, rng } = c, p = me(w); if (!p) return; const o = ownOf(w); if (o.of !== p.id) inherit(c);
   const went = hearBase(w); if (w.player.auto) { o.loud *= 0.9; return; }
@@ -43,7 +49,6 @@ function month(c: Ctx) {
   dealers(c); keep(c); const { late } = ticks(c); reckon(w);
   if (!free(w, p)) return; heard(c, rng.chance(0.4) ? 2 : 1);
   if (late) { const d = o.dealers[late]; director.bring(c, LATE.id, { who: d.who, dealer: late, what: d.tick!.what, cost: d.tick!.owed }, true); d.tick!.due = w.day + 31; }
-  else if (loudness(w) > 35 && w.day - (o.had.tax ?? -9999) > 480 && rng.chance((loudness(w) - 28) / 420)) taxed(c);
 }
 function inherit(c: Ctx) { const { w } = c, best = passed(c).sort((a, b) => b.had.length - a.had.length || def(b).show - def(a).show)[0]; if (best && !w.player.auto) director.bring(c, DRAWER.id, drawer(w, best), true); }
 
@@ -70,7 +75,7 @@ const openly = (w: World) => {
   return out;
 };
 export const own: Part = {
-  key: 'own', wire: () => { director.hire(new Belongings()); director.add(TAX, LATE, DRAWER); addPay(openly); addGear(gear); },
+  key: 'own', wire: () => { director.hire(new Belongings(), TAX_CALLS); director.add(TAX, LATE, DRAWER); addPay(openly); addGear(gear); },
   day: (c) => { const o = c.w.v2?.own; if (o && o.of !== me(c.w)?.id && me(c.w)) inherit(c); }, month, jobOver: afterWork, pages: { own: ownView },
   keep: (w) => { const o = w.v2?.own; return o ? [...Object.values(o.dealers).map((d) => d.who), ...o.things.flatMap((x) => [...x.had, ...(x.whose !== undefined ? [x.whose] : [])]), ...(o.name ? [o.name.who] : []), ...(o.hid !== undefined ? [o.hid] : []), ...o.talk.map((t) => t.id)] : []; },
 };
