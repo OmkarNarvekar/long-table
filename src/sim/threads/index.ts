@@ -8,7 +8,7 @@ import { Turn } from './turn';
 import { houseMembers, hoursLeft, isAlive, isJailed, noHours, spendHours, type Ctx } from '../world';
 import { members } from '../outfits';
 import type { Thread, World } from '../types';
-import { ARCS, close, live, me, say, threadsOf } from './kit';
+import { ARCS, close, live, me, say, tellAgain, threadsOf } from './kit';
 import './ladder';
 import './place';
 import './rivalry';
@@ -98,6 +98,7 @@ function threadsPass(c: Ctx, ladderOnly = false) {
       if ((asked >= 1 && t.heat < 60 && !rung(t)) || asked >= 2 || (!rung(t) && director.full(w))) { t.next = w.day + rng.int(8, 20); continue; }
       asked++;
       t.next = w.day + 40;   // if the letter is answered, the story sets its own next day
+      tellAgain(w, t);
       raise(c, 'thread_beat', { th: t.id, st: t.stage, a: t.a, b: t.b ?? -1, who: t.c ?? -1, art: b.art, stamp: b.stamp, ...(rung(t) ? { rung: 1 } : {}) });
       continue;
     }

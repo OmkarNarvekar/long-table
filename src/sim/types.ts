@@ -771,6 +771,8 @@ export interface Thread {
   next: number;             // the day the next thing happens
   heat: number;             // 0 to 100: how near it is to breaking
   vars: Record<string, number | string>;
+  /** Which telling of its present turn this is, for the player (threads/kit.ts). */
+  told?: number;
   log: { day: number; text: string }[];
   done?: number;
   outcome?: string;
@@ -1018,6 +1020,8 @@ export interface World {
     manner?: { k: import('./manner').Manner; on?: boolean };
     /** Which of its lines each recurring letter has used lately (again.ts). */
     said?: Record<string, number[]>;
+    /** How many turns of each kind of story he has been told (threads/kit.ts). */
+    turns?: Record<string, number>;
     orders?: import('./data/houses').Orders;   // what every man who minds a place for him has been told (house.ts)
     /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */
     guys?: number[];

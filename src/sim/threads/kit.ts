@@ -95,13 +95,16 @@ export const heatBy = (t: Thread, n: number) => { t.heat = Math.max(0, Math.min(
 export const num = (t: Thread, k: string, d = 0) => { const v = t.vars[k]; return typeof v === 'number' ? v : d; };
 export const bump = (t: Thread, k: string, n: number) => { t.vars[k] = num(t, k) + n; return num(t, k); };
 
-/** A choice that is the same every time it is asked about the same story at the same stage: the beats are built more than once. */
+/** One of several ways to say it. It is the same every time it is asked about the same turn, because a turn is built more than once; and a
+ *  turn of that kind that comes to the player's desk again takes the next one (`t.told`), so he goes through them all before any comes back. */
 export function vary<T>(t: Thread, salt: string | number, list: readonly T[]): T {
-  let h = (Math.imul(t.id + 1, 2654435761) >>> 0);
+  let h = t.told === undefined ? Math.imul(t.id + 1, 2654435761) >>> 0 : 2166136261;
   const s = `${t.stage}:${salt}`;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
-  return list[h % list.length];
+  return list[(h % 9973 + (t.told ?? 0)) % list.length];
 }
+/** The player is about to be told a turn of this kind: how many of them he has been told already. */
+export function tellAgain(w: World, t: Thread) { const n = (w.player.turns ??= {}), k = `${t.kind}.${t.stage}`; t.told = n[k] ?? (w.seed + t.kind.length) % 97; n[k] = t.told + 1; }
 
 export const heatWord = (h: number) => (h >= 80 ? 'on the edge' : h >= 55 ? 'hot' : h >= 30 ? 'simmering' : h >= 10 ? 'cool' : 'quiet');
 export const alive = (p: Person | undefined): p is Person => isAlive(p);
