@@ -11,8 +11,8 @@ import { leaveLife } from '../../../../scenekit';
 import { era, me } from '../../../kit';
 import { Opens } from '../../../vigils/kit';
 import { SNOWED as NIGHT } from '../../../vigils/data/snow';
-import { by, single, sum } from '../../cast';
-import { Deed, Marks, runOf, Story, Then } from '../../kit';
+import { single, sum } from '../../cast';
+import { Deed, runOf, Story, Then } from '../../kit';
 import { Talk } from '../../results';
 
 const { bar, them, club, round } = NIGHT.def.cast!;
@@ -61,7 +61,7 @@ export const SNOW = new Story('v2_s_snow', {
         [(s) => s.x.bet === 'none', `It began last night. By noon the trams had stopped where they were, with their lights on, and you'd lost your bet. It's coming down now like somebody emptying a mattress. You can't see your own hand, or whose door that is, and it's the only one in the street with a lamp over it.`],
         [(s) => s.x.bet !== undefined, `It began last night. By noon the trams had stopped where they were, with their lights on, and it's the right month, and you've won. It's ten to one. {bar} is at the end of this street, and there's a lamp over the door, and you'd very much like to see their faces.`],
         `It began last night, and by noon the trams had stopped where they were, with their lights on. You've been walking for an hour, and you've come as far as you'd go in five minutes. You can't feel your feet. There's one lamp in the whole of this street, over a door, and somebody has opened it to look out.`,
-        `The trams have stopped, and the cabs, and then the people. It's been coming down since last night. There's a horse going by on its own, with nobody holding it, and it seems to know where it's going, and you don't. There's a door on your left with a light in it, and a smell of coal.`.replace('it seems to know where it\'s going, and you don\'t', 'it knows where it\'s going')],
+        `The trams have stopped, and the cabs, and then the people. It's been coming down since last night. There's a horse going by on its own, with nobody holding it, and it knows where it's going. There's a door on your left with a light in it, and a smell of coal.`],
       answers: {
         go: { say: [[(s) => s.x.bet === 'jan' || s.x.bet === 'feb', `Go in and get it.`], `Go in, for five minutes.`], hint: `Only until it eases off.`, does: [(s) => { if (s.x.bet === 'jan' || s.x.bet === 'feb') { s.x.paid = 'yes'; new Gain('won').run(s); } }, new Opens(NIGHT), new Then('after', [9, 18])] },
         walk: { say: `Keep walking.`, hint: `It's not so far, in the summer.`, does: [new Health('you', -5), new Name('menace', 1)], ends: `It takes you until ten at night, and it takes two weeks to be able to feel one of your toes. On the third day you hear that there were six of {them}'s shut in at {bar}, with a ham, and that two of them still aren't speaking.` },
@@ -81,17 +81,17 @@ export const SNOW = new Story('v2_s_snow', {
       words: `{young.name} is twenty minutes early, and has walked round the block. {young.He}'s brought flowers, and a bottle, and, because {young.he} couldn't decide, a ham. {young.He} sits where {young.he}'s put. All your relations look at {young.him}, and {young.he} says that it's thawed nicely. {sis} hasn't said a word, and has gone scarlet, and keeps passing {young.him} things that {young.he}'s already got.\n\nThen {young.he} puts {young.his} napkin down and says it. {young.He} wants to marry your {sis.kin}, {young.he} says, and {young.he} knows who {young.he} works for.`,
       answers: {
         ask: { say: `"What are you asking me for? Ask {sis}."`, hint: `There'd be somebody of {them}'s at your table every Christmas, and one of yours at theirs.`, does: [new Bond('young', 'v2_snow_yes', 26), new Bond('sis', 'v2_snow_yes', 22), new Deed('wed', 60), more(-14)], ends: `{sis} says that {young.he} did ask. {young.He} asked the summer before last, and {sis.he} said yes. "I've been waiting for one of you to find out," {sis.he} says. {sis.He} passes {young.him} the bread.` },
-        leave: { say: `"Not while you work for them."`, hint: `It's a thing that people say. {young.He}'d have to go to {them.boss} and ask.`, why: 'It goes by how much {young} wants it, and nobody can see that but {sis}.', goes: [
-          { odds: 0.55, does: [(s) => { const p = s.p('young'); if (p) leaveLife(s.c, p); }, new Bond('young', 'v2_snow_yes', 18), new Bond('sis', 'v2_snow_yes', 14), new Deed('wed', 90), more(8)], ends: `{young.He} goes there and then, with {young.his} napkin on. {young.He}'s back by dark with a split lip, and out of a job, and {young.he} would like to know if there's any ham left.` },
-          { does: [new Slight('sis', 'v2_snow_no', 14), new Slight('young', 'v2_snow_no', 10), new Deed('elope', 120)], ends: `"They'd kill me," says {young}. {young.He} isn't complaining, only telling you. {sis} walks {young.him} to the corner, and it's a long time before you hear the door.` } ] } as never,
-        no: { say: `"No."`, hint: `They managed for two years without your knowing.`, does: [new Wound('sis', 'v2_snow_no', 12), new Shame('young', 'v2_snow_no', 10), new Deed('elope', 100)], ends: `{young} thanks you for the dinner. {sis} finishes hers, and folds her napkin, and asks who'd like coffee. The telephone bill that month is the biggest that you've ever seen.`.replace('finishes hers, and folds her napkin', 'finishes what\'s on the plate') },
+        leave: { say: `"Not while you work for them."`, hint: `It's a thing that people say. {young.He}'d have to go to {them.boss} and ask.`, goes: [
+          { odds: 0.55, does: [(s: Stage) => { const p = s.p('young'); if (p) leaveLife(s.c, p); }, new Bond('young', 'v2_snow_yes', 18), new Bond('sis', 'v2_snow_yes', 14), new Deed('wed', 90), more(8)], ends: `{young.He} goes there and then, with {young.his} napkin on. {young.He}'s back by dark with a split lip, and out of a job, and {young.he} would like to know if there's any ham left.` },
+          { does: [new Slight('sis', 'v2_snow_no', 14), new Slight('young', 'v2_snow_no', 10), new Deed('elope', 120)], ends: `"They'd kill me," says {young}. {young.He} isn't complaining, only telling you. {sis} walks {young.him} to the corner, and it's a long time before you hear the door.` } ] },
+        no: { say: `"No."`, hint: `They managed for two years without your knowing.`, does: [new Wound('sis', 'v2_snow_no', 12), new Shame('young', 'v2_snow_no', 10), new Deed('elope', 100)], ends: `{young} thanks you for the dinner. {sis} finishes what's on the plate, and asks who'd like coffee. The telephone bill that month is the biggest that you've ever seen.` },
       },
     },
     glove: {
       stamp: 'YOUR POCKET', art: 'paper', mood: 'tense', size: 0.4, title: 'A glove that isn\'t yours', with: ['host'],
-      words: `{host.name} has walked past you in the street twice this month, and looked at a wall. This morning there's a glove in your coat pocket. There's a piece of a slate pencil in it, and a bill from {bar}, and on the back of the bill it says that {them} have been buying dinners for a policeman, and he's going to look in on you, and what day. It's been a great help. There's a line under that, and then: "Is that enough?"`.replace('It\'s been a great help. ', ''),
+      words: `{host.name} has walked past you in the street twice this month, and looked at a wall. This morning there's a glove in your coat pocket. There's a piece of a slate pencil in it, and a bill from {bar}, and on the back of the bill it says that {them} have been buying dinners for a policeman, and he's going to look in on you, and what day. There's a line under that, and then: "Is that enough?"`,
       answers: {
-        enough: { say: `Send the glove back, with "Yes" in it.`, hint: `You'd be quits. You'd have to tidy up by that day.`, does: [new Heat(-8), new Bond('host', 'v2_snow_quits', 16), new Name('honour', 3)], ends: `The policeman looks in, and is shown everything, and admires the wallpaper. You see {host} once more that winter, across a road. {host.He} looks straight at you, and scratches {host.his} ear, and it might have been good morning.`.replace('that winter', 'that month') },
+        enough: { say: `Send the glove back, with "Yes" in it.`, hint: `You'd be quits. You'd have to tidy up by that day.`, does: [new Heat(-8), new Bond('host', 'v2_snow_quits', 16), new Name('honour', 3)], ends: `The policeman looks in, and is shown everything, and admires the wallpaper. You see {host} once more that month, across a road. {host.He} looks straight at you, and scratches {host.his} ear, and it might have been good morning.` },
         more: { say: `Send it back with "No".`, hint: `There's a glove a month in it. {host.He}'d never sleep.`, does: [new Heat(-8), new Dread('host', 'v2_snow_more', 18), new Learns('you', 'cunning', 0.6), new Marker('host', 'large', 'what was behind the coal')], ends: `The next one's a left glove. It has a name in it, and an address, and nothing else, and it's been written by somebody who had to keep stopping.` },
         fall: { say: `Write: "It isn't me that you owe."`, if: 'fall', hint: `{host.He} knows where the tin is. {host.He} knows where the crate is, too.`, does: [new Heat(-4), new Owes('fall', 'v2_snow_tin', 18), new Bond('host', 'v2_snow_quits', 8), new Name('honour', 7)], ends: `You don't hear anything for a month. Then somebody tells you a funny thing about {bar}. There was a fight there, or there nearly was, over nothing that anybody would talk about, and now {fall} sits by the stove, and {host} washes {fall.his} glass.` },
       },
@@ -107,7 +107,7 @@ export const SNOW = new Story('v2_s_snow', {
     },
     step: {
       stamp: 'SIX IN THE MORNING', art: 'door', mood: 'dark', size: 0.5, title: 'It was behind the coal', with: ['host'],
-      words: `{host.name} has been on your step since before it was light, and won't come in. {host.He} says what's in the tin that you went off with, and why. {fall} paid it, and never owed it. {host.He} had been going to give it back. {host.He} knows how that sounds. There wasn't a day that {host.he} didn't go down and look at it.\n\n"I could have gone on like that," says {host}. "It was there, you see. Now I go down, and there's only coal." {host.He}'s got forty dollars, and a watch.`.replace('forty dollars, and a watch', 'a watch, and what was in the till'),
+      words: `{host.name} has been on your step since before it was light, and won't come in. {host.He} says what's in the tin that you went off with, and why. {fall} paid it, and never owed it. {host.He} had been going to give it back. {host.He} knows how that sounds. There wasn't a day that {host.he} didn't go down and look at it.\n\n"I could have gone on like that," says {host}. "It was there, you see. Now I go down, and there's only coal." {host.He}'s got a watch, and what was in the till.`,
       answers: {
         back: { say: `Fetch the tin.`, cost: 'club', booked: 'a biscuit tin, with everything in it', hint: `It'd have to be all of it. {host.He} knows what's in there, to the penny.`, does: [new Owes('host', 'v2_snow_back', 28), new Name('honour', 10), new Owes('fall', 'v2_snow_tin', 12)], ends: `{host.He} doesn't count it. {host.He} goes off down the road with it in both arms. You hear a week later that {fall} has bought everybody in {bar} a drink, and that {host} wouldn't take one.` },
         keep: { say: `"What tin?"`, hint: `{host.He} can't go to {cap}. {host.He} can't go to anybody.`, does: [new Wound('host', 'v2_snow_took', 24), new Name('honour', -8), new Name('cunning', 3)], ends: `{host.He} stands there. "It's red," {host.he} says. "It's got a ship on it." Then {host.he} wishes you good morning, and goes down your steps one at a time, and holds on to the rail.` },
@@ -125,7 +125,7 @@ export const SNOW = new Story('v2_s_snow', {
     },
   },
   memories: {
-    v2_snow_held: '{who} kept to it in {yr}, when {you} came about {foe}.'.replace(', when {you} came about {foe}.', ', when it would have been easier not to.'),
+    v2_snow_held: '{who} kept to it in {yr}, when it would have been easier not to.',
     v2_snow_sent: '{who} had {you} come and say sorry off a piece of paper in {yr}.',
     v2_snow_blind: '{who} hadn\'t seen a thing, in {yr}, and {you} knew that it wasn\'t so.',
     v2_snow_cold: '{you} got wet in {yr}, and {who} said that it had been dark.',
@@ -149,4 +149,3 @@ export const SNOW = new Story('v2_s_snow', {
     eye: '{you} was shut in for two days by the snow, in {bar} of all places, and came home with one eye.', heap: '{you} was shut in for two days by the snow, in {bar} of all places, and there\'s a part of it that {you.he} won\'t tell.',
   } as Record<string, string>)[String(s.x.snow)],
 });
-void Marks; void by;
