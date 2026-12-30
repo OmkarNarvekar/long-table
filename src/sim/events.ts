@@ -3,9 +3,10 @@ import { director } from './director';
 import { Letter } from './directors/letter';
 import { ears } from './ears';
 import { fmtMonth, YEAR } from './calendar';
+import { blamed, tellerOf } from './memory';
 import type { Decision, DecisionOption, Delegation, Person, World } from './types';
-import { ensureIndex, age, chron, closeKin, getRel, houseMembers, isAlive, P, remember, skill, type Ctx } from './world';
-import { nm, his, He, His, yearOfDay, memoryLine, ownWords } from './text';
+import { chron, closeKin, isAlive, remember, skill, type Ctx } from './world';
+import { nm, his, He, His, yearOfDay, ownWords } from './text';
 import { tidy } from './prose';
 import { realKin } from './realkin';
 
@@ -142,30 +143,11 @@ export function seasonalPlayerEvents(c: Ctx) {
   const m = new Date(Date.UTC(1920, 0, 1) + w.day * 86400000).getUTCMonth();
   const house = w.houses[w.player.houseId];
   if ((m === 3 || m === 11) && house) {
-    const elders = houseMembers(w, house.id).filter((x) => age(w, x) >= 45);
-    const elder = elders.sort((a, b) => a.born - b.born)[0];
-    if (elder) {
-      const g = elderGrievance(c, elder);
-      if (g) {
-        const occasion = `${variety.tellingOccasion(house.heritage, m === 3)}, ${yearOfDay(w.day)}`;
-        const text = `${occasion.charAt(0).toUpperCase()}${occasion.slice(1)}. ${variety.tellingOpening(w, elder, house.heritage, occasion, yearOfDay(g.day))}\n\n${memoryLine(w, elder, g, false)}\n\nThe youngest ones have heard it before. They listen anyway.`;
-        raise(c, 'telling', { occasion, text, elder: elder.id });
-      }
-    }
+    // which of his stories it is, and how it is told this time, is the card's business (cards/family/telling.ts)
+    const t = tellerOf(w, house.id);
+    if (t?.mems.some((g) => { const f = blamed(w, g); return f && f.houseId !== house.id; })) raise(c, 'telling', { occasion: `${variety.tellingOccasion(house.heritage, m === 3)}, ${yearOfDay(w.day)}`, elder: t.elder.id });
   }
 }
-
-function elderGrievance(c: Ctx, elder: Person) {
-  const { w } = c;
-  let best: import('./types').Memory | undefined;
-  for (const b of ensureIndex(w).relsBy.get(elder.id) ?? []) {
-    const r = getRel(w, elder.id, b);
-    if (!r) continue;
-    for (const m of r.mems) if ((m.kind === 'wound' || m.kind === 'humiliation' || m.kind === 'betrayal') && m.w0 >= 25 && (!best || m.w > best.w)) best = m;
-  }
-  return best;
-}
-
 
 // ---------------------------------------------------------------- letters written by other modules
 // Every letter is a card (cards/), which its sub-director brings. One whose answers a mechanic works out as it is read is a live card

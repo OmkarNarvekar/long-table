@@ -1,9 +1,8 @@
 // More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
-// the debt called in, the plan that is ready, the Telling. The variant is chosen from the day and the people in it,
+// the debt called in, the plan that is ready. The variant is chosen from the day and the people in it,
 // so a letter reads the same if it is read twice, and differently the next time it happens.
 import type { Heritage, Person, World } from './types';
 import { numberWord } from './text';
-import { feast, drink, sunday } from './flavor';
 import { HOODS } from './data/places';
 
 const He = (p: Person) => (p.sex === 'm' ? 'He' : 'She');
@@ -64,18 +63,3 @@ export function tellingOccasion(h: Heritage, spring: boolean): string {
   if (h === 'puertorican' || h === 'dominican') return spring ? 'Easter' : 'Nochebuena';
   return spring ? 'Easter' : 'Christmas';
 }
-
-export function tellingOpening(w: World, elder: Person, h: Heritage, occasion: string, year: number): string {
-  return vpick(w.day + elder.id, [
-    `The table is cleared and the children are told to sit still. ${nm(elder)} pours the last of the ${drink(h)} and starts, the way ${he(elder)} always starts, with the year: ${year}.`,
-    `The dishes are in the sink and the men have loosened their belts. ${nm(elder)} taps a spoon on a glass, and the room goes quiet, because everybody knows what comes now, and the youngest are sent to sit on the floor by ${his(elder)} chair.`,
-    `Somebody turns off the radio. ${nm(elder)} has had exactly enough ${drink(h)}, and looks around the table at every face, one by one, counting who is missing, and then begins with the year: ${year}.`,
-    `Every ${occasion.split(',')[0]} it is the same story, and every year the children who have heard it mouth the words along with ${nm(elder)}, and every year ${he(elder)} tells it like the first time, with the pauses in the same places.`,
-    `The candles are low and what is left of ${sunday(h)} is cold on the plates. ${nm(elder)} takes out the old photograph with the torn corner and props it up where everyone can see it, and begins.`,
-    `One of the children asks why there's always an empty chair. You could have heard a fork go down. ${nm(elder)} puts ${his(elder)} glass of ${drink(h)} on the floor, where it won't be knocked, and tells them. It was ${year}.`,
-    `The snow or the rain has kept everybody late. ${nm(elder)} has been waiting for that. “Since you're here,” ${he(elder)} says, and it's ${year} again, in a kitchen smaller than this one.`,
-    `They thought that ${nm(elder)} was asleep. ${nm(elder)} wasn't asleep. ${elder.sex === 'm' ? 'He' : 'She'} says the name of the year with ${his(elder)} eyes still shut: ${year}. Somebody's hand stops over the nuts.`,
-    `There was an argument about a coat, and then about money, and then ${nm(elder)} hit the table once with a flat hand. “I'll tell you what we lost,” ${he(elder)} says. “It was ${year}.”`,
-  ]);
-}
-void feast;

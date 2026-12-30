@@ -1,7 +1,7 @@
 import { TRAITS } from './data/traits';
 import { YEAR } from './calendar';
 import type { Memory, MemoryKind, Person, World } from './types';
-import { age, chron, ensureIndex, getRel, has, houseMembers, isAlive, P, recompute, rel, remember, skill, type Ctx } from './world';
+import { age, chron, ensureIndex, getRel, has, houseMembers, isAlive, isInside, P, recompute, rel, remember, skill, type Ctx } from './world';
 
 // Monthly fade rates by kind. Grievances last; gratitude does not.
 const FADE: Record<MemoryKind, number> = {
@@ -123,34 +123,34 @@ function latestMem(w: World, a: number, b: number, act: string): Memory | undefi
 
 export interface TellingResult { elder: Person; told: { subject: Person; act: string; day: number; victim?: number }[]; young: Person[] }
 
+/** Who tells it at this table, and what: of the three oldest who are there, the one who carries the most, with the heaviest of it first. */
+export function tellerOf(w: World, houseId: number): { elder: Person; mems: Memory[] } | undefined {
+  const elders = houseMembers(w, houseId).filter((p) => age(w, p) >= 45 && p.tier === 'full' && !isInside(w, p)).sort((a, b) => a.born - b.born);
+  let best: { elder: Person; mems: Memory[] } | undefined;
+  for (const e of elders.slice(0, 3)) {
+    const mems = heavyGrievances(w, e).filter((m) => m.w >= 15);
+    if (mems.length && (!best || sum(mems) > sum(best.mems))) best = { elder: e, mems };
+  }
+  return best && { elder: best.elder, mems: best.mems.slice(0, 2) };
+}
+/** Who is hated for it now: the one who did it, or whoever has his name since he died. */
+export function blamed(w: World, m: Memory): Person | undefined { const s = w.people[m.subject]; return s.died === undefined ? s : grudgeHeir(w, s); }
+
 /**
  * The Telling: at Easter, Christmas, weddings and wakes the old people retell the family's grievances,
  * and the young carry them a little further.
  */
 export function performTelling(c: Ctx, houseId: number, occasion: string): TellingResult | undefined {
   const { w } = c;
-  const members = houseMembers(w, houseId);
-  const elders = members.filter((p) => age(w, p) >= 45 && p.tier === 'full').sort((a, b) => a.born - b.born);
-  if (!elders.length) return undefined;
-  const young = members.filter((p) => { const a = age(w, p); return a >= 7 && a <= 35; });
-  if (!young.length) return undefined;
-  let best: { elder: Person; mems: Memory[] } | undefined;
-  for (const e of elders.slice(0, 3)) {
-    const mems = heavyGrievances(w, e).filter((m) => m.w >= 15);
-    if (mems.length && (!best || sum(mems) > sum(best.mems))) best = { elder: e, mems };
-  }
+  const young = houseMembers(w, houseId).filter((p) => { const a = age(w, p); return a >= 7 && a <= 35; });
+  const best = young.length ? tellerOf(w, houseId) : undefined;
   if (!best) return undefined;
   const elder = best.elder;
   const told: TellingResult['told'] = [];
-  for (const m of best.mems.slice(0, 2)) {
-    let subject = w.people[m.subject];
-    let orig = m.orig;
-    if (subject.died !== undefined) {
-      const h = grudgeHeir(w, subject);
-      if (!h) continue;
-      orig = orig ?? subject.id;
-      subject = h;
-    }
+  for (const m of best.mems) {
+    const subject = blamed(w, m);
+    if (!subject) continue;
+    const orig = m.orig ?? (subject.id === m.subject ? undefined : m.subject);
     if (subject.houseId === houseId) continue;
     for (const y of young) {
       if (y.id === subject.id) continue;
