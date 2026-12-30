@@ -45,7 +45,9 @@ class Whom extends PersonPart {
   fits(c: Ctx, so: Cast): [Ref, number][] { const b = best(c.w, so); return b ? [[b.who.id, 1]] : []; }
   holds(c: Ctx, who: Ref) { return isAlive(P(c.w, Number(who))); }
 }
-const words: Record<string, (s: Stage) => string> = { mm_t_credit: (s) => String(s.x.t_credit ?? ''), mm_title: (s) => String(s.x.title ?? 'Present Company'), mm_n: (s) => String(s.x.n_named ?? s.x.n_money ?? s.x.n_hadit ?? 61), mm_n_credit: (s) => String(s.x.n_credit ?? 61), mm_n_hadit: (s) => String(s.x.n_hadit ?? 97), mm_subject: (s) => { const v = s.p('visitor'), p = s.p('subject'); return (v && p && kinWord(s.w, v, p)) ?? 'own blood'; }, mm_quip: (s) => String(s.x.quip ?? 'I only came for my hat.'), mm_n_line: (s) => String(s.x.n_line ?? 77) };
+const words: Record<string, (s: Stage) => string> = { mm_t_credit: (s) => String(s.x.t_credit ?? ''), mm_title: (s) => String(s.x.title ?? 'Present Company'), mm_n: (s) => String(s.x.n_named ?? s.x.n_money ?? s.x.n_hadit ?? 61), mm_n_credit: (s) => String(s.x.n_credit ?? 61), mm_n_hadit: (s) => String(s.x.n_hadit ?? 97), mm_subject: (s) => { const v = s.p('visitor'), p = s.p('subject'); return (v && p && kinWord(s.w, v, p)) ?? 'own blood'; }, mm_quip: (s) => String(s.x.quip ?? 'I only came for my hat.'), mm_n_line: (s) => String(s.x.n_line ?? 77),
+  // he's a captain as well, sometimes, and there's one too many of those here already
+  mm_da: (s) => { const r = String(s.p('da')?.role ?? 'detective'); return `a ${['captain', 'sergeant'].includes(r) ? 'police ' : ''}${r}`; } };
 addWords(words);
 
 // ---------------------------------------------------------------- what the book does by itself
@@ -64,7 +66,7 @@ const about = (s: Stage, id: unknown, kids = false): Person | undefined => { con
 const star = (s: Stage) => { const p = s.w.people[Number(s.x.who_credit ?? -1)]; return free(s.w, p) ? p : about(s, s.x.who_credit, true); };
 const grave = (s: Stage): string => {
   const o = String(s.x.out_ ?? ''), can: [string, number][] = [];
-  if (as('credit', 'left')(s) && star(s)) can.push(['given', 5]); if (s.x.as_hadit && about(s, s.x.who_hadit)) can.push(['coming', 4]); if (free(s.w, s.p('out'))) can.push(['driver', o === 'read' || o === 'drove' || s.x.his_ === 'put' ? 4 : 2]); if (!can.length || as('line', 'left')(s)) can.push(['strangers', 2]);
+  if (as('credit', 'left')(s) && star(s)) can.push(['given', 5]); if (s.x.as_hadit && about(s, s.x.who_hadit)) can.push(['coming', 4]); if (free(s.w, s.p('out'))) can.push(['driver', o === 'read' || o === 'drove' || s.x.his_ === 'put' ? 4 : 2]); if (!can.length || as('line', 'left')(s)) can.push(['strangers', 4]);
   return s.rng.weighted(can, ([, n]) => n)![0];
 };
 const LATER = [1900, 2900] as const, FUNERAL = `There are two hundred people at {captain}'s funeral, and about eleven of them ever met {captain.him}. The others have all got the book. They're finding each other by page number. "Are you ninety?" somebody says. "I'm the brother-in-law on ninety." There's a man at the back who has come about the dog.`;
@@ -126,7 +128,7 @@ export const MEMOIR = new Story('v2_memoir', {
       },
     },
     pages: {
-      stamp: 'NINE O\'CLOCK', art: 'paper', mood: 'dark', size: 0.8, meets: ['price'],
+      stamp: 'NINE O\'CLOCK', art: 'paper', mood: 'dark', size: 0.8, meets: ['price', 'da'],
       title: [[(s) => s.x.sold === 'yes', 'The carbon'], 'A pencil, on a string'],
       words: [
         [(s) => s.x.sold === 'yes', `[carer? It's {carer.first} who's at your door, with a shopping bag. {carer.He} doesn't come in. {carer.He} wants {price} for it, and {carer.he} wants it back in the sideboard by eight in the morning, behind the barley.|Somebody has left a shopping bag inside your door. It's {price} until eight in the morning, says the piece of paper on it, and to put it back behind the barley.] Under a cabbage there's a book.\n\n{captain} doesn't check the copy, you're told. {captain.He} just types it out again, whatever it says.`],
@@ -151,13 +153,13 @@ export const MEMOIR = new Story('v2_memoir', {
     },
     lawyer: {
       stamp: 'SOMEBODY WHO READS', art: 'paper', mood: 'tense', size: 0.6, with: ['da'], broken: 'thanks', title: 'There\'s a slip of paper at page {mm_n}',
-      words: `{da.name} has read it. It isn't in the shops yet, but {captain.first} has been giving {captain.his} carbons away like Christmas cards. {da.He}'s {da.role}, and {da.he} has put slips of paper in it, yellow ones, and there are a good many.\n\n{da.He} opens it at page {mm_n}, and turns it round on your table so that you can see. [as_named:left? "{captain.He} says here to go and ring a doorbell," {da.he} says. "So I went and rang it."|"I've read a lot of confessions," {da.he} says. "I've never had one with an index."] {da.He} has a photocopy of the margins, too, [memoir:hand? and they're nearly all yours|in case there's anybody's writing that {da.he} might get to know].`,
+      words: `{da.name} has read it. It isn't in the shops yet, but {captain.first} has been giving {captain.his} carbons away like Christmas cards. {da.He}'s {mm_da}, and {da.he} has put slips of paper in it, yellow ones, and there are a good many.\n\n{da.He} opens it at page {mm_n}, and turns it round on your table so that you can see. [as_named:left? "It says here to go and ring a doorbell," {da.he} says. "So I went and rang it."|"I've read a lot of confessions," {da.he} says. "I've never had one with an index."] {da.He} has a photocopy of the margins, too, [memoir:hand? and they're nearly all yours|in case there's anybody's writing that {da.he} might get to know].`,
       answers: {
         novel: { say: `"It's a novel. Look at the dialogue."`, hint: `{da.He}'d have to stand up and read it to twelve people. It goes by your presence.`, goes: [
           { odds: by('presence', 0.35), does: [new Heat(-12), new Name('cunning', 4), new Then('nine', [18, 36])], ends: `{da.He} reads a bit of it aloud, to show you, and hears it. {da.He} tries it again, with less in it. "It does sound like a novel," {da.he} says, and {da.he} takes a slip out. Before {da.he} goes {da.he} asks how it ends.` },
           { does: [new Heat(16), new Then('nine', [18, 36])], ends: `"So was Tuesday's," says {da.first}. {da.He} asks you to write something down for {da.him}, anything you like, and gives you a pencil. It has a bit of string on it.` },
         ] },
-        dying: { say: `"Go and ask {captain.him}. Take soup."`, hint: `{captain.He}'d tell {da.him} everything, for as long as {da.he} could stand it.`, does: [new Heat(-4), new Esteem('captain', 'v2_mm_audience', 10), new Then('nine', [18, 36])], ends: `{da.He} goes on the Thursday, for an hour, and comes out on the Saturday. {captain.He} was there for all of it, {captain.he} told {da.him}. {da.He} has got nine tapes, and on every one of them {captain.he}'s standing next to somebody who's dead.` },
+        dying: { say: `"Go and ask {captain.him}. Take soup."`, hint: `{captain.He}'d tell {da.him} everything, for as long as {da.he} could stand it.`, does: [new Heat(-4), new Esteem('captain', 'v2_mm_audience', 10), new Then('nine', [18, 36])], ends: `{da.He} goes on the Thursday, for an hour, and comes out on the Saturday. "I was there for all of it," {captain.first} told {da.him}. {da.He} has got nine tapes, and on every one of them {captain.first}'s standing next to somebody who's dead.` },
         lawyer: { say: `Send for somebody who charges by the letter.`, cost: 'price', booked: 'a lawyer, to read a book', hint: `It'd be expensive, and dull, and it'd work.`, does: [new Heat(-8), new Then('nine', [18, 36])], ends: `It comes back with eleven pages of advice, and a note to say that he'd stayed up with it, and could he keep it over the weekend for his wife.` },
         mine: { say: `"That's my writing. It's all so."`, hint: `Nobody has ever said that to {da.him} before. {da.He}'d have to do something about it.`, if: (s) => ['credit', 'hadit', 'saint'].some((k) => as(k, 'mine')(s)), does: [new Heat(24), new Name('honour', 12), new Esteem('da', 'v2_mm_so', 12), new Then('nine', [18, 36])], ends: `{da.He} looks at the pencil, and at you. {da.He} doesn't write it down. "I'm going to go and sit in the car for a minute," {da.he} says, "and then I'm going to come back in, and you're going to think about what you just said."` },
       },

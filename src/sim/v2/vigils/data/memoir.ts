@@ -338,8 +338,8 @@ export const MANUSCRIPT = new Vigil('memoir', {
     if (b === 'chair' || b === 'chair2') return how === 3 ? (b === 'chair2' && s.v.dice % 3 === 0 ? 'keep' : take('story', 'put')) : how === 0 ? (s.v.dice % 3 === 0 ? 'cross' : 'keep') : s.v.dice % 3 === 0 ? 'put' : 'keep';
     if (b === 'bell') return how === 0 ? 'read' : how === 2 ? 'line' : 'what';
     if (b === 'bell2') return s.v.dice % 4 === 0 ? 'no' : s.v.dice % 4 === 1 ? 'tell' : 'drove';
-    if (b === 'rings') return open.includes('lost') ? 'lost' : s.v.dice % 2 ? 'half' : 'good';
-    if (b === 'write') return take('there', 'soup');
+    if (b === 'rings') return [take('lost', 'half'), 'half', 'good'][Math.floor(s.v.dice / 4) % 3];
+    if (b === 'write') return take('there', s.v.dice % 3 ? 'soup' : 'more');
     return take('index', how === 1 ? 'help' : 'page', 'send');
   },
   leave: 'Somebody sensible goes through the rest of it: names and money crossed out, the harmless lies left in, and one telephone call.',
