@@ -5,6 +5,7 @@ import { Bond, Slight } from '../../cards/results';
 import type { Stage } from '../../cards/stage';
 import type { Lift } from '../../data/shops/kit';
 import { director } from '../../director';
+import { Caller, type Offer } from '../../directors/caller';
 import { Later, NotePart, SumPart } from '../../directors/parts';
 import { He, nm } from '../../text';
 import { acts, cap, era, isAlive, lim, P, pay, skill, type Ctx } from '../kit';
@@ -72,9 +73,9 @@ export const KNOWN_CARDS = [
   }),
 ];
 
-/** The month's news of it. */
+/** How it's coming on, and how far the word of it has got. */
 export function knownMonth(c: Ctx, s: ShopV2) {
-  const { w, rng } = c, h = honestOf(w)!, t = s.trying;
+  const { w, rng } = c, t = s.trying;
   if (t) {
     const x = s.hands.find((q) => q.id === t.by); if (!x) { s.trying = undefined; jotShop(w, `Whoever was working on ${markOf(s, t.k)[0]} has gone.`); }
     else { t.done += 9 + x.craft * 0.2 + (s.goods === 2 ? 7 : 0) + rng.int(0, 6); if (t.done >= 100) { s.trying = undefined; s.known = { k: t.k, by: t.by, fame: 10, since: w.day }; const [mark, line] = markOf(s); jotShop(w, `${cap(mark)} is on sale at ${s.name}.`); if (!w.player.auto && !s.orders) director.bring(c, 'v2_h_mark', { who: t.by, shop: s.id, mark, line, place: s.name }, true); } }
@@ -82,11 +83,21 @@ export function knownMonth(c: Ctx, s: ShopV2) {
   const k = s.known; if (!k) return; const x = s.hands.find((q) => q.id === k.by), p = P(w, k.by), craft = x?.craft ?? makerOf(w, s)?.craft ?? 25;
   if (!x && !k.paper) { lose(c, s, isAlive(p) ? 'gone' : 'dead'); return; }
   k.fame = lim(k.fame + ((craft - 22) / 38 + [-1, 0.3, 1][s.goods]) * (1 - k.fame / 110) - (x ? 0 : 0.35)); if (x && k.part) { x.glad = Math.max(x.glad, 80); const n = s.books[s.books.length - 1]?.net ?? 0; if (n > 0) pay(w, -Math.round(n / 10), `${p!.first}'s tenth of ${s.name}`); }
-  if (w.player.auto || !x || w.day - (h.had.mark ?? -999) < 240 || w.pending.length > 2) return;
-  const given = { who: k.by, shop: s.id, mark: markOf(s)[0], line: markOf(s)[1], place: s.name, paper: k.paper ? 1 : 0 };
-  const what = !k.part && k.fame > 22 && rng.chance(0.07) ? 'v2_h_mark_offer' : k.fame > 48 && !h.had[`tins:${s.id}`] && rng.chance(0.06) ? 'v2_h_mark_tins' : k.fame > 30 && !s.rival && !s.orders && rng.chance(0.04) ? 'v2_h_mark_copy' : undefined;
-  if (what) { h.had.mark = w.day; if (what.endsWith('tins')) h.had[`tins:${s.id}`] = w.day; director.bring(c, what, given, true); }
 }
+/** Whoever else has heard of it, for the Director to choose from: a hotel, a man with a drawing of a tin, and the shop across the road. */
+export const KNOWN_CALLS = new Caller('what the shop is known for', {
+  offers: ({ w, rng }) => {
+    const h = honestOf(w); if (!h || w.day - (h.had.mark ?? -999) < 240) return [];
+    return h.shops.flatMap((s): Offer[] => {
+      const k = s.known; if (!k || !s.hands.some((q) => q.id === k.by)) return [];
+      const [mark, line] = markOf(s), out: Offer[] = [], add = (kind: string, more?: () => void) => out.push({ kind, with: { who: k.by, shop: s.id, mark, line, place: s.name, paper: k.paper ? 1 : 0 }, taken: () => { h.had.mark = w.day; more?.(); } });
+      if (!k.part && k.fame > 22 && rng.chance(0.08)) add('v2_h_mark_offer');
+      if (k.fame > 48 && !h.had[`tins:${s.id}`] && rng.chance(0.066)) add('v2_h_mark_tins', () => { h.had[`tins:${s.id}`] = w.day; });
+      if (k.fame > 30 && !s.rival && !s.orders && rng.chance(0.044)) add('v2_h_mark_copy');
+      return out;
+    });
+  },
+});
 
 export const startOn = (s: ShopV2, k: number, h: { id: number; glad: number }) => { s.trying = { k, by: h.id, done: 0 }; h.glad = lim(h.glad + 6); };
 acts('hk', {

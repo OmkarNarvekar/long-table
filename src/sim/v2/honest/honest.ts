@@ -14,7 +14,7 @@ import { gameOf } from '../small';
 import { STAND } from './data/stand';
 import { starters } from './data/trades';
 import { arrive, envelopeMonth, ENVELOPE_CARDS } from './envelope';
-import { KNOWN_CARDS } from './known';
+import { KNOWN_CALLS, KNOWN_CARDS } from './known';
 import { wireOrders } from './orders';
 import { minder } from './owner';
 import './results';
@@ -89,6 +89,6 @@ acts('hh', {
     run: (z, _t, a) => { const { w } = z, s = first(w)!; if (a === 'tax') { s.rival = undefined; side(w, 'city', 12); side(w, 'street', -18); named(s, 5); did(w, 'Told the tax man what the shop across the road was for.'); return 'Four men went in with briefcases, and came out with boxes. One of them bought something from you on the way back to the car, and asked for a receipt.'; } if (a === 'owner') { s.rival = undefined; side(w, 'trade', 6); return 'He read it twice, and then he asked if he could sit down. They were out by the end of the month. The sign is in your yard. You\'re not sure who put it there.'; } s.rival!.hard = 14; side(w, 'street', 10); side(w, 'city', -5); did(w, 'Knew what a shop was for, and kept it quiet.'); return 'He finished his apple first. The next morning everything over there cost what it costs. He waved, and it was a different sort of wave.'; } },
 });
 export const honest: Part = {
-  key: 'honest', wire: () => { director.hire(new HonestLife()); director.add(BEGIN); wireStores(); wireOrders(); addPay((w) => (honestOf(w)?.shops ?? []).map((s) => ({ t: cap(s.name), n: Math.max(0, settled(w, s)) }))); }, begin: (c, o, year) => { if ((o.path as string) !== 'shop') return false; start(c, o, year); return true; }, month: monthly, pages: { honest: honestView },
+  key: 'honest', wire: () => { director.hire(new HonestLife(), KNOWN_CALLS); director.add(BEGIN); wireStores(); wireOrders(); addPay((w) => (honestOf(w)?.shops ?? []).map((s) => ({ t: cap(s.name), n: Math.max(0, settled(w, s)) }))); }, begin: (c, o, year) => { if ((o.path as string) !== 'shop') return false; start(c, o, year); return true; }, month: monthly, pages: { honest: honestView },
   keep: (w) => { const h = honestOf(w); return h ? [...h.shops.flatMap((s) => [...s.hands.map((x) => x.id), ...s.regulars.map((r) => r.id), ...(s.keeper !== undefined ? [s.keeper] : []), ...(s.from ? [s.from.id] : []), ...(s.known ? [s.known.by] : [])]), ...Object.values(h.market?.from ?? {}).flatMap((l) => l!.map((x) => x.id)), ...(h.market?.news ?? []).flatMap((n) => (n.who !== undefined ? [n.who] : [])), ...h.table.asked.map((a) => a.id), ...(h.envelope ? [h.envelope.who, ...h.envelope.allies.map((a) => a.id), ...h.envelope.police.map((x) => x.id)] : []), ...h.hands.flatMap((x) => (x.knows !== undefined ? [x.knows] : []))] : []; },
 };

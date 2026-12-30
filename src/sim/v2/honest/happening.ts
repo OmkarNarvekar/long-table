@@ -12,4 +12,4 @@ export class Happening extends Card {
 }
 export const HAPPENINGS = Object.keys(DECK).map((k) => new Happening(k));
 /** One of them, today, if the city has the people for it. */
-export function happen(c: Ctx, key: string): boolean { const x = HAPPENINGS.find((q) => q.key === key), cast = x && director.office.fill(c, x); if (!x || !cast) return false; const n = c.w.pending.length; director.bring(c, x.id, cast, true); return c.w.pending.length > n; }
+export function happen(c: Ctx, key: string): boolean { const x = HAPPENINGS.find((q) => q.key === key), cast = x && director.office.fill(c, x); return !!x && !!cast && director.bring(c, x.id, cast, true); }

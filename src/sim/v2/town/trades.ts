@@ -3,6 +3,7 @@
 // like any other, on the same list. A trade is earned by doing it, and one bad night can lose it.
 import { JOB, JOBS, type JobDef } from '../../data/jobs';
 import { labelOf, liveDef, makeJob, placeFit } from '../../jobs';
+import { Caller } from '../../directors/caller';
 import { atWar, sitDown } from '../../ops';
 import { He, he, nm } from '../../text';
 import type { Job, Outfit, World } from '../../types';
@@ -11,7 +12,7 @@ import { hardness, kindOf } from '../craft';
 import { GONE_BADLY, GONE_WELL, RANKS, TRADE } from '../data/trades';
 import { rate, regardOf } from '../regard';
 import type { Need, TradeKey } from '../types';
-import { acts, big, boss, cap, cred, era, free, isAlive, known, leads, lim, loyalty, me, members, mine, nid, offers, orgOf, orgs, P, raise, skill, teach, v2, type Ctx, type Z } from '../kit';
+import { acts, boss, cap, cred, era, free, isAlive, known, leads, lim, loyalty, me, members, mine, nid, offers, orgOf, orgs, P, skill, teach, v2, type Ctx, type Z } from '../kit';
 import { jobMade } from '../heard';
 import { jotTown, near, outfitAt, say, town, usId, work } from './kit';
 import { push } from './questions';
@@ -45,11 +46,23 @@ export function need(c: Ctx, k?: TradeKey): Need | undefined {
 const wantLine = (w: World, n: Need) => say(TRADE[n.k].need[0], w, { a: outfitAt(w, n.o), b: outfitAt(w, n.against), n: P(w, n.who), h: n.hood });
 /** Would they use the player at all? */
 const welcome = (w: World, n: Need) => { const u = mine(w), o = outfitAt(w, n.o), b = P(w, n.who); return !!o && isAlive(b) && u !== o && !(u && atWar(w, u.id, o.id)) && !(u && grudge(o, u) > 40) && loyalty(w, b.id, me(w).id) > -25; };
-function choose(c: Ctx, n: Need) {
-  const { w, rng } = c, o = outfitAt(w, n.o), rivals = small(w).filter((q) => score(w, q.id, n.k) >= 12 && grudge(o!, q) < 40), mineN = !w.player.auto && free(w, me(w)) && welcome(w, n) && n.k !== 'word' ? myScore(w, n.k) : 0;
+/** Whoever they could give it to, and how likely each is. The one without a name is the player. */
+function could(w: World, n: Need) {
+  const o = outfitAt(w, n.o), rivals = small(w).filter((q) => score(w, q.id, n.k) >= 12 && grudge(o!, q) < 40), mineN = !w.player.auto && free(w, me(w)) && welcome(w, n) && n.k !== 'word' ? myScore(w, n.k) : 0;
   const pool: { o?: Outfit; n: number }[] = [...rivals.map((q) => ({ o: q, n: score(w, q.id, n.k) ** 1.6 * (1 + standing(w, q.id, 'trade') / 150) }))]; if (mineN >= 12) pool.push({ n: mineN ** 1.6 * 1.5 * (1 + standingOfPlayer(w, 'trade') / 130 + regardOf(w) / 200) });
-  const it = rng.weighted(pool, (x) => x.n); if (!it) return; if (it.o) { n.to = it.o.id; return; } if (w.pending.length || !big(w, 3)) return; n.mine = true; raise(c, 'v2_wanted', { need: n.id });
+  return pool;
 }
+/** Whoever wanted it is gone, or the war is over. */
+const stale = (w: World, n: Need) => !outfitAt(w, n.o) || !isAlive(P(w, n.who)) || (n.war !== undefined && !!w.wars.find((x) => x.id === n.war)?.ended);
+/** They've waited for long enough, and nobody has it yet. */
+const undecided = (w: World, n: Need) => n.to === undefined && !n.mine && w.day - n.day > 12 && n.due > w.day;
+/** Somebody else is given it. If it's the player that they'd like, they wait until they've had a word with him. */
+function choose(c: Ctx, n: Need) { const it = c.rng.weighted(could(c.w, n), (x) => x.n); if (it?.o) n.to = it.o.id; }
+/** The ones who would sooner have the player than anybody. */
+export const TRADE_CALLS = new Caller('whoever would hire him', {
+  often: 0.3,
+  offers: ({ w, rng }) => (v2(w).town?.needs ?? []).filter((n) => { if (!undecided(w, n) || stale(w, n)) return false; const it = rng.weighted(could(w, n), (x) => x.n); return !!it && !it.o; }).map((n) => ({ kind: 'v2_wanted', with: { need: n.id }, taken: () => { n.mine = true; } })),
+});
 /** It goes on his list, with whoever wants it on the card. */
 export function take(c: Ctx, n: Need, mult = 1): Job | undefined {
   const { w } = c, def = n.k === 'thing' ? c.rng.pick(things(w, n.hood)) : JOB[JOB_OF[n.k]!]; if (!def) return undefined;
@@ -60,9 +73,9 @@ export function monthly(c: Ctx) {
   const { w, rng } = c, t = town(w); settleIn(c); const got = (v2(w).city?.carried ?? 0) - t.carried; if (got > 0) { did(w, 'word', got * 11); t.carried += got; }
   for (const k of Object.keys(t.trades)) if (Number(k) >= 0 && !outfitAt(w, Number(k))) { const gone = t.trades[Number(k)]; delete t.trades[Number(k)]; const heir = rng.pick(small(w).filter((o) => !best(w, o.id))), b = gone && (Object.keys(gone) as TradeKey[])[0]; if (heir && b) bump(w, heir.id, b, rng.int(18, 40)); }
   for (const n of [...t.needs]) {
-    if (!outfitAt(w, n.o) || P(w, n.who) === undefined || !isAlive(P(w, n.who)) || (n.war !== undefined && w.wars.find((x) => x.id === n.war)?.ended)) { t.needs = t.needs.filter((x) => x !== n); continue; }
+    if (stale(w, n)) { t.needs = t.needs.filter((x) => x !== n); continue; }
     if (n.due <= w.day) { t.needs = t.needs.filter((x) => x !== n); if (n.to !== undefined) theirs(c, n); continue; }
-    if (n.to === undefined && !n.mine && w.day - n.day > 12) choose(c, n);
+    if (undecided(w, n)) choose(c, n);
   }
   if (rng.chance(0.75)) need(c); if (rng.chance(0.35)) need(c);
 }
