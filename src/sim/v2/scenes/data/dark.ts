@@ -5,13 +5,16 @@
 // (vigils/data/blackout.ts). The captain went to the van as well, the week after the trial. He had a vanilla, and he has kept the spoon.
 import { Bond, Dread, Esteem, Heat, Learns, Name, OutfitHeat, Slight, Works, Written, Wound } from '../../../cards/results';
 import '../../../cards/family/card';
+import { addWords } from '../../../cards/say';
 import type { Stage } from '../../../cards/stage';
 import { dayOf } from '../../../calendar';
+import { Close, RING } from '../../../directors/close';
 import { PersonPart } from '../../../directors/parts';
+import { rankValue } from '../../../outfits';
 import { me, yearOf, type Ctx } from '../../kit';
 import { Opens } from '../../vigils/kit';
 import { BLACKOUT } from '../../vigils/data/blackout';
-import { by, Only, sum } from '../cast';
+import { Only, sum } from '../cast';
 import { Marks, runOf, Story, Then } from '../kit';
 import { Dies, Jailed, Noise } from '../results';
 
@@ -19,6 +22,8 @@ import { Dies, Jailed, Noise } from '../results';
 const LETTER = 'st:dark_city_77', OPEN = 'v2_dark';
 const inTime = ({ w }: Ctx) => w.player.marks?.[OPEN] === w.day || (w.day < dayOf(1977, 5, 9) && !(yearOf(w.day) === 1977 && w.player.marks?.[LETTER] !== undefined && w.day - w.player.marks[LETTER] < 200));
 const quiet = (s: Stage) => { (s.w.player.marks ??= {})[LETTER] = s.w.day; };
+/** He won't be having that night after all, so the other letter about it may come. */
+const loud = (s: Stage) => { delete s.w.player.marks?.[LETTER]; };
 /** On that date, or so many days from now if it's too near, or gone by. */
 const about = (chapter: string, least: number, month: number, date: number) => (s: Stage) => { const r = runOf(s.w, s.x.run); if (r) { r.next = chapter; r.day = Math.max(s.w.day + least, dayOf(1977, month, date)); } };
 const night = (start: string) => [new Opens(BLACKOUT, () => ({ start })), new Then('after', [1, 1])];
@@ -26,14 +31,17 @@ const night = (start: string) => [new Opens(BLACKOUT, () => ({ start })), new Th
 const on = new Then('left', [9, 18]), later = new Then('nine', [24, 45]), years = new Then('card', [330, 460]);
 const got = (s: Stage) => ['van', 'vanilla', 'bridge', 'dark', 'stood', 'counted', 'mother'].includes(String(s.x.blackout));
 
+/** What came of the friend's asking, by what he was told. */
+addWords({ dk_friend: (s) => ({ bus: 'He\'d thought about the bus, he says. He couldn\'t find out which one.', do: 'He\'d gone back to do it, as you\'d said that a friend should. He\'d tried it with his eyes shut, and trodden on a child.', say: 'He\'d been going to say so, as you\'d told him. He\'d got as far as the street, twice, and there\'d been a light on, and he hadn\'t liked to disturb anybody.', none: 'You know who the friend was, he says. He thinks that you did all along.' } as Record<string, string>)[String(s.x.advice)] ?? 'There hadn\'t been any friend, he says.' });
+
 export const DARK = new Story('v2_dark', {
   name: 'Twenty-five hours', about: 'The lights go out in July. You\'ve three places to be, and time for two of them.',
   years: [1976, 1977], rests: 60, weight: 4, first: 'friend', needs: ['in the life'],
-  cast: { ripe: new Only(inTime), ...BLACKOUT.def.cast! },
+  cast: { ripe: new Only(inTime), ...BLACKOUT.def.cast!, accused: new Close([RING.children, RING.siblings, RING.nephews, RING.cousins, RING.men, RING.mates], { to: 'captain', life: true, age: [19, 70], never: [], also: (p, c, so) => p.outfitId === me(c.w).outfitId && p.houseId !== me(c.w).houseId && p.first !== me(c.w).first && !['captain', 'prisoner'].some((k) => c.w.people[Number(so[k])]?.first === p.first) && rankValue(p.rank) < rankValue('capo') }) },
   later: { ...BLACKOUT.def.later!, dish: sum(30), fee: sum(400), boxes: sum(220), law: new PersonPart({ optional: true, roles: ['detective', 'sergeant'], age: [28, 68] }) },
   doors: {
     after: (s) => (s.x.blackout === 'smoke' ? 'lock' : 'thursday'),
-    left: (s) => (s.x.loot === 'neighbour' || s.x.loot === 'gone' ? 'sofa' : ['staff', 'step', 'home', 'with'].includes(String(s.x.kid)) ? 'box' : s.p('accused') ? 'nine' : ''),
+    left: (s) => (s.x.loot === 'neighbour' || s.x.loot === 'gone' ? 'sofa' : ['staff', 'step', 'home', 'with', 'cab'].includes(String(s.x.kid)) ? 'box' : s.p('accused') ? 'nine' : ''),
     nine: (s) => { const p = s.p('accused'); return p && p.died === undefined && (s.x.met === 'yes' || s.x.told === 'yes') ? 'nine' : got(s) && s.p('prisoner')?.died === undefined ? 'card' : ''; },
     card: (s) => (got(s) && s.p('prisoner')?.died === undefined ? 'card' : ''),
   },
@@ -53,15 +61,12 @@ export const DARK = new Story('v2_dark', {
       stamp: 'YOUR DOOR', art: 'door', mood: 'tense', size: 0.7, with: ['prisoner', 'captain'], broken: 'nobody',
       opens: [quiet, (s) => { const p = s.p('accused'); if (p && p.died === undefined) new Jailed('accused', 9, 'somebody else\'s truck').run(s); }],
       title: 'It wasn\'t for a friend',
-      words: `{witness.name} walked into court this morning in a clean shirt and told them what {witness.he}'d seen. {accused} got nine years. At six {captain} sat in your kitchen and said, very quietly, what's going to happen to {prisoner}, who'd told {captain.him} to {captain.his} face that it was done. {captain.He}'s right, too. Anybody would.\n\nNow it's two in the morning, and {prisoner} is on your step with his shoes in his hand. [advice:bus? He couldn't find out which bus.|He'd meant to do it, he says.] He'd stood in the line behind six children, he says, with his hand in his coat, because you can't push in. He got to the window, and {witness} said what'll it be. And he'd said strawberry.\n\n"It was very good," says {prisoner}.`,
+      words: `You were there this morning, with {captain}'s people, when {witness.name} walked into court in a clean shirt. Nobody had thought that there was going to be a witness. {accused} got nine years. At six {captain} sat in your kitchen and said, very quietly, what's going to happen to {prisoner}, who'd told {captain.him} to {captain.his} face, in the winter, that it was done. {captain.He}'s right, too. Anybody would.\n\nNow it's two in the morning, and {prisoner} is on your step with his shoes in his hand. {dk_friend} He'd stood in the line behind six children, he says, with his hand in his coat, because you can't push in. He got to the window, and {witness} said what'll it be. And he'd said strawberry.\n\n"It was very good," says {prisoner}.`,
       answers: {
         hide: { say: `"I've got a cellar. It'd only be for a few weeks."`, hint: `Under {cellar.name}, in {cellar.hood}. The bolt's on the outside, and nobody would know but you.`, does: [new Bond('prisoner', 'v2_dark_cellar', 18), new Then('cellar', [7, 9])], ends: `You drive him there yourself, with a blanket over him, and he says "sorry" at every bump. There's a cot in it, and a window as big as a loaf. When you shut the bolt you can hear him on the other side of it, thanking you.` },
-        fare: { say: `Give him {fare}, and be on a train before it's light.`, cost: 'fare', booked: 'somebody\'s train', hint: `{captain} has had people at both of the stations since six o'clock.`, goes: [
-          { odds: by('cunning', 0.16, 0.6), does: [new Bond('prisoner', 'v2_dark_train', 20), new Marks('blackout', 'bridge'), new Marks('train', 'yes'), new Then('card', [330, 460])], ends: `He goes in a milk truck, under the crates, to a station that hasn't had a train on a weekday since the war. You hear nothing on Thursday, and nothing on Friday, and on Saturday {captain} asks you what you'd do with somebody who isn't anywhere.` },
-          { does: [new Marks('tried', 'yes'), new Then('cellar', [7, 9])], ends: `He's back at four with one shoe wet. There was one of yours by every platform. "One of them waved," says {prisoner}. So you take him to {cellar.hood}, to the cellar of {cellar.name}, where there's a cot, and a bolt on the outside of the door.` },
-        ] },
-        ring: { say: `Ring {captain}.`, hint: `{captain.He}'s awake. {captain.He}'d be here in ten minutes, and {captain.he}'d never forget it.`, does: [new Dies('prisoner', 'shot', 'captain', { place: 'in a car' }), new Esteem('captain', 'v2_dark_rang', 22), new Name('honour', -6), new Wound('mourner', 'v2_dark_rang', 24)], ends: `You give him coffee while you wait. He washes the cup up. At six {captain} comes back by {captain.self}, and sits down in the same chair as before. "He asked if we could stop for an ice cream," says {captain}. "It was four in the morning. There wasn't anywhere open."` },
-        no: { say: `"I haven't seen you, {prisoner}."`, hint: `He'd have to go to somebody. There aren't many people left who'd have him.`, does: [new OutfitHeat(14), new Noise('jobs', 10), (s) => { const p = s.p('prisoner'); if (p) p.away = { since: s.w.day, until: s.w.day + 3650, why: 'hiding', where: 'an hotel with a policeman outside' }; }], ends: `"No," he says. "No, of course." He puts his shoes on, and ties them. By Friday he's in an hotel uptown with a policeman outside the door, and he has what he likes sent up, and talks to anybody who asks him nicely. He was always going to be good at that.` },
+        fare: { say: `Give him {fare}, and put him on a train.`, cost: 'fare', booked: 'somebody\'s train', hint: `{captain} has had people at both of the stations since six o'clock. He'd have to go from somewhere smaller.`, does: [new Marks('tried', 'yes'), new Then('cellar', [7, 9])], ends: `He's back at four. He'd got as far as the platform, and the train was in, and he held the door for a woman with a birdcage, and then for the people behind her, and it went. He gives you back your money, all but a dollar ten, which was the birdcage. So you take him to {cellar.hood}, to the cellar of {cellar.name}, where there's a cot, and a bolt on the outside of the door.` },
+        ring: { say: `Ring {captain}.`, hint: `{captain.He}'s awake. {captain.He}'d be here in ten minutes, and {captain.he}'d never forget it.`, does: [loud, new Dies('prisoner', 'shot', 'captain', { place: 'in a car' }), new Esteem('captain', 'v2_dark_rang', 22), new Name('honour', -6), new Wound('mourner', 'v2_dark_rang', 24)], ends: `You give him coffee while you wait. He washes the cup up. At six {captain} comes back by {captain.self}, and sits down in the same chair as before. "He asked if we could stop for an ice cream," says {captain}. "It was four in the morning. There wasn't anywhere open."` },
+        no: { say: `"I haven't seen you, {prisoner}."`, hint: `He'd have to go to somebody. There aren't many people left who'd have him.`, does: [loud, new OutfitHeat(14), new Noise('jobs', 10), (s) => { const p = s.p('prisoner'); if (p) p.away = { since: s.w.day, until: s.w.day + 3650, why: 'hiding', where: 'an hotel with a policeman outside' }; }], ends: `"No," he says. "No, of course." He puts his shoes on, and ties them. By Friday he's in an hotel uptown with a policeman outside the door, and he has what he likes sent up, and talks to anybody who asks him nicely. He was always going to be good at that.` },
       },
     },
     nobody: {
@@ -106,18 +111,19 @@ export const DARK = new Story('v2_dark', {
       title: 'Ninety-four degrees',
       words: `It's Wednesday, and it hasn't rained for nineteen days, and there isn't a fan left to buy in the whole of the city. {young} has gone to the pictures in {spot.hood}, because it's the only place with cold air in it, and you've said that you'll be outside {spot.name} at ten. {keeper} has got both doors open at {shop.name}. {prisoner} had cold chicken, because you couldn't face carrying anything hot, and he said that it was just what he'd fancied.\n\nIt's nine o'clock at night, and the pavement's still warm through your shoes.`,
       answers: {
-        roof: { say: `Go up on the roof, for the air.`, hint: `There isn't any. It's where everybody goes to look for it.`, does: night('home') },
+        roof: { say: `Go home, and up on the roof, for the air.`, hint: `There isn't any. It's where everybody goes to look for it.`, does: night('home') },
         shop: { say: `Go and sit outside {shop.name}.`, hint: `{keeper} would find you a chair, and something with ice in it.`, does: night('shop') },
-        cellar: { say: `Go back to {cellar.hood}, and see if he's all right.`, hint: `It must be hot down there. {young} would have to wait for you.`, does: night('cellar') },
+        cellar: { say: `Go back to {cellar.hood}, and sit with him for a bit.`, hint: `Nobody has said a word to him since six. {young} might have to wait for you.`, does: night('cellar') },
       },
     },
     thursday: {
       stamp: 'THURSDAY', art: 'table', mood: 'plain', size: 0.6, with: ['captain'], broken: 'nobody',
       title: 'Twenty-five hours',
       words: [
+        ['blackout:vanilla', `It's Thursday night, and it still isn't back on. {captain} has come round with a candle, and sat down in your kitchen with {captain.his} hat on. {captain.He} has got the little wooden spoon out, and {captain.he}'s turning it round in the light. {captain.He} has had it since the spring.\n\n"You thought that I'd kill him," {captain.he} says.\n\nYou ask if {captain.he} wouldn't have.\n\n"Of course I would," says {captain}. "You might have told me."`],
         ['blackout:given', `It's Thursday night, and it still isn't back on. {captain} has come round with a candle, and sat down in your kitchen with {captain.his} hat on. {captain.He} talks about ice for half an hour, and what they're asking for it.\n\n"He held the light for me," says {captain}. "He held it very steady." {captain.He} looks at the candle that {captain.he} has brought, and moves it over to your side of the table.`],
         ['met:yes', `It's Thursday night, and it still isn't back on. {captain} has come round with a candle, and sat down in your kitchen with {captain.his} hat on. {captain.He} talks about ice for half an hour, and what they're asking for it. You can't see much of {captain.him} but {captain.his} hands. It's easier to say things to somebody's hands.\n\n"You thought that I'd kill him," says {captain}.\n\nYou ask if {captain.he} wouldn't have.\n\n"Of course I would," says {captain}. "You might have told me."`],
-        ['cot:yes', `It's Thursday night, and it still isn't back on. {captain} has come round with a candle, and sat down in your kitchen with {captain.his} hat on. {captain.He} went to {cellar.hood} last night, to see that your friend was all right. There was a cot there, with the blanket folded. There were some lines on the wall in chalk, one for each day, and beside them there was a picture of an ice-cream cone.\n\n"It's good," says {captain}. "Whoever it was can draw." And then for some time {captain.he} doesn't say anything.`],
+        [(s) => s.x.cot === 'yes' && s.x.rubbed !== 'yes', `It's Thursday night, and it still isn't back on. {captain} has come round with a candle, and sat down in your kitchen with {captain.his} hat on. {captain.He} went to {cellar.hood} last night[knew:done?, looking for you|, to see that your friend was all right]. There was a cot there, with the blanket folded. There were some lines on the wall in chalk, one for each day, and beside them there was a picture of an ice-cream cone.\n\n"It's good," says {captain}. "Whoever it was can draw." And then for some time {captain.he} doesn't say anything.`],
         `It's Thursday night, and it still isn't back on. {captain} has come round with a candle, and sat down in your kitchen with {captain.his} hat on. {captain.He}'d been thinking about {prisoner}, last night, {captain.he} says, with all of that going on. "He'd have liked it," says {captain}. "Everybody out in the street. He'd have been holding doors open."`,
       ],
       answers: {
@@ -163,8 +169,8 @@ export const DARK = new Story('v2_dark', {
       stamp: 'VISITING HOURS', art: 'bars', mood: 'plain', size: 0.6, meets: [],
       title: 'What flavour?',
       words: [
-        ['blackout:given', `Somebody had to tell {accused} that it was done, and you're the one who knows. There's glass, and a telephone on either side of it. {accused} listens with {accused.his} eyes shut. When you get to the line, and the six children, {accused.he} opens them. {accused.He} asks you to say that part again.\n\n"Nobody told me that," says {accused}. "Nobody told me that he'd asked for one." {accused.He} has got nine years, and the person who gave them to {accused.him} has been dead since July. After a while {accused.he} says "What flavour?"`],
-        `Somebody had to tell {accused}, and it's you. There's glass, and a telephone on either side of it, and a guard with a newspaper. You tell {accused.him} all of it: the truck, and the line, and the six children, and the window, and that he's gone, and that you were the one who had him. {accused} listens with {accused.his} eyes shut. {accused.He} has got nine years, and {accused.he}'s done sixty days.\n\nWhen you've finished {accused.he} doesn't say anything for so long that the guard puts his paper down.\n\n"What flavour?" says {accused}.`,
+        ['blackout:given', `Somebody had to tell {accused} that it was done, and you're the one who knows. There's glass, and a telephone on either side of it. {accused} listens with {accused.his} eyes shut. When you get to the line, and the six children, {accused.he} opens them. {accused.He} asks you to say that part again.\n\n"Nobody told me that," says {accused}. "Nobody told me that he'd asked for one." {accused.He} has got nine years, and the man whom {accused.he} got them for has been dead since July. After a while {accused.he} says "What flavour?"`],
+        `[how:promised? You said that you'd be the one to tell {accused}, and you've come.|Somebody had to tell {accused}, and it's you.] There's glass, and a telephone on either side of it, and a guard with a newspaper. You tell {accused.him} all of it: the truck, and the line, and the six children, and the window, and that he's gone, and that you were the one who had him. {accused} listens with {accused.his} eyes shut. {accused.He} has got nine years, and {accused.he}'s done one summer.\n\nWhen you've finished {accused.he} doesn't say anything for so long that the guard puts his paper down.\n\n"What flavour?" says {accused}.`,
       ],
       answers: {
         say: { say: `"Strawberry."`, hint: `It's a short word, for what it cost {accused.him}.`, does: [new Esteem('accused', 'v2_dark_glass', 10), years], ends: `{accused} nods. {accused.He} is counting something. "That's what I'd have had," {accused.he} says, in the end, and {accused.he}'s furious about it.` },
@@ -178,8 +184,8 @@ export const DARK = new Story('v2_dark', {
       title: 'He goes round the edges',
       words: [
         ['blackout:mother', `There's a card from {prisoner}, and it's from the seaside. He was in the back bedroom until the winter, under a name that he couldn't always remember, and then one night he walked over the bridge by himself, with a sandwich. He writes the way that he talks, and he's gone right round the edges and on to the stamp.\n\nHe has got work. It's on a van. He'd seen one that he knew, parked by a beach, and he got in the line. He was behind nine children. He says that strawberry's the one that goes first.`],
-        ['blackout:van', `There's a card from {prisoner}, with a lighthouse on it. He writes the way that he talks, and he's gone right round the edges and on to the stamp. They've got a second van. {witness} has the old one, and does the schools, and he has the new one, and does the beach. {witness.He} says that he's too slow, because he asks everybody how they are.\n\nHe has put a line at the bottom in chalk, but it's come off. It says that strawberry's the one that goes first, and that he always keeps a bit back.`],
-        `There's a card from {prisoner}, with a lighthouse on it. He writes the way that he talks, and he's gone right round the edges and on to the stamp. [train:yes? He went as far as the train did.|He walked until it was light, and then he walked until it was hot, and he came to a beach.] There was a van there that he knew. He got in the line. He was behind nine children. "What'll it be?" says {witness}, and then {witness.he} doesn't say anything, and then {witness.he} wants to know if he can drive.\n\nThey've got two of them now. Strawberry's the one that goes first.`,
+        ['blackout:van', `There's a card from {prisoner}, with a lighthouse on it. He writes the way that he talks, and he's gone right round the edges and on to the stamp. They've got a second van. {witness} has the old one, and does the schools, and he has the new one, and does the beach. {witness.He} says that he's too slow, because he asks everybody how they are.\n\nStrawberry's the one that goes first, he says. He always keeps a bit back, at the bottom, in case.`],
+        `There's a card from {prisoner}, with a lighthouse on it. He writes the way that he talks, and he's gone right round the edges and on to the stamp. He walked until it was light, and then he walked until it was hot, and he came to a beach. There was a van there that he knew. He got in the line. He was behind nine children. "What'll it be?" says {witness}, and then {witness.he} doesn't say anything, and then {witness.he} wants to know if he can drive.\n\nThey've got two of them now. Strawberry's the one that goes first.`,
       ],
       answers: {
         mother: { say: `Send {mourner} down there for a fortnight.`, if: 'mourner', cost: 'fare', booked: 'a fortnight by the sea, for somebody else', hint: `{captain} might wonder where {mourner.he} had gone. Or {captain.he} might not.`, does: [new Bond('mourner', 'v2_dark_seaside', 22), new Bond('prisoner', 'v2_dark_seaside', 14), new Name('generosity', 4)], ends: `{mourner} comes back brown, and nine pounds heavier, and can't stop talking about somebody whom {mourner.he} has met who drives a van. {mourner.He} says it very loudly, to everybody on the street. {mourner.He} says that he puts {mourner.him} in mind of someone.` },
@@ -190,7 +196,6 @@ export const DARK = new Story('v2_dark', {
   },
   memories: {
     v2_dark_cellar: '{who} put {you} in a cellar in {yr}, and shut the bolt, for {your} own good.',
-    v2_dark_train: '{who} got {you} out of the city in {yr}, under the milk.',
     v2_dark_rang: '{who} rang somebody up in {yr}, while somebody else washed a cup.',
     v2_dark_bought: '{who} bought an ice cream from {you}, the week after the trial, in {yr}, and didn\'t know which.',
     v2_dark_word_off: '{who} left the bolt off for {you} in {yr}, on {your} word.',
@@ -218,5 +223,5 @@ export const DARK = new Story('v2_dark', {
     stood: 'On the night that the lights went out forty people sat in front of a shop until it got light, for {you}, and there was one among them whom nobody would put a name to.', dark: 'It took somebody four matches to light a candle, on the night that the lights went out, and {you} was there.',
     bridge: 'On the night that the lights went out {you} walked somebody to the Palisade Bridge.', counted: 'There was somebody whom {you} didn\'t get to, on the night that the lights went out.', smoke: 'There was somebody whom {you} didn\'t get to, on the night that the lights went out.',
   } as Record<string, string>)[String(s.x.blackout)],
-  arranges: (c) => { const { w } = c; delete w.player.marks?.[LETTER]; (w.player.marks ??= {})[OPEN] = w.day; BLACKOUT.def.arranges?.(c); },
+  arranges: ({ w }) => { delete w.player.marks?.[LETTER]; (w.player.marks ??= {})[OPEN] = w.day; },
 });
