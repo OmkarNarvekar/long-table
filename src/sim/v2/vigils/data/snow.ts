@@ -320,9 +320,9 @@ export const SNOWED = new Vigil('snow', {
     switch (s.v.beat) {
       case 'start': return pick('coal'); case 'ham': return pick(s.v.dice % 2 ? 'you' : 'foe'); case 'tale': return pick(s.v.dice % 2 ? 'fall' : 'laugh'); case 'bed': return pick('snore'); case 'phone': return pick(s.v.dice % 2 ? 'young' : 'cap');
       case 'hub': return s.g('temper') > 66 ? pick('high', 'joke', 'cards') : s.g('coal') < 26 ? pick('cellar', 'low') : pick(...(s.v.dice % 3 ? ['cap', 'fall', 'cards', 'joke'] : ['cards', 'joke', 'fall', 'cap']), 'high', 'low');
-      case 'by_fall': return pick('did'); case 'by_cap': return pick(['none', 'price', 'fall'][s.v.dice % 3]); case 'cards': return pick(s.g('temper') > 60 ? 'lose' : 'queen'); case 'again': return pick(s.v.dice % 3 ? 'stirred' : 'sum', 'help'); case 'cellar': return pick(['tell', 'slip', 'keep'][s.v.dice % 3]);
-      case 'told': return pick('word', s.v.dice % 3 ? 'his' : 'paid'); case 'burn': return pick('stools'); case 'sore': return pick(s.g('temper') > 76 ? 'later' : 'sorry'); case 'dig': return pick('wait', 'snore', 'me'); case 'due': return pick('take');
-      case 'ask': return pick(...(s.v.dice % 2 ? ['match', 'key'] : ['key', 'match']), 'friend', 'truce');
+      case 'by_fall': return pick('did'); case 'by_cap': return pick(['none', 'price', 'fall'][s.v.dice % 3]); case 'cards': return pick(s.g('temper') > 60 ? 'lose' : 'queen'); case 'again': return pick(s.v.dice % 3 ? 'stirred' : 'sum', 'help'); case 'cellar': return pick(s.v.dice % 11 === 0 ? 'take' : ['tell', 'slip', 'keep'][s.v.dice % 3]);
+      case 'told': return pick(...(s.v.dice % 7 === 0 ? ['cap'] : []), 'word', s.v.dice % 3 ? 'his' : 'paid'); case 'burn': return pick('stools'); case 'sore': return pick(s.g('temper') > 76 ? 'later' : 'sorry'); case 'dig': return pick('wait', 'snore', 'me'); case 'due': return pick('take');
+      case 'ask': return pick('coat', ...(s.v.dice % 2 ? ['match', 'key'] : ['key', 'match']), 'friend', 'truce');
     }
     return open[0];
   },
