@@ -259,13 +259,15 @@ export function sendBroker(c: Ctx, h: Person, t: Trouble, favourId: number, mine
 
 // ---------------------------------------------------------------- what the player has been told lately
 
-/** Nothing of this kind has come to his door in the last three years or so, and not about the same person in the last five. */
-function newToHim(w: World, kind: TroubleKind, about?: number): boolean {
+/** Nothing of this kind has come to his door in the last three years or so, and never twice about the same person. */
+function newToHim(w: World, kind: TroubleKind, about: number | undefined): boolean {
   const cool = w.player.cool;
   return (cool?.[`told:${kind}`] ?? 0) <= w.day && (about === undefined || (cool?.[`told:${kind}:${about}`] ?? 0) <= w.day);
 }
 /** What tells one trouble from another of its kind is a matter of words: these can be told a new way each time. */
 const ANY_WORDS = new Set<TroubleKind>(['sick', 'rent', 'shylock', 'robbed', 'quarrel', 'steeple']);
+/** Nobody has the same trouble twice, as far as the player hears of it. */
+const FOR_GOOD = 20000;
 /** It is put in front of him: said a way he has not heard, and not said again for a good while. Gives back how many he has had. */
 function tell(w: World, t: Trouble): number {
   const cool = (w.player.cool ??= {}), told = (w.player.told ??= {});
@@ -276,7 +278,7 @@ function tell(w: World, t: Trouble): number {
   told[t.kind] = n + 1;
   t.heard = true;
   cool[`told:${t.kind}`] = w.day + 1000;
-  if (t.about !== undefined) cool[`told:${t.kind}:${t.about}`] = w.day + 1900;
+  cool[`told:${t.kind}:${t.about ?? t.who}`] = w.day + FOR_GOOD;
   return (told.all = (told.all ?? 0) + 1);
 }
 
@@ -399,7 +401,7 @@ function myOwnMonthly(c: Ctx) {
   const olds = houseMembers(w, pl.houseId).filter((p) => free(w, p) && age(w, p) >= 35 && p.hood === pl.hood && p.id !== pl.id);
   const heads = [P(w, w.houses[pl.houseId]?.head), ...olds, pl].filter((p, i, a): p is Person => free(w, p) && a.indexOf(p) === i);
   for (const p of heads) {
-    const t = beginFor(c, p, fresh(w, OF_MY_HOUSE), (k, f) => newToHim(w, k, f.about));
+    const t = beginFor(c, p, fresh(w, OF_MY_HOUSE), (k, f) => newToHim(w, k, f.about ?? p.id));
     if (!t) continue;
     cool['trouble:home'] = w.day + 300;
     t.next = w.day + 25;   // his father waits to see what he does about it
@@ -425,7 +427,7 @@ function goingRound(c: Ctx) {
   const n = told[t.kind] ?? 0;
   if (ANY_WORDS.has(t.kind)) t.v = n;
   told[t.kind] = n + 1;
-  cool[`told:${t.kind}:${t.about ?? p.id}`] = w.day + 1900;
+  cool[`told:${t.kind}:${t.about ?? p.id}`] = w.day + FOR_GOOD;
   t.heard = true;
   t.next = w.day + rng.int(18, 30);   // he sits on it for a few weeks before he asks anybody
   t.due = Math.max(t.due, w.day + 21);
@@ -448,12 +450,12 @@ export function knock(c: Ctx): Trouble | undefined {
   const pl = w.people[w.player.charId];
   if (!pl || (w.player.cool?.['trouble:ask'] ?? 0) > w.day) return undefined;
   // something already going round the block first; otherwise something that began this week
-  const known = openTroubles(w).filter((t) => { const p = P(w, t.who); return free(w, p) && civilian(w, p) && p.hood === pl.hood && !t.asked?.includes(pl.id) && t.due > w.day + 6 && newToHim(w, t.kind, t.about) && canHelp(w, pl, t); })
+  const known = openTroubles(w).filter((t) => { const p = P(w, t.who); return free(w, p) && civilian(w, p) && p.hood === pl.hood && !t.asked?.includes(pl.id) && t.due > w.day + 6 && newToHim(w, t.kind, t.about ?? t.who) && canHelp(w, pl, t); })
     .sort((a, b) => (w.player.told?.[a.kind] ?? 0) - (w.player.told?.[b.kind] ?? 0) || a.id - b.id)[0];
   if (known) return known;
   for (let i = 0; i < 5; i++) {
     const p = doorIn(c, pl.hood);
-    const t = p && beginFor(c, p, fresh(w, OF_THE_STREET), (k, f) => newToHim(w, k, f.about) && canHelp(w, pl, { id: 0, kind: k, who: p.id, about: f.about, other: f.other, venue: f.venue, cost: f.cost, v: f.v ?? 0, was: f.was, since: w.day, due: w.day + (f.days ?? 20), next: w.day }));
+    const t = p && beginFor(c, p, fresh(w, OF_THE_STREET), (k, f) => newToHim(w, k, f.about ?? p.id) && canHelp(w, pl, { id: 0, kind: k, who: p.id, about: f.about, other: f.other, venue: f.venue, cost: f.cost, v: f.v ?? 0, was: f.was, since: w.day, due: w.day + (f.days ?? 20), next: w.day }));
     if (t) return t;
   }
   return undefined;
@@ -463,7 +465,7 @@ export function knock(c: Ctx): Trouble | undefined {
 export function churchAsks(c: Ctx, fr: Person): Offer | undefined {
   const { w } = c;
   const old = openTroubles(w).find((t) => t.kind === 'steeple' && t.who === fr.id && !t.asked?.includes(w.player.charId));
-  const f = old || !newToHim(w, 'steeple') || houseHas(w, fr.houseId) ? undefined : KINDS.steeple.find(c, fr);
+  const f = old || !newToHim(w, 'steeple', undefined) || houseHas(w, fr.houseId) ? undefined : KINDS.steeple.find(c, fr);
   const t = old ?? (f && begin(c, fr, 'steeple', f));
   return t && canHelp(w, w.people[w.player.charId], t) ? asking(c, t) : undefined;
 }
@@ -532,7 +534,7 @@ function seek(c: Ctx, t: Trouble) {
   }).sort((a, b) => b.s - a.s);
   for (const { p, s } of thought) {
     if (cands.length >= 5) break;
-    if (p.id === pl?.id && !w.player.auto && (who.houseId === pl.houseId || (w.player.cool?.['trouble:ask'] ?? 0) > w.day || !newToHim(w, t.kind, t.about) || !hasReasonToAsk(w, who, pl))) continue;
+    if (p.id === pl?.id && !w.player.auto && (who.houseId === pl.houseId || (w.player.cool?.['trouble:ask'] ?? 0) > w.day || !newToHim(w, t.kind, t.kind === 'steeple' ? undefined : t.about ?? t.who) || !hasReasonToAsk(w, who, pl))) continue;
     const h = hatred(w, who.id, p.id);
     if (h > 20) continue;
     const way = bestWay(waysToHelp(w, p, t, false), p);
@@ -567,8 +569,9 @@ export function asking(c: Ctx, t: Trouble): Offer | undefined {
   const { w } = c, who = P(w, t.who), pl = w.people[w.player.charId];
   if (!who || !pl) return undefined;
   return {
-    kind: civilian(w, who) && !inOffice(w, who) ? 'neighbour' : 'favour_asked', with: { who: who.id, trouble: t.id, n: w.player.told?.[t.kind] ?? 0 },
+    kind: civilian(w, who) && !inOffice(w, who) ? 'neighbour' : 'favour_asked', with: { who: who.id, trouble: t.id, n: w.player.told?.doors ?? 0 },
     taken: () => {
+      const told = (w.player.told ??= {}); told.doors = (told.doors ?? 0) + 1;   // the way that they come to him goes round, whatever it is about
       (w.player.cool ??= {})['trouble:ask'] = w.day + 40;
       tell(w, t);
       if (!(t.asked ??= []).includes(pl.id)) t.asked.push(pl.id);

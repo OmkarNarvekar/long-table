@@ -5,7 +5,7 @@ import { holderOf, settleFavour, whatDone } from '../../favours';
 import { yearOf } from '../../calendar';
 import { moveSentiment } from '../../street';
 import { first, He, he, him, his, nm } from '../../text';
-import { bestWay, helpWith, sendBroker, troubleAsk, troubleHome, troubleTitle, troubleTopic, waysToHelp, zOf } from '../../troubles';
+import { bestWay, helpWith, sendBroker, troubleAsk, troubleHome, troubleLine, troubleTitle, troubleTopic, waysToHelp, zOf } from '../../troubles';
 import { brief, civilian, money, titled, yours } from '../../troubles/kit';
 import { across, arrival, before, doIt, doorstep, fits, hushAtHome, kin, late, mine, oddsWord, owes, PAID, patrons, sent, TURNED_AWAY, TURNED_DOWN, wants, worth, YES } from '../../troubles/letters';
 import type { DecisionOption, Person, Trouble } from '../../types';
@@ -23,16 +23,33 @@ const greyed = (o: DecisionOption, why: string): DecisionOption => ({ ...o, off:
 const some = <T,>(s: Stage, list: T[], salt = 0): T => list[(s.w.day + salt) % list.length];
 const woman = (s: Stage) => s.you.sex === 'f';
 
+/** It comes back because whoever was asked said no. It isn't told from the beginning again: how it stands today, and then what is wrong, in a line. */
+const again = (x: Stage['x']) => ({ ...x, again: Number(x.again ?? 0) + 1 });
+const still = (s: Stage, ways: string[]): string | undefined => { const t = trouble(s), k = Number(s.x.again ?? 0); return t && k ? `${ways[(t.id + k) % ways.length]}\n\n${troubleLine(s.w, t)}` : undefined; };
+const stillHome = (s: Stage) => still(s, [
+  'You came back with nothing, and nobody asked. There was a plate kept warm for you.',
+  'It is the day after, and it is no better. Somebody has written the names of everybody you know on the back of an envelope, and has crossed one out.',
+  'They heard you on the stairs, and could tell by the stairs.',
+  'That was one door. There is a list of doors on the kitchen table, and it is getting short.',
+  'Nobody in the house slept. Somebody has cleaned the stove at four in the morning, and it was clean.',
+]);
+const stillDoor = (s: Stage) => { const p = caller(s); return still(s, [
+  `${nm(p)} was sitting on your stairs when you got back, and stood up too fast.`,
+  `You went to tell ${nm(p)}, and ${he(p)} had put a clean shirt on to hear it.`,
+  `${nm(p)} said it was all right, and that you had tried, and did not go home.`,
+  `${nm(p)} had it from your face before you had shut the door. ${He(p)} asked if there was anybody else.`,
+]); };
+
 // ---------------------------------------------------------------- somebody at the door
 
 /** Nobody shaves who is a woman. */
 const hers = (s: Stage, line: string) => (woman(s) ? line.replace('while you were shaving', 'while you were doing your hair') : line);
 const n = (s: Stage) => Number(s.x.n ?? caller(s).id);
 addWords({
-  knDoorstep: (s) => hers(s, doorstep(s.c, caller(s), n(s))),
-  knAcross: (s) => across(caller(s), n(s)),
-  knBefore: (s) => before(s.c, caller(s)),
-  knAsk: (s) => { const t = trouble(s); return t ? `\n\n${troubleAsk(s.w, t)}` : ''; },
+  knDoorstep: (s) => stillDoor(s) ?? hers(s, doorstep(s.c, caller(s), n(s))),
+  knAcross: (s) => stillDoor(s) ?? across(caller(s), n(s)),
+  knBefore: (s) => (s.x.again ? '' : before(s.c, caller(s))),
+  knAsk: (s) => { const t = trouble(s); return t && !s.x.again ? `\n\n${troubleAsk(s.w, t)}` : ''; },
   knTitled: (s) => titled({ p: caller(s) }),
 });
 
@@ -59,7 +76,7 @@ const request: Live = {
     if (k.startsWith('by:')) {
       const r = sendBroker(c, p, t, Number(k.slice(3)), false);
       if (r) { if (!r.over && !t.end) t.next = w.day + rng.int(2, 6); return r.text; }
-      raise(c, x.who === undefined ? 'favour_asked' : street ? 'neighbour' : 'favour_asked', x, true);   // still standing there
+      raise(c, x.who === undefined ? 'favour_asked' : street ? 'neighbour' : 'favour_asked', again(x), true);   // still standing there
       const by = P(w, w.favours.find((f) => f.id === Number(k.slice(3)))?.debtor);
       return `${by ? brief(by) : 'He'} would not do it. You had to go back to ${first(who)} and say so.`;
     }
@@ -68,7 +85,7 @@ const request: Live = {
     return r.text;
   },
 };
-const asker = () => ({ who: new Named(), trouble: given(), n: given() });
+const asker = () => ({ who: new Named(), trouble: given(), n: given(), again: given(true) });
 
 const neighbour = new Window('neighbour', {
   stamp: 'A REQUEST', art: 'door', waits: 9, cast: asker(),
@@ -87,12 +104,12 @@ const hTitle = (s: Stage) => {
 };
 addWords({
   knHomeTitle: hTitle,
-  knHome: (s) => { const t = trouble(s); return t ? `${troubleHome(s.w, t)}\n\n${hushAtHome(s.c, t, Number(s.x.n ?? t.id))}` : ''; },
+  knHome: (s) => { const t = trouble(s); return stillHome(s) ?? (t ? `${troubleHome(s.w, t)}\n\n${hushAtHome(s.c, t, Number(s.x.n ?? t.id))}` : ''); },
 });
 
 const home = new Window('home_trouble', {
   stamp: 'TROUBLE AT HOME', art: 'door', waits: 5,
-  cast: { who: new Named(), trouble: given(), n: given() },
+  cast: { who: new Named(), trouble: given(), n: given(), again: given(true) },
   title: '{knHomeTitle}', words: '{knHome}',
 }, {
   list: (s) => {
@@ -118,7 +135,7 @@ const home = new Window('home_trouble', {
       (t.asked ??= []).push(q.p.id);
       if (!rng.chance(q.yes)) {
         remember(w, p.id, q.p.id, { kind: 'slight', act: 'refused_favour', w: 5 });
-        if (t.due > w.day + 2) raise(c, 'home_trouble', x, true);
+        if (t.due > w.day + 2) raise(c, 'home_trouble', again(x), true);
         return some(s, [`${brief(q.p)} said ${he(q.p)} would have to think about it, and showed you to the door while ${he(q.p)} was thinking.`, `${brief(q.p)} listened to all of it. ${He(q.p)} said it was a terrible thing. ${He(q.p)} said it again on the stairs, and that was all ${he(q.p)} was going to do about it.`], q.p.id);
       }
       const r = helpWith(c, q.p, t, q.way.key, { debtor: p });
@@ -129,7 +146,7 @@ const home = new Window('home_trouble', {
     const r = k.startsWith('by:') ? sendBroker(c, p, t, Number(k.slice(3)), true) : helpWith(c, p, t, k);
     if (!r) {
       const by = P(w, w.favours.find((f) => f.id === Number(k.slice(3)))?.debtor);
-      if (t.due > w.day + 2) raise(c, 'home_trouble', x, true);
+      if (t.due > w.day + 2) raise(c, 'home_trouble', again(x), true);
       return `${by ? brief(by) : 'He'} would not do it, after everything. You came home and hung your coat up, and they looked at you, and you shook your head.`;
     }
     if (r.good) thanks();
