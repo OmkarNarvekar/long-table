@@ -5,7 +5,7 @@ import { Bond, Dread, Esteem, Health, Heat, Learns, Marker, Name, Slight, Wound 
 import type { Does } from '../../../../cards/results';
 import '../../../../cards/family/card';
 import type { Stage } from '../../../../cards/stage';
-import { Close, RING } from '../../../../directors/close';
+import { atOdds, Close, RING } from '../../../../directors/close';
 import { NotePart, PersonPart, PlacePart } from '../../../../directors/parts';
 import { reconcile } from '../../../../acts';
 import { memoryLine } from '../../../../text';
@@ -48,7 +48,7 @@ export const COAT = new Story('v2_s_coat', {
     fee: sum(150),
   },
   later: {
-    friend: new Close([RING.men, RING.siblings, RING.friends, RING.mates], { age: [18, 65], optional: true, also: (p, c, so) => notIn('hater', 'pro', 'lamp', 'check')(p, c, so) && p.outfitId !== null, better: (p) => p.skills.nerve }),
+    friend: new Close([RING.men, RING.siblings, RING.friends, RING.mates], { age: [18, 65], optional: true, never: [atOdds], also: (p, c, so) => notIn('hater', 'pro', 'lamp', 'check')(p, c, so) && p.outfitId !== null && ['associate', 'soldier', 'capo'].includes(p.rank), better: (p) => p.skills.nerve }),
     sarge: new PersonPart({ roles: ['sergeant', 'detective'], optional: true, also: (p, c, so) => notIn('hater')(p, c, so) }),
   },
   chapters: {
