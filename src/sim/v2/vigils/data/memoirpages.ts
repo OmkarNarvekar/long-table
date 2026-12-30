@@ -30,6 +30,8 @@ const PUT: Record<string, Put> = {
   v2_s_piano: ['and a piano', 'the piano', 'I had the heavy end.'], v2_s_cake: ['and a cake', 'the cake', 'I had two slices.'], v2_s_dog: ['and a dog', 'the dog', 'It knew me.'], v2_s_hat: ['and a hat', 'the hat', 'I\'ve worn it.'],
   v2_s_coat: ['and a coat', 'the coat', 'I was minding the cloakroom.'], v2_s_window: ['in a shop window', 'the picture in the window', 'That\'s me at the back, behind the hat.'], v2_s_tailor: ['and a tailor', 'the tailor', 'I was behind the curtain, in my socks.'],
   v2_s_sauce: ['at dinner', 'the recipe', 'I had a second helping.'], v2_s_parrot: ['and a parrot', 'the parrot', 'It used to do me as well.'], v2_s_santa: ['at Christmas', 'that Christmas', 'I was holding the reindeer.'],
+  v2_a_freight: ['and the boats', 'the boats', 'I was on the quay, counting.'], v2_a_village: ['in the old country', 'the old country', 'I was up the bell tower, with the sandwiches.'], v2_a_ear: ['on Isla Dorada', 'Isla Dorada', 'I was in the next room, with a glass against the wall.'],
+  v2_a_faraway: ['abroad', 'that business abroad', 'I was carrying the bags.'], v2_a_wontbetold: ['and an honest man', 'the honest man', 'I used to walk him home.'], v2_a_airfield: ['and a field', 'the field', 'I was the one with the torch.'], v2_a_port: ['and the port', 'the port', 'I was on the night shift.'],
   v2_s_lent: ['and a car', 'the car', 'I was driving.'], v2_s_wrongnumber: ['on the telephone', 'the telephone', 'It was a party line, and I was on it.'],
 };
 const ELSE = ['I was there.', 'I was as near to it as I am to this typewriter.', 'I was holding the coats.', 'I\'d only stopped in to say hello.'];

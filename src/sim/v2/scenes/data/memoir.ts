@@ -66,7 +66,7 @@ const about = (s: Stage, id: unknown, kids = false): Person | undefined => { con
 const star = (s: Stage) => { const p = s.w.people[Number(s.x.who_credit ?? -1)]; return free(s.w, p) ? p : about(s, s.x.who_credit, true); };
 const grave = (s: Stage): string => {
   const o = String(s.x.out_ ?? ''), can: [string, number][] = [];
-  if (as('credit', 'left')(s) && star(s)) can.push(['given', 5]); if (s.x.as_hadit && about(s, s.x.who_hadit)) can.push(['coming', 4]); if (free(s.w, s.p('out'))) can.push(['driver', o === 'read' || o === 'drove' || s.x.his_ === 'put' ? 4 : 2]); if (!can.length || as('line', 'left')(s)) can.push(['strangers', 4]);
+  if (as('credit', 'left')(s) && star(s)) can.push(['given', 5]); if (s.x.as_hadit && about(s, s.x.who_hadit)) can.push(['coming', 4]); if (free(s.w, s.p('out'))) can.push(['driver', o === 'read' || o === 'drove' || s.x.his_ === 'put' ? 4 : 2]); can.push(['strangers', as('line', 'left')(s) || s.x.unread === 'yes' ? 4 : 1]);
   return s.rng.weighted(can, ([, n]) => n)![0];
 };
 const LATER = [1900, 2900] as const, FUNERAL = `There are two hundred people at {captain}'s funeral, and about eleven of them ever met {captain.him}. The others have all got the book. They're finding each other by page number. "Are you ninety?" somebody says. "I'm the brother-in-law on ninety." There's a man at the back who has come about the dog.`;
