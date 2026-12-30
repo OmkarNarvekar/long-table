@@ -30,7 +30,7 @@ const nobodyOfMine = (w: World, p: Person) => free(w, p) && stranger(w, p) && !k
 const sits = (w: World, p: Person) => p.sex === 'm' && nobodyOfMine(w, p) && seatsOf(w).some((s) => s.kind === 'judge' && s.holder === p.id);
 const could = (w: World, p: Person, sex: 'm' | 'f', from: number, to: number) => p.sex === sex && nobodyOfMine(w, p) && single(w, p) && p.outfitId === null && age(w, p) >= from && age(w, p) < to;
 const strolls = (w: World, p: Person) => p.sex === 'm' && age(w, p) >= 66 && nobodyOfMine(w, p) && p.rank === 'none' && free(w, at(w, p.spouse));
-const small = (w: World, p: Person | undefined) => p?.children.map((k) => at(w, k)).find((k): k is Person => free(w, k) && age(w, k) >= 4 && age(w, k) < 12 && k.first !== p.first && k.first !== me(w).first);
+const small = (w: World, p: Person | undefined) => p?.children.map((k) => at(w, k)).find((k): k is Person => free(w, k) && age(w, k) >= 3 && age(w, k) < 13 && k.first !== p.first && k.first !== me(w).first);
 const palOf = (w: World, so: Cast) => at(w, Number(so.pal ?? -1));
 /** Who could have had the loan of it, the nearest first, and what each of them could have got into. */
 const NEAR = [RING.friends, RING.siblings, RING.siblingsMates, RING.cousins, RING.matesSiblings, RING.nephews, RING.mates];
@@ -79,7 +79,7 @@ export const LENT = new Story('v2_s_lent', {
       dress: (c: Ctx) => (canFor('dress')(c) && everybody(c.w).some((q) => could(c.w, q, 'f', 19, 34)) ? 3 : 0),
       money: (c: Ctx) => (canFor('money')(c) && Object.values(c.w.outfits).some((o) => !o.dissolved && o.id !== mine(c.w)?.id) ? 2 : 0),
       body: ({ w }: Ctx) => (everybody(w).some((p) => strolls(w, p)) ? 1.5 : 0),
-      goat: (c: Ctx) => (canFor('goat')(c) ? 3 : 0),
+      goat: (c: Ctx) => (canFor('goat')(c) ? 5 : 0),
     }),
     pal: new Close(NEAR, { sex: 'm', age: [21, 64], never: [outranks, atOdds], also: (p, { w }, so) => lends(w, p) && (INTO[String(so.boot)]?.(w, p) ?? true) }),
     judge: new PersonPart({ optional: true, sex: 'm', age: [30, 95], also: (p, { w }, so) => so.boot === 'judge' && sits(w, p) && other(w, p, so) }),
@@ -90,7 +90,7 @@ export const LENT = new Story('v2_s_lent', {
     old: new PersonPart({ optional: true, sex: 'm', age: [66, 99], also: (p, { w }, so) => so.boot === 'body' && strolls(w, p) && !kinWord(w, palOf(w, so)!, p) && other(w, p, so) && at(w, p.spouse)?.first !== palOf(w, so)?.first }),
     wife: new PersonPart({ optional: true, sex: 'f', age: [40, 99], also: (p, { w }, so) => so.boot === 'body' && at(w, Number(so.old ?? -1))?.spouse === p.id }),
     lady: new PersonPart({ optional: true, sex: 'f', age: [48, 76], also: (p, { w }, so) => { const o = at(w, Number(so.old ?? -1)); return so.boot === 'body' && !!o && nobodyOfMine(w, p) && single(w, p) && p.houseId !== o.houseId && !kinWord(w, o, p) && other(w, p, so); } }),
-    child: new PersonPart({ optional: true, age: [4, 11], also: (p, { w }, so) => so.boot === 'goat' && small(w, palOf(w, so))?.id === p.id }),
+    child: new PersonPart({ optional: true, age: [3, 12], also: (p, { w }, so) => so.boot === 'goat' && small(w, palOf(w, so))?.id === p.id }),
   },
   later: { haul: new SumPart(({ w }) => Math.max(askedOf(w, me(w), 700), era(w, 180 + 12 * Math.max(0, yearOf(w.day) - 1945)))), big: sum(260), small: sum(30) },
   doors: { boot: (s) => ({ judge: 'robe', dress: 'lace', money: 'sacks', body: 'chair', goat: 'sunday' } as Record<string, string>)[String(s.x.boot)] ?? 'gloves' },
