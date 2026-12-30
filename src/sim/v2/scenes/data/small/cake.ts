@@ -71,8 +71,8 @@ export const CAKE = new Story('v2_s_cake', {
   cast: {
     truth: new ReasonPart({ murder: ({ w }: Ctx) => (everybody(w).some((p) => buries(w, p)) ? 1.2 : 0), early: ({ w }: Ctx) => (everybody(w).some((p) => failing(w, p)) ? 1 : 0) }),
     // whoever would like to bury somebody comes first, or else whoever would be sorry to
-    named: new PersonPart({ age: [21, 99], also: (p, { w }, so) => (so.truth === 'early' ? failing(w, p) : grown(w, p) && age(w, p) < 62 && everybody(w).some((q) => buries(w, q) && hated(w, q).includes(p))), better: (p, { w }, so) => (so.truth === 'early' ? 1 : (p.outfitId !== null && p.outfitId === mine(w)?.id ? 40 : 1) * (p.id === me(w).capo ? 3 : 1)) }),
-    buyer: new PersonPart({ age: [21, 80], also: (p, { w }, so) => { const n = P(w, Number(so.named)); return !!n && (so.truth === 'early' ? sensible(w, n)?.id === p.id : buries(w, p) && hated(w, p).includes(n)); } }),
+    named: new PersonPart({ age: [21, 99], also: (p, { w }, so) => (so.truth === 'early' ? failing(w, p) : grown(w, p) && age(w, p) < 62 && everybody(w).some((q) => buries(w, q) && hated(w, q).includes(p))), better: (p, { w }, so) => (so.truth === 'early' ? 1 : (p.outfitId !== null && p.outfitId === mine(w)?.id ? 40 : 1) * (p.id === me(w).capo ? 3 : 1) * (p.outfitId !== null && everybody(w).some((q) => q.outfitId === p.outfitId && buries(w, q) && hated(w, q).includes(p)) ? 8 : 1)) }),
+    buyer: new PersonPart({ age: [21, 80], also: (p, { w }, so) => { const n = P(w, Number(so.named)); return !!n && (so.truth === 'early' ? sensible(w, n)?.id === p.id : buries(w, p) && hated(w, p).includes(n)); }, better: (p, { w }, so) => (p.outfitId === P(w, Number(so.named))?.outfitId ? 20 : 1) }),
     baker: new PersonPart({ life: false, roles: ['baker'], age: [24, 80], also: (p, { w }, so) => stranger(w, p) && apart(w, p, so, 'named', 'buyer') }),
     honour: new Close([RING.mate, RING.children, RING.parents, RING.siblings, RING.grandparents, RING.nephews, RING.cousins, RING.mates], { age: [2, 120], optional: true, also: (p, { w }, so) => p.rank !== 'boss' && apart(w, p, so, 'named', 'buyer', 'baker') }),
     thu: new NotePart(({ w }) => thursday(w)),
@@ -127,7 +127,7 @@ export const CAKE = new Story('v2_s_cake', {
     },
     guest: {
       stamp: 'YOUR KITCHEN', art: 'table', mood: 'tense', size: 0.6, with: ['named', 'buyer'], broken: 'nobody', title: 'It\'s spelt right',
-      words: `{named.name} comes in rubbing {named.his} hands, pleased to have been asked. You take {named.him} into the kitchen, and shut the door, and lift the lid.\n\n{named.He} reads it twice. "It's spelt right," {named.he} says. Then {named.he} sits down. {named.He} knows of four people who'd order that, and {named.he} counts them for you on {named.his} fingers.\n\nThe baker's boy is at the back door by now. There has been a complaint about the other one. He won't say who from, and then he does. It's {buyer.name}, who hasn't said good morning to {named} for years. That was the second finger. In the next room they've begun to sing.`,
+      words: `{named.name} comes in rubbing {named.his} hands, pleased to have been asked. You take {named.him} into the kitchen, and shut the door, and lift the lid.\n\n{named.He} reads it twice. "It's spelt right," {named.he} says. Then {named.he} sits down. {named.He} knows of four people who'd order that, and {named.he} counts them for you on {named.his} fingers.\n\nThe baker's boy is at the back door by now. There has been a complaint about the other one. He won't say who from, and then he does. It's {buyer.name}, who's {ck_who}, and hasn't said good morning to {named} for years. That was the second finger. In the next room they've begun to sing.`,
       answers: {
         slice: { say: `Send it back to {buyer}, with a slice gone.`, hint: `{buyer.He}'d know who had been eating it. It goes by your nerve, and by how that looks on {buyer.his} table.`, goes: [
           { odds: by('nerve', 0.32), does: [new Dread('buyer', 'v2_cake_slice', 14), new Bond('named', 'v2_cake_told', 18), new Name('cunning', 4), ended('slice')], ends: `{named.first} has the lilies, and all of "at rest". They tell you that {buyer} opened the box in front of four people, and that nobody could think of anything to say. The hall has been let to somebody else. It's a christening.` },
@@ -196,7 +196,7 @@ export const CAKE = new Story('v2_s_cake', {
     },
   },
   memories: {
-    v2_cake_read: '{who} read a cake in {yr} that was none of {who.his} business.',
+    v2_cake_read: '{who} read a cake in {yr} that was meant for somebody else.',
     v2_cake_slice: '{who} sent back a cake in {yr} with a slice gone.',
     v2_cake_told: '{who} sent for {you} in {yr}, and took the lid off a cake, and stood there while it was read.',
     v2_cake_kept: '{who} gave {you} the back room for the most of a week in {yr}, and lost at cards every night.',
