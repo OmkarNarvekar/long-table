@@ -15,7 +15,7 @@ import { die } from '../../../../life';
 import { befell, makeThing } from '../../../../things';
 import { nm } from '../../../../text';
 import type { Person, World } from '../../../../types';
-import { age, chron, isAlive, skill } from '../../../../world';
+import { age, chron, isAlive, skill, type Ctx } from '../../../../world';
 import { free, me } from '../../../kit';
 import { arrival, Contact, notIn, stranger, sum } from '../../../scenes/cast';
 import { Deed, Marks, metIn, said, Story, Then } from '../../../scenes/kit';
@@ -52,6 +52,13 @@ const worthy = (...not: string[]) => new PersonPart({ optional: true, life: fals
 /** Whoever would do, if he has nobody at all: somebody from his own street. */
 const neighbours = (w: World, p: Person) => Object.values(w.people).filter((q) => q.hood === p.hood && q.houseId !== p.houseId);
 
+/** The people who were round the table: the head of the office, the one who made the cake, and the one whose railway it was. */
+const room = (c: Ctx, x: Cast): Cast => {
+  if (x.chief !== undefined) return {};
+  const { w } = c, had = metIn(w, 'v2_barrels', 'chemist'), old = had === undefined ? undefined : w.people[had];
+  return { chief: arrival(c, { role: 'official', ages: [52, 61] }), chemist: old && free(w, old) && age(w, old) < 88 ? old.id : arrival(c, { role: 'retired', ages: [68, 77] }), rail: arrival(c, { role: 'retired', ages: [66, 74], sex: 'm' }) };
+};
+
 export const FARAWAY = new Story('v2_a_faraway', {
   name: 'The Annex: a long way away', about: '1961. Somebody is to be dead a long way off, and nobody is to have asked for it. They\'ve tried a cake.',
   years: [1960, 1964], rests: 80, first: 'stairs', arranges: acquainted,
@@ -87,11 +94,7 @@ export const FARAWAY = new Story('v2_a_faraway', {
     },
     cake: {
       stamp: 'OVER A SHOP', art: 'table', mood: 'light', size: 0.6, with: ['contact', 'hand'], meets: ['high'],
-      brings: (c, x): Cast => {
-        if (x.chief !== undefined) return {};
-        const { w } = c, had = metIn(w, 'v2_barrels', 'chemist'), old = had === undefined ? undefined : w.people[had];
-        return { chief: arrival(c, { role: 'official', ages: [52, 61] }), chemist: old && free(w, old) && age(w, old) < 88 ? old.id : arrival(c, { role: 'retired', ages: [68, 77] }), rail: arrival(c, { role: 'retired', ages: [66, 74], sex: 'm' }) };
-      },
+      brings: room,
       title: 'They wondered how you\'d put it',
       words: `There's a green cloth, {farCups} cups, and one teaspoon that goes round. {chief} runs the office. {chief.He} can't abide heights, so the blind's down, and you're one floor up. {chemist} is the chemist, and two people had to help {chemist.him} on the stairs. At home {chemist.he} lives on the ground floor. {rail.name} came in a cab. He never learned to drive, because he always had a train.\n\nIt was his own train. It's in a hot country, it's the only one that they've got, and there's a general there who has it now. It goes up into the mountains on Thursdays, full, and it comes down empty. {rail} stops, and stirs, and passes the spoon.\n\nThey've sent the General a pen, with something in the ink. They've sent him a pair of shoes, with something in the heel. He wrote to say how well they fitted.\n\n"And the cake," says {chemist}. "It was a very good cake. Nobody has said so."[up:yes?  {hand} asks if there's any left.]\n\n"It would want somebody with a clean conscience," {chief} tells the teaspoon, "and a steady hand. We wondered how you people would put it."\n\nThere are {farHeads} of you. Somebody had drunk out of the last cup before you came, and there's a cigar band in the saucer, folded into a very small boat.`,
       answers: {
@@ -103,7 +106,7 @@ export const FARAWAY = new Story('v2_a_faraway', {
       },
     },
     cards: {
-      stamp: 'A WIRE', art: 'envelope', mood: 'light', size: 0.6, opens: [new Marks('owes', 'yes')],
+      stamp: 'A WIRE', art: 'envelope', mood: 'light', size: 0.6, brings: room, opens: [new Marks('owes', 'yes')],
       title: 'HE LOSES ON PURPOSE STOP',
       words: `HE PLAYS CARDS STOP HE LOSES ON PURPOSE STOP WHAT DO I DO\n\nThat's from {hand}, and there was a letter behind it, nine pages, from a hotel with one fan. The General sits down with {hand.him} every night after dinner. He loses, and writes it in a little book, and never pays. He owes the whole dining room. "Every one of them was sent here to do it," {hand} writes, "and he owes them all so much that they take turns to taste his dinner."\n\nHe's had ten of the peppermints. He'd like to know where you get them.\n\nThere's a train, too. It goes up on a Thursday with a face at every window, and on the Friday it comes down with the windows open, to air. Nobody at breakfast will talk about it. {hand} has asked.`,
       answers: {
@@ -119,7 +122,7 @@ export const FARAWAY = new Story('v2_a_faraway', {
       },
     },
     reports: {
-      stamp: 'YOUR KITCHEN', art: 'paper', mood: 'light', size: 0.5, with: ['contact'], broken: 'bell',
+      stamp: 'YOUR KITCHEN', art: 'paper', mood: 'light', size: 0.5, with: ['contact'], broken: 'bell', brings: room,
       title: 'Walter Stove is being very careful',
       words: `Walter Stove has been out there for two months, and he's the best man that they've ever had. You write him on the first of the month, at the kitchen table, out of an atlas and a calendar from a fruit company. He doesn't trust the water. In the last one he thought that he'd been followed, and {chief} didn't sleep.\n\nThey've put him in for a pension. {chemist} has knitted him a cardigan, for the evenings. Now there's a form, because there's always a form. It has eleven questions on it, and the first is what the General has for breakfast.\n\n{contact} has brought it round, and stands there while you read it. "He writes very like you," {contact.he} says.`,
       answers: {
@@ -130,7 +133,7 @@ export const FARAWAY = new Story('v2_a_faraway', {
     },
     green: {
       stamp: 'THE FERRY SHED', art: 'piers', mood: 'light', size: 0.5, with: ['hand'], broken: 'bell',
-      brings: (c, x): Cast => (x.dentist !== undefined ? {} : { dentist: arrival(c, { role: 'doctor', ages: [40, 56], sex: 'm' }) }),
+      brings: (c, x): Cast => ({ ...room(c, x), ...(x.dentist !== undefined ? {} : { dentist: arrival(c, { role: 'doctor', ages: [40, 56], sex: 'm' }) }) }),
       opens: [home],
       title: 'Four of them, at one rail',
       words: `{hand} is home, and {hand.he}'s the colour of a lime. You'd told {hand.him} to be sick on the boat, so {hand.he} was, at the rail at the back, where people go. There were three others at it. By the second night they'd got talking.\n\nThere was a dentist, {dentist.name}, who'd been told to be sick by his wife. There was a man with a sample case who'd had it from his lawyer. All four of them had something in their pocket for the General, and none of them got off. They're going to have a dinner, once a year.\n\nSomebody at the rail had said that peppermint was good for it. {hand} had eaten seven before {hand.he} thought. There are five left.\n\nThe office would like a report.`,
@@ -141,7 +144,7 @@ export const FARAWAY = new Story('v2_a_faraway', {
       },
     },
     medal: {
-      stamp: 'A CRATE', art: 'crane', mood: 'light', size: 0.6, opens: [new Marks('owes', 'yes')],
+      stamp: 'A CRATE', art: 'crane', mood: 'light', size: 0.6, brings: room, opens: [new Marks('owes', 'yes')],
       title: 'The Order of the Railway',
       words: `It's a crate with a locomotive stencilled on it, and it takes two men to get it up your stairs. There's straw, and some mangoes that didn't live, and a medal the size of a saucer. It's the Order of the Railway, Second Class. He has the First Class himself.\n\n"My friend," says the letter, in that handwriting. "I gave the pen to one of my brothers-in-law, and the shoes to the other. They're both very well, I'm sorry to say. The cake went to my wife's mother, who has asked for the recipe. I've had one of your peppermints, because I was curious, and I return the rest.\n\n"When somebody would like you dead, borrow money from him. I owe everybody. They light candles for me. What would you like to be owed?"`,
       answers: {
@@ -157,7 +160,7 @@ export const FARAWAY = new Story('v2_a_faraway', {
       },
     },
     bell: {
-      stamp: 'TWENTY TO THREE', art: 'door', mood: 'dark', size: 0.8, with: ['contact'], broken: 'birthday', meets: ['guest', 'reporter'],
+      stamp: 'TWENTY TO THREE', art: 'door', mood: 'dark', size: 0.8, with: ['contact'], broken: 'birthday', brings: room, meets: ['guest', 'reporter'],
       title: 'Somebody has rung the bell',
       words: `It's {contact}. {contact.He} has never rung it before. {contact.He}'s always been sitting there when you came in.\n\n{contact.He} doesn't sit. {contact.He} counts them off along the backs of your kitchen chairs. {chemist} fell down the stairs at home. {chemist.He} lived on the ground floor. {rail} drove into the reservoir. He never learned to drive. On Tuesday {chief} went off the roof of the post office, where {chief.he}'d gone to look at the view.\n\n[hurt:yes? You'd thought that {hand}'s brakes were only {hand}'s brakes.] [tin:no? {contact.He} has put a tin of peppermints on the table. Eleven of them are, {contact.he} says, and it was the only thing in {chemist}'s desk.]\n\n"I did the washing-up that day," {contact} says. "There were {farCups} cups."`,
       answers: {
@@ -169,7 +172,7 @@ export const FARAWAY = new Story('v2_a_faraway', {
       },
     },
     lunch: {
-      stamp: 'THE FIRST FRIDAY', art: 'table', mood: 'tense', size: 0.7, meets: ['one', 'two', 'guest', 'high'], with: ['guest', 'one', 'two'], broken: 'birthday',
+      stamp: 'THE FIRST FRIDAY', art: 'table', mood: 'tense', size: 0.7, meets: ['one', 'two', 'guest', 'high'], with: ['guest', 'one', 'two'], broken: 'birthday', brings: (c, x): Cast => ({ ...room(c, x), ...(x.dentist !== undefined || x.teeth !== 'yes' ? {} : { dentist: arrival(c, { role: 'doctor', ages: [40, 56], sex: 'm' }) }) }),
       title: 'It has a mast now',
       words: `They have the upstairs room at the Harbour Club, six of them, on the first Friday. [high:yes? The tablecloths come from a laundry that's a friend of yours, so nobody asked.|The waiter had a cold, so you have his jacket.] After the coffee you send a tin of peppermints round. It's an ordinary one, from the station. The other one's in your pocket.\n\n{one.name} takes one without looking, and goes on about the harbour dues. {guest.name} looks at the lid for as long as it takes to read it, and says that {guest.he} never does, after lunch, and goes back to folding up the bill. It has a mast now. {two.name} says no, thank you, it's {two.his} teeth.\n\n[teeth:yes? {dentist} is at the next table, behind a menu.] The others have had one each, and they're all very well.`,
       answers: {
@@ -181,7 +184,7 @@ export const FARAWAY = new Story('v2_a_faraway', {
     },
     birthday: {
       stamp: 'BY THE FERRY', art: 'piers', mood: 'warm', size: 0.6, meets: ['stone'],
-      brings: (c, x): Cast => { const now = annexOf(c.w)?.contact ?? x.contact; return { contact: now, same: now === x.contact ? 'yes' : 'no' }; },
+      brings: (c, x): Cast => { const now = annexOf(c.w)?.contact ?? x.contact; return { ...room(c, x), contact: now, same: now === x.contact ? 'yes' : 'no' }; },
       title: 'Eleven eggs',
       words: `{contact} is on the bench by the ferry, with something in a napkin. It's cake. The General's seventy on Thursday, and he's a friend now. There was a change of policy, and nobody can say who changed it. The office has sent him one as well, with a locomotive on it in icing.\n\n{contact.He} has a page for you, too. It had fallen down behind the gas meter. It's out of {chemist}'s order book, in a very steady hand. For the pen: ink. For the shoes: a tin of polish. For the cake: eleven eggs, butter, almonds, the good flour, and that's all there is on it.\n\nAt the bottom it says one tin of peppermints, and what they cost.\n\n[same:yes? "{chemist.He} did tell us that it was very good," {contact} says. "We thought that {chemist.he} was being touchy."|"There's a note here that {chemist.he} was touchy about it," says {contact}, who never met {chemist.him}. "Nobody seems to have asked why."]`,
       answers: {
