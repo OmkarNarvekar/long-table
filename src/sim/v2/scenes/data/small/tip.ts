@@ -11,10 +11,10 @@ import type { Stage } from '../../../../cards/stage';
 import { PersonPart, PlacePart, ReasonPart, SumPart } from '../../../../directors/parts';
 import { addEvidence, casesAgainst, openCase } from '../../../../law';
 import { die } from '../../../../life';
-import { leaveLife } from '../../../../scenekit';
+import { askedOf, leaveLife } from '../../../../scenekit';
 import { numberWord } from '../../../../text';
 import { age, isAlive, kinWord, P, remember } from '../../../../world';
-import { era, free, me, members, mine, type Ctx, type Person, type World } from '../../../kit';
+import { free, me, members, mine, yearOf, type Ctx, type Person, type World } from '../../../kit';
 import { by, notIn, single, stranger, sum } from '../../cast';
 import { Deed, Marks, Story, Then } from '../../kit';
 import { Dies, Jailed } from '../../results';
@@ -43,9 +43,19 @@ addWords({
   tp_years: (s) => words(age(s.w, s.p('girl') ?? s.you)), tp_dance: (s) => words(age(s.w, s.p('girl') ?? s.you) + 1),
 });
 
+/** What she'd make in three months at a restaurant, in that year. It's between the two of them, and never goes through the books. */
+const WAGES = [[1920, 200], [1940, 250], [1950, 500], [1965, 1000], [1980, 2000], [2000, 4000], [2020, 6500]] as const;
+const winter = (y: number) => { const i = Math.max(1, WAGES.findIndex(([at]) => at >= y)), [a, m] = WAGES[i - 1], [b, n] = WAGES[i]; return Math.round((m + (n - m) * (y - a) / (b - a)) / 50) * 50; };
+
 // ---------------------------------------------------------------- what comes of him
 
 const out = (as: string) => new Marks('out', as);
+/** Months of ordinary life have gone by, and whoever it was about may not be there to be told of. */
+const still = (s: Stage) => {
+  const t = s.p('tipper'), h = s.p('home'), was = String(s.x.out ?? 'none'), now = ['talked', 'dead', 'died', 'west', 'shot'].includes(was) ? was
+    : t && !isAlive(t) ? 'died' : was === 'inside' ? was : !free(s.w, t) || (['beaten', 'missed', 'ashamed', 'lie', 'waltz'].includes(was) && !free(s.w, h)) ? 'none' : was;
+  new Marks('out', now).run(s);
+};
 const later = new Then('later', [130, 260]);
 const faraway = (s: Stage) => { const t = s.p('tipper'); if (!isAlive(t)) return; leaveLife(s.c, t); t.away = { since: s.w.day, until: s.w.day + 40 * 365, why: 'a long way away' }; };
 /** He's telling somebody all of it, and the first name in it is whoever had him to a card game. */
@@ -55,7 +65,7 @@ const talks = (s: Stage) => {
   if (inv) { addEvidence(inv, 'informant', s.you.id, 5, w.day, 'what was said about a year of suppers', t.id); if (isAlive(pal)) addEvidence(inv, 'informant', pal.id, 9, w.day, 'what was said about the ferry yard, and which month it was', t.id); }
   for (const q of members(w, o)) if (q.id !== t.id && q.id !== s.you.id && q.tier === 'full') remember(w, q.id, t.id, { kind: 'betrayal', act: 'informed', w: q.rank === 'boss' ? 28 : 12 });
 };
-const gone: Does[] = [talks, faraway, new OutfitHeat(10), out('talked'), later];
+const gone: Does[] = [talks, (s) => { if (s.x.money === 'held') new Heat(8).run(s); }, faraway, new OutfitHeat(10), out('talked'), later];
 const beaten: Does[] = [new Health('tipper', -25), new OutfitHeat(8), new Slight('home', 'v2_tip_wife', 12), out('beaten'), later];
 const fading = (days: number): Does[] => [new Deed('dies', days), out('dead'), later];
 const is = (truth: string) => `truth:${truth}`;
@@ -74,7 +84,7 @@ export const TIP = new Story('v2_s_tip', {
     pal: new PersonPart({ life: true, age: [18, 85], also: (p, { w }, so) => ours(w, p) && notIn('tipper')(p, { w } as Ctx, so) && ![so.tipper, so.girl, so.home].some((k) => P(w, Number(k))?.first === p.first) }),
     shop: new PlacePart({ also: (v) => v.kind === 'restaurant' && !v.closedUntil }),
   },
-  later: { tip: new SumPart(({ w }) => Math.max(100, Math.round(era(w, 170) / 50) * 50)), small: sum(40), much: sum(130), rest: sum(110) },
+  later: { tip: new SumPart(({ w }) => winter(yearOf(w.day))), small: sum(40), much: sum(130), rest: new SumPart(({ w }, so) => askedOf(w, me(w), so.money === 'back' ? 320 : 160)) },
   deeds: { dies: (s) => { const t = s.p('tipper'); if (isAlive(t)) die(s.c, t, 'illness'); } },
   chapters: {
     tip: {
@@ -97,7 +107,7 @@ export const TIP = new Story('v2_s_tip', {
         [is('love'), `You ask about {tipper}, and you don't say why. {pal.name} has got his seat at the Tuesday card game, for good. {pal.He}'s got his black suit as well, because somebody told {tipper} that he looked like an undertaker in it. The new one's blue. He's had the front room painted, and paid the rent six months ahead.\n\nNobody knows what he does with his Tuesdays. {girl} works on Tuesdays. She works on Fridays too, until ten, and then her husband comes and walks her home. {home} is {home.role}.\n\nThe table's {tipper}'s until Friday, and it's Wednesday.`],
         [is('ill'), `You ask about {tipper}, and you don't say why. {pal.name} has got his good boots, with years left in them, and his seat at the card game. Everybody that he owed anything to has been paid, to the dollar. He's had the tailor take the grey suit in, and a month later he's had him take it in again.\n\nHe's asked his landlord how much notice people have to give. {girl} says, now that she thinks of it, that he hasn't finished the veal for weeks. He cuts it up very small, and moves it about.\n\nThe table's his until Friday, and it's Wednesday.`],
         [is('talk'), `You ask about {tipper}, and you don't say why. {pal.name} has been paid back for something that {pal.he}'d forgotten lending him. Everybody who ever worked with him has been taken out for a drink, one at a time, to talk about the old days. He couldn't remember which month it was that they did the ferry yard, or who had brought the truck. {pal} was glad to help.\n\nHe's given up his rooms from Friday. He used to be at the barber's every morning by nine. For five weeks now it's been noon, and nobody has asked him where he's been.\n\nIt's Wednesday.`],
-        `You ask about {tipper}, and you don't say why. He hasn't given anything to anybody. {pal.name} is still waiting for what he borrowed in the summer.\n\nBut he's been down to the hall of records, and asked to see a page from {tp_years} years ago. He's had his mother's ring cleaned. Twice this week he's been seen across the street from {home.name}'s house, in a clean collar, and both times he's gone away again. {home}'s {girl}'s mother. She was a great one for dancing before she was married, they tell you, and he wasn't bad either.\n\nThe table's his until Friday, and it's Wednesday.`,
+        `You ask about {tipper}, and you don't say why. He hasn't given anything to anybody. {pal.name} is still waiting for what he borrowed last year.\n\nBut he's been down to the hall of records, and asked to see a page from {tp_years} years ago. He's had his mother's ring cleaned. Twice this week he's been seen across the street from {home.name}'s house, in a clean collar, and both times he's gone away again. {home}'s {girl}'s mother. She was a great one for dancing before she was married, they tell you, and he wasn't bad either.\n\nThe table's his until Friday, and it's Wednesday.`,
       ],
       answers: {
         watch: { say: `Have two people sit with him until Saturday.`, hint: `He wouldn't get to do whatever it is that he's doing on Friday. He might have been looking forward to it.`, goes: [
@@ -179,13 +189,13 @@ export const TIP = new Story('v2_s_tip', {
 
     // -------------------------------------------------------------- most of a year on
     later: {
-      stamp: 'SIX TABLES', art: 'door', mood: 'warm', size: 0.5, dated: false, with: ['girl'], title: 'What the plates cost',
-      words: `{girl.name}, from {shop}, has found a place of her own, with six tables, and the lease is up at the end of the month. She's written it all down for you on the back of a bill: the rent, and the plates, and what she'd have to pay for veal.\n\n[out:talked? Two people from the District Attorney's have been to ask her what {tipper} used to talk about. She told them. It was the veal.|][out:dead,died? She went to {tipper}'s funeral between lunch and dinner. She'd never known his last name until it was in the paper.|][out:inside? She writes to {tipper}, and he writes back, about the food.|][out:west? Last week a card came to {shop}, with a mountain on it. It wasn't signed. SORRY IT'S LATE, it said.|][out:shot? She asked you once what had happened to {tipper}, and you said that he'd moved away. She hasn't asked you again.|][out:beaten? {tipper}'s jaw has mended. He eats at home, and {home} has asked to be put on days.|][out:shut? {tipper} never told her what he'd wanted to say to her that Friday. He asks for somebody else's tables now.|][out:warned? {tipper} eats on the other side of the city these days. She asked you if it was something about the food.|][out:missed,ashamed? {tipper} hasn't been in since. Her mother still walks home that way.|][out:said? {tipper} has begun coming in again. She gives him the table in the draught, and the end of the loaf.|][out:lie? She had it from the butcher that {tipper} was her father. It took her mother a week to put it right, and she knows who else knew.|][out:counted,step? {tipper} still has the table by the kitchen door. He's shown her how to waltz, between lunch and dinner.|][out:waltz? {tipper} comes in on Fridays with her mother. It's a table for two.|][out:mended? {tipper} is back at the table by the kitchen door, and he finishes the veal.|]\n\n[money:hers? She's still got what was under the plate.|][money:held? She's brought the receipt, for what was under the plate. You count it out.|][money:back? She hasn't got what was under the plate, because you took it back for her.|] She's short by {rest}.`,
+      stamp: 'SIX TABLES', art: 'door', mood: 'warm', size: 0.5, dated: false, with: ['girl'], opens: [still], title: 'What the plates cost',
+      words: `{girl.name}, from {shop}, has found a place of her own, with six tables, and the lease is up at the end of the month. She's written it all down for you on the back of a bill: the rent, and the plates, and what she'd have to pay for veal.\n\n[out:none? Nobody at {shop} has seen {tipper} for a long time.|][out:talked? Two people from the District Attorney's have been to ask her what {tipper} used to talk about. She told them. It was the veal.|][out:dead,died? She went to {tipper}'s funeral between lunch and dinner. She'd never known his last name until it was in the paper.|][out:inside? She writes to {tipper}, and he writes back, about the food.|][out:west? Last week a card came to {shop}, with a mountain on it. It wasn't signed. SORRY IT'S LATE, it said.|][out:shot? She asked you once what had happened to {tipper}, and you said that he'd moved away. She hasn't asked you again.|][out:beaten? {tipper}'s jaw has mended. He eats at home, and {home} has asked to be put on days.|][out:shut? {tipper} never told her what he'd wanted to say to her that Friday. He asks for somebody else's tables now.|][out:warned? {tipper} eats on the other side of the city these days. She asked you if it was something about the food.|][out:missed,ashamed? {tipper} hasn't been in since. Her mother still walks home that way.|][out:said? {tipper} has begun coming in again. She gives him the table in the draught, and the end of the loaf.|][out:lie? She had it from the butcher that {tipper} was her father. It took her mother a week to put it right, and she knows who else knew.|][out:counted,step? {tipper} still has the table by the kitchen door. He's shown her how to waltz, between lunch and dinner.|][out:waltz? {tipper} comes in on Fridays with her mother. It's a table for two.|][out:mended? {tipper} is back at the table by the kitchen door, and he finishes the veal.|]\n\n[money:hers? She's still got what was under the plate.|][money:held? She's brought the receipt, for what was under the plate. You count it out.|][money:back? She hasn't got what was under the plate, because you took it back for her.|] The landlord wants {rest} more in his hand by Monday.`,
       answers: {
         lend: { say: `"I'll lend it to you. Pay me when you can."`, cost: 'rest', booked: 'plates, for a waitress', hint: `With no paper. She'd pay you back, and it would take her years, and she'd feel it every time that you sat down.`, does: [new Owes('girl', 'v2_tip_plates', 20), new Name('generosity', 4), (s) => { const g = s.p('girl'); if (isAlive(g)) g.role = 'shopkeeper'; }], ends: `She opens on a Friday. There are seven tables, when you count them. The seventh's a small one, by the kitchen door, and nobody can get a chair in on the other side.\n\nShe won't let you pay, and then she puts it down in a book that she's paid you for the soup.` },
         half: { say: `"I'll come in with you. Half each."`, cost: 'rest', booked: 'half of six tables', hint: `You'd have a quiet place to sit, with somebody else's name over it. She'd have you, for as long as she had the place.`, does: [new Standing(3), new Slight('girl', 'v2_tip_half', 9), new Name('cunning', 2), (s) => { const g = s.p('girl'); if (isAlive(g)) g.role = 'shopkeeper'; }], ends: `People hear whose place it is, and some of them come for that, and some of them stop. By the second month there are always two of them in the corner who aren't eating.\n\nShe's learned to knock before she goes into her own back room.` },
         no: { say: `"Don't take it from me. Go to a bank."`, hint: `They'd most likely turn her down. She'd have a harder time of it, and nobody to thank.`, goes: [
-          { odds: 0.45, does: [new Esteem('girl', 'v2_tip_bank', 10), (s) => { const g = s.p('girl'); if (isAlive(g)) g.role = 'shopkeeper'; }], ends: `She goes to four. The fourth one has his lunch at {shop}, and he's never once had to ask her for the salt.\n\nShe opens in the spring, with chairs that don't match. You have to wait for a table, like anybody.` },
+          { odds: 0.45, does: [new Esteem('girl', 'v2_tip_bank', 10), (s) => { const g = s.p('girl'); if (isAlive(g)) g.role = 'shopkeeper'; }], ends: `She goes to four. The fourth one has his lunch at {shop}, and he's never once had to ask her for the salt.\n\nShe opens with chairs that don't match. You have to wait for a table, like anybody.` },
           { does: [new Slight('girl', 'v2_tip_bank_no', 6)], ends: `She goes to four. The fourth one asks her what {home} does, and what {home} thinks about it. The six tables go to somebody who sells lampshades.\n\nShe brings you your bread the next time that you're in. It's the middle of the loaf.` },
         ] },
       },
@@ -216,9 +226,9 @@ export const TIP = new Story('v2_s_tip', {
     v2_tip_waltz: '{you} and {who} found out in {yr} that they still knew the steps.',
     v2_tip_door: '{who} got {you} across a street, in {yr}.',
     v2_tip_step: 'It was {who} who had {you} told on a doorstep, in {yr}.',
-    v2_tip_asked: '{who} came to {you}\'s kitchen in {yr}, and asked before doing anything.',
+    v2_tip_asked: '{who} came to {your} kitchen in {yr}, and asked before doing anything.',
     v2_tip_plates: '{who} lent {you} the money for the plates, in {yr}, with no paper.',
-    v2_tip_half: '{who} has half of {you}\'s six tables, and has had since {yr}.',
+    v2_tip_half: '{who} has half of {your} six tables, and has had since {yr}.',
     v2_tip_bank: '{who} told {you} to go to a bank in {yr}, and she\'s glad.',
     v2_tip_bank_no: '{who} told {you} to go to a bank, in {yr}.',
   },
