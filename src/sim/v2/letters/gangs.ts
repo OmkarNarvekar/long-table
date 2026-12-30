@@ -63,7 +63,7 @@ export const GANG_LETTERS = [
     settled: (s) => {
     if (!mine(s.w)) return {};
     if (isAlive(s.p('who'))) return undefined;
-    sent(s); return { said: 'He was dead by the weekend, so it did not come up.' };
+    sent(s); return { said: 'Your host was dead by the weekend, so it did not come up.' };
   },
     formula: EVENT,
     cast: {
@@ -78,7 +78,7 @@ export const GANG_LETTERS = [
       ['kind:price', `${LUNCH} Then {who.he} says that {outfit} have been working on a street where {from} have always had friends, and that friends generally send something. {who.He} thinks {tribute} a month. {who.He} has bones on the side of {who.his} plate in a very neat row.`],
       ['kind:warning', `${LUNCH} Then {who.he} says that there has been a great deal of noise. Policemen have been waking up. {who.He} puts down the knife. "I'd hate for them to be told whose noise it is," {who.he} says.`],
     ],
-    gone: 'He was dead by the weekend, so it did not come up.',
+    gone: 'Your host was dead by the weekend, so it did not come up.',
     auto: 'yes',
     answers: {
       yes: {
@@ -109,14 +109,19 @@ export const GANG_LETTERS = [
     formula: EVENT,
     cast: { from: named(), now: named(), head: person(true), man: new Later(), cut: new NotePart(() => 17) },
     needs: ['men who answer to him'],
-    title: 'Somebody else would like you',
-    words: `A man has bought your whole table a drink. He is with {from}. He's heard that {now} take seventeen in the hundred and never send a card at Christmas. [head? {head.full}|His boss] would take ten. There was some talk of getting a cousin of yours out of Coldwater, and some talk of one of you being made one day. He left his number on a matchbook.`,
+    title: ['Somebody else would like you', 'A number on a matchbook', 'Somebody has asked what you pay'],
+    words: [
+      `There was a man at the back at your cousin's wedding, or at somebody's, and he knew all the words. He got you by the coats. {from} have been watching how {now} treat you, he said, and they'd be ashamed. [head? {head.full}|His boss] would take ten in the hundred. He wrote a number inside a matchbook, and danced off with somebody's aunt.`,
+      `"What do they do for it?" asked the man next to you. He meant {now}, and what you send them. You had to think. He is with {from}, it turned out, and [head? {head.full}|his boss] would take ten in the hundred and be there the same night. He left you his matches. There's a number in the lid.`,
+      `Somebody from {from} drove past you three times on Tuesday. The fourth time he stopped, and asked if you'd like to sit down out of the wind. [head? {head.full}|His boss] takes ten in the hundred, he said, and never forgets a birthday. He didn't say one word against {now}. He gave you a light, and told you to keep the matchbook.`,
+      `A man has bought your whole table a drink. He is with {from}. He's heard that {now} take seventeen in the hundred and never send a card at Christmas. [head? {head.full}|His boss] would take ten. There was some talk of getting a cousin of yours out of Coldwater, and some talk of one of you being made one day. He left his number on a matchbook.`,
+    ],
     auto: 'burn',
     answers: {
-      go: { say: 'Ring the number', hint: 'A lighter cut and new friends. The old ones will hear within the week.', does: [goOver, new Talk(3, -5)], ends: 'It was a woman who answered. She said, "Oh good." There has been a different car at the end of the street since then, and the first car has not left.' },
+      go: { say: 'Ring the number', hint: 'A lighter cut and new friends. The old ones will hear within the week.', does: [goOver, new Talk(3, -5)], ends: ['It was a woman who answered. She said, "Oh good." There has been a different car at the end of the street since then, and the first car has not left.', '"Which matchbook?" they asked. You read them the lid. It was done in two minutes, and {now} knew about it by the Thursday.'] },
       tell: {
         say: 'Take the matchbook to your own man', hint: `{v2contact}'ll be pleased with you. {v2contact} may even do something about the seventeen.`,
-        does: [showHim, new Esteem((s) => [ourMan(s)], 'told_the_truth', 14)], ends: `[man? {man.full}|Your man] read the matchbook on both sides. "Seventeen," he said. "Did we say seventeen?" It's {cut} now.`,
+        does: [showHim, new Esteem((s) => [ourMan(s)], 'told_the_truth', 14)], ends: [`[man? {man.full}|Your man] read the matchbook on both sides. "Seventeen," he said. "Did we say seventeen?" It's {cut} now.`, `[man? {man.full}|Your man] thanked you, and struck one of the matches to see if they were any good. It's {cut} in the hundred from now on. Nobody has said why.`],
       },
       both: {
         say: 'Pay both of them, and tell neither', hint: `Two umbrellas. Some outfits don't mind, and some mind a great deal.`,
@@ -125,25 +130,30 @@ export const GANG_LETTERS = [
           { does: [payBoth], ends: `You pay on the first and the fifteenth, with two different boys. {now} have never said that you couldn't.` },
         ],
       },
-      burn: { say: 'Light a cigarette with it', hint: 'You gave your word.', does: [new Talk(0, 3)], ends: 'It burnt very well. The man had gone by then, and he had paid for the drinks.' },
+      burn: { say: 'Light a cigarette with it', hint: 'You gave your word.', does: [new Talk(0, 3)], ends: ['It burnt very well. The man had gone by then, and he had paid for the drinks.', 'You struck them one after another until there weren\'t any. By the last one you\'d forgotten the number.', 'You gave the matchbook to a boy who collects them. He had that one already.'] },
     },
   }),
   letter('v2_poached', {
     settled: (s) => { const { t, d, b } = theirs(s); return d && b && t ? undefined : { said: 'They had already gone.' }; },
     formula: EVENT,
     cast: { gang: named(), to: named(), head: person(true), cost: sum(250) },
-    title: 'One of your gangs has been offered more',
-    words: `[head? {head.full}|Their leader] has come to see you with {v2lead.his} hat in {v2lead.his} hands, and it's the hat that worries you. {to} have offered {gang} ten in the hundred and somebody to call at night. {v2lead.He} thought you should hear it from {v2lead.him}. {v2lead.He} is looking at the hat.`,
+    title: ['One of your gangs has been offered more', 'Ten in the hundred, and somebody to call', '{to} have been talking to {gang}'],
+    words: [
+      `{gang} were short this month, and the boy who brought it had been told to wait for an answer. {to} would take ten in the hundred from them, and there'd be somebody to call at night. [head? {head.full}|Their leader] came up the stairs behind him in the end. "I'd sooner you heard it from me," {v2lead.he} said.`,
+      `You'd been told that somebody from {to} had bought {gang} a dinner, all of them, with a pudding. [head? {head.full}|Their leader] doesn't deny the pudding. The price would be ten in the hundred. {v2lead.He} hasn't said yes. {v2lead.He} wanted to see your face first.`,
+      `[head? {head.full}|Their leader] asked after your health twice, which {v2lead.he} has never done before. Then it came out. {to} have offered {gang} a lighter cut and a telephone that somebody answers. {v2lead.He} has until Friday, and {v2lead.he} hoped that you'd say something first.`,
+      `[head? {head.full}|Their leader] has come to see you with {v2lead.his} hat in {v2lead.his} hands, and it's the hat that worries you. {to} have offered {gang} ten in the hundred and somebody to call at night. {v2lead.He} thought you should hear it from {v2lead.him}. {v2lead.He} is looking at the hat.`,
+    ],
     gone: 'They had already gone.',
     auto: 'match',
     answers: {
-      match: { say: 'Take less from them', hint: 'They stay. The others will hear what you gave.', does: [leads2, (s) => { const { d } = theirs(s); d.cut = Math.max(0.08, d.cut - 0.05); d.leash = lim(d.leash + 20); }], ends: '{v2lead} put the hat on. {v2lead.He} was humming by the time {v2lead.he} got to the stairs.' },
-      gift: { say: '{cost}, and your arm round {v2lead.his} shoulders', hint: 'Money once instead of every month.', cost: 'cost', booked: 'something for {gang}', does: [leads2, (s) => { const { d } = theirs(s); d.leash = lim(d.leash + 30); }, new Owes(itsBoss, 'generous', 14)], ends: '{v2lead.He} tried to give some of it back. You both pretended that {v2lead.he} was going to.' },
+      match: { say: 'Take less from them', hint: 'They stay. The others will hear what you gave.', does: [leads2, (s) => { const { d } = theirs(s); d.cut = Math.max(0.08, d.cut - 0.05); d.leash = lim(d.leash + 20); }], ends: ['{v2lead} put on {v2lead.his} hat. {v2lead.He} was humming by the time {v2lead.he} got to the stairs.', '{v2lead} worked it out on {v2lead.his} fingers, and then shook your hand with the same ones. {gang} are staying.', 'You named a figure, and {v2lead.he} said that {v2lead.he} would have settled for less. You both thought about that. {gang} are staying.'] },
+      gift: { say: '{cost}, and your arm round {v2lead.his} shoulders', hint: 'Money once instead of every month.', cost: 'cost', booked: 'something for {gang}', does: [leads2, (s) => { const { d } = theirs(s); d.leash = lim(d.leash + 30); }, new Owes(itsBoss, 'generous', 14)], ends: ['{v2lead.He} tried to give some of it back. You both pretended that {v2lead.he} was going to.', '{v2lead} looked inside the envelope and shut it again quickly. {gang} have all had new boots since then.'] },
       scare: {
         say: '"And who walks you home?"', hint: 'It works on some people.', does: [leads2],
         goes: [
-          { odds: (s) => 0.35 + skill(s.you, 'nerve') * 0.025, does: [(s) => { const { d } = theirs(s); d.leash = lim(d.leash + 9); }, new Dread(itsBoss, 'threatened', 12)], ends: '{v2lead.He} said that {v2lead.he} had only come to tell you. {v2lead.He} left by the back, and somebody saw {v2lead.him} running.' },
-          { does: [gone], ends: '{v2lead.He} thought about that. The next envelope went to {to}, with a note in it about you.' },
+          { odds: (s) => 0.35 + skill(s.you, 'nerve') * 0.025, does: [(s) => { const { d } = theirs(s); d.leash = lim(d.leash + 9); }, new Dread(itsBoss, 'threatened', 12)], ends: ['{v2lead.He} said that {v2lead.he} had only come to tell you. {v2lead.He} left by the back, and somebody saw {v2lead.him} running.', '{v2lead} thought about the way home, and how many corners there are in it. "We\'re very happy where we are," {v2lead.he} said.'] },
+          { does: [gone], ends: ['{v2lead.He} thought about that. The next envelope went to {to}, with a note in it about you.', '"We\'ve got somebody for that now," {v2lead.he} said, and there was, at the bottom of the stairs, from {to}.'] },
         ],
       },
       let: { say: '"Go on, then. No hard feelings."', hint: 'You lose them, and they never forget that you said it.', does: [leads2, gone, new Esteem(itsBoss, 'fair_end', 16)], ends: '{v2lead} shook your hand for a long time. {v2lead.He} still sends you a bottle on your birthday.' },
@@ -153,11 +163,14 @@ export const GANG_LETTERS = [
     settled: needOutfit,
     formula: EVENT,
     cast: { who: person(), n: new NotePart(() => 3), left: new NotePart(() => 'there were 2 envelopes') },
-    title: 'Nobody has come',
-    words: `It is Friday, and there are no envelopes. At ten {who.full} came in alone, sat down without being asked, and said that {who.he} was speaking for {n} gangs. They want what they were promised, and they want the cut down. "They're all sitting in a cinema," {who.he} said. "It's a musical. I said I'd be back before the end."`,
+    title: ['Nobody has come', 'There are no envelopes'],
+    words: [
+      `By nine on Friday you had one envelope, and there was a button in it. {who.full} brought it. {who.He} speaks for {n} gangs, {who.he} said, and they've all sworn on it, and gone to the cinema together so that nobody can be got at alone. They want what they were promised, and they want the cut down. "The button's from me," {who.he} said. "I didn't like to come with nothing."`,
+      `It is Friday, and there are no envelopes. At ten {who.full} came in alone, sat down without being asked, and said that {who.he} was speaking for {n} gangs. They want what they were promised, and they want the cut down. "They're all sitting in a cinema," {who.he} said. "It's a musical. I said I'd be back before the end."`,
+    ],
     auto: 'give',
     answers: {
-      give: { say: 'Give them the better cut', hint: 'They pay on Monday, all of them. So does everybody else who hears, at the new price.', does: [(s) => all(s, 24, 0.05), new Talk(0, 5)], ends: '{who.He} shook hands, looked at the clock and ran. {who.He} missed the last song.' },
+      give: { say: 'Give them the better cut', hint: 'They pay on Monday, all of them. So does everybody else who hears, at the new price.', does: [(s) => all(s, 24, 0.05), new Talk(0, 5)], ends: ['{who.He} shook hands, looked at the clock and ran. {who.He} was only just in time to stop them voting on it again.', '{who.full} had brought a list of things to say if you said no. {who.He} left it on your table, and you\'ve read it. Some of it was fair.'] },
       buy: {
         say: 'Offer {who.him} something for yourself', hint: '{who.He} may take it. The others may find out.',
         goes: [

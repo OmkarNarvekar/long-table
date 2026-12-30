@@ -155,20 +155,24 @@ export const SMALL_LETTERS = [
   letter('v2_hunted', {
     formula: asWritten(new Reckoning('head')),
     cast: { by: them(), head: new Maybe(), cost: sum(120) },
-    title: `There's a car at the end of the street`,
-    words: `It has been there since Sunday, and the men in it eat their lunch off the dashboard. They are {by}. [head? {head.name} is said to have asked how old you are, and to have laughed.] Your friends are taking turns at the window. Somebody will have to go out there.`,
+    title: [`You have been traced`, `They know where you live`, `Somebody has been asking for you by name`],
+    words: [
+      `The baker came out from behind the counter to tell you, and he never does that. There are men in his shop. They are {by}, and they've bought one roll between three of them, and they have been there since he opened. [head? {head.name} would like a word about something that used to be {head.his}.] Your friends have all gone quiet. Somebody will have to go in there.`,
+      `Three men from {by} have been going up the street ringing every bell. They're polite, and they wipe their feet. They've described you quite well, except for the ears. [head? It's {head.name} who wants to know.] They are four doors away now, and somebody will have to go down to them.`,
+      `It has been there since Sunday, and the men in it eat their lunch off the dashboard. They are {by}. [head? {head.name} is said to have asked how old you are, and to have laughed.] Your friends are taking turns at the window. Somebody will have to go out there.`,
+    ],
     auto: 'sorry',
     answers: {
-      sorry: { is: 'pay', say: 'Go out to them, with {cost} and an apology', hint: 'It costs you money and a red face.', cost: 'cost', booked: 'an apology', does: [new Talk(2, 1)], ends: `The man at the wheel wiped his fingers first. He said that you had a nerve, and that he'd had one too at your age, and to look after your knees.` },
-      hide: { is: 'run', say: 'Over the roofs, and stay with an aunt', hint: `Six weeks of somebody else's soup. They get bored.`, does: [(s) => { const g = gameOf(s.w); g.next = Math.max(g.next, s.w.day + 45); }, new Nerve(-8), new Noise('jobs', -8)], ends: 'It was cabbage, mostly. When you came back the car had gone. So had some of the looks you used to get.' },
+      sorry: { is: 'pay', say: 'Go out to them, with {cost} and an apology', hint: 'It costs you money and a red face.', cost: 'cost', booked: 'an apology', does: [new Talk(2, 1)], ends: [`The oldest of them counted it, and told you that you should have come on the first day, and that your collar was crooked. Then they went home.`, `You'd got as far as the second sentence when he held out his hand for the money. "That'll do," he said. "I've heard worse from bishops."`, `The man took off his gloves first. He said that you had a nerve, and that he'd had one too at your age, and to look after your knees.`] },
+      hide: { is: 'run', say: 'Over the roofs, and stay with an aunt', hint: `Six weeks of somebody else's soup. They get bored.`, does: [(s) => { const g = gameOf(s.w); g.next = Math.max(g.next, s.w.day + 45); }, new Nerve(-8), new Noise('jobs', -8)], ends: ['It was cabbage, mostly. When you came back they had gone. So had some of the looks you used to get.', 'You slept on two chairs, with a clock over your head. They came every day for a month, your friends say, and then every Sunday, and then there was a day when nobody did.'] },
       stand: {
-        is: 'stand', say: 'Sit on the step and look at them', hint: `If they get out of the car it will hurt. If they don't, everybody will know.`,
+        is: 'stand', say: 'Sit on the step and look at them', hint: `If they come over it will hurt. If they don't, everybody will know.`,
         goes: [
-          { odds: (s) => 0.45 + (skill(s.you, 'nerve') - 8) * 0.03, does: [new Talk(9, 9)], ends: 'You sat there from four until it was dark. Your friends came down one at a time and sat behind you. At nine the car started up. As it went by, the driver touched his hat.' },
-          { does: [new Talk(9, 3), (s) => { const g = gameOf(s.w); s.you.health = Math.max(g.chances > 0 ? 35 : 12, s.you.health - 30); if (g.chances) g.chances--; }], ends: `They got out of the car. It wasn't personal, and they told you so while they did it. {Oldfriend} pulled you in by the collar afterwards.` },
+          { odds: (s) => 0.45 + (skill(s.you, 'nerve') - 8) * 0.03, does: [new Talk(9, 9)], ends: ['You sat there from four until it was dark. Your friends came down one at a time and sat behind you. At nine they gave it up. As they went by, one of them touched his hat.', 'They came and stood in front of you, and you moved up to make room on the step. One of them laughed, and that was the end of it. The whole street had been at its windows.'] },
+          { does: [new Talk(9, 3), (s) => { const g = gameOf(s.w); s.you.health = Math.max(g.chances > 0 ? 35 : 12, s.you.health - 30); if (g.chances) g.chances--; }], ends: `They came over to you. It wasn't personal, and they told you so while they did it. {Oldfriend} pulled you in by the collar afterwards.` },
         ],
       },
-      join: { is: 'own', say: '"Who do I talk to about working for you?"', hint: 'They may even be pleased.', does: [new Invited('by', 2)], ends: `They looked at each other. One of the men moved a sandwich off the back seat. "Get in," he said. "He'll want to see this."` },
+      join: { is: 'own', say: '"Who do I talk to about working for you?"', hint: 'They may even be pleased.', does: [new Invited('by', 2)], ends: `They looked at each other. One of the men moved a sandwich off a seat. "Come on, then," he said. "They'll want to see this."` },
     },
   }),
   // ---- the three things that make a gang

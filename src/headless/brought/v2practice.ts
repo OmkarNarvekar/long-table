@@ -25,7 +25,7 @@ export const BROUGHT: Record<string, (c: Ctx, p: Person, n: number) => Cast | un
     if (da) casesNow(c.w).past.push({ day: c.w.day - 20, who: o.id, w: 0, won: n % 2 === 0, how: 'jury', da: da.id }); return director.office.fill(c, x);
   }])),
   v2_p_begin: (c, _p, n) => room(c, n) && {},
-  v2_p_heir: (c, p, n) => room(c, n) && { dead: other(c, [p.id]).id },
+  v2_p_heir: (c, p, n) => { const late = Object.values(c.w.people).find((q) => q.died !== undefined && q.id !== p.id); return late && room(c, n) && { dead: late.id }; },
   v2_p_trouble: (c, _p, n) => { const b = room(c, n), d = b?.deals[0], q = d && PAPERS.find((x) => x.key === d.paper)!; return d && q ? { who: d.client, deal: d.id, trouble: d.coming[0].key, come: tell_(c.w, d, q.trouble(d.coming[0].key).comes), label: q.def.label.toLowerCase(), year: '1920' } : undefined; },
   v2_p_truth: (c, _p, n) => { if (!room(c, n)) return undefined; const x = caseCaller(c, true); return x && { who: x.who, did: x.did!, kin: '', crime: x.words.crime }; },
   v2_p_family: (c, p, n) => boss(c, p, n, false), v2_p_company: (c, p, n) => boss(c, p, n, true), v2_p_errand: (c, p, n) => boss(c, p, n, true), v2_p_chair: (c, p, n) => boss(c, p, n, true),

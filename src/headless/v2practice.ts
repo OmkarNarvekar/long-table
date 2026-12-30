@@ -69,7 +69,7 @@ if (!process.env.ONLY) {
 function letters(h: SimHost, all: boolean) {
   const w = world(h);
   for (let i = 0; i < 30 && w.pending.length; i++) { const d = w.pending[0], o = d.options.filter((x) => !x.off); if (d.kind.startsWith('v2_p_')) { tick(d.kind); comb(d.kind, [d.title, d.text, d.options.map((x) => [x.label, x.hint])]); if (READ) console.log(`\n== ${d.title}\n${d.text}\n${d.options.map((x) => `  - ${x.label} (${x.hint ?? ''})`).join('\n')}`); }
-    const xs = o.length ? o : d.options, k = (all ? xs[(seen[`n:${d.kind}`] = (seen[`n:${d.kind}`] ?? -1) + 1) % xs.length] : xs[(w.day + d.id) % xs.length])?.key ?? 'ok', r = h.command({ c: 'decide', id: d.id, key: k } as never) as unknown; if (d.kind.startsWith('v2_p_')) { tick(`a:${d.kind}:${k}`); comb(`${d.kind}:${k}`, r); if (READ) console.log(`  > ${k}: ${typeof r === 'string' ? r : JSON.stringify(r)}`); } if (w.pending[0] === d) w.pending.shift(); }
+    const xs = o.length ? o : d.options, k = (all ? xs[(seen[`n:${d.kind}`] = (seen[`n:${d.kind}`] ?? -1) + 1) % xs.length] : xs[(w.day + d.id) % xs.length])?.key ?? 'ok', r = h.command({ c: 'decide', id: d.id, key: k } as never) as unknown; if (d.kind.startsWith('v2_p_')) { tick(`a:${d.kind}:${k}`); comb(`${d.kind}:${k}`, r); if (READ) console.log(`  > ${k}: ${typeof r === 'string' ? r : JSON.stringify(r)}`); if (!r) no(`${d.kind}: ${k} came to nothing`); } if (w.pending[0] === d) w.pending.shift(); }
 }
 if (!process.env.ONLY) {
   const h = life(seed + 1), w = world(h), c = ctxOf(w); letters(h, true); const b = () => practiceOf(w)!; const reset = () => { if (!practises(w)) openDoor(c); const x = b(); x.table = x.reading = x.panel = undefined; x.name = 60; delete x.had.shut; delete me(w).inside; me(w).outfitId = null; me(w).rank = 'none'; me(w).health = 90; me(w).wealth = 5000; if (!x.clerks.length) hire(c); };
@@ -79,11 +79,13 @@ if (!process.env.ONLY) {
   send('trouble', () => { const d = signed(); return { who: d.client, deal: d.id, trouble: 'roof', come: 'The roof came down.', label: 'a lease', year: '1920' }; });
   send('truth', () => { const x = caseCaller(c, true); return { who: x?.who ?? some().id, did: x?.did ?? some(1).id, kin: '', crime: 'a warehouse' }; });
   send('family', () => { b().family = undefined; return { who: top().id }; }); send('company', () => { fam(); return { who: top().id }; }); send('errand', () => { fam(); return { who: top().id }; }); send('chair', () => { fam(); return { who: top().id }; }); send('bar', () => { fam(); b().bar = 70; return { who: b().foes[0].id }; }); send('juror', () => ({ who: some().id, for: some(1).id })); send('bench', () => ({}));
+  // whoever has the room after somebody who has died
+  const late = Object.values(w.people).find((p) => p.died !== undefined)!; for (let i = 0; i < 2; i++) { reset(); b().who = late.id; w.pending = []; raise(c, 'v2_p_heir', { dead: late.id }, true); letters(h, true); if (practiceOf(w) && !practises(w)) no('the room is still a dead man\'s'); }
   // the ones that wait, whatever the year
   for (const x of VISITS) { for (let i = 0; i < 5; i++) { reset(); signed(); if (x.d.needs?.includes('a family\'s lawyer')) fam(); else b().family = undefined; for (const f of b().foes) f.met = 4; b().had[`ruin:${some(2).id}`] = w.day; b().had.bench = w.day; b().told.push({ id: 900 + i, by: some(4).id, about: some(5).id, t: 'Knows who it was.', d: w.day - 400 }); w.pending = []; const cast = lawLevers.cheats[`p_${x.key}`]; comb(`lever:${x.key}`, cast.run(zOf(c), '')); if (w.pending.length) letters(h, true); else tick(`none:${x.key}`); } if (!seen[`v2_p_${x.key}`] && x.key !== 'office') no(`${x.key} was never told`); }
   reset(); fam(); comb('page', practiceView(zOf(c))); for (const [k, d] of Object.entries(lawLevers.cheats)) { reset(); w.pending = []; const z = zOf(c); if (d.can?.(z)) { tick(`can't:${k}`); continue; } comb(`lever:${k}`, d.run(z, d.subs ? d.subs(z)[0]?.key ?? '' : '')); }
   reset(); for (const how of ['warn', 'police', 'family', 'burn']) { fam(); b().told = [{ id: 77, by: some(4).id, about: some(5).id, t: 'Knows.', d: w.day }]; comb(`told:${how}`, perform(c, 'pr.told:77', how)); }
-  for (const k of Object.keys(SENT)) if (!seen[`v2_p_${k}`] && k !== 'heir') no(`${k} was never told`);
+  for (const k of Object.keys(SENT)) if (!seen[`v2_p_${k}`]) no(`${k} was never told`);
 }
 
 // ---------------------------------------------------------------- whole lives

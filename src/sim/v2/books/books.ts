@@ -62,7 +62,7 @@ function start(c: Ctx, o: NewGameOpts, year?: number) {
 /** The first box with something wrong in it comes in the second week, so that nobody has to wait to find out what this is. */
 function daily(c: Ctx) {
   const { w } = c, b = booksOf(w); if (!b || w.player.auto || !keepsBooks(w)) return;
-  if (!b.had.first && w.day - b.since >= 9 && director.clear(w) && free(w, me(w))) { b.had.first = w.day; const k = b.clients[0]; if (k) { b.had.odd = w.day; k.odd = { scheme: 'hand', since: w.day, t: '"I\'ve never sold so much, and I couldn\'t buy a hat."' }; raise(c, 'v2_b_odd', { who: k.owner, k: k.id }, true); } }
+  if (!b.had.first && w.day - b.since >= 9 && director.clear(w) && free(w, me(w))) { b.had.first = w.day; const k = b.clients[0]; if (k) { b.had.odd = w.day; trouble(c, k, 'hand'); raise(c, 'v2_b_odd', { who: k.owner, k: k.id }, true); } }
 }
 /** Whoever has something to ask of an accountant this month: a box that doesn't add up, somebody with a new one, the tax man with an old page, his own
  *  family, a bigger one, or a client with too much money. */

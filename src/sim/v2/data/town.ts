@@ -109,14 +109,41 @@ export const PROMISES: Record<PromiseKind, PromiseText> = {
   money: { label: 'Money, when you\'ve got it', hint: 'Two months to find it.', what: '{sum}', tip: 'Take it to him before the day.' },
   one: { label: 'That you\'ll owe him one', hint: 'It costs nothing today.', what: 'that you\'d owe him one', tip: 'He\'ll come for it when he needs it. It\'s never when you\'d have chosen.' },
 };
-/** What he wants, when he comes for it. */
-export const CALLED_IN = {
-  money: { t: ['He\'s come about that favour', 'You said you owed him one'], s: '{n} was sitting in your kitchen when you came in. He had his hat on his knee. "You said that you owed me one," he said. "It\'s my daughter. It\'s {sum}, and it\'s by Saturday."', yes: ['"She\'ll have it by Friday."', 'It costs {sum}.'], did: 'You sent it round in a cake box. There was a cake in it as well, which was your mother\'s idea.' },
-  man: { t: ['He wants somebody hidden', 'A cousin with one suitcase'], s: '{n} had a young man with him, and the young man had one suitcase and no luggage label. "He did something stupid in {h}," said {n}. "It\'s for a month. You said that you owed me one."', yes: ['"He can have the back room."', 'The police will want to know who he is.'], did: 'He was no trouble. He ate like a horse, and he never once went near the window. The policeman who came to ask had a list, and he wrote your name on it.' },
-  silence: { t: ['He wants you to have seen something', 'He\'s written it out for you'], s: '{n} had written it down for you, so that you\'d get it right. You were with him on the fourteenth, playing dominoes. You\'d said that you owed him one.', yes: ['"I won, as I remember."', 'You\'ll have to say it to a policeman.'], did: 'You said it to a policeman, and then to another one, who wrote more slowly. {n} had wanted you to have lost.' },
+/** What he wants, when he comes for it. "He" is only ever {n}, so whoever else is in it goes without. `girl`: only if {n} has a daughter. */
+interface Called { t: string[]; s: string[]; girl?: string; yes: [string, string]; did: string[] }
+export const CALLED_IN: Record<'money' | 'man' | 'silence', Called> = {
+  money: {
+    t: ['He\'s come about that favour', 'You said you owed him one', 'It\'s {sum}, and it\'s by Saturday'], yes: ['"You\'ll have it by Friday."', 'It costs {sum}.'],
+    girl: '{n} was sitting in your kitchen when you came in. He had his hat on his knee. "You said that you owed me one," he said. "It\'s my daughter. It\'s {sum}, and it\'s by Saturday."',
+    s: [
+      '{n} walked beside you for two streets before he said it. "There\'s somebody who wants {sum} from me by Saturday," he said, "and it isn\'t somebody who waits until Monday. You told me once that you owed me one. I\'ve been saving it."',
+      'There was a piece of paper under your door, folded very small. "You\'ll remember what you said," it began, and it ended with {sum}, and Saturday. {n} was across the road, to see if you\'d got it. He won\'t say what it\'s for.',
+      '"I never thought that I\'d ask," said {n}. You could tell that he\'d been practising it on the stairs. It\'s {sum}. It\'s for the roof, or else it\'s for whoever holds the paper on the roof. He said it both ways, and he has until Saturday.',
+      '{n} asked how you were, and how everybody was, and if that was a new chair. Then he put his hands flat on your table. "{sum}," he said. "Before Saturday. You did say."',
+    ],
+    did: ['You sent it round in a cake box. The boy who took it had eaten some of the cake.', 'You counted it out on the table, and {n} counted it again, and said that it was only habit.', '{n} had it by the Friday, in a plain envelope. He\'d asked you not to write anything on it, so you\'d drawn a small boat.'],
+  },
+  man: {
+    t: ['He wants somebody hidden', 'It\'s only for a month', 'Somebody with one suitcase'], yes: ['"There\'s the back room."', 'The police will want to know who it is.'],
+    s: [
+      '{n} had brought a cousin with one suitcase and no luggage label. "Something stupid happened in {h}," said {n}. "It\'s for a month. You said that you owed me one."',
+      'It was past eleven when {n} knocked. There was somebody else on the stairs, with one suitcase and no shoes. "You said that you owed me one," he said. "This is it. It\'s a month, and nobody\'s to hear a voice. They\'re still looking in {h}."',
+      '"Have you still got that back room?" asked {n}. You said that you had. He went down to the street, and came back with a suitcase and a person of about nineteen, who ate a whole loaf without sitting down. There\'s a policeman in {h} with a broken jaw. "A month," said {n}. "You did say."',
+    ],
+    did: ['There was no trouble. Your guest ate like a horse, and never once went near the window. The policeman who came to ask had a list, and your name is on it now.', 'A month is a long time in a back room. Your guest has painted it. Somebody came twice from the station house, and asked about the smell of paint.', 'You got used to the cough behind the wall. On the last day there was a clean plate, and a note to say thank you, and a policeman on the other side of the road.'],
+  },
+  silence: {
+    t: ['He wants you to have seen something', 'He needs you to have been there', 'Where you were that night'], yes: ['"I won, as I remember."', 'You\'ll have to say it to a policeman.'],
+    s: [
+      '{n} had written it down for you, so that you\'d get it right. You were with him on the fourteenth, playing dominoes. You\'d said that you owed him one.',
+      '"What did we have for supper on the ninth?" asked {n}. You\'d no idea. "Rabbit," he said, "and we played cards after it until past one, and you cheated. You said that you owed me one. Somebody\'s going to ask you about the rabbit."',
+      '{n} has an evening for you to remember, with a café in it, and a game of draughts that went on until they put the chairs up. You weren\'t there. Neither was he, and that\'s what the police would like to ask him about. "You did say that you owed me one," said {n}.',
+    ],
+    did: ['You said it to a policeman, and then to another one, who wrote more slowly. {n} had wanted you to have lost.', 'You told it very well, with the weather in it. They asked who\'d kept the score. You said that it was {n}.', 'It was read back to you by somebody with a cold, and it sounded even less likely. You signed it.'],
+  },
 };
-export const KEPT = ['You did what you\'d said you would. {n} has been telling people, in the voice that he uses for miracles.', '{n} shook your hand for a long time, and then went and got his brother to shake it.'];
-export const BROKE = ['You\'d given {n} your word. He\'s taken it round the neighbourhood, to show people what it looks like.', '{n} didn\'t shout. He asked if you\'d forgotten, and you both knew that you hadn\'t.'];
+export const KEPT = ['You did what you\'d said you would. {n} has been telling people, in the voice that he uses for miracles.', '{n} shook your hand for a long time, and then went and got somebody else to shake it.', '{n} had told three people that you wouldn\'t. He has been round to all three of them.', 'It was no more than you\'d said. {n} wrote it down anyway, with the date.'];
+export const BROKE = ['You\'d given {n} your word. He\'s taken it round the neighbourhood, to show people what it looks like.', '{n} didn\'t shout. He asked if you\'d forgotten, and you both knew that you hadn\'t.', '{n} crossed the street to shake your hand, and then didn\'t. A good many people were watching.', 'You\'d said that you would. {n} has been telling it as a story, and it gets a little better every time, and you\'re always in it.'];
 export const PAID_BACK = ['{n} had said that he owed you one, and he was as good as his word.', '{n} did it, and he looked ten years younger afterwards. It had been on his mind.'];
 export const WELSHED = ['{n} remembered the day, and the place, and what you\'d both been eating. He didn\'t remember owing you anything.', '{n} was out. He was out for a week, with the lights on.'];
 

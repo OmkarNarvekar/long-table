@@ -35,6 +35,10 @@ function askLawyer(s: Stage) {
   open(w, o, f, era(w, 70)); if (!dealOf(w, o.id)) strike(c, o, f, { depth: 'record', leash: 42, cut: 0.2 }); if (by) (v2(w).tried ??= {})[f.id * 1000 + 9] = w.day;
   x.lawyer = f.id; x.had = by ? 1 : 0;
 }
+const warned = (s: Stage) => !!s.x.says || !home(s);
+/** The way over the roofs, and then what came of it. */
+const ROOFS = [`You went over four roofs and down through a dentist's.`, `It was two roofs, a washing line, and a skylight that turned out to be open.`, `There's a plank up there for this, and somebody had borrowed it. You jumped.`, `You went out by the attic and along the gutter, holding on to each other's coats.`];
+const roofs = (...how: string[]) => ROOFS.map((r, i) => `${r} ${how[i % how.length]}`);
 const LAWYER = `{lawyer}'s lawyer was there within the hour. He had very clean shoes, for a wet day. Everybody was out by lunch. You pay them now, every month, and a fifth on top.`;
 const lawyered = [
   { when: ['lawyer', (s: Stage) => !!s.x.had], ends: `${LAWYER} He had brought the right number of coats. You'll think about that later.` },
@@ -53,7 +57,7 @@ function telephone(s: Stage) {
 const calm = (s: Stage) => { const q = L(s.w).quiet!; q.step = Math.max(0, (q.step ?? 1) - 1); };
 const isYou = (s: Stage) => s.n('who') === s.you.id;
 const hears = (s: Stage) => { const p = s.p('who'); return p ? heeds(s.w, p, me(s.w)) : 50; };
-const yours = { when: isYou, does: [calm], ends: 'It was you, as it happens. You have put the catalogue in the stove.' };
+const yours = { when: isYou, does: [calm], ends: ['It was you, as it happens. You have put the catalogue in the stove.', 'It was you, as it happens. You had a word with yourself, and it went better than you\'d expected.'] };
 
 // ---- it is out
 const label = (so: Record<string, unknown>) => String(so.label ?? BIG_JOBS.find((b) => b.key === so.what)?.label ?? 'The job');
@@ -67,7 +71,7 @@ const name = (own: boolean) => (s: Stage) => {
   if (!p) { i.trust = lim(i.trust - 5); return; }
   s.x.given = p.id; i.given++; i.names.push(p.id); i.trust = lim(i.trust + 14); i.signs = lim(i.signs + (own ? 17 : 10) + g * 3); addHeat(p, 40); if (rng.chance(0.65)) jail(c, p, rng.int(1, 3 + g * 2), 'something that somebody knew'); noise(w, mine(w), 'jobs', -30); addHeat(me(w), -35); if (h && i.given === 3) h.standing = Math.min(100, h.standing + 12);
 };
-const nobody = { when: (s: Stage) => !s.x.given, ends: `You couldn't think of anybody. That made two of you who were sorry.` };
+const nobody = { when: (s: Stage) => !s.x.given, ends: [`You couldn't think of anybody. That made two of you who were sorry.`, `You said that everybody you knew was behaving. {handler.He} wrote that down, and underlined it.`] };
 const lied = (s: Stage) => {
   const { w, rng } = s, i = bench(s)!; i.lies++; s.x.caught = 0;
   if (!rng.chance(0.4 + i.lies * 0.12)) return;
@@ -96,38 +100,42 @@ export const LAW_LETTERS = [
       from: new FoundOutfit(() => undefined, { optional: true, stays: true }), pat: new FoundOutfit(({ w }) => patronOf(w, mine(w)), { optional: true, stays: true }), lawyer: new FoundOutfit(() => undefined, { optional: true, stays: true }),
       says: note(() => '', true), first: new Later(), second: new Later(), many: note(() => 'several'), bail: sum(160),
     },
-    title: ['Through both doors', 'They have a list', 'Friday, after the banks have shut', 'An easy arrest'],
+    title: [[warned, 'Company is coming'], [warned, 'You\'ve been told in time'], [(s) => !warned(s), 'Through both doors'], [(s) => !warned(s), 'They have a list'], [(s) => !warned(s), 'Boots on the stairs'], 'An easy arrest'],
     words: [
       ['says', '{says} You have about as long as it takes to put out the cigars.'],
+      ['says', '{says} That leaves you a quarter of an hour, and there are a good many stairs in it.'],
+      ['says', '{says} Somebody has begun to count the money, and somebody else has begun to eat what was on the plates.'],
       [['!says', 'from'], `The telephone rang in the shop downstairs, and nobody ever rings it. "I'm sorry to trouble you," somebody said. "You'll have company at five." It was one of {from}'s people. That is what you pay them for.`],
-      ...SWEEP.map((t) => [['!says', '!from', loud], `${t} You have been loud, and they have numbers to make. You have about as long as it takes to climb two flights of stairs.`] as const),
-      ...SWEEP.map((t) => [['!says', '!from', (s: Stage) => !loud(s)], `${t} You had thought that they were looking at somebody else. You have about as long as it takes to climb two flights of stairs.`] as const),
+      [['!says', 'from'], `A boy brought up a hat that doesn't belong to any of you. There was a bit of paper inside the band. "Five o'clock. The police," it said. You know the writing, and it's one of {from}'s. You pay for that writing every month.`],
+      [['!says', 'from'], `One of {from}'s people came in for a box of matches, and looked at the ceiling. "If this were my place," he said, "I'd have everybody at the pictures by five." You pay them every month for remarks like that.`],
+      ...SWEEP.map((x) => [['!says', '!from', loud], `${x.t} ${x.loud}`] as const),
+      ...SWEEP.map((x) => [['!says', '!from', (s: Stage) => !loud(s)], `${x.t} ${x.calm}`] as const),
     ],
     auto: (s) => (home(s) ? 'bail' : 'empty'),
     answers: {
-      empty: { if: (s) => !home(s), say: 'Empty the room, and put the kettle on', hint: 'They will find four people and a cake.', does: [raided], ends: 'They found four men and a cake, and one of them had to have a slice, out of politeness. The sergeant looked at the ceiling for a long time.' },
+      empty: { if: (s) => !home(s), say: 'Empty the room, and put the kettle on', hint: 'They will find four people and a cake.', does: [raided], ends: ['They found four men and a cake, and one of them had to have a slice, out of politeness. The sergeant looked at the ceiling for a long time.', 'They found four people round one hymn book, and none of them could sing. The sergeant stood through two verses with his hat off.', 'There were four people in there, having an argument about how to cut a cake. The sergeant was asked to settle it. He did it very fairly, and it took up most of his raid.'] },
       roof: {
         if: home, say: 'Over the roof, everybody', hint: `Most of you will be quick enough. Running makes the bail dearer for whoever isn't.`,
         does: [raided, (s) => { const g = inn(s, Math.min(menOf(s).length, soft(s) ? 1 : s.rng.int(1, 2)), 0.5, 1); if (g[0]) s.x.first = g[0].id; if (g[1]) s.x.second = g[1].id; s.x.held = g[0]?.inside ? 1 : 0; }],
         goes: [
-          { when: ['first', (s) => !!s.x.held], ends: `You went over four roofs and down through a dentist's. {first.full} was not quick enough. {first.He}'ll be six months, and {first.he} has not said a word.` },
-          { when: ['first', 'second'], ends: `You went over four roofs and down through a dentist's. {first.full} and {second.full} weren't quick enough. It's night court tonight, on the ground floor.` },
-          { when: 'first', ends: `You went over four roofs and down through a dentist's. {first.full} wasn't quick enough. It's night court tonight, on the ground floor.` },
-          { ends: `You went over four roofs and down through a dentist's, and nobody was missing at the end of it.` },
+          { when: ['first', (s) => !!s.x.held], ends: roofs(`{first.full} was not quick enough. {first.He}'ll be six months, and {first.he} has not said a word.`, `{first.full} went back for {first.his} cigarettes. That's six months, and {first.he} hasn't told them whose idea the roof was.`) },
+          { when: ['first', 'second'], ends: roofs(`{first.full} and {second.full} weren't quick enough. It's night court tonight, on the ground floor.`, `When you counted heads there were two short. {first.full} and {second.full} are downtown, and it's night court tonight.`) },
+          { when: 'first', ends: roofs(`{first.full} wasn't quick enough. It's night court tonight, on the ground floor.`, `{first.full} had stopped to shut the window, out of habit. It's night court tonight.`) },
+          { ends: roofs(`Nobody was missing at the end of it.`, `You counted heads at the bottom, and there was one too many. He'd been up there mending a chimney, and had thought it best to run.`, `They had the place to themselves for an hour. They've left it tidier than you do.`) },
         ],
       },
       go: {
         if: [home, (s) => !!menOf(s).length], say: 'Let them come in, and go down to the courthouse after', hint: `More of you will be in the cage. You'll have until morning to get them out.`,
         does: [raided, (s) => { const g = inn(s, Math.min(menOf(s).length, soft(s) ? 2 : s.rng.int(2, 4)), 0.4); s.x.count = g.length; if (g[0]) s.x.first = g[0].id; s.x.many = numberWord(g.length); }],
         goes: [
-          { when: (s) => s.n('count') === 1, ends: 'Nobody ran. The sergeant said that it made a nice change. They took {first.full} down the front stairs, one step at a time, and you went to find your good coat.' },
-          { ends: 'Nobody ran. The sergeant said that it made a nice change. They took {many} of yours down the front stairs, one step at a time, and you went to find your good coat.' },
+          { when: (s) => s.n('count') === 1, ends: ['Nobody ran. The sergeant said that it made a nice change. They took {first.full} down the front stairs, one step at a time, and you went to find your good coat.', 'You opened the door before they could break it, and it took the wind out of them. They only wanted one, and they had {first.full}, who was nearest.', 'Everybody stood against the wall, and somebody found the sergeant a chair. He picked {first.full}, after some thought. You know where the courthouse is.'] },
+          { ends: ['Nobody ran. The sergeant said that it made a nice change. They took {many} of yours down the front stairs, one step at a time, and you went to find your good coat.', 'You opened the door before they could break it, and it took the wind out of them. They took {many} of yours, and said good night to the rest.', 'Everybody stood against the wall, and somebody found the sergeant a chair. He picked {many}, after some thought. You know where the courthouse is.'] },
         ],
       },
       take: {
         if: home, say: 'Go down yourself with your hands out', hint: [['men who answer to him', 'They want a name on the sheet. Let it be yours. Your men will not forget it.'], ['!men who answer to him', 'They want a name on the sheet. Let it be yours. Nobody there will forget it.']],
         does: [raided, (s) => { for (const q of menOf(s)) remember(s.w, q.id, s.you.id, { kind: 'debt', act: 'stood_up', w: 14 }); known(s.w, mine(s.w), 3, 9); jail(s.c, s.you, soft(s) ? 0.1 : 0.4, 'saying that it was all his'); }],
-        ends: 'You told them that it was all yours, including the dog. They were so pleased that they let the others finish their coffee.',
+        ends: ['You told them that it was all yours, including the dog. They were so pleased that they let the others finish their coffee.', '"That\'s all mine," you said, and held out your hands, and somebody had to go back down for the handcuffs. Nobody else was asked for a name.', 'You signed for everything on the table, one thing at a time. The sergeant said that he wished there were more like you. The others were let out by the back.'],
       },
       // only for the autopilot
       bail: { if: [home, (s) => !!s.w.player.auto], say: 'Pay for it afterwards: {bail}', hint: 'A bondsman, a clerk, and a sergeant with a birthday.', does: [raided, new Money('bail', -1, 'a bondsman, a clerk and a sergeant')], ends: 'Everybody was home by Sunday lunch. The sergeant sent you a card, to say thank you.' },
@@ -135,8 +143,8 @@ export const LAW_LETTERS = [
         if: [home, 'pat'], say: 'Telephone {pat}', hint: 'It is why you pay them. It costs you some standing with them.',
         does: [raided, telephone],
         goes: [
-          { when: (s) => s.x.call === 'suit', ends: 'A man in a grey suit arrived before the wagon did. He asked the sergeant about his pension. You will be paying them a little more from now on, and nobody has said so, but you know.' },
-          { when: (s) => s.x.call === 'lunch', ends: `It rang for a long time. "He's at lunch," somebody said. One of yours went downtown, and you have learnt something about who you pay.` },
+          { when: (s) => s.x.call === 'suit', ends: ['A man in a grey suit arrived before the wagon did. He asked the sergeant about his pension. You will be paying them a little more from now on, and nobody has said so, but you know.', 'They rang back, and asked for the sergeant by his first name. He said "yes" four times, and took his men down again. It\'ll be on what you pay, under something else.'] },
+          { when: (s) => s.x.call === 'lunch', ends: [`It rang for a long time. "He's at lunch," somebody said. One of yours went downtown, and you have learnt something about who you pay.`, `"Somebody will ring you back," they said, and at half past eleven that night somebody did. One of yours was downtown by then. They wanted to know if there was anything that they could do.`] },
           ...lawyered,
         ],
       },
@@ -147,8 +155,12 @@ export const LAW_LETTERS = [
     settled: (s) => (!L(s.w).quiet ? {} : undefined),
     formula: asWritten(new Caught('who')), domain: 'notices',
     cast: { who: new Later({ you: true }), line: note(), step: note(), cost: sum(60) },
-    title: '{who} is making it hard',
-    words: `{line} [step:1?It's nothing yet. It is what nothing looks like just before it is something.|People have started to look. One more like that, and it is all out.]`,
+    title: ['{who} is making it hard', `Somebody can't sit still`, `It was going so well`],
+    words: [
+      `{line} [step:1?It's nothing yet. It is what nothing looks like just before it is something.|People have started to look. One more like that, and it is all out.]`,
+      `You heard it from somebody who thought that it was funny. {line} [step:1?You laughed as well. You've been awake since.|You didn't laugh this time. One more, and everybody will know why.]`,
+      `{line} [step:1?Nobody has noticed but you, and you notice everything at the moment.|Two people have asked you about it, and both of them were smiling. It won't stand another.]`,
+    ],
     auto: 'word',
     answers: {
       word: {
@@ -156,15 +168,15 @@ export const LAW_LETTERS = [
         hint: [[(s) => hears(s) > 60, `{who.He}'ll listen. {who.He} nearly always does.`], [(s) => hears(s) > 35 && hears(s) <= 60, '{who.He} might listen.'], [(s) => hears(s) <= 35, '{who.He} has stopped listening to you.']],
         goes: [
           yours,
-          { odds: (s) => lim(hears(s) / 100 + 0.15, 0.1, 0.97), does: [calm], ends: `You didn't raise your voice. {who.full} looked at the floor, and then at the shop window, and then came home with you.` },
-          { ends: '{who.full} nodded all the way through it. {who.He} was still nodding when {who.he} walked into the hat shop.' },
+          { odds: (s) => lim(hears(s) / 100 + 0.15, 0.1, 0.97), does: [calm], ends: [`You didn't raise your voice. {who.full} looked at the floor, and then at the shop window, and then came home with you.`, `You only asked how long you'd all agreed on. {who.full} told you, and went red.`, `You walked round the block with {who.full}, twice. You did the talking the first time. By the second there was nothing left to say.`] },
+          { ends: ['{who.full} nodded all the way through it. {who.He} was still nodding when {who.he} walked into the hat shop.', '{who.full} swore on {who.his} own eyes. By the evening {who.he} had sworn to two other people as well, and told them what about.', '"You worry too much," said {who.full}, loudly, in the middle of the street, with one hand on your shoulder.'] },
         ],
       },
       give: {
         is: 'spare', say: 'Give {who.him} what {who.he} wants, quietly: {cost}', hint: 'It costs you, and it nearly always works.', cost: 'cost', booked: 'something for {who}, to keep quiet',
         goes: [
           { ...yours, does: [calm, new Gain('cost')] },
-          { does: [(s) => { L(s.w).quiet!.step = 0; remember(s.w, s.n('who'), s.you.id, { kind: 'debt', act: 'generous', w: 6 }); }], ends: `It was not even a big thing. {who.full} has not stopped smiling, and hasn't said why to anybody.` },
+          { does: [(s) => { L(s.w).quiet!.step = 0; remember(s.w, s.n('who'), s.you.id, { kind: 'debt', act: 'generous', w: 6 }); }], ends: [`It was not even a big thing. {who.full} has not stopped smiling, and hasn't said why to anybody.`, `It turned out to be a bed that doesn't squeak. It came after dark, and {who.full} sleeps very well in it.`, `{who.full} keeps it in a drawer, and opens the drawer in the evenings. That seems to be enough.`] },
         ],
       },
       away: {
@@ -174,7 +186,7 @@ export const LAW_LETTERS = [
           { does: [(s) => { s.p('who')!.hiding = s.w.day + 100; L(s.w).quiet!.step = 0; remember(s.w, s.n('who'), s.you.id, { kind: 'slight', act: 'kept_waiting', w: 5 }); }], ends: `There are cows. {who.He} has written to you about the cows, and it's the longest letter that you've ever had.` },
         ],
       },
-      leave: { is: 'leave', say: 'Leave {who.him} be', hint: 'It may pass.', goes: [yours, { ends: 'You left it. You have started waking up at four.' }] },
+      leave: { is: 'leave', say: 'Leave {who.him} be', hint: 'It may pass.', goes: [yours, { ends: ['You left it. You have started waking up at four.', 'You said nothing, and {who.full} said nothing either, which is a beginning.', 'You let it go by. You look up now whenever a door shuts.'] }] },
     },
   }),
   letter('v2_leak', {
@@ -211,19 +223,25 @@ export const LAW_LETTERS = [
     settled: (s) => (!bench(s) ? {} : undefined),
     formula: asWritten(new Order('handler')),
     cast: { handler: new Found(({ w }) => P(w, L(w).informant?.handler), { stays: true }), where: note(), grade: new Says((_c, v) => GRADES[Number(v)]), given: new Later() },
-    title: ['Twice a month', '{handler.He} wants a name', 'The bench', 'Your friend in the brown hat'],
-    words: `{handler.full} met you {where}. {handler.He} asked about your family, because {handler.he} always does. Then {handler.he} said that {handler.he} needs a name, and that it should be {grade}. [grade:2,3?The last two did well for {handler.him}. That's the trouble with doing well.|{handler.He} didn't look at you while {handler.he} said it.]`,
+    title: ['Twice a month', '{handler.He} wants a name', 'The bench', 'Your friend in the brown hat', 'You were careful to be late', 'Nobody saw you go'],
+    words: [
+      `"I've got a captain," said {handler.full}, "and he'd like to see something for the money." You'd found {handler.him} {where}, with a cold. What the captain would like to see is {grade}.`,
+      `There was a time chalked on a wall that you pass every day, so you went. It was {where}. {handler.full} had brought you something to eat, and waited until your mouth was full. "A name," {handler.he} said. "{grade}, this time."`,
+      `You talked about the weather first, and then about {handler.his} feet. You were {where}, and nobody could have heard, and {handler.full} still lowered {handler.his} voice. {handler.He} needs {grade}, by Friday.`,
+      `{handler.full} showed you a photograph of a boat that's for sale. That was {where}, with your collar up. {handler.He} has been getting on, {handler.he} said. To go on getting on {handler.he} needs {grade}, and {handler.he} thought that you might know one.`,
+      `{handler.full} met you {where}. {handler.He} asked about your family, because {handler.he} always does. Then {handler.he} said that {handler.he} needs a name, and that it should be {grade}. [grade:2,3?The last two did well for {handler.him}. That's the trouble with doing well.|{handler.He} didn't look at you while {handler.he} said it.]`,
+    ],
     auto: 'half',
     answers: {
-      rival: { is: 'do', say: 'Give {handler.him} one of theirs', hint: 'It is true, and it is useful to you. Your rivals fall over, one after another, and you never do.', does: [heard, name(false)], goes: [nobody, { ends: 'You said that it was {given.full}. {handler.He} wrote it down on {handler.his} cuff. By Friday there was a car outside {given.his} house.' }] },
-      own: { is: 'more', say: 'Give {handler.him} one of your own', hint: '{handler.He} will think the world of you.', does: [heard, name(true)], goes: [nobody, { ends: `You said {given.full}'s name out loud. {given.He} had lent you {given.his} umbrella on the way in.` }] },
-      half: { is: 'dodge', say: 'Give {handler.him} half of it', hint: 'Enough to look like something.', does: [heard, (s) => { const i = bench(s)!; i.trust = lim(i.trust - 4); i.signs = lim(i.signs + 4); noise(s.w, mine(s.w), 'jobs', -10); }], ends: 'You gave {handler.him} a street and a day. {handler.He} said that {handler.he} had been hoping for a person.' },
+      rival: { is: 'do', say: 'Give {handler.him} one of theirs', hint: 'It is true, and it is useful to you. Your rivals fall over, one after another, and you never do.', does: [heard, name(false)], goes: [nobody, { ends: ['You said that it was {given.full}. {handler.He} wrote it down on {handler.his} cuff. By Friday there was a car outside {given.his} house.', '"{given.full}," you said, and had to spell it. There has been a man with a newspaper behind {given.him} ever since.', 'You wrote {given.full} on the inside of a matchbook, and left it on the seat. {handler.He} lit a cigarette with the first match, and kept the rest.', 'You gave {handler.him} {given.full}, with the address, and the name of the dog next door. "That\'s very thorough," {handler.he} said, and looked at you for a bit too long.'] }] },
+      own: { is: 'more', say: 'Give {handler.him} one of your own', hint: '{handler.He} will think the world of you.', does: [heard, name(true)], goes: [nobody, { ends: [`You said {given.full}'s name out loud. {given.He} had lent you {given.his} umbrella on the way in.`, `It was {given.full}. You said it to the ground. {handler.He} patted your arm, and you both looked at something else.`, `{given.full} said good night to you that evening, and told you to mind the step. You'd already said the name by then.`] }] },
+      half: { is: 'dodge', say: 'Give {handler.him} half of it', hint: 'Enough to look like something.', does: [heard, (s) => { const i = bench(s)!; i.trust = lim(i.trust - 4); i.signs = lim(i.signs + 4); noise(s.w, mine(s.w), 'jobs', -10); }], ends: ['You gave {handler.him} a street and a day. {handler.He} said that {handler.he} had been hoping for a person.', 'You told {handler.him} what they call the man, and nothing else. "There are nine people called that," {handler.he} said, and wrote it down anyway.', 'You said that something was coming in on a truck, one of these nights. {handler.He} asked which truck. You said that it was a green one.'] },
       lie: {
         is: 'dodge', say: 'Make something up', hint: '{handler.He} checks. {handler.He} is not stupid.', does: [heard, lied],
         goes: [
           { when: (s) => s.x.caught === 2, ends: `"That man's been dead since April," {handler.he} said. {handler.He} closed the notebook. "You're on your own now," {handler.he} said, and {handler.he} sounded as if {handler.he} would miss it.` },
-          { when: (s) => s.x.caught === 1, ends: `"That man's been dead since April," {handler.he} said. {handler.He} was very patient about it, which was worse.` },
-          { does: [(s) => { const i = bench(s)!; i.trust = lim(i.trust + 3); }], ends: 'You made up a man with a limp. They are looking for him now. You nearly feel sorry for the man.' },
+          { when: (s) => s.x.caught === 1, ends: [`"That man's been dead since April," {handler.he} said. {handler.He} was very patient about it, which was worse.`, `"That address is a school," {handler.he} said. {handler.He} had shut the notebook before you got to the end of it.`, `{handler.He} let you finish, and asked you to describe him again. "That's the man on the soup tin," {handler.he} said.`] },
+          { does: [(s) => { const i = bench(s)!; i.trust = lim(i.trust + 3); }], ends: ['You made up a man with a limp. They are looking for him now. You nearly feel sorry for the man.', 'You gave {handler.him} somebody who went to sea a long time ago. {handler.He} was pleased with it. They\'ve written to the shipping line.', 'It came out very easily: a name, a scar, a cousin at the docks. Halfway through you added a stammer, and you\'re rather proud of the stammer.'] },
         ],
       },
       stop: {
@@ -231,7 +249,7 @@ export const LAW_LETTERS = [
         goes: [
           { when: (s) => { const i = bench(s); return !!i && (i.given >= 5 || i.trust < 25); }, does: [quit], ends: DONE },
           { odds: 0.35, does: [quit], ends: DONE },
-          { does: [(s) => { const i = bench(s)!; i.signs = lim(i.signs + 12); }], ends: `"It doesn't work like that," {handler.he} said. {handler.He} wasn't unkind about it. "I send you a Christmas card, and where do you think I'd send it?"` },
+          { does: [(s) => { const i = bench(s)!; i.signs = lim(i.signs + 12); }], ends: [`"It doesn't work like that," {handler.he} said. {handler.He} wasn't unkind about it. "I send you a Christmas card, and where do you think I'd send it?"`, `"I'd like to stop too," {handler.he} said. "I've got a bad back." {handler.He} stayed where {handler.he} was, and so did you.`, `{handler.He} didn't answer. {handler.He} took out the notebook, found your page, and held it so that you could see how much of it was yours.`] },
         ],
       },
     },

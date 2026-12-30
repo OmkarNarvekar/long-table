@@ -1,34 +1,41 @@
 // Money with names on. What he's owed, what he owes, and what he's looking after for somebody. Nothing here has a rate of interest: what it
 // costs is what people think, and what they can be asked to do.
-import { fmtMonth } from '../../calendar';
+import { heard, unheard } from '../../again';
+import { dateOf, fmtMonth } from '../../calendar';
 import { director } from '../../director';
 import { Caller, type Offer } from '../../directors/caller';
 import { He, he, him, his, nm } from '../../text';
-import { age, remember } from '../../world';
-import { acts, boss, cap, era, free, isAlive, isInside, lim, me, members, mine, offers, P, pay, raise, $, type Ctx, type Part, type Person, type World, type Z } from '../kit';
+import { age, remember, siblings } from '../../world';
+import { acts, anew, boss, cap, era, free, isAlive, isInside, lim, me, members, mine, offers, P, pay, raise, $, type Ctx, type Part, type Person, type World, type Z } from '../kit';
 import { side } from '../honest/state';
 import { kindnessOf } from './data/kinds';
 import { LENDER, LENDERS } from './data/lenders';
-import { REASON, REASONS } from './data/reasons';
+import { LATE, PAID, REASON, REASONS, type Reason } from './data/reasons';
 import { TINS } from './data/tins';
-import { about, inBook, jot, owedNow, owedOf, person } from './kit';
+import { about, fill, inBook, jot, owedNow, owedOf, person } from './kit';
 import { ASK, BACK, HOLD, SOLD, sumOf, THEIRS } from './letters';
 import type { BorrowedV2, LentV2 } from './types';
 
 // ---------------------------------------------------------------- who comes, and why
 
-/** Somebody who'd ask him. They know him, or they know somebody who does. */
+/** Whether it's so, when what somebody wants money for has somebody else in it. */
+const KIN: Record<NonNullable<Reason['kin']>, (w: World, p: Person) => boolean> = {
+  sister: (w, p) => siblings(w, p).some((q) => isAlive(q) && q.sex === 'f' && age(w, q) > 17 && age(w, q) < 50 && !person(w, q.spouse)), abroad: (w, p) => !P(w, p.mother),
+  son: (w, p) => p.children.some((k) => { const q = person(w, k); return q?.sex === 'm' && age(w, q) > 3 && age(w, q) < 13; }), girl: (w, p) => p.children.some((k) => { const q = person(w, k); return q?.sex === 'f' && age(w, q) > 6 && age(w, q) < 18; }),
+};
+/** Somebody who'd ask him. They know him, or they know somebody who does. Nobody asks twice in three years, and it's for something that he hasn't heard about lately. */
 export function asks(c: Ctx): Offer | undefined {
-  const { w, rng } = c, y = w.day / 365.25 + 1920, p = about(c, (q) => q.houseId !== me(w).houseId && q.outfitId === null && age(w, q) >= 20 && age(w, q) < 66 && q.hood === me(w).hood && q.role !== 'child' && q.wealth < era(w, 260)); if (!p) return undefined;
-  const last = owedNow(w).had, r = rng.pick(REASONS.filter((x) => (!x.years || (y >= x.years[0] && y <= x.years[1])) && w.day - (last[`r:${x.key}`] ?? -9999) > 1500).concat(REASONS.slice(0, 1)).slice(0, 9));
-  return { kind: 'v2_d_ask', with: { who: p.id, key: r.key, bent: rng.chance(r.bent) ? 'yes' : 'no', sum: sumOf(w, r.key), asked: 'no' }, taken: () => { last.asked = last[`r:${r.key}`] = w.day; } };
+  const { w, rng } = c, { y, m } = dateOf(w.day), { had } = owedNow(w), p = about(c, (q) => q.houseId !== me(w).houseId && q.outfitId === null && age(w, q) >= 20 && age(w, q) < 66 && q.hood === me(w).hood && q.role !== 'child' && q.wealth < era(w, 260) && w.day - (had[`ask:${q.id}`] ?? -9999) > 1100); if (!p) return undefined;
+  const all = REASONS.filter((x) => (!x.years || (y >= x.years[0] && y <= x.years[1])) && (!x.cold || m > 9 || m < 3) && (!x.men || p.sex === 'm' || y >= x.men)), one = (l: Reason[]) => { const t = unheard(c, 'od:why', l.map((x) => x.says)); return l.find((x) => x.says === t)!; };
+  let r = one(all); const bent = rng.chance(r.bent); if (!bent && r.kin && !KIN[r.kin](w, p)) r = one(all.filter((x) => !x.kin || KIN[x.kin](w, p)));
+  return { kind: 'v2_d_ask', with: { who: p.id, key: r.key, bent: bent ? 'yes' : 'no', sum: sumOf(w, r.key), asked: 'no' }, taken: () => { had.asked = had[`ask:${p.id}`] = w.day; heard(w, 'od:why', all.map((x) => x.says), r.says); } };
 }
-/** Somebody who has some, and would rather that somebody else had it. */
+/** Somebody who has some, and would rather that somebody else had it. The reason is the one that he has waited longest for. */
 export function brings(c: Ctx): Offer | undefined {
-  const { w, rng } = c, o = mine(w), not = inBook(w), l: Person[] = (o ? members(w, o) : Object.values(w.people).filter((q) => isAlive(q) && q.hood === me(w).hood && q.outfitId === null && q.houseId !== me(w).houseId)).filter((q) => free(w, q) && !not.has(q.id) && q.id !== o?.boss && age(w, q) > 22 && age(w, q) < 70);
-  for (const p of rng.shuffle([...l]).slice(0, 8)) for (const t of rng.shuffle([...TINS])) {
-    const kids = p.children.map((k) => person(w, k)).filter((k): k is Person => !!k && age(w, k) > 5), to = t.to === 'wife' ? person(w, p.spouse) : t.to === 'child' ? kids[0] : t.to === 'mother' ? person(w, p.mother) : Object.values(w.people).find((q) => isAlive(q) && q.sex !== p.sex && q.houseId !== p.houseId && q.outfitId === null && Math.abs(age(w, q) - age(w, p)) < 12 && age(w, q) > 19 && !not.has(q.id) && q.id !== me(w).id);
-    if (!to || to.id === me(w).id || (t.key === 'wife' && !person(w, p.spouse)) || (t.key === 'boy' && to.sex !== 'm') || (t.key === 'out' && to.sex !== 'f')) continue; return { kind: 'v2_d_hold', with: { who: p.id, to: to.id, key: t.key, sum: era(w, rng.int(180, 620)) }, taken: () => { owedNow(w).had.brought = w.day; } };
+  const { w, rng } = c, o = mine(w), not = inBook(w), { had } = owedNow(w), l: Person[] = (o ? members(w, o) : Object.values(w.people).filter((q) => isAlive(q) && q.hood === me(w).hood && q.outfitId === null && q.houseId !== me(w).houseId)).filter((q) => free(w, q) && !not.has(q.id) && q.id !== o?.boss && age(w, q) > 22 && age(w, q) < 70), some = rng.shuffle([...l]).slice(0, 8);
+  for (const t of rng.shuffle([...TINS]).sort((a, b) => (had[`t:${a.key}`] ?? 0) - (had[`t:${b.key}`] ?? 0))) for (const p of some) {
+    const mate = person(w, p.spouse), kid = p.children.map((k) => person(w, k)).find((k) => k && (t.child ? k.sex === t.child.sex && age(w, k) >= t.child.age[0] && age(w, k) <= t.child.age[1] && !(t.child.sex === 'f' && person(w, k.spouse)) : age(w, k) > 17)), to = t.to === 'mate' ? mate : t.to === 'child' ? kid : t.to === 'mother' ? person(w, p.mother) : t.to === 'sibling' ? siblings(w, p).find((q) => isAlive(q) && q.id !== me(w).id && age(w, q) > 27) : Object.values(w.people).find((q) => isAlive(q) && q.sex !== p.sex && q.houseId !== p.houseId && q.outfitId === null && Math.abs(age(w, q) - age(w, p)) < 12 && age(w, q) > 19 && !not.has(q.id) && q.id !== me(w).id);
+    if (!to || to.id === me(w).id || (t.key === 'wife' && !mate)) continue; return { kind: 'v2_d_hold', with: { who: p.id, to: to.id, key: t.key, sum: era(w, rng.int(180, 620)) }, taken: () => { had.brought = had[`t:${t.key}`] = w.day; } };
   }
   return undefined;
 }
@@ -53,8 +60,8 @@ function month(c: Ctx) {
   for (const l of [...o.lent]) {
     const p = P(w, l.id); if (!isAlive(p)) { o.lent = o.lent.filter((x) => x !== l); jot(w, `${p ? nm(p) : 'Somebody'} has died, and owed you ${$(l.left)}.`); continue; } if (isInside(w, p) || l.due > w.day) continue;
     const odds = lim((l.bent ? 0.34 : 0.84) - l.late * 0.08, 0.06, 0.95);
-    if (rng.chance(odds)) { const n = Math.min(l.left, l.sum / 10); l.left -= n; l.late = 0; pay(w, n, `${p.first}, paying it back`); if (l.left < 1) { o.lent = o.lent.filter((x) => x !== l); remember(w, p.id, you.id, { kind: 'esteem', act: 'v2_d_all_paid', w: 8 }); side(w, 'street', 3); jot(w, `${nm(p)} has paid you all of it. ${He(p)} brought the last of it in ${his(p)} good clothes.`); } }
-    else { l.late++; jot(w, l.late === 1 ? `${p.first} wasn't in when it was due. The curtain moved.` : l.late === 3 && l.bent ? `It wasn't for ${REASON[l.why].for_}. It was ${REASON[l.why].real}.` : `${p.first} is ${l.late} months behind.`); if (l.late === 3 && l.bent) l.knows = true; }
+    if (rng.chance(odds)) { const n = Math.min(l.left, l.sum / 10); l.left -= n; l.late = 0; pay(w, n, `${p.first}, paying it back`); if (l.left < 1) { o.lent = o.lent.filter((x) => x !== l); remember(w, p.id, you.id, { kind: 'esteem', act: 'v2_d_all_paid', w: 8 }); side(w, 'street', 3); o.had[`paid:${p.id}`] = w.day; jot(w, fill(anew(c, 'od:paid', PAID), p)); } }
+    else { l.late++; jot(w, l.late === 1 ? fill(anew(c, 'od:late', LATE), p) : l.late === 3 && l.bent ? `It wasn't for ${REASON[l.why].for_}. It was ${REASON[l.why].real}.` : `${p.first} is ${l.late} months behind.`); if (l.late === 3 && l.bent) l.knows = true; }
   }
   for (const b of [...o.owes]) {
     const p = P(w, b.id), L = LENDER[b.k]; if (!isAlive(p)) { o.owes = o.owes.filter((x) => x !== b); jot(w, `${p ? nm(p) : 'Whoever lent it to you'} has died. Nobody else knows what you owed.`); continue; }
