@@ -1,7 +1,7 @@
 // Wrong number. An old woman rings every night at nine, and thinks that you're her son (or her daughter, if you are one). She's real, and so is
 // the one whose number it was: dead, in prison, or eleven minutes away on the bus and not answering. After a month the player has been staying
 // in for it. She has never once called him by a name, and he could have noticed that. She has known since the first night.
-import { Bond, Dread, Esteem, Health, Heat, Learns, Name, Owes, Slight, type Does } from '../../../../cards/results';
+import { Bond, Dread, Esteem, Health, Heat, Learns, Name, Owes, Slight, Standing, type Does } from '../../../../cards/results';
 import '../../../../cards/family/card';
 import type { Stage } from '../../../../cards/stage';
 import type { Cast, Ref } from '../../../../director';
@@ -11,7 +11,7 @@ import { age, isAlive, isInside, kinWord } from '../../../../world';
 import { free, me, mine, P, yearOf, type Ctx, type Person, type World } from '../../../kit';
 import { notIn, single, sum } from '../../cast';
 import { Marks, said, Story, Then } from '../../kit';
-import { Dies } from '../../results';
+import { Dies, Talk } from '../../results';
 
 const YEAR = 365;
 /** What has become of whoever had the number before. */
@@ -22,7 +22,8 @@ const could = (w: World, mother: Person | undefined): Person[] => (mother?.child
   if (p.died !== undefined) return yearOf(p.died) >= 1938 && (p.died - p.born) / YEAR > 19 && w.day - p.died > 300 && w.day - p.died < 16 * YEAR;
   return age(w, p) >= 26 && (isInside(w, p) || (free(w, p) && p.hood !== mother!.hood));
 });
-const often = { dead: 3, inside: 9, away: 1 } as Record<string, number>;
+/** Not many people have a mother of that age and are in prison, and it's a good story when they are. */
+const often = { dead: 2, inside: 90, away: 2 } as Record<string, number>;
 class Child extends PersonPart {
   constructor() { super({ anywhere: true }); }
   fits(c: Ctx, so: Cast): [Ref, number][] { return could(c.w, c.w.people[Number(so.old)]).map((p) => [p.id, often[state(c.w, p)]]); }
@@ -41,7 +42,7 @@ export const WRONGNUMBER = new Story('v2_s_wrongnumber', {
   name: 'Wrong number', about: 'An old woman rings every night at nine, and thinks that you\'re her son.', small: true,
   years: [1946, 2004], rests: 60, first: 'nine',
   cast: {
-    old: new PersonPart({ sex: 'f', life: false, age: [64, 97], also: (p, { w }) => single(w, p) && !kinWord(w, me(w), p) && could(w, p).length > 0, better: (p, { w }) => Math.max(...could(w, p).map((q) => often[state(w, q)])) * (p.children.filter((k) => isAlive(P(w, k))).length < 2 ? 3 : 1) }),
+    old: new PersonPart({ sex: 'f', life: false, age: [67, 97], also: (p, { w }) => single(w, p) && !kinWord(w, me(w), p) && could(w, p).length > 0, better: (p, { w }) => Math.max(...could(w, p).map((q) => often[state(w, q)])) * (p.children.filter((k) => isAlive(P(w, k))).length < 2 ? 3 : 1) }),
     child: new Child(),
     upstairs: new PersonPart({ life: false, age: [24, 82], also: (p, c, so) => p.hood === c.w.people[Number(so.old)].hood && notIn('old', 'child')(p, c, so) && !kinWord(c.w, c.w.people[Number(so.old)], p) }),
   },
@@ -55,10 +56,10 @@ export const WRONGNUMBER = new Story('v2_s_wrongnumber', {
   chapters: {
     nine: {
       stamp: 'NINE O\'CLOCK', art: 'telephone', mood: 'warm', size: 0.4, with: ['old', 'upstairs'], meets: ['mate'], opens: [now],
-      title: ['"Have you eaten?"', 'She has never said what {child.he}\'s called'],
+      title: ['"Have you eaten?"', 'Every night at nine'],
       words: [
-        `An old woman rings you up every night at nine o'clock. She thinks that you're her {child.son}.\n\nIt began a month ago, when the telephone company gave you a new number. You told her that she'd got the wrong one. "Don't be clever," she said, and asked you if you'd eaten. Since then you've heard about her knees, and the price of fish, and {upstairs.name}, who lives over her and walks about all night in {upstairs.his} shoes. She tells you to put a scarf on, and rings off.\n\nYou don't know where she lives. You don't know what {child.he}'s called, because she has never said. But [mate? tonight you got up from the cards at twenty past eight, with three queens in your hand, and {mate.name} asked you who she was.|tonight you left a good dinner at twenty past eight, and ran the last two streets.] It's one minute to nine.`,
-        `"You sound thin," says the old woman on the telephone. She says it most nights.\n\nShe has been ringing you up at nine o'clock for a month, since they changed your number, and she thinks that you're her {child.son}. You did tell her, the first time. "Don't be clever," she said. "Have you eaten?" So you told her what you'd eaten. Now you know all about {upstairs.name}, who lives over her, and walks about all night in {upstairs.his} shoes. You don't know her address, or what {child.he}'s called. She has never said.\n\n[mate? Tonight you got up from the cards to be home for it, with three queens in your hand, and {mate.name} asked you who she was.|Tonight you left a good dinner to be home for it, and ran the last two streets.] You'll have to do something about her, or else you'll have to go on.`,
+        `An old woman rings you up every night at nine o'clock. She thinks that you're her {child.son}.\n\nIt began a month ago, when the telephone company gave you a new number. You told her that she'd got the wrong one. "Don't be clever," she said, and asked you if you'd eaten. Since then you've heard about her knees, and the price of fish, and {upstairs.name}, who lives over her and walks about all night in {upstairs.his} shoes. She tells you to put a scarf on, and rings off.\n\nYou don't know where she lives. You don't know what her {child.son}'s called, because she has never said. But [mate? tonight you got up from the cards at twenty past eight, with three queens in your hand, and {mate.name} asked you who she was.|tonight you left a good dinner at twenty past eight, and ran the last two streets.] It's one minute to nine.`,
+        `"You sound thin," says the old woman on the telephone. She says it most nights.\n\nShe has been ringing you up at nine o'clock for a month, since they changed your number, and she thinks that you're her {child.son}. You did tell her, the first time. "Don't be clever," she said. "Have you eaten?" So you told her what you'd eaten. Now you know all about {upstairs.name}, who lives over her, and walks about all night in {upstairs.his} shoes. You don't know her address, or what this {child.son} of hers is called. She has never said.\n\n[mate? Tonight you got up from the cards to be home for it, with three queens in your hand, and {mate.name} asked you who she was.|Tonight you left a good dinner to be home for it, and ran the last two streets.] You'll have to do something about her, or else you'll have to go on.`,
       ],
       answers: {
         on: { say: `"Yes, I've eaten."`, hint: `Go on with it. You'd have to be at home, by the telephone, at nine every night, for as long as she lives.`, does: [new Then('on', [12, 25])], ends: `"What?" she says. You tell her. "That isn't a dinner," she says, "that's what you give a dog," and she tells you how to make a proper one. It takes her twenty minutes. You haven't got a pan that size.` },
@@ -75,7 +76,7 @@ export const WRONGNUMBER = new Story('v2_s_wrongnumber', {
       words: `Somebody drove a truck out of the ferry yard on Tuesday night, at five past nine, and it wasn't their truck. {det.name}, who's a detective, thinks that it was you, and has come to hear you say that it wasn't.\n\nIt wasn't. You were at home. You were on the telephone to the old woman from nine until twenty to ten, hearing about her neighbour's shoes. It's the first time in your life that you've had an honest answer to that question. There's one person who could swear to it, and [told:yes? you still can't tell who she thinks you are.|she thinks that you're her {child.son}.]\n\n"Take your time," says {det}.`,
       answers: {
         her: { say: `Give {det.him} the old woman's number.`, hint: `It's the truth, and it would clear you. But {det.he}'d have to tell her who you are.`, does: [found, new Marks('vouched', 'yes'), new Heat(-10), new Esteem('det', 'v2_wrong_vouched', 5), new Then('quiet', [20, 40])], ends: `{det.He}'s back in the morning, and reads it to you out of a notebook. "On the telephone until twenty to ten. Had the lamb. Had a cold coming." {det.He} turns the page. "Says that you're no relation. Says that she's known that since the first night, and what sort of a fool do I take her for."\n\n{det.He} shuts the notebook. "Who is she?" says {det}.` },
-        home: { say: `"At home, by myself."`, hint: `It'd keep a policeman out of her kitchen. {det.He} wouldn't believe a word of it.`, does: [new Heat(10), new Name('honour', 3), new Then('quiet', [20, 40])], ends: `{det.He} writes it down, and reads it back to you, and it's terrible. That night the old woman asks you why you're so quiet. You tell her that you've had a policeman in.\n\n"You should have told them to ring me," she says.` },
+        home: { say: `"At home, by myself."`, hint: `It'd keep a policeman out of her kitchen. {det.He} wouldn't believe a word of it.`, does: [new Heat(10), new Name('honour', 3), new Then('quiet', [20, 40])], ends: `{det.He} writes it down, and reads it back to you, and it sounds terrible. That night the old woman asks you why you're so quiet. You tell her that you've had a policeman in.\n\n"You should have told them to ring me," she says.` },
         cards: { say: `"Playing cards with {mate.name}."`, if: 'mate', hint: `{mate} would swear to it before {mate.he}'d heard what it was. That's the trouble with {mate.him}.`, does: [new Then('quiet', [20, 40])], goes: [
           { odds: 0.5, does: [new Heat(-3), new Name('cunning', 2)], ends: `{det} goes and asks {mate}, and {mate} says yes, all evening, and that you cheat. {det.He} believes the part about the cheating, and that's good enough.` },
           { does: [new Heat(14)], ends: `{det} goes and asks {mate}, and {mate} says yes, all evening, at {mate.his} place. You'd said yours.` },
@@ -128,20 +129,20 @@ export const WRONGNUMBER = new Story('v2_s_wrongnumber', {
     // -------------------------------------------------------------- one night it doesn't ring
     quiet: {
       stamp: 'NINE O\'CLOCK', art: 'telephone', mood: 'dark', size: 0.6, meets: ['upstairs'], title: 'A quarter past nine',
-      opens: [now, new Marks('fate', (s) => { const p = s.p('old'); if (!isAlive(p)) return 'dead'; const a = age(s.w, p); return s.rng.chance(a >= 84 ? 0.75 : a >= 75 ? 0.55 : 0.3) ? 'dead' : 'fall'; }), new Marks('known', (s) => (s.x.known === 'yes' ? 'yes' : 'no'))],
-      words: `It's a quarter past nine, and [known:yes? {old.name}|the old woman] hasn't rung. You've picked the telephone up twice, to see if it's working, and put it down again quickly, in case she's trying to get through. She's never late. She was once, by two minutes, and she said that it was the fault of {upstairs}, upstairs.\n\n[known:yes? She's {old.age}, and lives by herself. It's ten minutes in a cab.|You don't know where she lives, or what her name is. In all this time you've never asked her.]`,
+      opens: [now, new Marks('fate', (s) => { const p = s.p('old'); if (!isAlive(p)) return 'dead'; const a = age(s.w, p); return s.rng.chance(a >= 84 ? 0.75 : a >= 75 ? 0.55 : 0.3) ? 'dead' : 'fall'; }), new Marks('known', (s) => (s.x.known === 'yes' || s.holds(said('door')) || s.holds(said('son')) ? 'yes' : 'no'))],
+      words: `It's a quarter past nine, and [known:yes? {old.name}|the old woman] hasn't rung. You've picked the telephone up twice, to see if it's working, and put it down again quickly, in case she's trying to get through. She's never late. She was once, by two minutes, and she said that it was the fault of {upstairs}, upstairs.\n\n[known:yes? She's {old.age}, and lives by herself, ten minutes from here in a cab.|You don't know where she lives, or what her name is. In all this time you've never asked her.] And at half past nine you're expected at a card table, with people whom it has taken you a year to sit down with. They won't ask you twice.`,
       answers: {
-        go: { say: `Go round there now.`, if: 'known:yes', hint: `She may only have gone to bed. Then you'd be on the stairs, with no bag of tools.`, goes: [
+        go: { say: `Go round there now.`, if: 'known:yes', hint: `You'd miss the cards. She may only have gone to bed, and then you'd have missed them for nothing.`, does: [new Standing(-2)], goes: [
           { when: 'fate:fall', does: [new Health('old', -15), new Owes('old', 'v2_wrong_came', 32), new Name('honour', 5)], ends: `{upstairs.name} is on the stairs in {upstairs.his} socks, wondering if {upstairs.he} ought to knock. You don't knock. She's on the kitchen floor with a broken hip, and the telephone's just out of reach. "You took your time," says {old}.\n\nOne of the ambulance men asks if you're family. "No," she says. "Wrong number." But she won't let go of your sleeve, so they have to take you as well.` },
           { does: [new Dies('old', 'age'), new Then('book', [4, 8])], ends: `The light's on. {upstairs.name} is sitting on the stairs, with {upstairs.his} shoes beside {upstairs.him}. {upstairs.He} took them off an hour ago, because it was so quiet down there.\n\n{old}'s in the chair by the telephone, with the cushion behind her. She's got her glasses on.` },
         ] },
-        ask: { say: `Get her address out of the operator.`, if: 'known:no', cost: 'small', booked: 'an operator, late at night', hint: `It's against the rules, so it'd take money, and it'd take time. You may not have the time.`, goes: [
+        ask: { say: `Get her address out of the operator.`, if: 'known:no', cost: 'small', booked: 'an operator, late at night', hint: `You'd miss the cards, and it's against the rules, so it'd take money and time. She may only have gone to bed.`, does: [new Standing(-2)], goes: [
           { when: 'fate:fall', does: [new Health('old', -35), new Owes('old', 'v2_wrong_came', 26), new Name('honour', 4)], ends: `The operator says that it's against the rules, and then asks if it's somebody's mother. You say that it is.\n\nIt's eleven before you're on the stairs. She's on the kitchen floor with a broken hip, and has been for two hours. Her name's {old.name}. "I couldn't reach," she says.` },
           { does: [new Dies('old', 'age'), new Then('book', [4, 8])], ends: `The operator says that it's against the rules, and then asks if it's somebody's mother. You say that it is.\n\nIt's eleven before you're on the stairs. Her name was {old.name}. {upstairs.name} is outside her door, with {upstairs.his} shoes in {upstairs.his} hand, and shakes {upstairs.his} head.` },
         ] },
-        wait: { say: `Give it until ten.`, hint: `She may only have gone to bed. If she hasn't, that's another hour.`, goes: [
-          { when: 'fate:fall', does: [new Health('old', -45), new Slight('old', 'v2_wrong_floor', 4)], ends: `It doesn't ring at ten. It doesn't ring the next night, either. On the Friday it's {upstairs.name}, from the hospital. She was on her kitchen floor until the morning, with a broken hip. "She says that you're not to worry, and you're to eat," says {upstairs}. "Are you a relation?"` },
-          { does: [new Dies('old', 'age'), new Then('book', [4, 8])], ends: `It doesn't ring at ten.` },
+        cards: { say: `Go to your cards. She'll have gone to bed.`, hint: `It'd do you good to be seen at that table. If she hasn't gone to bed, there's only you who knows it.`, does: [new Standing(4), new Talk(1, 0)], goes: [
+          { when: 'fate:fall', does: [new Health('old', -45), new Slight('old', 'v2_wrong_floor', 4)], ends: `You play until three, and you play well. The next night it doesn't ring, either. On the Friday it's {upstairs.name}, from the hospital, who lives over her. She was on her kitchen floor until the morning, with a broken hip. "She says that you're not to worry, and you're to eat," says {upstairs}. "Are you a relation?"` },
+          { does: [new Dies('old', 'age'), new Then('book', [4, 8])], ends: `You play until three, and win. They've asked you again for next month.\n\nIt doesn't ring the next night, or the one after that.` },
         ] },
       },
     },
@@ -179,7 +180,7 @@ export const WRONGNUMBER = new Story('v2_s_wrongnumber', {
     v2_wrong_make: '{who} went to see somebody\'s child in {yr} about ringing up at nine o\'clock.',
     v2_wrong_back: '{who} gave {you} {your} old number back in {yr}, and {you} answers it now.',
     v2_wrong_came: 'One night in {yr} {you} couldn\'t get to the telephone, and {who} came to see why.',
-    v2_wrong_floor: '{you} was on the kitchen floor all night in {yr}, and {who} had waited until ten.',
+    v2_wrong_floor: '{you} was on the kitchen floor all night in {yr}, and {who} was at the cards.',
     v2_wrong_eaten: '{you} rang a wrong number in {yr}, and {who} asked {you} if {you} had eaten.',
     v2_wrong_heard: '{who} told {you} in {yr} what an old woman used to say at nine o\'clock.',
     v2_wrong_stone: '{who} paid for an old woman\'s stone in {yr}, and couldn\'t say why.',
