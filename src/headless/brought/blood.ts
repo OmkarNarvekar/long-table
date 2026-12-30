@@ -18,7 +18,7 @@ export const BROUGHT: Record<string, (c: Ctx, p: Person, n: number) => Cast | un
   },
   survived_attempt: (c, p, n) => ({ believed: n % 3 ? other(c).id : p.id, deed: deed(c, n) }),
   beaten: (c) => ({ by: other(c).id }),
-  insulted: (c) => ({ by: other(c).id, place: 'outside the social club on Gannet Street', n: 9 }),
+  insulted: (c, _p, n) => ({ by: other(c).id, place: ['outside the social club on Gannet Street', 'in a tavern on Gannet Street', 'in a phone booth on Gannet Street', 'in the kitchen at home'][n % 4], n: 9 }),
   plot_found: (c) => ({ plotter: other(c).id }),
   warned_of_plot: (c) => { const [a, b] = two(c); return { plotter: a.id, informer: b.id }; },
   plot_betrayed: (c) => { const [a, b] = two(c); return { informer: a.id, target: b.id }; },

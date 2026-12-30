@@ -1,7 +1,7 @@
 // Being a captain: somebody above him has a line, and wants things for it. He can do them, say yes and do nothing, or say no. And he can
 // keep a few of his men to himself, whose work nobody upstairs has been told about.
 import { labelOf } from '../../jobs';
-import { nm } from '../../text';
+import { He, nm } from '../../text';
 import { remember } from '../../world';
 import type { Job, Outfit } from '../../types';
 import { Caller, type Offer } from '../../directors/caller';
@@ -10,7 +10,7 @@ import { ASKS, CAUGHT_SLOW, NO, QC, UNNOTICED } from '../data/high';
 import { rate } from '../regard';
 import { hands } from '../trail';
 import type { AskKind, AskV2 } from '../types';
-import { acts, anew, boss, era, free, has, isAlive, loyalty, me, members, mine, noise, offers, P, raise, tell, venuesOf, $, type Ctx, type Person, type World, type Z } from '../kit';
+import { acts, anew, another, boss, era, free, has, isAlive, loyalty, me, members, mine, noise, offers, P, raise, tell, venuesOf, $, type Ctx, type Person, type World, type Z } from '../kit';
 import { high, isCaptain, jobAgainst, jotHigh, say } from './kit';
 
 export const askOf = (w: World): AskV2 | undefined => { const a = w.v2?.high?.ask; return a && isAlive(P(w, a.by)) ? a : undefined; };
@@ -55,10 +55,10 @@ const kept = (c: Ctx, a: AskV2) => over(c, a, true, say(anew(c, `v2:kept:${a.k}`
 const broke = (c: Ctx, a: AskV2) => over(c, a, false, say(anew(c, `v2:broke:${a.k}`, ASKS[a.k].broke), names(c.w, a)));
 export function daily(c: Ctx) {
   const { w, rng } = c, a = askOf(w); if (!a || a.due > w.day || w.player.auto) return;
-  if (a.k === 'still' && !a.loud) { tell(c, 'Two quiet months', kept(c, a)); return; }
+  if (a.k === 'still' && !a.loud) { tell(c, anew(c, 'v2:still:title', ['Two quiet months', 'It was noticed how quiet it was']), kept(c, a)); return; }
   // he may not have been watching, if he was told yes
-  if (a.slow && rng.chance(0.45)) { high(w).ask = undefined; jotHigh(w, say(UNNOTICED, names(w, a))); return; }
-  const t = broke(c, a); tell(c, 'He was waiting for something', a.slow ? `${say(CAUGHT_SLOW, names(w, a))} ${t}` : t);
+  if (a.slow && rng.chance(0.45)) { high(w).ask = undefined; jotHigh(w, say(anew(c, 'v2:unnoticed', UNNOTICED), names(w, a))); return; }
+  const t = broke(c, a), b = P(w, a.by)!; tell(c, another(c, 'v2:waiting:title', [`${He(b)} was waiting for something`, 'The day has been, and it isn\'t done']), a.slow ? `${say(anew(c, 'v2:slow', CAUGHT_SLOW), names(w, a))} ${t}` : t);
 }
 /** A job is over. It may be the one that he was asked for, or the noise that he was asked not to make. */
 export function wanted(c: Ctx, job: Job, came: boolean, loud: boolean, x?: Outfit): string[] {

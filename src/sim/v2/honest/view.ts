@@ -10,7 +10,7 @@ import { GOODS, LIKES, PRICE, SIDES, WAGE } from './data/words';
 import { envelopeView } from './envelope';
 import { has, ladder } from './grow';
 import { farWord, markOf } from './known';
-import { ears, mainOf, marketOf, priceNow, shockOf } from './market';
+import { ears, mainOf, marketOf, priceNow, shockOf, storyOf } from './market';
 import { orderView } from './orders';
 import { doorway } from './owner';
 import { posted, suits, wordFor } from './posts';
@@ -56,7 +56,7 @@ function market(w: World) {
   const h = honestOf(w)!, m = marketOf(w), mine = GOODS_KEYS.filter((g) => h.shops.some((s) => tradeOf(s).buys[g]));
   return {
     rows: mine.map((g) => ({ key: g, label: MARKET[g].label, one: MARKET[g].one, main: h.shops.filter((s) => mainOf(s) === g).map((s) => cap(s.name)), now: Math.round(priceNow(w, g) * 100), word: priceWord(priceNow(w, g)), row: m.p[g] ?? [] })),
-    news: m.news.filter((n) => mine.includes(n.g) && (n.on || (n.who !== undefined && isAlive(P(w, n.who))))).map((n) => { const x = shockOf(n); return n.on ? { g: MARKET[n.g].label, t: x.comes, when: `It has been like this since ${fmtMonth(n.from)}` } : { g: MARKET[n.g].label, who: n.who, t: `It'll be ${x.to > 1 ? 'dearer' : 'cheaper'}, if it's true`, when: `${cap(fmtMonth(n.from))}, or about then`, record: record(w, n.who!) }; }),
+    news: m.news.filter((n) => mine.includes(n.g) && (n.on || (n.who !== undefined && isAlive(P(w, n.who))))).map((n) => { const x = shockOf(n); return n.on ? { g: MARKET[n.g].label, t: storyOf(n)[1], when: `It has been like this since ${fmtMonth(n.from)}` } : { g: MARKET[n.g].label, who: n.who, t: `It'll be ${x.to > 1 ? 'dearer' : 'cheaper'}, if it's true`, when: `${cap(fmtMonth(n.from))}, or about then`, record: record(w, n.who!) }; }),
     ears: Object.keys(m.ears).map(Number).filter((id) => isAlive(P(w, id))).map((id) => ({ id, yes: ears(w, id)[0], no: ears(w, id)[1] })).sort((a, b) => b.yes - b.no - (a.yes - a.no)).slice(0, 8),
   };
 }

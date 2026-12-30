@@ -21,6 +21,7 @@
     "check:standing": "tsx src/headless/standing.ts 4 5",
     "check:favours": "tsx src/headless/favours.ts 4242",
     "check:who": "tsx src/headless/who.ts 4242",
+    "check:repeats": "tsx src/headless/repeats.ts",
     "check:letters": "./scripts/check-letters.sh 4242",
     "check:cards": "tsx src/headless/cards.ts 4242",
     "check:sagas": "npx tsx src/headless/sagas.ts",

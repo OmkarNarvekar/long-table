@@ -8,8 +8,9 @@ import { NotePart, PlacePart, PersonPart, ReasonPart } from '../../directors/par
 import { has, P } from '../../world';
 import { EVENT, Offer } from '../formula';
 import { Over } from '../people';
+import { Round } from '../pieces';
 import { Esteem, Heat, Name, Standing } from '../results';
-import { trait } from '../street/kit';
+import { mum, trait } from '../street/kit';
 import type { Stage } from '../stage';
 import { cdOf, Fixed, Friend, isBoss, letter, meOf, outfitOf, post, senior, tell } from './kit';
 
@@ -78,13 +79,17 @@ const crackdown = letter('crackdown', {
 
 const inside = letter('cd_inside', {
   formula: EVENT, stamp: CRACK, art: 'envelope', domain: 'law',
-  cast: { cd: given(), agent: somebody() },
-  title: 'A man with a debt',
-  words: `A bookmaker who owes the family a kindness, and sweats when he says it, says that {agent.full} of {wrcd} {wrweakness}. {agent.He} would never take an envelope from a stranger. {agent.He} might take one from a friend of a friend, in a church, in cash, in a hymnal.`,
+  cast: { cd: given(), agent: somebody(), how: new Round('inside', ['bookmaker', 'barber', 'school']) },
+  title: ['Somebody on the task force', ['how:bookmaker', 'What the bookmaker heard'], ['how:barber', 'What the barber heard'], ['how:school', 'An old school friend']],
+  words: [
+    ['how:bookmaker', `A bookmaker who owes the family a kindness, and sweats when he says it, says that {agent.full} of {wrcd} {wrweakness}. {agent.He} would never take an envelope from a stranger. {agent.He} might take one from a friend of a friend, in a church, in cash, in a hymnal.`],
+    ['how:barber', `There's a barber who shaves half the courthouse, and he has it from under the towel that {agent.full} of {wrcd} {wrweakness}. {agent.He} eats by {agent.self} on Thursdays, at a counter, and puts {agent.his} hat on the next stool, with the open end up. The barber says that you could drop a good deal into a hat like that.`],
+    ['how:school', `A man from the club was at school with {agent.full} of {wrcd}. They ran into each other at a christening, and over the third glass it came out that {agent.he} {wrweakness}. Nobody had ever asked {agent.him} properly, {agent.he} said. The man from the club has been turning that over for a week, and thinks that it can only mean the one thing.`],
+  ],
   gone: 'There is nobody left on the task force worth trying.',
   answers: {
     buy: { say: `"Send {agent.him} an envelope." ({wrbuy}, then a monthly one)`, hint: `About {wrodds} in 100 that {agent.he} takes it. If not, {agent.he} reports it.`, does: [tell((s) => tryBuy(s.c, cd(s)!, outfitOf(s.w)!, s.you, s.n('agent')))], ends: '{wrsaid}' },
-    leave: { say: `"Leave it alone."`, hint: 'A bought man can be found out, and then he talks.', ends: 'You let it alone. The bookmaker shrugged.' },
+    leave: { say: `"Leave it alone."`, hint: 'A bought man can be found out, and then he talks.', ends: [['how:bookmaker', 'You let it alone. The bookmaker shrugged.'], ['how:barber', 'You let it alone. The barber says that it\'s none of his business, and he has the judge on Friday in any case.'], ['how:school', 'You let it alone. The two of them have had another drink since, and talked about football.']] },
   },
   auto: 'leave',
   choice: (s) => { const o = outfitOf(s.w), c = cd(s); return o && c && o.cash > buyCost(c) * 3 ? 'buy' : 'leave'; },
@@ -99,15 +104,19 @@ const lean = (how: 'pay' | 'scare' | 'kill') => [tell((s) => leanOnWitness(s.c, 
 
 const witness = letter('cd_witness', {
   formula: EVENT, stamp: CRACK, art: 'court', domain: 'law',
-  cast: { cd: given(), witness: somebody(), ours: new ReasonPart({ yes: ({ w }, x) => w.people[Number(x.witness)]?.outfitId === cdOf(w, x)?.target }, true) },
-  title: '{witness.full}',
-  words: `The grand jury in {wrcase} case has a witness: {witness.full}, who [ours? used to sit at your table and eat your veal|saw something and has decided to remember it]. {witness.He} lives on {wrstreet.witness} with {witness.his} mother and takes the same bus every morning, and reads the sports page standing up.`,
+  cast: { cd: given(), witness: somebody(), wmum: mum('witness'), ours: new ReasonPart({ yes: ({ w }, x) => w.people[Number(x.witness)]?.outfitId === cdOf(w, x)?.target }, true) },
+  title: ['{witness.full}', 'Somebody with a good memory', 'The grand jury has a witness'],
+  words: [
+    `The grand jury in {wrcase} case has a witness: {witness.full}, who [ours? used to sit at your table and eat your veal|saw something and has decided to remember it]. {witness.He} lives on {wrstreet.witness} [wmum? with {witness.his} mother|by {witness.self}] and takes the same bus every morning, and reads the sports page standing up.`,
+    `{witness.full} is going to talk to the grand jury in {wrcase} case. [ours? {witness.He} told somebody at the club so, and cried, and is going to do it all the same.|{witness.He}'s bought a new coat for it.] {witness.He} has rooms over a shop on {wrstreet.witness}, and puts milk out for a cat that isn't {witness.theirs}. There's a policeman on the door until ten at night. After ten there isn't.`,
+    `A clerk at the courthouse has sold you a list, and there's one name on it. It's {witness.full}, [ours? who knows where everything is, because {witness.he} put it there|who was at a window at the wrong moment, and has good eyes]. {witness.He} has {witness.his} lunch at twenty past twelve, at the same table on {wrstreet.witness}, and leaves a dime. The grand jury in {wrcase} case sits on the ninth.`,
+  ],
   gone: 'The witness is beyond reach.',
   answers: {
     pay: { say: `"An envelope and a ticket to Florida." ($1,500)`, hint: 'Most people like Florida. Some people take the envelope to the task force.', does: lean('pay'), ends: '{wrsaid}' },
     scare: { say: `"Two men outside the building, every night."`, hint: 'Nobody says a word. Some witnesses forget. Some go to the newspapers.', does: lean('scare'), ends: '{wrsaid}' },
     kill: { say: `"The witness does not testify."`, hint: 'A dead witness is front-page news, and a federal matter.', does: lean('kill'), ends: '{wrsaid}' },
-    leave: { say: `"Leave it. Let the lawyers earn their money."`, ends: 'You let the lawyers worry about it.' },
+    leave: { say: `"Leave it. Let the lawyers earn their money."`, ends: ['You let the lawyers worry about it.', 'You let it be. Your lawyer means to ask what the witness had had to drink, and he means to take all morning over it.', 'You left it to the lawyers. There are four of them, and they\'ve sent out for sandwiches.'] },
   },
   auto: 'scare',
   choice: (s) => (has(meOf(s.w), 'cruel') ? 'kill' : 'scare'),
@@ -131,7 +140,7 @@ const theLead = letter('cd_lead', {
       does: [tell((s) => hitTheLead(s.c, cd(s)!, outfitOf(s.w)!, s.you))], ends: '{wrsaid}',
     },
     wait: { say: `"Not yet."`, ends: 'You let it sit, and picked up the bread, and passed it.' },
-    never: { say: `"Never. You do not shoot a prosecutor in this city."`, hint: 'The old men will respect it.', does: [new Name('honour', 3)], ends: 'You said it at the table, loud, so that everybody heard it. Some of them were relieved. One of them crossed himself and then looked around to see who saw.' },
+    never: { say: `"Never. You do not shoot a prosecutor in this city."`, hint: 'The old men will respect it.', does: [new Name('honour', 3), (s: Stage) => { (s.w.player.cool ??= {})[`cd_lead:${s.n('cd')}`] = s.w.day + 9000; }], ends: 'You said it at the table, loud, so that everybody heard it. Some of them were relieved. One of them crossed himself and then looked around to see who saw.' },
   },
   auto: 'wait',
   choice: () => 'wait',
@@ -146,7 +155,7 @@ const feed = letter('cd_feed', {
   formula: EVENT, stamp: CRACK, art: 'paper', domain: 'law',
   cast: { cd: given(), rival: given(), dope: new NotePart(({ w }, x) => (w.outfits[Number(x.rival)]?.narcotics ? 'yes' : 'no')) },
   title: 'A gift for the task force',
-  words: `{wrrival} have been [dope:yes? moving heroin|running guns and numbers] through {wrturf}, and they are loud about it, with new cars and a new tailor, and a man on the radio. Your people know where they keep it. A man at {wrcd} would be very glad to know too, and would not have to be told who said so.`,
+  words: `{wrrival} have been [dope:yes? moving heroin|running guns and numbers] through {wrturf}, and they are loud about it, with new cars and a new tailor, and a box at the theatre. Your people know where they keep it. A man at {wrcd} would be very glad to know too, and would not have to be told who said so.`,
   answers: {
     feed: {
       say: `"Give them the address."`,
@@ -163,12 +172,16 @@ const feed = letter('cd_feed', {
 
 const strings = letter('cd_strings', {
   formula: new Offer('who'), stamp: CRACK, art: 'envelope', domain: 'law',
-  cast: { cd: given(), who: new Friend(), her: trait('who', (q) => q.sex === 'f'), level: new NotePart(({ w }, x) => cdOf(w, x)?.level ?? 'city') },
-  title: 'A friend at City Hall',
-  words: `[who? {who.full}, who has had your envelopes,|A man whose envelope you have paid] asks to see you [her? on a bench by the river, with a dog that belongs to somebody else. She has nothing in her hands and wants you to notice it.|in a steam room, where neither of you is wearing anything that could hold a wire. He wears a towel and a gold watch, and sweats on both.] [level:federal? {wrhe} knows a senator who would like to ask the Justice Department why so much money is being spent in one city.|The council's finance committee, {wrhe} says, could find the inquiry's budget excessive. The editorial page could ask what it has found.] It would cost something extra.`,
+  cast: { cd: given(), who: new Friend(), her: trait('who', (q) => q.sex === 'f'), level: new NotePart(({ w }, x) => cdOf(w, x)?.level ?? 'city'), how: new Round('strings', ['quiet', 'game', 'museum']) },
+  title: ['A friend at City Hall', 'Somebody who has had your envelopes', 'A word about the budget'],
+  words: [
+    ['how:quiet', `[who? {who.full}, who has had your envelopes,|A man whose envelope you have paid] asks to see you [her? on a bench by the river, with a dog that belongs to somebody else. She has nothing in her hands and wants you to notice it.|in a steam room, where neither of you is wearing anything that could hold a wire. He wears a towel and a gold watch, and sweats on both.] [level:federal? {wrhe} knows a senator who would like to ask the Justice Department why so much money is being spent in one city.|The council's finance committee, {wrhe} says, could find the inquiry's budget excessive. The editorial page could ask what it has found.] It would cost something extra.`],
+    ['how:game', `[who? {who.full}, who has had your envelopes,|A man whose envelope you have paid] had the next seat to yours at the fights, which was no accident, and talked to you for three rounds without once looking your way. [level:federal? There were people in Washington, {wrhe} said, who'd like some of those federal men back.|Somebody could tell the mayor what the whole thing is costing him, {wrhe} said, and how it looks.] That somebody would want looking after. Then somebody went down, and {wrhe} stood on your foot.`],
+    ['how:museum', `The message said Thursday, at the museum, by the stuffed elk. Nobody from City Hall ever goes there, [who? said {who.full}, who has had your envelopes|said the man whose envelope you have paid]. [level:federal? A few of those federal men could be wanted urgently in another state.|A budget can get lost between two floors, if somebody carries it down the wrong stairs.] It happens. It isn't cheap. The elk looked at both of you.`],
+  ],
   answers: {
     pull: { is: 'take', say: `"Do it." ($1,000)`, hint: 'The inquiry loses money, men and patience. An honest columnist may notice who asked.', does: [tell((s) => pullStrings(s.c, cd(s)!, outfitOf(s.w)!, s.you))], ends: '{wrsaid}' },
-    leave: { is: 'refuse', say: `"Not now."`, ends: 'You thanked {wrhim}, and left first.' },
+    leave: { is: 'refuse', say: `"Not now."`, ends: ['You thanked {wrhim}, and left first.', 'You said that you\'d think about it. {Wrhe} said that everybody did, and that the price went up while they were thinking.', 'Not this month, you said. {Wrhe} shook your hand for a good while, in case anybody was looking who ought to see it.'] },
   },
   auto: 'pull',
   choice: (s) => { const o = outfitOf(s.w); return o && o.cash > 3000 ? 'pull' : 'leave'; },
@@ -182,10 +195,14 @@ const strings = letter('cd_strings', {
 const raid = (how: 'move' | 'burn' | 'leave') => [tell((s) => answerRaid(s.c, cd(s)!, s.n('venue'), how))];
 
 const raided = letter('cd_raid', {
-  formula: EVENT, stamp: 'A TELEPHONE CALL', art: 'telephone', domain: 'law',
-  cast: { cd: given(), venue: new PlacePart() },
-  title: 'A raid on {venue.name}',
-  words: `The telephone at midnight, and a voice you know, whispering, with a baby crying behind it: {wrcd} goes into {venue.name} on {venue.street} at six in the morning, with warrants and a photographer. The books are in the back. So is the money.`,
+  formula: EVENT, stamp: 'A WARNING', art: (s) => (s.x.how === 'note' ? 'envelope' : 'telephone'), domain: 'law',
+  cast: { cd: given(), venue: new PlacePart(), how: new Round('raid', ['baby', 'fish', 'note']) },
+  title: ['A raid on {venue.name}', '{venue.name}, at six in the morning', 'They\'re coming to {venue.name}'],
+  words: [
+    ['how:baby', `The telephone at midnight, and a voice you know, whispering, with a baby crying behind it: {wrcd} goes into {venue.name} on {venue.street} at six in the morning, with warrants and a photographer. The books are in the back. So is the money.`],
+    ['how:fish', `It rang twice, and stopped, and rang again. “{venue.name}, six o'clock tomorrow,” said the voice, and then, for whoever else had come into the room, “No, madam, this is the fish market.” That's {wrcd}, and they'll have axes. You've got the books there, and most of a week's money.`],
+    ['how:note', `A boy brought a note, and ate a slice of cake while you read it. {wrcd} will be at {venue.name} on {venue.street} at six in the morning. It isn't signed. You know the writing, since you pay for it by the month. The money's still down there, and so is everything that says where it came from.`],
+  ],
   answers: {
     move: { say: `"Move the books and the money tonight."`, hint: 'They find coffee cups and a calendar with a saint on it.', does: raid('move'), ends: '{wrsaid}' },
     burn: { say: `"Burn it to the ground before they get there."`, hint: 'Nothing to find, and nothing to earn for a long while.', does: raid('burn'), ends: '{wrsaid}' },
@@ -198,25 +215,69 @@ const raided = letter('cd_raid', {
 // ---------------------------------------------------------------- two men on the pavement
 
 const squeeze = letter('cd_squeeze', {
-  formula: EVENT, stamp: CRACK, art: 'street',
-  cast: { cd: given(), capo: new Over('capo', { anywhere: true, optional: true }) },
-  title: 'Two men in grey suits',
-  words: `Two men in grey suits and brown shoes stopped you outside [a mother living? your mother's|your] building on {wrstreet}. They knew your name, {wrover}'s name and the name of [a man? the girl you took dancing on Saturday, and what she drinks|the fellow you went dancing with on Saturday, and what he drinks]. {wrcd}, they said, would like to talk to you. You could come in by yourself, or with handcuffs. One of them held out a card.`,
+  formula: EVENT, stamp: CRACK, art: (s) => ({ sugar: 'table', landlord: 'door', feet: 'door', lift: 'car', voice: 'telephone' } as Record<string, string>)[String(s.x.how)] ?? 'street',
+  cast: { cd: given(), capo: new Over('capo', { anywhere: true, optional: true }), how: new Round('squeeze', ['suits', 'sugar', 'feet', 'lift', 'landlord', 'voice', 'ford']) },
+  title: [['how:suits', 'Two men in grey suits'], ['how:landlord', 'Two men in your landlord\'s kitchen'], ['how:sugar', 'The man on the next stool'], ['how:ford', 'The man in the Ford'], 'Somebody with a card', 'They know your name', 'A word with you'],
+  words: [
+    ['how:suits', `Two men in grey suits and brown shoes stopped you outside [a mother living? your mother's|your] building on {wrstreet}. They knew your name, {wrover}'s name and the name of [a man? the girl you took dancing on Saturday, and what she drinks|the fellow you went dancing with on Saturday, and what he drinks]. {wrcd}, they said, would like to talk to you. You could come in by yourself, or with handcuffs. One of them held out a card.`],
+    ['how:sugar', `The man on the next stool asked you to pass the sugar, by name. He was from {wrcd}, he said, and so was the man on the other side of you, and neither of them took sugar. They'd like a chat. It needn't be at the courthouse. It needn't be in the papers, either, though they knew somebody there. He put his card under your saucer.`],
+    ['how:feet', `They came at six in the morning, since that's when people are in. There were two of them, from {wrcd}, wiping their feet. They'd brought you a photograph of yourself coming out of the club, and it was a good one. You could keep it. They had eleven more, with other people in them, and would you care to put some names to the faces? There was a card clipped to the back.`],
+    ['how:lift', `A car drew up beside you on {wrstreet} and the back door opened. It was raining, said the man inside, and he was going your way. He was with {wrcd}. He knew where you lived, and what you paid for it, and what you told people that you did. He never asked you one question. At your corner he gave you his card, and told you to keep dry.`],
+    ['how:landlord', `Your landlord wouldn't look at you. He'd had two men from {wrcd} in his kitchen for an hour, asking how you pay, and when, and in what. They were still in there. One of them got up and gave you his chair. He'd heard a good deal about you, he said, and here was his card, and wasn't it time that he heard your side?`],
+    ['how:voice', `The telephone rang, and a woman with a very nice voice asked you to hold for {wrcd}. You held. A man came on and read you your own week out of a notebook, Monday to Saturday, and he'd only got the Thursday wrong. He wondered if you'd like to come in and put the Thursday right. In the morning there was a card under your door.`],
+    ['how:ford', `There's been a man in a grey Ford across from the club since Monday. On Thursday he got out, crossed over, and asked you for a light. He was with {wrcd}. He knew that you hadn't slept for two nights, because he hadn't either. He could do a lot for somebody in your position, he said, and he had the card ready in his other hand.`],
+  ],
   answers: {
-    nothing: { say: `"I don't know what you're talking about."`, hint: 'Walk away. They will remember your face.', does: [new Heat(5)], ends: 'You walked away. You could feel them watching you to the corner, and the back of your shirt was wet before you got there.' },
+    nothing: {
+      say: `"I don't know what you're talking about."`, hint: 'Walk away. They will remember your face.', does: [new Heat(5)],
+      ends: [
+        [['how:suits,ford,lift'], 'You walked away. You could feel them watching you to the corner, and the back of your shirt was wet before you got there.'],
+        'It was written down, word for word, and read back to you, and you were asked if you\'d like to sign it. You didn\'t know what they were talking about then, either.',
+        'You were thanked for your time. You\'ve been thanked for it on three mornings since, from across the street, by name.',
+        'You said it well. You said it so well that you were still saying it on the stairs, to nobody.',
+      ],
+    },
     capo: {
       say: `"(Tonight) Tell {wrover} every word."`, hint: '{wrover} will trust you more.', does: [new Esteem('capo', 'warned_boss', 12), new Standing(2)],
       goes: [
-        { when: 'capo', ends: '{capo} listened to every word, poured you a drink, and said you had done the right thing.' },
-        { ends: 'You told the family. They remembered it.' },
+        {
+          when: 'capo',
+          ends: [
+            '{capo} listened to every word, poured you a drink, and said you had done the right thing.',
+            '{capo} made you tell it twice, and then wanted to know what sort of shoes they\'d had on. It was the shoes that worried {capo.him}. You\'d done right to come, {capo.he} said.',
+            '{capo} asked what you\'d told them. Nothing, you said. {capo.He} looked at you until the coffee came. Then {capo.he} put the sugar in yours.',
+            '“They came to me on Monday,” said {capo}. “They told me how helpful you\'d been.” {capo.He} watched you for a while, and then {capo.he} laughed, and sent out for something to eat.',
+          ],
+        },
+        { ends: ['You told the family. They remembered it.', 'You told it at the club, and the oldest man there said that somebody had brought you up properly. It\'s been repeated.'] },
       ],
     },
-    lawyer: { say: `"Talk to my lawyer." ($300)`, hint: 'They lose interest in men with lawyers, a little.', does: [(s: Stage) => { s.you.wealth -= 300; }, new Heat(-6)], ends: 'Your lawyer called them the next morning, and shouted a good deal, and charged you for the shouting. They did not call back.' },
+    lawyer: {
+      say: `"Talk to my lawyer." ($300)`, hint: 'They lose interest in men with lawyers, a little.', does: [(s: Stage) => { s.you.wealth -= 300; }, new Heat(-6)],
+      ends: [
+        'Your lawyer called them the next morning, and shouted a good deal, and charged you for the shouting. They did not call back.',
+        'Your lawyer wrote them a letter with nine long words in it. That\'s three hundred dollars. They\'ve gone to see somebody who hasn\'t got one.',
+        'The lawyer went down there himself, and sat in their hall all morning with his hat on his knee. You\'ve been let alone since. He puts it down to the hat.',
+      ],
+    },
     card: {
       say: 'Take the card.', hint: 'Just the card. You can always throw it away. Somebody may have seen you take it.',
       goes: [
-        { when: (s) => !!cd(s) && s.you.outfitId !== null, odds: 0.4, does: [(s: Stage) => suspect(s.c, s.you.outfitId!, s.you.id, 18, 'was seen taking an agent\'s card')], ends: 'You put the card in your pocket. Across the street, a man from your own crew was buying a newspaper, and looking at you over the top of it.' },
-        { ends: 'You put the card in your pocket. It is still there.' },
+        {
+          when: (s) => !!cd(s) && s.you.outfitId !== null, odds: 0.4, does: [(s: Stage) => suspect(s.c, s.you.outfitId!, s.you.id, 18, 'was seen taking an agent\'s card')],
+          ends: [
+            [['how:suits,ford,lift'], 'You put the card in your pocket. Across the street, a man from your own crew was buying a newspaper, and looking at you over the top of it.'],
+            'You took it. By the evening somebody at the club had asked you, as a joke, whether you\'d been dealt any good cards lately. Two other people waited to hear.',
+            'You put it in your hat. The boy who takes the hats at the club has very quick hands, and he owes somebody a favour.',
+          ],
+        },
+        {
+          ends: [
+            'You put the card in your pocket. It is still there.',
+            'You put it in the stove as soon as you\'d shut the door. You\'d read it first, and you have a good memory for numbers.',
+            'It\'s in the pocket of your other coat. You haven\'t worn the other coat since.',
+          ],
+        },
       ],
     },
   },

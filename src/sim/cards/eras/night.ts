@@ -1,19 +1,16 @@
-// The moment an evening turns (a brawl, a dancer, a dealer, the patrol wagon), and the pastor who comes to the house.
+// The moment an evening turns: a brawl, a dancer, a dealer, the patrol wagon.
 import { grantFavour } from '../../favours';
 import { NotePart, ReasonPart } from '../../directors/parts';
 import { addSecret } from '../../acts';
 import { addHeat } from '../../law';
-import { rankValue } from '../../outfits';
 import { cover } from '../../seats';
 import { has } from '../../scenekit';
-import { addHeat as hoodHeat, moveSentiment } from '../../street';
-import { titled } from '../../troubles/kit';
+import { addHeat as hoodHeat } from '../../street';
 import { nm, he, him } from '../../text';
-import { age, chron, houseMembers, isAlive, P, remember, skill } from '../../world';
-import { EVENT, Plea } from '../formula';
-import { Bond, Dread, Esteem, Name, Owes, Slight } from '../results';
-import type { Stage, When } from '../stage';
-import { askedAt } from '../scene';
+import { isAlive, P, remember, skill } from '../../world';
+import { EVENT } from '../formula';
+import { Bond, Esteem, Name, Owes, Slight } from '../results';
+import type { Stage } from '../stage';
 import { era, Found, Given } from './kit';
 
 // ---------------------------------------------------------------- the evening turns
@@ -121,66 +118,4 @@ function vice(s: Stage) {
   return sec;
 }
 
-// ---------------------------------------------------------------- the priest
-
-/** Can he be asked for the whole feast, or only for the bulbs over his own block? */
-const big: When = (s) => rankValue(s.you.rank) >= rankValue('capo');
-const small: When = (s) => rankValue(s.you.rank) < rankValue('capo');
-const paid = (s: Stage, standing: number, generosity: number, sentiment: number) => {
-  const p = s.you; p.standing = Math.min(100, p.standing + standing); p.rep.generosity = Math.min(100, p.rep.generosity + generosity); block(s, sentiment);
-};
-const block = (s: Stage, n: number) => { if (s.you.outfitId !== null) moveSentiment(s.w, s.you.hood, s.you.outfitId, n, 1); };
-const INTRO = `{fr} from {parish} came to the house after the eleven o'clock, took his coffee black with three sugars, and admired the [young? children and then the furniture, in that order|furniture, a chair at a time].`;
-
-const priest = era('THE PARISH', 'church')('priest_visit', {
-  formula: new Plea('who', undefined, 6), waits: 60,
-  cast: {
-    who: new Given({ sex: 'm' }), kind: new ReasonPart(['feast', 'confession']),
-    fr: new NotePart(({ w }, x) => { const p = P(w, Number(x.who)); return p ? titled({ p }) : 'The priest'; }),
-    young: new ReasonPart({ yes: ({ w }) => w.people[w.player.charId].children.some((id) => { const q = w.people[id]; return isAlive(q) && age(w, q) < 14; }) }, true),
-    all: askedAt(600), pinned: askedAt(100), poor: askedAt(300),
-  },
-  title: `{fr} comes to the house`,
-  words: [
-    ['kind:feast', `${INTRO} The feast is next month. The band, the lights over the street, the sausage stands, the statue carried through the neighbourhood with money pinned to her robes: somebody has to pay for it, and somebody has to be seen to, and there is a long list of men who would like to be the second one.`],
-    ['kind:confession', `${INTRO} Then he put down his cup and said that he hears things, in his work, and that lately he has heard a few of them about you, and he is not a man who is easily shocked. He asked you, as a friend of the family, to think about your soul while there is time. He asked it twice, and he looked at the ham while he did.`],
-  ],
-  answers: {
-    pay: {
-      is: 'help', if: 'kind:feast', cost: 'all',
-      say: [[big, `"The band, the lights, all of it. And I carry the statue."`], [small, `"The lights over our block. I will see to those."`]],
-      hint: [[big, `{all}. The whole neighbourhood will see you under the Madonna.`], [small, `{all}. Forty bulbs to a string, and a card on the pole with your name on it.`]],
-      goes: [
-        {
-          when: big,
-          does: [(s) => { paid(s, 3, 3, 6); const p = s.you; chron(s.w, { kind: 'action', text: `${nm(p)} carried the Madonna through ${s.w.hoods[p.hood]?.name ?? 'the neighbourhood'} at the feast, under lights ${he(p)} had paid for.`, people: [p.id], houses: [p.houseId], weight: 1, public: true }); }],
-          ends: `You carried the front of the statue up the avenue with the band behind you and the whole neighbourhood on the fire escapes. Old women touched your sleeve as you passed.`,
-        },
-        { does: [(s) => paid(s, 1.5, 2, 3)], ends: `The lights went up on the Tuesday, forty bulbs to a string, from the fire escape over the bakery to the one across the road, with a card on the pole at the corner. The rain got at the card. Everybody on the block had read it by then, and two of them had asked how you came to have the money.` },
-      ],
-    },
-    pin: { is: 'half', if: 'kind:feast', cost: 'pinned', say: `"I will pin something to the Madonna's robe."`, hint: `{pinned}.`, ends: `You pinned {pinned} to the Madonna's robe on the way past. People noticed the size of it. A man behind you said it was too much, and a man behind him said it was too little.` },
-    carry: {
-      is: 'help', if: ['kind:feast', small],
-      say: [['a man', `"I have no money, Father. I have a back."`], ['!a man', `"I have no money, Father. I have two hands."`]],
-      hint: [['a man', `It costs nothing. The Madonna weighs half a ton, and they carry the statue nine blocks.`], ['!a man', `It costs nothing. There are four hundred peppers to be fried.`]],
-      does: [new Name('honour', 2), (s) => block(s, 3)],
-      goes: [
-        { when: ['a man', 'a mother living'], ends: `You went under the front pole on the left, between a plumber and a boy of sixteen. She came up off the trestles and leaned, and everybody on the pavement breathed in. Nine blocks. Your mother kissed her own fingers and put them to the robe as it went by, and then to your face. You could not lift your arm until the Thursday.` },
-        { when: 'a man', ends: `You went under the front pole on the left, between a plumber and a boy of sixteen. She came up off the trestles and leaned, and everybody on the pavement breathed in. Nine blocks. An old woman you did not know kissed her own fingers and put them to the robe as it went by, and then to your face. You could not lift your arm until the Thursday.` },
-        { ends: `You fried peppers and sausage on the pavement outside the church from four in the afternoon until the last of the band had gone home. You smelt of it until the Wednesday. All that week people you had never met said good morning to you by name.` },
-      ],
-    },
-    no: { is: 'refuse', if: 'kind:feast', say: `"Let somebody else do it this year."`, hint: `Somebody else will, and be seen to.`, ends: `The Morrone brothers paid for the band this year, and carried the statue, and were seen to, and they will not let anybody forget it. One of them wept in front of the cameras.` },
-    promise: { is: 'help', if: 'kind:confession', say: `"I will think about it, Father."`, hint: `Honour, and a priest who will speak well of you.`, does: [new Name('honour', 2)], ends: `{fr} blessed you at the door, with two fingers, like a man testing a stove. You have thought about it since, now and then, late at night, and then you have turned the light on.` },
-    envelope: { is: 'half', if: 'kind:confession', cost: 'poor', say: `"For the poor box."`, hint: `{poor}. He will take it. He may not forget what he heard.`, ends: `He took the envelope for the poor box. He looked at you a good while before he put it away, then asked if you would stay for dinner. You did not.` },
-    warn: {
-      is: 'refuse', if: 'kind:confession', say: `"Be careful what you hear, Father."`, hint: `A threat to a priest. Some men in your own house will never forgive it.`,
-      does: [new Name('menace', 2), new Name('honour', -8), new Dread('who', 'threatened', 12), (s) => { for (const m of houseMembers(s.w, s.you.houseId)) if (has(m, 'devout') && m.id !== s.you.id) remember(s.w, m.id, s.you.id, { kind: 'wound', act: 'threatened', w: 14 }); }],
-      ends: `{fr} put on his hat and left without finishing his coffee. By the evening Mass [a mother living? your mother knew, and|] the Altar Society knew, and a woman you had never met crossed the street to avoid you.`,
-    },
-  },
-  auto: (s) => (s.x.kind === 'confession' ? 'promise' : 'no'),
-});
-
-export const NIGHT_CARDS = [moment, priest];
+export const NIGHT_CARDS = [moment];

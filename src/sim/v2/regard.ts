@@ -3,7 +3,7 @@
 // that alone can carry it up, with no corner and no fame. It all rests on them, though. If one of them dies, what he thought dies too.
 import { JOB, JOBS } from '../data/jobs';
 import { groundOf, liveDef, makeJob, placeFit } from '../jobs';
-import { He, he, nm } from '../text';
+import { He, he, him, nm } from '../text';
 import { remember } from '../world';
 import type { Job, Outfit } from '../types';
 import { Caller, type Offer } from '../directors/caller';
@@ -15,7 +15,7 @@ import { craftOf, hardness, kindOf } from './craft';
 import { jobMade, work } from './heard';
 import { setTier } from './gangs';
 import type { NightKind, Rate } from './types';
-import { acts, anew, boss, cred, era, free, isAlive, leads, lim, me, members, mine, offers, orgOf, orgs, P, skill, teach, tell, v2, type Ctx, type Part, type Person, type World, type Z } from './kit';
+import { acts, anew, another, boss, cred, era, free, isAlive, leads, lim, me, members, mine, offers, orgOf, orgs, P, skill, teach, tell, v2, type Ctx, type Part, type Person, type World, type Z } from './kit';
 
 export const rates = (w: World): Rate[] => (work(w).rates ??= []);
 /** How far his opinion goes. */
@@ -84,7 +84,7 @@ function month(c: Ctx) {
   const { w, rng } = c, x = work(w), us = mine(w); if (!isAlive(me(w)) || w.player.auto || !x.rates?.length) return;
   for (const r of [...x.rates]) {
     const p = P(w, r.who);
-    if (!p || !isAlive(p)) { x.rates = x.rates.filter((q) => q !== r); if (r.n >= 34 && p) tell(c, 'One of the few', `${nm(p)} is dead. ${He(p)} thought more of your work than almost anybody, and hadn't told more than two people. You went to the funeral and stood at the back, and somebody asked you which side of the family you were.`); continue; }
+    if (!p || !isAlive(p)) { x.rates = x.rates.filter((q) => q !== r); if (r.n >= 34 && p) tell(c, 'One of the few', another(c, 'v2:few', [`${nm(p)} is dead. ${He(p)} thought more of your work than almost anybody, and hadn't told more than two people. You went to the funeral and stood at the back, and somebody asked you which side of the family you were.`, `Somebody cut the notice out of the paper and pushed it under your door. ${nm(p)} is dead. Hardly anybody knew that ${he(p)} rated your work, and one of them wanted you to know that they did.`, `${nm(p)} has died. ${He(p)} used to say a good word for you in rooms where you've never been, and it went with ${him(p)}.`])); continue; }
     if (p.outfitId !== null && p.outfitId === us?.id) { x.rates = x.rates.filter((q) => q !== r); continue; }
     if (w.day - r.d > 240) r.n = lim(r.n - 0.7); if (r.n < 1) { x.rates = x.rates.filter((q) => q !== r); continue; }
     // word goes up, and never out

@@ -8,6 +8,7 @@ import { members } from '../../outfits';
 import { P, type Ctx } from '../../world';
 import { PARISHES } from '../../data/seats';
 import type { CardDef } from '../card';
+import { toldRounds } from '../pieces';
 import type { Does } from '../results';
 import { holds } from '../../fits';
 import { addWords } from '../say';
@@ -20,6 +21,9 @@ export const cdOf = (w: World, x: Cast): Crackdown | undefined => crackdownById(
 export const warOf = (w: World, x: Cast): War | undefined => w.wars.find((y) => y.id === Number(x.war));
 export const enemy = (w: World, x: Cast): Outfit | undefined => { const war = warOf(w, x), o = outfitOf(w); return war && o ? w.outfits[war.a === o.id ? war.b : war.a] : undefined; };
 export const streetOf = (w: World, hood: number) => w.venues.find((v) => v.hood === hood)?.street ?? 'the avenue';
+export const warHoods = (w: World, x: Cast) => (warOf(w, x)?.fronts ?? []).map((y) => w.hoods[y.hood]?.name).filter((n): n is string => !!n);
+/** An outfit that comes in beside another says so in the cause (v2/chairs/pacts.ts). */
+export const BESIDE = /^what they are doing to /;
 export const isBoss = (w: World) => meOf(w)?.rank === 'boss';
 export const senior = (w: World) => ['boss', 'underboss', 'consigliere', 'capo'].includes(meOf(w)?.rank ?? '');
 /** A wound that leaves him alive. */
@@ -86,17 +90,23 @@ addWords({
   wrmine: (s) => outfitOf(s.w)?.name ?? 'your family',
   wrthem: (s) => enemy(s.w, s.x)?.name ?? 'the other side',
   wrcause: (s) => warOf(s.w, s.x)?.cause ?? 'nothing anybody can remember',
-  wrfronts: (s) => { const f = (warOf(s.w, s.x)?.fronts ?? []).map((y) => s.w.hoods[y.hood]?.name).filter(Boolean); return f.length ? `It will be fought in ${f.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : ''; },
+  /** Where it will be fought: "Hester Flats, Navy Yard and The Rookery". */
+  wrwhere: (s) => warHoods(s.w, s.x).join(', ').replace(/, ([^,]*)$/, ' and $1'),
+  /** Whose war it was, before the others came into it. */
+  wrside: (s) => (warOf(s.w, s.x)?.cause ?? '').replace(BESIDE, ''),
   wrtoll: (s) => { const war = warOf(s.w, s.x), n = war ? war.losses.a + war.losses.b : 0; return n === 0 ? 'Nobody is dead yet.' : n === 1 ? 'One man is dead so far.' : `${n} men are dead so far.`; },
 });
 
+interface Turns { shut?: Record<string, (s: Stage) => string | undefined>; moot?: (s: Stage, key: string) => string | undefined }
 /** A letter of the wars. They are all news: none of them waits. Some of its answers can be shut, with why; and by the time that it is
  *  answered the business may be over, in which case `moot` says what is read instead and nothing else happens. */
-class WarCard extends Shutting {
-  constructor(id: string, def: CardDef, shut: Record<string, (s: Stage) => string | undefined>, private readonly moot?: (s: Stage, key: string) => string | undefined) { super(id, def, shut); }
+export class WarCard extends Shutting {
+  constructor(id: string, def: CardDef, { shut = {}, moot }: Turns = {}) { super(id, { waits: null, ...def }, shut); this.moot = moot; }
+  private readonly moot: Turns['moot'];
+  open(c: Ctx, x: Cast) { const told = super.open(c, x); if (told) toldRounds(c, this.parts, x); return told; }
   resolve(c: Ctx, x: Cast, key: string): string | void {
     if (x.me === undefined || Number(x.me) === c.w.player.charId) { const over = this.moot?.(this.stage(c, x), key); if (over !== undefined) return over; }
     return super.resolve(c, x, key);
   }
 }
-export const letter = (name: string, def: CardDef, o: { shut?: Record<string, (s: Stage) => string | undefined>; moot?: (s: Stage, key: string) => string | undefined } = {}) => new WarCard(name, { waits: null, ...def }, o.shut ?? {}, o.moot);
+export const letter = (name: string, def: CardDef, turns?: Turns) => new WarCard(name, def, turns);

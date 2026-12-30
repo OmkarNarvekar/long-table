@@ -15,10 +15,11 @@
 // remembers how. And it may not bury the player: one blow, then a breath (BREATH), never more than a third of his places
 // shut at once (SHUT), and only one large thing at a time (bigMatter).
 import { yearOf } from '../calendar';
+import { anew } from '../again';
 import type { ForceSide, ForceState, Outfit, Person, Precinct, Seat, Venue, World } from '../types';
 import { chron, feel, has, isAlive, isInside, P, type Ctx } from '../world';
 import { infl } from '../kit';
-import { he, him, his } from '../text';
+import { He, he, him, his } from '../text';
 import { tidy } from '../prose';
 import { delegated } from '../events';
 import { holderOf, seatOpen, seatsOf } from '../seats';
@@ -33,6 +34,12 @@ const SHE: Record<string, string> = { he: 'she', his: 'her', him: 'her', He: 'Sh
 /** Words about one policeman, for when the policeman is a woman. Only for a line that has no other man in it. */
 export const ofHer = (p: Person, s: string) => (p.sex === 'f' ? s.replace(/\b(he|his|him)\b/gi, (x) => SHE[x] ?? x) : s);
 export const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+/** One of several tellings of the same thing: of the ones that are so today, one that the player has gone longest without. What is remembered is its
+ *  place in the list, so a telling that isn't so today is left in as `false`. */
+export function telling(c: Ctx, key: string, list: readonly (false | (() => string))[]): string {
+  const at = anew(c, `fp:${key}`, list.flatMap((one, i) => (one ? [`${i}`] : [])));
+  return (list[Number(at)] as () => string)();
+}
 export const me = (w: World): Person => w.people[w.player.charId];
 
 export const forceOf = (w: World): ForceState => (w.force ??= { pre: {}, dead: [], sore: {}, log: [] });
@@ -207,6 +214,10 @@ const QUIRKS: ((p: Person) => string)[] = [
   (p) => `polishes ${his(p)} own shoes, at ${his(p)} desk, while you talk`,
 ];
 export const quirkOf = (p: Person): string => QUIRKS[p.id % QUIRKS.length](p);
+/** Has the player not been told yet what this one is like? */
+export const odd = (w: World, p: Person): boolean => w.player.marks?.[`odd:${p.id}`] === undefined;
+/** What he is like, as a sentence with a space after it, and only once: whoever has heard about the canaries knows about the canaries. */
+export function oddity(w: World, p: Person): string { if (!odd(w, p)) return ''; (w.player.marks ??= {})[`odd:${p.id}`] = w.day; return `${He(p)} ${quirkOf(p)}. `; }
 /** What he is called to his face. */
 export const callHim = (p: Person | undefined): string => (p ? `Captain ${p.last}` : 'the captain');
 

@@ -8,7 +8,11 @@ import type { ClientV2 } from '../types';
 const two = (m: Month) => { const a = m.rng.int(0, m.weeks - 1), b = (a + m.rng.int(1, m.weeks - 1)) % m.weeks; return [a, b].sort((x, y) => x - y); };
 /** How much goes. The better he is known to be, the less they dare. */
 const share = (m: Month, hard: number) => 1 - (0.19 - hard * 0.022 + m.rng.next() * 0.05);
-const SHORT = ['"It\'s going out as fast as it comes in, and I can\'t see how."', '"I\'ve never sold so much, and I couldn\'t buy a hat."', '"My mother did this in her head. I\'ve got a book, and I\'m four hundred short."', '"Tell me that it\'s me. I\'d sooner it was me."'];
+const SHORT = [
+  '"It\'s going out as fast as it comes in, and I can\'t see how."', '"I\'ve never sold so much, and I couldn\'t buy a hat."', '"My mother did this in her head. I\'ve got a book, and I\'m four hundred short."', '"Tell me that it\'s me. I\'d sooner it was me."',
+  '"I\'ve added it up every night this week, and I\'ve had a different answer every night."', '"There\'s a hole in it somewhere. I lie there at night, and I can hear it."', '"The bank says one thing, and the book says another, and they\'ve both been very polite."',
+  '"I put on my good coat to go to the bank, and I needn\'t have."', '"I\'ve begun to count the spoons at home."', '"Don\'t tell me on the stairs, whatever it is. Tell me when I\'m sitting down."',
+];
 
 /** Somebody who works there takes it, at the step that he looks after. */
 class Hand extends Scheme {
@@ -38,7 +42,7 @@ class Borrowed extends Hand {
 }
 /** Hours for somebody who doesn't exist. */
 class Ghost extends Scheme {
-  readonly key = 'ghost'; readonly says = ['"The wages go up, and I can\'t find anybody new to say good morning to."', '"I pay for more hours than there are. I\'ve counted."', ...SHORT.slice(0, 1)]; readonly whose = 'staff' as const; readonly after = 1;
+  readonly key = 'ghost'; readonly says = ['"The wages go up, and I can\'t find anybody new to say good morning to."', '"I pay for more hours than there are. I\'ve counted."', '"It takes me longer to make up the pay than it takes them to earn it."', '"I bought everybody a coffee on Saturday, and there was one over."', ...SHORT.slice(0, 1), SHORT[4], SHORT[6]]; readonly whose = 'staff' as const; readonly after = 1;
   weight() { return 2.4; }
   lay(m: Month, hard: number): Laid | undefined {
     if (m.client.caught.includes('ghost')) return undefined;
@@ -50,7 +54,7 @@ class Ghost extends Scheme {
 }
 /** Whoever sends the goods charges for more than he sends. */
 class Shorted extends Scheme {
-  readonly key = 'shorted'; readonly says = ['"I pay the man on the nail. I\'m always the first that he comes to."', ...SHORT.slice(1, 3)]; readonly whose = 'sender' as const; readonly after = 2;
+  readonly key = 'shorted'; readonly says = ['"I pay the man on the nail. I\'m always the first that he comes to."', '"I\'ve dealt with the same people since I opened. They always ask after my knee."', ...SHORT.slice(1, 4), SHORT[5]]; readonly whose = 'sender' as const; readonly after = 2;
   weight(_c: Ctx, k: ClientV2) { return k.chain === 'church' || k.chain === 'union' ? 0 : 2.2; }
   lay(m: Month, hard: number): Laid | undefined {
     if (m.client.caught.includes('sender')) return undefined;
@@ -61,7 +65,7 @@ class Shorted extends Scheme {
 }
 /** He takes it himself, before it gets to the bank, and wants to know if it shows. */
 class Owner extends Scheme {
-  readonly key = 'owner'; readonly says = ['"Have a look at it. I only want to know if anything shows."', '"There\'s nothing wrong with it. Just tell me that there\'s nothing wrong with it."', SHORT[2]]; readonly whose = 'owner' as const; readonly after = 4;
+  readonly key = 'owner'; readonly says = ['"Have a look at it. I only want to know if anything shows."', '"There\'s nothing wrong with it. Just tell me that there\'s nothing wrong with it."', '"If a stranger were to look at it, what would he think? You\'re a stranger."', '"Take your time. If you don\'t find anything, that\'s all right too."', SHORT[2], SHORT[9]]; readonly whose = 'owner' as const; readonly after = 4;
   weight(_c: Ctx, k: ClientV2) { return k.chain === 'church' ? 0.6 : 2; }
   lay(m: Month, hard: number): Laid | undefined {
     if (m.client.caught.includes('owner')) return undefined;
@@ -72,7 +76,7 @@ class Owner extends Scheme {
 }
 /** The same sum, every week: somebody comes for it. */
 class Collected extends Scheme {
-  readonly key = 'collected'; readonly says = ['"There\'s a man. No, you tell me what you see."', '"It\'s the same every week. That\'s all I\'ll say. It\'s the same every week."']; readonly whose = 'owner' as const; readonly after = 3;
+  readonly key = 'collected'; readonly says = ['"There\'s a man. No, you tell me what you see."', '"It\'s the same every week. That\'s all I\'ll say. It\'s the same every week."', '"I don\'t want to talk about Fridays."', '"I\'d sooner that you saw it than that I said it."', '"If you do find a name in there, you needn\'t read it out. I know his name."']; readonly whose = 'owner' as const; readonly after = 3;
   private who({ w }: Ctx, hood: number) { return [...ensureIndex(w).alive].map((id) => w.people[id]).filter((q) => q.outfitId !== null && q.hood === hood && q.id !== w.player.charId && q.houseId !== w.player.houseId && free(w, q) && ['soldier', 'associate', 'capo'].includes(q.rank)); }
   weight(c: Ctx, k: ClientV2) { return this.who(c, k.hood).length ? 1.8 : 0; }
   lay(m: Month): Laid | undefined {
@@ -84,7 +88,7 @@ class Collected extends Scheme {
 }
 /** More money than there is bread. Somebody is putting it in. */
 class Washing extends Scheme {
-  readonly key = 'washing'; readonly says = ['"We\'ve had a good year. People keep asking me how."', '"It\'s all there. There\'s nothing missing. I\'d only like somebody to have looked at it."']; readonly whose = 'owner' as const; readonly after = 4;
+  readonly key = 'washing'; readonly says = ['"We\'ve had a good year. People keep asking me how."', '"It\'s all there. There\'s nothing missing. I\'d only like somebody to have looked at it."', '"I\'m not complaining. I\'d like you to write down that I wasn\'t complaining."', '"Is there such a thing as too good a month? I\'m only asking."', '"They tell me that we\'re doing very well."']; readonly whose = 'owner' as const; readonly after = 4;
   private whose_({ w }: Ctx): Person | undefined { const you = me(w); return orgs(w, 1, 2).filter((o) => o.id !== you.outfitId && venuesOf(w, o).length > 0).map((o) => w.people[o.boss ?? -1]).filter((b) => b && b.id !== you.id && free(w, b)).sort((a, b) => skill(b, 'cunning') - skill(a, 'cunning'))[0]; }
   weight(c: Ctx, k: ClientV2) { return k.chain !== 'church' && this.whose_(c) ? 1.8 : 0; }
   lay(m: Month): Laid | undefined {

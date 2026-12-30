@@ -22,7 +22,7 @@ export function name(c: Ctx, used: Set<string>): string {
   return c.rng.pick(FIRST.irish.m);
 }
 export const usedNames = (pen: Pen) => new Set([...Object.values(pen.crews).flatMap((x) => x.men.map((m) => m.n)), ...pen.keepers.map((k) => k.n)]);
-export const fill = (t: string, m: Record<string, string>): string => t.replace(/\{(\w+)\}/g, (_, k: string) => m[k] ?? '').replace(/(^|[.!?]\s+|“)([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
+export const fill = (t: string, m: Record<string, string>): string => t.replace(/\{(\w+)\}/g, (_, k: string) => m[k] ?? '').replace(/(^|[.!?]\s+|“)([a-z])/g, (all, a: string, b: string, i: number, whole: string) => (a === '“' && whole.slice(0, i).endsWith(', ') ? all : a + b.toUpperCase()));
 
 /** Who the yard is divided between. Real crews first, by weight; the gaps are filled with men nobody outside has heard of. */
 function crews(c: Ctx, ps: PrisonState, me: Person, pen: Pen) {

@@ -1,15 +1,16 @@
 // His table. Once a month the people of his neighbourhoods come to see him, a few at a time, and he has an evening's worth of
 // time for three of them. Everybody waits at least a month, and there is a second word before anybody gives up. What he settles
 // comes back: the same person, years later, better or worse for it.
-import { fmtMonth, YEAR } from '../calendar';
+import { heard as noted, unheard } from '../again';
+import { dateOf, fmtMonth, YEAR } from '../calendar';
 import { addHeat, moveSentiment } from '../street';
 import { grantFavour } from '../favours';
 import { mannerOf, MANNERS, type Manner } from '../manner';
 import { first, He, he, him, His, his, nm } from '../text';
 import type { Person, World } from '../types';
 import { age, ensureIndex, has, isAlive, isInside, nid, P, remember, type Ctx } from '../world';
-import { CATCHES, LEFT, NEEDS, REFUSED, RETURNS } from './asks';
-import { CASES, MANNERS_IN, QUARRELS, QUARREL_YEARS, type Ans, type Who } from './cases';
+import { AGAIN, CATCHES, LEFT, LEFT_IT, NEEDS, NEEDS_ABOUT, NEEDS_IN, NEITHER, NOBODY, REFUSED, RETURNS, SPENT, type Line } from './asks';
+import { CASES, CASES_ABOUT, GRAVE, MANNERS_IN, QUARRELS, QUARREL_IN, QUARREL_YEARS, type Ans, type Who } from './cases';
 import { $, busy, cap, cornerOf, deed, earn, era, fresh, lim, mark, me, odds, once, own, pct, purse, say, SEATS, spend, standIn, yr } from './kit';
 import { rules } from '../ext';
 import { fits as suitsHim } from '../fits';
@@ -41,14 +42,16 @@ export function fx(t: string): Fx {
   for (const x of t.split(' ')) { if (!x) continue; const n = Number(x.slice(1)); if (x[0] === '$') o.cost += n; else if (x[0] === '+') o.gain += n; else if (x[0] === 'o') o.skill = x.slice(1) as Fx['skill']; else if (x[0] === 'p') o.p += n; else if (x[0] === 'h') o.h += n; else if (AX[x[0]]) o.a[AX[x[0]]] = (o.a[AX[x[0]]] ?? 0) + n; }
   return o;
 }
-interface Opt { key: string; label: string; hint: string; f: Fx; out: string; free?: boolean }
+/** `out` is what came of it, and after the || what came of it if it failed. Where many people are given the same answer there's a list instead: `ends`
+ *  for one that comes off, `fails` for one that doesn't, and `plus` for a line that goes after either. One of each is chosen as it's said. */
+interface Opt { key: string; label: string; hint: string; f: Fx; out: string; free?: boolean; ends?: readonly string[]; fails?: readonly string[]; plus?: readonly string[] }
 const toOpt = ([key, label, hint, f, out]: Ans): Opt => ({ key, label, hint, f: fx(f), out });
 const dollars = (w: World, a: Ans) => { const f = fx(a[3]); return f.cost ? $(era(w, f.cost)) : ''; };
 const need = (k: string) => { const [, a, b] = k.split(':'); return { n: NEED.get(a)!, c: CATCH.get(b)! }; };
 const quarrel = (k: string) => QUARRELS[Number(k.slice(2))];
 
 /** Said in full the first time, and after that by the first name, as people do. */
-function familiar(t: string, ps: (Person | undefined)[]): string {
+export function familiar(t: string, ps: (Person | undefined)[]): string {
   if (new Set(ps.map((p) => p && first(p))).size < ps.length) return t;
   for (const p of ps) { if (!p) continue; const n = nm(p), i = t.indexOf(n); if (i >= 0) t = t.slice(0, i + n.length) + t.slice(i + n.length).split(n).join(first(p)); }
   return t;
@@ -68,44 +71,59 @@ function plainStory(w: World, x: Waiting): { title: string; text: string } {
 }
 function returned(w: World, x: Waiting): string {
   const p = P(w, x.who)!, b = x.back!;
-  if (b.k === 'stood') return `${nm(p)} stood in the door that night when they came for the place, and has never spoken of it. ${He(p)} has come to ask if you'd stand up with ${him(p)}, in church, in a month. There's a child, and it's going to have your name whether you like it or not.`;
+  if (b.k === 'stood') return tell([`{n} stood in the door that night when they came for the place, and has never spoken of it. {He} has come to ask if you'd stand up with {him}, in church, in a month. There's a child, and it's going to have your name whether you like it or not.`, `{n} has been telling people about that night at the door, and it gets longer. There were nine of them, the last time, and you were taller. If anybody asks you, {he} says, at the wedding on Saturday, {he}'d be glad if you said nine.`][x.id % 2], p);
   if (b.k.startsWith('n:')) {
-    const what = need(b.k).n[4].toLowerCase();
-    return b.o === 'well' ? tell([`{n} is doing well. {He} wanted you to see the coat. You did {him} a good turn once (“${what}”), and {he} has been waiting till {he} had something to give you for it.`, `“You won't remember me,” says {n}. You do. It was “${what}”, and {he} looks ten years younger than {he} did then.`, `{n} has a boy with {him}, scrubbed. “This is the one I told you about,” {he} tells the boy. It was only “${what}”. The boy's looking at you as if you were a horse.`][x.id % 3], p, undefined, '', kinOf(w, x))
-      : tell([`You turned {n} away once, over something small. {He} got it from somebody else, and {he} has been paying for it ever since. {He} isn't here to ask. {He} thought you should see the bill.`, `{n} hasn't forgotten the last time. {He} has something to say, and {he} says it standing up, and people have stopped eating.`, `“I asked you for one thing,” says {n}. {He} holds up the one finger. {He} has a shop now, {he} says, and your people aren't welcome in it.`][x.id % 3], p);
+    const what = need(b.k).n[4].toLowerCase(), a = NEEDS_ABOUT[b.k.split(':')[1]];
+    return b.o === 'well' ? tell([`{n} is doing well. {He} wanted you to see the coat. You did {him} a good turn once (“${what}”), and {he} has been waiting till {he} had something to give you for it.`, `“You won't remember me,” says {n}. You do. It was “${what}”, and {he} looks ten years younger than {he} did then.`, `{n} has a boy with {him}, scrubbed. “This is the one I told you about,” {he} tells the boy. It was only “${what}”. The boy's looking at you as if you were a horse.`, `{n} has put twenty dollars on the table. It's for the next one who comes to you about ${a}, {he} says, and you aren't to say who from.`, `{n} has come with nothing at all to ask. {He} told the boy that, and the boy didn't believe it. The last time it was ${a}, and that's all seen to.`][x.id % 5], p, undefined, '', kinOf(w, x))
+      : tell([`You turned {n} away once, over something small. {He} got it from somebody else, and {he} has been paying for it ever since. {He} isn't here to ask. {He} thought you should see the bill.`, `{n} hasn't forgotten the last time. {He} has something to say, and {he} says it standing up, and people have stopped eating.`, `“I asked you for one thing,” says {n}. {He} holds up the one finger. {He} has a shop now, {he} says, and your people aren't welcome in it.`, `“No hard feelings,” says {n}, and tells you what they are, one at a time.`, `{n} sat down and asked if you still couldn't help with ${a}. It's been seen to since. {He} only wanted to hear you say it again.`][x.id % 5], p);
   }
-  if (b.k.startsWith('q:')) return tell(b.o === 'well' ? `You settled it for {n} once, over ${quarrel(b.k)[0]}. The two of them have opened a business together, and they can't agree about the sign, and they'd like you to do it again.` : `{n} still hasn't forgiven you about ${quarrel(b.k)[0]}. {He} has written it all down, and there are drawings.`, p, P(w, x.about));
+  if (b.k.startsWith('q:')) { const q = quarrel(b.k)[0]; return tell((b.o === 'well' ? [`You settled it for {n} once, over ${q}. The two of them have opened a business together, and they can't agree about the sign, and they'd like you to do it again.`, `“We still don't agree about ${q},” says {n}. “But we've got you to blame for it now.” There's a bottle, from the two of them.`, `There hasn't been a word about ${q} since, says {n}, and there's nothing left to talk about on the stairs. {He} would like to know if you've got anything else.`]
+    : [`{n} still hasn't forgiven you about ${q}. {He} has written it all down, and there are drawings.`, `{n} would like you to know that {he} has never got over ${q}. {He} has got over two operations and a fire.`, `{n} has come to say that you were wrong about ${q}, and has brought three people who think so too.`])[x.id % 3], p, P(w, x.about)); }
   const d = CASE.get(b.k)!; return tell((b.o === 'well' ? d.well : d.ill) ?? '', p, P(w, x.about), dollars(w, d.opts[0]), kinOf(w, x));
+}
+
+/** What somebody has come about, in a few words: "the goat". Nothing, if he wouldn't tell the boy. */
+export function about(w: World, x: Waiting): string | undefined {
+  const k = x.back?.k ?? x.k, t = k === 'stood' ? 'that night at the door' : k.startsWith('q:') ? quarrel(k)[0] : k.startsWith('n:') ? NEEDS_ABOUT[k.split(':')[1]] : CASES_ABOUT[k];
+  return t && own(w, tell(`about ${t}`, P(w, x.who)!, P(w, x.about), '', kinOf(w, x)).slice(6));
+}
+/** Is it something that a person could smile at? */
+export const isLight = (x: Waiting) => !x.back && !GRAVE.has(x.k.startsWith('n:') ? x.k.split(':')[1] : x.k) && (/^[qn]:/.test(x.k) || x.k in CASES_ABOUT);
+/** One of the lines that are so today, and that he hasn't been told lately. What he's told is noted against the whole list, so a line that is seldom so isn't
+ *  forgotten any sooner than the rest. */
+export function lineOf<T>(c: Ctx, key: string, list: readonly Line<T>[], so: (when: (t: T) => boolean) => boolean): string | undefined {
+  const open = list.filter(([when, t]) => (!when || so(when)) && suits(c.w, t)).map(([, t]) => t); if (!open.length) return undefined;
+  const t = unheard(c, `cn:${key}`, open); noted(c.w, `cn:${key}`, list.map(([, q]) => q), t); return t;
 }
 
 /** What he can say to it. */
 export function options(w: World, x: Waiting): Opt[] {
   if (x.back) {
+    const often = (k: keyof typeof AGAIN, label: string, hint: string, f: string): Opt => ({ key: k, label, hint, f: fx(f), out: '', ends: AGAIN[k] });
     if (x.back.o === 'ill') return [
-      ['mend', 'Say that you were wrong, and make it good', 'It would cost you something, and it is late.', '$60 l6 p20', ['You said it in front of everybody. {f} had come with a whole speech, and there was nowhere left to put it.', 'You said it, and paid it. {f} looked at the money for some time, and then at you, and took off {his} hat.'][x.id % 2]],
-      ['hear', 'Let {him} say it, all of it', 'It costs nothing but your face.', 'l3 f-1 p9', '{f} said it all. Then {he} said some of it again. You filled {his} glass when it was empty, and by the end {he} was telling you about {his} knees.'],
-      ['door', '"You\'ve said it. There\'s the door."', 'People will hear how you said it.', 'f5 l-4 p-6', 'It was very quiet. {f} went out slowly and left the door open, and it was some time before anybody got up to shut it.']].map((a) => toOpt(a as Ans));
-    const boy = x.back.k === 'ice_boy';
+      often('mend', 'Say that you were wrong, and make it good', 'It would cost you something, and it is late.', '$60 l6 p20'),
+      often('hear', 'Let {him} say it, all of it', 'It costs nothing but your face.', 'l3 f-1 p9'),
+      often('door', '"You\'ve said it. There\'s the door."', 'People will hear how you said it.', 'f5 l-4 p-6')];
     return [
-      ['drink', 'Send for a bottle, and sit with {him}', 'There is no business in it at all.', 'l5 k2 p8', ['You sat till they put the chairs up. {f} did all the voices.', 'It was a good bottle, and it was the second one that did it. {f} sang. You\'ve been told that you did as well.', 'You talked about who was dead, and then about who ought to be. You haven\'t laughed so much since the christening.'][x.id % 3]],
-      boy ? ['door', 'Put {him} down for the next door that comes free', '{He} would come to work for you, if you asked.', 'l3 p14 k1', '{f} has gone to buy a pair of shoes with thick soles. {He}\'ll say yes to any post that you offer.'] : ['owe', '"There may be something that you can do for me."', 'You would have a favour in hand.', 's3 m2 l-1 p-2', '{f} had been hoping that you\'d ask. {He} said, “Whenever,” and wrote out {his} new address twice.'],
-      ['wave', '"Forget it. I have."', 'You haven\'t, and people will know.', 'l3 c2 w2 p6', 'You waved your hand. {f} told it to everybody on the way out, and by the corner you\'d given {him} a house.']].map((a) => toOpt(a as Ans));
+      often('drink', 'Send for a bottle, and sit with {him}', 'There is no business in it at all.', 'l5 k2 p8'),
+      x.back.k === 'ice_boy' ? toOpt(['door', 'Put {him} down for the next door that comes free', '{He} would come to work for you, if you asked.', 'l3 p14 k1', '{f} has gone to buy a pair of shoes with thick soles. {He}\'ll say yes to any post that you offer.']) : often('owe', '"There may be something that you can do for me."', 'You would have a favour in hand.', 's3 m2 l-1 p-2'),
+      often('wave', '"Forget it. I have."', 'You haven\'t, and people will know.', 'l3 c2 w2 p6')];
   }
   if (x.k.startsWith('n:')) {
     const { n, c } = need(x.k), t = fx(c[3]), extra = c[2] ? ` ${c[2]}` : '', join = (f: string) => { const o = fx(f); for (const k of Object.keys(t.a) as Axis[]) o.a[k] = (o.a[k] ?? 0) + t.a[k]!; o.p += t.p; o.h += t.h; o.cost += t.cost; o.gain += t.gain; return o; };
     const cost = n[3] ? `$${n[3]} ` : '', easy = n[3] ? '' : ' opresence';
-    const good = `${n[5]}${extra}`, bad = easy ? `||You asked, and it wasn't to be had, not this month. {f} thanked you all the same, and told people that you'd tried.` : '';
+    const [came, not] = n[5].split('||'), out = `${came}${extra}${easy && not ? `||${not}` : ''}`;
     return [
-      { key: 'yes', label: n[4], hint: 'And want nothing for it.', f: join(`${cost}l5 p12${easy}`), out: good + bad },
-      { key: 'owe', label: `${n[4]}, for a favour`, hint: '{He} would owe you one, and so would {his} children.', f: join(`${cost}s2 m2 l1 p4${easy}`), out: `${good} ${RETURNS[(x.id + x.v) % RETURNS.length]}${bad}` },
+      { key: 'yes', label: n[4], hint: 'And want nothing for it.', f: join(`${cost}l5 p12${easy}`), out },
+      { key: 'owe', label: `${n[4]}, for a favour`, hint: '{He} would owe you one, and so would {his} children.', f: join(`${cost}s2 m2 l1 p4${easy}`), out, plus: RETURNS },
       ...(x.n ? [] : [{ key: 'why', label: '"And what is it that you\'re not telling me?"', hint: 'You find out what is behind it, if there is anything. It costs no time.', f: fx(''), out: '', free: true }]),
-      { key: 'no', label: ['"Not this time."', '"I can\'t help you with that."', '"Ask me again in the spring."'][x.v % 3], hint: '{He} would have to go to somebody else.', f: fx('l-2 p-7 e1'), out: REFUSED[(x.id + x.v) % REFUSED.length] },
+      { key: 'no', label: ['"Not this time."', '"I can\'t help you with that."', '"I\'m sorry. No."'][x.v % 3], hint: '{He} would have to go to somebody else.', f: fx('l-2 p-7 e1'), out: '', ends: REFUSED },
     ];
   }
   if (x.k.startsWith('q:')) { const q = quarrel(x.k), b = P(w, x.about); return [
     { key: 'one', label: `Find for {f}`, hint: `${b ? nm(b) : 'The other one'} would mind.`, f: fx('l2 f1 p10'), out: q[2] },
     { key: 'two', label: `Find for ${b ? first(b) : 'the other one'}`, hint: '{f} came to you first, and wouldn\'t forget it.', f: fx('l2 f1 p-8'), out: q[3] },
-    { key: 'both', label: 'Find a way that suits them both', hint: 'It takes some thinking. It may please nobody.', f: fx('l6 p7 ocunning'), out: `${q[4]}||You had a very good idea, and they both hated it. They went home together, agreeing about you.` },
+    { key: 'both', label: 'Find a way that suits them both', hint: 'It takes some thinking. It may please nobody.', f: fx('l6 p7 ocunning'), out: q[4], fails: NEITHER },
   ]; }
   // an answer that leans on men, or a capo, or a mother that he hasn't got isn't offered
   const l = CASE.get(x.k)!.opts.map(toOpt), can = l.filter((o) => suits(w, o.label, o.hint, o.out));
@@ -142,16 +160,24 @@ export function sexFor(key: string): ['m' | 'f' | undefined, 'm' | 'f' | undefin
 }
 /** Where his people are: the neighbourhood of his table, and every other one where he has a place. */
 export const hoodsOf = (w: World): number[] => [...new Set([cornerOf(w).hood, ...ownPlaces(w).map((v) => v.hood)])];
-function crowd(w: World): Person[] {
-  const k = cornerOf(w), pl = me(w), hs = new Set(hoodsOf(w)), had = new Set([...k.waiting.map((x) => x.who), ...k.seeds.map((x) => x.who)]);
-  return [...ensureIndex(w).alive].map((id) => w.people[id]).filter((p) => hs.has(p.hood) && p.outfitId === null && p.houseId !== pl.houseId && !NOT.has(p.role) && !isInside(w, p) && !had.has(p.id) && age(w, p) >= 16);
+/** For so long nobody who has been comes again about something new, while there's anybody else to come. And however few there are, not for so long. */
+const REST = 550, LEAST = 200;
+/** Whoever could come, in the order that they're asked: the ones who haven't been lately, then those of them who will be back about the last time as well, and if there's nobody else, the rest. */
+function crowds(w: World): { pools: Person[][]; all: Person[] } {
+  const k = cornerOf(w), pl = me(w), hs = new Set(hoodsOf(w)), here = new Set(k.waiting.map((x) => x.who)), due = new Set(k.seeds.map((x) => x.who)), ago = (p: Person) => w.day - (k.came?.[p.id] ?? -REST);
+  const all = [...ensureIndex(w).alive].map((id) => w.people[id]).filter((p) => hs.has(p.hood) && p.outfitId === null && p.houseId !== pl.houseId && !NOT.has(p.role) && !isInside(w, p) && !here.has(p.id) && age(w, p) >= 16), rested = all.filter((p) => ago(p) >= REST);
+  return { all, pools: [rested.filter((p) => !due.has(p.id)), rested, all.filter((p) => ago(p) >= LEAST)] };
 }
 const outsider = (c: Ctx): Person | undefined => { const { w, rng } = c, o = me(w).outfitId, l = [...ensureIndex(w).alive].map((id) => w.people[id]).filter((p) => p.outfitId !== null && p.outfitId !== o && p.sex === 'm' && !isInside(w, p) && p.rank !== 'boss'); return l.length ? rng.pick(l) : undefined; };
 function heard(w: World, key: string): boolean { return cornerOf(w).recent.includes(key); }
 function told(w: World, key: string) { const r = cornerOf(w).recent; r.push(key); if (r.length > 220) r.splice(0, r.length - 220); }
 
-/** Somebody new, about something that hasn't been heard at this table for a long time. */
-function newcomer(c: Ctx, pool: Person[]): Omit<Waiting, 'since' | 'until'> | undefined {
+/** The longest ago first, and the ones never told before all of them. */
+const oldest = (w: World, l: readonly string[]) => { const r = cornerOf(w).recent, at = new Map(l.map((x) => [x, r.lastIndexOf(x)])); return (a: string, b: string) => at.get(a)! - at.get(b)!; };
+/** Is it the time of year for it? */
+const inSeason = (w: World, m?: number[]) => !m || m.includes(dateOf(w.day).m);
+/** Somebody new, about something that hasn't been heard at this table for a long time. `near`: anybody at all, for him to have quarrelled with. */
+function newcomer(c: Ctx, pool: Person[], near: Person[]): Omit<Waiting, 'since' | 'until'> | undefined {
   const { w, rng } = c, k = cornerOf(w), t = k.type, home = pool.filter((p) => p.hood === k.hood), from = home.length > 6 && rng.chance(0.65) ? home : pool, id = nid(w);
   const pickFor = (who: Who, sex?: 'm' | 'f') => { const l = from.filter((p) => fits(w, p, who) && (!sex || p.sex === sex)); return l.length ? rng.pick(l) : undefined; };
   // a story about a relative goes to somebody who has one; and if there is nobody, a few can be about one who is passing through
@@ -174,16 +200,16 @@ function newcomer(c: Ctx, pool: Person[]): Omit<Waiting, 'since' | 'until'> | un
     }
   }
   if (roll < 0.62) {
-    const list = QUARRELS.map((q, i) => ({ q, i })).filter(({ q, i }) => !heard(w, `q:${i}`) && okYear(w, ...(QUARREL_YEARS[q[0]] ?? [])) && suits(w, ...q));
-    if (list.length) { const { q, i } = rng.pick(list), [a, b] = Q_SEX[q[0]] ?? [undefined, 'm'], p = pickFor('any', a), other = p && from.filter((x) => x.id !== p.id && x.houseId !== p.houseId && x.hood === p.hood && age(w, x) >= 21 && (!b || x.sex === b)); if (p && other?.length) { told(w, `q:${i}`); return { id, k: `q:${i}`, who: p.id, about: rng.pick(other).id, v: rng.int(0, 5) }; } }
+    const list = QUARRELS.map((q, i) => ({ q, i })).filter(({ q, i }) => !heard(w, `q:${i}`) && okYear(w, ...(QUARREL_YEARS[q[0]] ?? [])) && inSeason(w, QUARREL_IN[q[0]]) && suits(w, ...q));
+    if (list.length) { const { q, i } = rng.pick(list), [a, b] = Q_SEX[q[0]] ?? [undefined, 'm'], p = pickFor('any', a), other = p && near.filter((x) => x.id !== p.id && x.houseId !== p.houseId && x.hood === p.hood && age(w, x) >= 21 && (!b || x.sex === b)); if (p && other?.length) { told(w, `q:${i}`); return { id, k: `q:${i}`, who: p.id, about: rng.pick(other).id, v: rng.int(0, 5) }; } }
   }
-  const ns = rng.shuffle(NEEDS.filter((n) => okYear(w, n[6], n[7]) && !k.recent.slice(-26).includes(`n:${n[0]}`) && suits(w, n[2], n[4], n[5])));
-  for (const n of ns) {
+  const ns = rng.shuffle(NEEDS.filter((n) => okYear(w, n[6], n[7]) && inSeason(w, NEEDS_IN[n[0]]) && !k.recent.slice(-26).includes(`n:${n[0]}`) && suits(w, n[2], n[4], n[5]))), late = oldest(w, NEEDS.map((n) => `n:${n[0]}`)), later = oldest(w, CATCHES.map((q) => `c:${q[0]}`));
+  for (const n of ns.sort((a, b) => late(`n:${a[0]}`, `n:${b[0]}`))) {
     const about = needFormula(n[0]), y0 = withKin(`n:${n[0]}:`, n[1]), p = y0?.p; if (!p) continue;
     // one relative to a story: what is behind it can only be a brother or a sister when the story hasn't got somebody already, and he has one
     const has1 = (q: (typeof CATCHES)[number]) => { const f = catchFormula(q[0]); return !f || (!about && f.cast(w, p).length > 0); };
     const cs = CATCHES.filter((q) => has1(q) && !k.recent.slice(-20).includes(`c:${q[0]}`) && !heard(w, `${n[0]}:${q[0]}`) && suits(w, q[1], q[2]));
-    const q = rng.pick(cs.length ? cs : CATCHES.filter((y) => has1(y) && suits(w, y[1], y[2])));
+    const q = rng.shuffle(cs.length ? cs : CATCHES.filter((y) => has1(y) && suits(w, y[1], y[2]))).sort((a, b) => later(`c:${a[0]}`, `c:${b[0]}`))[0];
     told(w, `n:${n[0]}`); told(w, `c:${q[0]}`); told(w, `${n[0]}:${q[0]}`);
     const behind = about ? undefined : catchFormula(q[0]), kin = y0!.kin ?? (behind && known(w, rng.pick(behind.cast(w, p))).id);
     return { id, k: `n:${n[0]}:${q[0]}`, who: p.id, kin, v: rng.int(0, 5) };
@@ -195,11 +221,11 @@ function newcomer(c: Ctx, pool: Person[]): Omit<Waiting, 'since' | 'until'> | un
 export function courtMonthly(c: Ctx) {
   const { w, rng } = c, k = cornerOf(w), pl = me(w);
   // nobody goes home while he is locked up or away: it waits, as the page says that it will
-  if (busy(w)) { if (!minding.sit?.(c, () => courtMonthly(c))) for (const x of k.waiting) x.until += 30; return; }
-  // the ones who have waited long enough
+  if (busy(w)) { if (!minding.sit?.(c, () => courtMonthly(c))) for (const x of k.waiting) { x.until += 30; x.warned = undefined; } return; }
+  // the ones who have waited long enough, and whoever he was told last month that he wouldn't see again
   for (const x of [...k.waiting]) {
     if (!isAlive(P(w, x.who)) || isInside(w, P(w, x.who)!) || (!x.back && x.kin !== undefined && !isAlive(P(w, x.kin)))) { k.waiting = k.waiting.filter((y) => y !== x); continue; }
-    if (x.until <= w.day) gone(c, x);
+    if (x.until <= w.day || (x.warned && standIn.id === undefined)) gone(c, x);
   }
   const late = k.waiting.filter((x) => !x.warned && x.until - w.day <= 32);
   // whoever is about to give up gets a letter: his own, or a line in the one that says who has come tonight
@@ -207,14 +233,19 @@ export function courtMonthly(c: Ctx) {
   if (!(ownPlaces(w).length || pl.rank !== 'associate')) return warn();
   // every month there is a fresh pot, whether anybody new comes or not
   const spent = k.seats < SEATS; k.seats = SEATS; k.stand = w.day + 30;
-  const pool = crowd(w), quiet = rng.chance(k.type === 'ghost' ? 0.2 : 0.1);
+  const { pools, all } = crowds(w), quiet = rng.chance(k.type === 'ghost' ? 0.2 : 0.1);
   if (quiet) { mark(w, 'Nobody came to the table. It was a quiet month, or everybody had heard something.'); return warn(); }
   const n = lim((k.type === 'king' ? 4 : 3) + (rng.chance(0.5) ? 1 : 0) + (rng.chance(0.25) ? 1 : 0) - (k.waiting.length > 1 ? 1 : 0) - (w.day - k.since < YEAR ? 1 : 0), 2, 5);
-  const add = (x: Omit<Waiting, 'since' | 'until'>) => { k.waiting.push({ ...x, since: w.day, until: w.day + rng.int(48, 80) }); };
+  const add = (x: Omit<Waiting, 'since' | 'until'>) => { const came = (k.came ??= {}), was = came[x.who]; k.waiting.push({ ...x, since: w.day, until: w.day + rng.int(48, 80), ...(was !== undefined && !x.back ? { was } : {}) }); came[x.who] = w.day; };
+  for (const [id, d] of Object.entries(k.came ?? {})) if (w.day - d > 12 * YEAR || !isAlive(P(w, Number(id)))) delete k.came![Number(id)];
   const due = k.seeds.filter((s) => s.due <= w.day).slice(0, 2);
   for (const s of due) { k.seeds = k.seeds.filter((y) => y !== s); const p = P(w, s.who), kd = P(w, s.kin); if (isAlive(p) && !isInside(w, p) && (s.kin === undefined || isAlive(kd)) && !k.waiting.some((x) => x.who === s.who)) { befalls(c, s.k, s.o, p, kd); add({ id: nid(w), k: s.k, who: s.who, about: s.about, kin: s.kin, v: rng.int(0, 5), back: { k: s.k, o: s.o, day: s.day } }); } }
   const was = k.waiting.length, [lo, hi] = rules.table.fresh, room = Math.max(n, Math.min(rules.table.most, was + (hi ? rng.int(lo, hi) : 0)));
-  while (k.waiting.length < room) { const had = new Set(k.waiting.map((x) => x.who)), x = newcomer(c, pool.filter((p) => !had.has(p.id))); if (!x) break; add(x); }
+  while (k.waiting.length < room) {
+    const had = new Set(k.waiting.map((x) => x.who)), out = (l: Person[]) => l.filter((p) => !had.has(p.id)); let x: ReturnType<typeof newcomer>;
+    for (const pool of pools) if ((x = newcomer(c, out(pool), out(all)))) break;
+    if (!x) break; add(x);
+  }
   if (!k.waiting.length) return;
   if (k.waiting.length === was && !due.length && !spent) return warn();
   if (standIn.id !== undefined) return;
@@ -232,7 +263,7 @@ function gone(c: Ctx, x: Waiting) {
   const { w, rng } = c, k = cornerOf(w), p = P(w, x.who)!, b = P(w, x.about), d = CASE.get(x.k);
   k.waiting = k.waiting.filter((y) => y !== x);
   if (x.back) { remember(w, p.id, me(w).id, { kind: 'slight', act: 'table_missed', w: 3 }); return; }
-  const K = kinOf(w, x), t = d ? tell(d.gone, p, b, '', K) : x.k.startsWith('q:') ? tell(`{n} and {x} settled it between them, over ${quarrel(x.k)[0]}. {f} has a black eye, and {x} has two.`, p, b) : tell(fresh(c, 'left', LEFT), p, b);
+  const K = kinOf(w, x), t = d ? tell(d.gone, p, b, '', K) : x.k.startsWith('q:') ? tell(fresh(c, 'left.q', LEFT_IT), p, b, '', { q: quarrel(x.k)[0] }) : tell(fresh(c, 'left', LEFT), p, b);
   k.near.push({ d: w.day, t: own(w, t) }); if (k.near.length > 14) k.near.shift();
   remember(w, p.id, me(w).id, { kind: 'slight', act: 'table_missed', w: 6 }); moveSentiment(w, p.hood, me(w).outfitId, -1.2, 0); deed(w, { love: -1 });
   befalls(c, x.k, 'gone', p, P(w, x.kin));
@@ -257,7 +288,7 @@ export function courtAct(c: Ctx, id: number, key: string): string {
   if (k.seats <= 0) return 'It got late. You have time for three people in an evening, and you have seen three.';
   const cost = o.f.cost ? era(w, o.f.cost) : 0;
   if (cost > purse(w)) return `It would be ${$(cost)}, and you haven't got it.`;
-  const ok = rng.chance(chanceOf(w, o)), [good, bad] = o.out.split('||'), came = ok ? good : bad ?? good, text = own(w, tell(came, p, b, '', K)), m = ok ? 1 : 0.35;
+  const ok = rng.chance(chanceOf(w, o)), [good, bad] = o.out.split('||'), came = `${ok ? (o.ends ? fresh(c, `end.${o.key}`, o.ends) : good) : o.fails ? fresh(c, `not.${o.key}`, o.fails) : bad ?? good}${ok && o.plus ? ` ${fresh(c, `plus.${o.key}`, o.plus)}` : ''}`, text = own(w, tell(came, p, b, '', K)), m = ok ? 1 : 0.35;
   if (cost) spend(w, cost, `at the table, for ${nm(p)}`);
   if (o.f.gain) earn(w, era(w, o.f.gain), `at the table, from ${nm(p)}`);
   const a = Object.fromEntries(Object.entries(o.f.a).map(([q, n]) => [q, n! > 0 ? n! * m * 0.36 : n! * 0.36])) as Partial<Record<Axis, number>>;
@@ -295,14 +326,15 @@ const WANTS_OF: Record<Manner, (f: Fx) => number> = {
 /** The whole evening, left to go the way that he usually has it. */
 export function playTable(c: Ctx, m = mannerOf(c.w)): string {
   const { w } = c, k = cornerOf(w), out: string[] = [];
-  const want = (x: Waiting) => { const l = options(w, x).filter((o) => !o.free && era(w, o.f.cost) <= purse(w) * (m === 'open' ? 0.4 : 0.2)).map((o) => ({ o, n: WANTS_OF[m](o.f) * (0.6 + 0.4 * chanceOf(w, o)) })); return l.sort((a, b) => b.n - a.n)[0]; };
+  const want = (x: Waiting) => { const l = options(w, x).filter((o) => !o.free && (!o.f.cost || era(w, o.f.cost) <= purse(w) * (m === 'open' ? 0.4 : 0.2))).map((o) => ({ o, n: WANTS_OF[m](o.f) * (0.6 + 0.4 * chanceOf(w, o)) })); return l.sort((a, b) => b.n - a.n)[0]; };
   for (let i = 0; i < SEATS && k.seats > 0; i++) {
     const next = k.waiting.map((x) => ({ x, b: want(x) })).filter((q) => q.b).sort((a, b) => a.x.until - b.x.until || b.b.n - a.b.n)[0];
     if (!next) break;
-    const p = P(w, next.x.who)!, label = tell(next.b.o.label, p, P(w, next.x.about), '', kinOf(w, next.x)), r = courtAct(c, next.x.id, next.b.o.key);
-    out.push(`${nm(p)}. ${label.replace(/\.?$/, '.').replace(/\."\.$/, '."').replace(/([?!])"\.$/, '$1"')} ${r}`);
+    // what brought him, what was said to him, and what came of it. Where two of them quarrelled the last says what was said, and whoever sits in for him has it in his log
+    const p = P(w, next.x.who)!, a = about(w, next.x), label = next.b.o.key === 'both' && standIn.id === undefined ? '' : ` ${tell(next.b.o.label, p, P(w, next.x.about), '', kinOf(w, next.x)).replace(/\.?$/, '.').replace(/\."\.$/, '."').replace(/([?!])"\.$/, '$1"')}`, r = courtAct(c, next.x.id, next.b.o.key);
+    out.push(`${nm(p)}${a ? `, ${next.x.back ? 'back ' : ''}about ${a}` : ''}.${label} ${r}`);
   }
-  return out.length ? out.join('\n\n') : 'Nobody was seen. There was nothing there that could be done for the money.';
+  return out.length ? out.join('\n\n') : fresh(c, k.seats <= 0 ? 'spent' : 'nobody', k.seats <= 0 ? SPENT : NOBODY);
 }
 export const mannerWord = (w: World) => MANNERS[mannerOf(w)].label.toLowerCase();
 export const waitingCount = (w: World): { n: number; soon: boolean } => { const k = w.player.corner; return !k || k.seats <= 0 ? { n: 0, soon: false } : { n: k.waiting.length, soon: k.waiting.some((x) => x.until - w.day <= 32) }; };

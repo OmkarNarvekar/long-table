@@ -60,7 +60,7 @@ export function month(c: Ctx) {
   for (const k of Object.keys(h.said)) if (h.said[Number(k)].until <= w.day) delete h.said[Number(k)];
   if (l.o !== undefined && (!x || x.dissolved || !isPower(w, x) || (l.was && HOSTILE.has(l.k) && strength(w, x) < l.was * 0.62))) {
     const t = x ? say(anew(c, 'v2:linedone', LINE_DONE), { x: x.name }) : 'There\'s nobody left to do it to.'; if (HOSTILE.has(l.k) && (l.hits ?? 0) > 0) known(w, o, 7, 4);
-    tell(c, 'You said that you would', `${t}${l.hits ? ` Your people took something from them ${l.hits === 1 ? 'once' : `${l.hits} times`}.` : ''}`); jotHigh(w, t); h.line = { k: 'grow', since: w.day }; const r = headOf(w, o); if (r) r.line = { k: 'grow', since: w.day }; return;
+    tell(c, anew(c, 'v2:linedone:title', ['You said that you would', 'It has come to what you said']), `${t}${l.hits ? ` Your people took something from them ${l.hits === 1 ? 'once' : `${l.hits} times`}.` : ''}`); jotHigh(w, t); h.line = { k: 'grow', since: w.day }; const r = headOf(w, o); if (r) r.line = { k: 'grow', since: w.day }; return;
   }
   if (l.k === 'court' && x) { if (o.grudges) o.grudges[x.id] = Math.max(0, grudge(o, x) - 2); x.grudges && (x.grudges[o.id] = Math.max(0, grudge(x, o) - 4)); const b = boss(w, x); if (b && rng.chance(0.25)) remember(w, b.id, me(w).id, { kind: 'bond', act: 'v2_hams', w: 5, stack: 300 }); }
   if (l.k === 'quiet') { noise(w, o, 'jobs', -5); noise(w, o, 'rackets', -4); }

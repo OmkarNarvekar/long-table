@@ -11,7 +11,7 @@ import { KINDS } from './data/kinds';
 import { TIERS } from './data/tiers';
 import { fold } from './gangs';
 import type { Deal, PolicyKey } from './types';
-import { acts, anew, big, boss, cap, cred, era, free, hands, has, isAlive, known, lean, leads, lim, loyalty, me, members, mine, nid, note, noise, offers, officeOf, orgOf, orgs, P, pay, raise, skill, tell, v2, venuesOf, $, type Ctx, type Outfit, type Part, type Person, type World, type Z } from './kit';
+import { acts, anew, another, big, boss, cap, cred, era, free, hands, has, isAlive, known, lean, leads, lim, loyalty, me, members, mine, nid, note, noise, offers, officeOf, orgOf, orgs, P, pay, raise, skill, tell, v2, venuesOf, $, type Ctx, type Outfit, type Part, type Person, type World, type Z } from './kit';
 
 export const dealOf = (w: World, gang: number): Deal | undefined => v2(w).deals.filter((d) => d.gang === gang).sort((a, b) => DEPTH[b.depth] - DEPTH[a.depth])[0];
 const DEPTH = { paying: 0, record: 1, close: 2 } as const;
@@ -50,7 +50,7 @@ function monthly(c: Ctx) {
   for (const d of v.deals.slice()) {
     const g = w.outfits[d.gang], to = w.outfits[d.to], k = contact(w, d), gb = boss(w, g);
     // a deal belongs to the man who made it: if he is gone, it may go with him
-    if (d.capo !== undefined && k?.id !== d.capo) { d.capo = k?.rank === 'capo' ? k.id : undefined; d.leash = lim(d.leash - rng.int(8, 26)); if (hands(w, g)) tell(c, 'The man you dealt with', `Your man at ${to.name} is gone, and what he had promised you was in his head. ${k ? `You are to talk to ${nm(k)} from now on. ${He(k)} says that ${he(k)}'ll look into it.` : 'Nobody has said who you are to talk to now.'}`); }
+    if (d.capo !== undefined && k?.id !== d.capo) { d.capo = k?.rank === 'capo' ? k.id : undefined; d.leash = lim(d.leash - rng.int(8, 26)); if (hands(w, g)) tell(c, anew(c, 'v2:yourman:title', ['The man you dealt with', 'You\'ll be dealing with somebody else']), `${another(c, 'v2:yourman', [`Your man at ${to.name} is gone, and what he had promised you was in his head.`, `You rang ${to.name} and asked for your man, and somebody put a hand over the receiver. He's gone. Nothing that he told you was ever written down.`, `${cap(to.name)} sent a boy to say that your man there won't be coming any more. The boy didn't know what you'd been promised, and didn't want to.`])} ${k ? another(c, 'v2:yourman:next', [`You are to talk to ${nm(k)} from now on. ${He(k)} says that ${he(k)}'ll look into it.`, `It's ${nm(k)} now. ${He(k)} has your name down with the wrong initial.`, `${nm(k)} will see you instead. ${He(k)} has asked what you pay, and looked surprised at it.`]) : anew(c, 'v2:yourman:none', ['Nobody has said who you are to talk to now.', 'They\'ll let you know whom to see. They didn\'t say when.'])}`); }
     const due = Math.max(4, members(w, g).length * 6 + venuesOf(w, g).length * 40) * d.cut * (g.small ? 1 : 2);
     const paid = Math.min(Math.max(0, g.cash), due); g.cash -= paid; to.cash += paid * 0.6; if (k) { if (k.id === w.player.charId) pay(w, paid * 0.4, `from ${g.name}`); else k.wealth += paid * 0.4; }
     const many = k ? gangsOf(w, k).length : 0;
@@ -58,7 +58,7 @@ function monthly(c: Ctx) {
     if (hands(w, g) || hands(w, to) && k?.id === w.player.charId && d.leash > 25) continue;
     if (d.depth === 'paying' && d.leash > 66 && rng.chance(0.06)) d.depth = 'record';
     else if (d.depth === 'record' && d.leash > 76 && orgOf(w, g).tier <= 3 && rng.chance(0.05)) { d.depth = 'close'; d.war = true; }
-    if (d.leash < 18 && rng.chance(0.14) && !hands(w, g)) { drop(w, d); if (gb && k) remember(w, k.id, gb.id, { kind: 'betrayal', act: 'walked_out', w: 12 }); if (mine(w) === to) tell(c, 'One fewer', `${cap(g.name)} have stopped paying. ${gb ? `${nm(gb)} sent back the last man with his hat on backwards.` : ''}`); }
+    if (d.leash < 18 && rng.chance(0.14) && !hands(w, g)) { drop(w, d); if (gb && k) remember(w, k.id, gb.id, { kind: 'betrayal', act: 'walked_out', w: 12 }); if (mine(w) === to) tell(c, anew(c, 'v2:fewer:title', ['One fewer', 'They have stopped paying']), another(c, 'v2:fewer', [`${cap(g.name)} have stopped paying. ${gb ? `${nm(gb)} sent back the last man with his hat on backwards.` : 'The last man you sent came back without his hat.'}`, `${cap(g.name)} were to have paid on Friday. Your man came back with the envelope, and there was a button in it.`, `${cap(g.name)} don't pay any more. It's painted on their shutter, so that nobody has to go in and ask.`])); }
   }
   // the ones that answer to nobody look for somebody, and somebody looks for them
   for (const g of orgs(w, 2, 3)) {
@@ -124,7 +124,7 @@ function probation(c: Ctx) {
   const { w, rng } = c, v = v2(w);
   for (const n of v.newmen ?? []) {
     if (n.until > w.day && w.day - n.since > 700 && rng.chance(0.03)) { const p = P(w, rng.pick(n.men)); if (isAlive(p) && p.outfitId === n.outfit) { const b = boss(w, w.outfits[n.outfit]); if (b) remember(w, p.id, b.id, { kind: 'slight', act: 'made_wait', w: 9, stack: 400 }); } }
-    if (n.until <= w.day && mine(w)?.id === n.outfit) tell(c, 'They are one of us now', `The men who came over with ${n.name} have done their time on the bench. They vote, they can sit down, and one of them has already sat down in the wrong chair.`);
+    if (n.until <= w.day && mine(w)?.id === n.outfit) tell(c, 'They are one of us now', another(c, 'v2:bench', [`The men who came over with ${n.name} have done their time on the bench. They vote, they can sit down, and one of them has already sat down in the wrong chair.`, `It has been long enough. The men who came over with ${n.name} have keys and a vote now. One of them cried, and put it down to the smoke.`]));
   }
   v.newmen = (v.newmen ?? []).filter((n) => n.until > w.day);
 }

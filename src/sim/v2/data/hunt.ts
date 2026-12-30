@@ -22,10 +22,29 @@ export const UNHELPED = '{n} let you talk for an hour. Then he said that he hadn
 export const EARED = ['It cost you a bottle and most of an evening, and then somebody\'s nephew read you the list, moving his lips.', 'One of theirs owes one of yours for a dentist. That was enough.'];
 export const OWNED = ['You put it all on the table, and a bit over, and said that you hadn\'t known whose street it was. They looked at the money for a while, and at you for longer. Then somebody fetched a chair.'];
 
-export const NEVER = ['{n} has been given something else to do. {o} had the lock changed, and that was the end of it. Nobody ever knew.', '{o} have decided that it was somebody from out of town. {n} thinks so too. He has never been out of town.'];
-export const BLAMED = ['{o} have made up their minds. It was {b}. Four men went to see {v} about it on the way home from Mass. He\'ll walk by the summer. He told them that he didn\'t know what they were talking about, and he didn\'t.', '{n} gave {o} a name, and the name was {b}. {v} was on his own stairs when they found him, with a bag of oranges. He kept asking them which truck.'];
-export const AFTER = 'You\'re the only ones who know. It isn\'t the sort of thing that goes away.';
+export const NEVER = ['{n} has been given something else to do. {o} had the lock changed, and that was the end of it. Nobody ever knew.', '{o} have decided that it was somebody from out of town. {n} thinks so too. He has never been out of town.', '{n} wrote a list of nine names, and lost the list. {o} haven\'t asked about it since the races started.'];
+/** They have settled on somebody else. {v} is one of theirs, and {he} is {v}. */
+export const BLAMED = ['{o} have made up their minds. It was {b}. Four men went to see {v} about it on the way home from Mass. {He}\'ll walk again, in time. {He} told them that {he} didn\'t know what they were talking about, and {he} didn\'t.', '{n} gave {o} a name, and the name was {b}. {v} was on {his} own stairs when they found {him}, with a bag of oranges. {He} kept asking them what it was about.', 'It has been settled, over at {o}. It was {b}. They took {v} for a drive, very slowly, and {he} walked home from it without {his} shoes.', '{n} laid it all out on a table for {o}, with matches for the cars. Every match pointed at {b}. {v} was asked about it in an alley, and has two fingers in plaster.'];
+export const BLAMED_TITLES = ['They think it was {b}', 'It has been settled, and it was {b}', 'Somebody else has been blamed'];
+export const AFTER = ['You\'re the only ones who know. It isn\'t the sort of thing that goes away.', 'It was you, and nobody knows that but you and yours. It\'ll keep.', 'You sent some fruit round, without a card. It was as near as you could go to saying so.'];
 
 /** The things that a street says about a robbery, true or not. {o} is who they point at. */
 export const CLUES = ['Somebody saw a van turning round, and it was a van that {o} use for flowers.', 'One of {o} has paid off his tab in three bars.', 'A boy who sweeps for {o} asked what time the shop shut. That was on the Monday.', 'It was done with a car jack, and that\'s how {o} do it.', 'A man was whistling. There\'s a fellow in {o} who whistles.', '{o} were all at the pictures that night, all of them, and they\'ve kept the tickets.', 'The dog didn\'t bark. {o} know that dog.', 'Somebody\'s sister goes about with one of {o}, and she has a new coat.'];
-export const TAKEN = ['the money out of four tills', 'a delivery of cigarettes, and the man\'s handcart', 'nineteen coats, on their hangers', 'the week\'s takings, out of the ice box where everybody knew that they were'];
+export const TAKEN = ['the money out of four tills', 'a delivery of cigarettes, and the man\'s handcart', 'nineteen coats, on their hangers', 'the week\'s takings, out of the ice box where everybody knew that they were', 'eleven crates of oranges, and the scales', 'every radio in the repair shop, and the notes that said what was wrong with them', 'the collection for somebody\'s funeral, with the jar'];
+/** How he hears that his own street has been robbed. {t} is what they took, {h} where, {p} whoever brings it, if there's somebody to bring it. */
+export const ROBBED = {
+  titles: ['Somebody has robbed your street', 'It was your street this time', 'Somebody came in the night'],
+  told: [
+    'They took {t}. It was in {h}, while you were having your dinner. {p} came to tell you, still in {his} slippers. {He} didn\'t say that this is what {he} pays you for. {He} said that it looked like rain.',
+    '{p} was on your step at six in the morning, with a list. Somebody had been in {h}, and had taken {t}. {He} has written "stolen" at the top of the list, and underlined it.',
+    '"I didn\'t hear a thing," said {p}, and said it four times. What {he} didn\'t hear was somebody in {h} taking {t}.',
+    'There\'s a broken window in {h}, and {p} is standing in front of it with a broom, telling everybody who passes. They took {t}. {He} looked up at you, and went on sweeping.',
+    'It\'s all over {h} by now: somebody has been and taken {t}. {p} asked you, quite politely, what it is that {he} pays for.',
+  ],
+  alone: [
+    'They took {t}. It was in {h}, while you were having your dinner. Nobody has said that this is what they pay you for.',
+    'Somebody has been in {h}, and has taken {t}. You heard about it from the man who sells you your paper, and he had heard it from two others.',
+    'There was a broken window in {h} this morning, and {t} had gone. The whole street had seen the window. Nobody had seen anything else.',
+  ],
+  last: ['Everybody is waiting to see what you do. You can ask about it, on The Work page.', 'It wants asking about, and that\'s on The Work page.', 'They\'ll give you a few weeks to find out who it was. You can start on The Work page.'],
+};

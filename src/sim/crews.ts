@@ -3,12 +3,13 @@
 // Inside it, a made man has associates of his own (Person.pledge), who are won, asked for or taken from other soldiers, and lost the same way.
 // All of this is kept for the player's outfit alone: nobody could see it in a rival's, and it would be a month of sums for nothing.
 import { mindCap, seniorRank } from './minding';
+import { anew } from './again';
 import { YEAR } from './calendar';
 import type { CrewAim, CrewState, Outfit, Person, Venue, World } from './types';
 import { age, bumpGen, chron, ensureIndex, getRel, hatred, isAlive, isInside, loyalty, P, recompute, remember, skill, has, siblings, type Ctx } from './world';
 import { members } from './outfits';
 import { fundCovers, infl, onWeekly } from './kit';
-import { agree, Cap, first, He, he, his, nm } from './text';
+import { agree, Cap, first, He, he, him, his, nm } from './text';
 import { startOp } from './ops';
 import { outNow } from './out';
 
@@ -534,22 +535,32 @@ export function standUp(c: Ctx, wr: { victim: number; by: number }, by: Person, 
   if (!v || !t || !isAlive(v) || !isAlive(t)) return 'It settled itself before anybody could get to it.';
   const you = by.id === w.player.charId;
   const who = you ? 'You' : first(by);
+  /** The player hears of it whoever answered for him, and not twice in the same words: a line is known by its place, as the names change. */
+  const told = (key: string, ...all: string[]) => (w.player.auto ? all[0] : all[anew(c, `stood:${key}`, all.map((_, i) => i))]);
   const ease = (k: number) => { const r = getRel(w, v.id, t.id); if (r) { for (const m of r.mems) if (m.kind === 'wound' || m.kind === 'humiliation') m.w *= k; recompute(r); } };
   const grateful = (n: number) => { if (v.id !== by.id) remember(w, v.id, by.id, { kind: 'debt', act: 'answered_for', w: n }); };
   if (how === 'nothing') {
     bump(w, lead, -6);
     if (v.id !== by.id) remember(w, v.id, by.id, { kind: 'slight', act: 'left_to_it', w: 6 });
-    return `${who} let it go. ${first(v)} sat at the end of the bar that week with ${his(v)} coat on, and the others looked at their cards.`;
+    return told('nothing',
+      `${who} let it go. ${first(v)} sat at the end of the bar that week with ${his(v)} coat on, and the others looked at their cards.`,
+      `Nothing was done. Somebody bought ${first(v)} a drink, and then somebody else did, and nobody told ${him(v)} what for.`,
+      `“These things happen.” ${first(v)} said yes, they do, and went home early. Two of the others walked ${him(v)} to the corner, which they never do.`);
   }
   const pull = skill(by, 'presence') * 0.03 + tightOf(w, v) / 250 + (by.standing - t.standing) / 250;
   if (how === 'money') {
     const amt = wrongPrice(w, t);
     if (t.wealth >= amt && rng.chance(clamp(0.35 + pull, 0.2, 0.92))) {
       t.wealth -= amt; v.wealth += amt; ease(0.45); grateful(9); bump(w, lead, 4);
-      return `${first(t)} paid. $${amt.toLocaleString()}, in tens, in an envelope from the gas company. ${first(v)} counted it twice in front of everybody.`;
+      return told('paid',
+        `${first(t)} paid. $${amt.toLocaleString()}, in tens, in an envelope from the gas company. ${first(v)} counted it twice in front of everybody.`,
+        `$${amt.toLocaleString()} came round on a Wednesday with ${first(t)}'s compliments. ${first(v)} has bought a coat with it, and wears it past ${first(t)}'s door.`,
+        `${first(t)} argued about the number, and then about the day, and then paid $${amt.toLocaleString()}. ${first(v)} said that it had stopped hurting before ${he(v)} got to the end of the pile.`);
     }
     bump(w, lead, 1); grateful(4);
-    return `${who} asked ${nm(t)} for $${amt.toLocaleString()} and got a long story about a sick aunt. ${first(v)} heard that somebody asked, anyway.`;
+    return told('unpaid',
+      `${who} asked ${nm(t)} for $${amt.toLocaleString()} and got a long story about a sick aunt. ${first(v)} heard that somebody asked, anyway.`,
+      `${nm(t)} sent back a dollar, folded very small. ${first(v)} has it pinned up over the coffee pot. ${He(v)} says ${he(v)} is glad somebody asked.`);
   }
   if (how === 'table') {
     if (rng.chance(clamp(0.4 + pull, 0.25, 0.94))) {
@@ -557,10 +568,15 @@ export function standUp(c: Ctx, wr: { victim: number; by: number }, by: Person, 
       const back = getRel(w, t.id, v.id);
       if (back) { for (const m of back.mems) if (m.kind === 'wound' || m.kind === 'humiliation' || m.kind === 'slight') m.w *= 0.6; recompute(back); }
       grateful(8); bump(w, lead, 4);
-      return `They sat down in a back room over a plate of cold cuts, ${first(v)} on one side and ${first(t)} on the other. ${first(t)} said ${he(t)} was sorry, to the salami mostly. It counted.`;
+      return told('sat',
+        `They sat down in a back room over a plate of cold cuts, ${first(v)} on one side and ${first(t)} on the other. ${first(t)} said ${he(t)} was sorry, to the salami mostly. It counted.`,
+        `It took two hours and a pot of coffee. ${first(t)} said that ${he(t)} had been having a bad week. ${first(v)} said that ${he(v)} had too, since Tuesday. They shook on it.`,
+        `${first(t)} came, and brought cake, and nobody touched the cake until ${he(t)} had said it. Then ${first(v)} cut it, and gave ${him(t)} the end piece.`);
     }
     bump(w, lead, 1); grateful(4);
-    return `${nm(t)} never came to the table. The cold cuts went home in wax paper with ${first(v)}, who at least got asked.`;
+    return told('alone',
+      `${nm(t)} never came to the table. The cold cuts went home in wax paper with ${first(v)}, who at least got asked.`,
+      `There were three chairs, and one of them stayed empty till closing. ${nm(t)} sent word that ${he(t)} had a cold. ${first(v)} said ${he(v)} would have liked to see it.`);
   }
   // men: a scuffle, and never more than that
   const crew = lead !== undefined ? crewMen(w, lead).filter((x) => x.id !== v.id && x.id !== w.player.charId && !isInside(w, x)) : [];
@@ -568,7 +584,10 @@ export function standUp(c: Ctx, wr: { victim: number; by: number }, by: Person, 
   t.health = Math.max(5, t.health - rng.int(2, 8));
   remember(w, t.id, hand.id, { kind: 'wound', act: 'scuffled', w: 8 });
   ease(0.4); grateful(10); bump(w, lead, 6);
-  return `${nm(hand)} found ${nm(t)} outside a barber's with the towel still round ${his(t)} neck. ${He(t)} lost a tooth and the argument. ${first(v)} has the towel.`;
+  return told('men',
+    `${nm(hand)} found ${nm(t)} outside a barber's with the towel still round ${his(t)} neck. ${He(t)} lost a tooth and the argument. ${first(v)} has the towel.`,
+    `${nm(hand)} waited in ${nm(t)}'s own hallway, behind the pram. Climbing the stairs had taken longer. ${He(t)} has been telling people that it was the banister.`,
+    `${nm(t)} was coming out of a diner with a toothpick in ${his(t)} mouth. ${nm(hand)} took the toothpick out first. ${first(v)} wanted to know every bit of it, and then wanted to hear it again.`);
 }
 
 function npcAnswer(c: Ctx, k: Person): Answer {
@@ -621,7 +640,7 @@ export function crewsMonthly(c: Ctx, month: number) {
     const all = aimChoices(w, mineLead!);
     const cool = all.find((a) => a.kind === 'cool');
     const pick = cool && rng.chance(0.6) ? cool : rng.pick(all);
-    if (mineLead === pl.id) { if (w.day - (w.player.marks?.aim ?? -999) > 170) { (w.player.marks ??= {}).aim = w.day; crewHooks.raise?.(c, 'crew_aim', { lead: pl.id }); } }
+    if (mineLead === pl.id) { if (w.day - (w.player.marks?.aim ?? -999) > 170 && crewMen(w, pl.id).some((x) => x.id !== pl.id && !isInside(w, x))) { (w.player.marks ??= {}).aim = w.day; crewHooks.raise?.(c, 'crew_aim', { lead: pl.id }); } }
     else {
       s.aim = pick;
       const k = w.people[mineLead!];

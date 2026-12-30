@@ -8,7 +8,7 @@ import { Turn } from './turn';
 import { houseMembers, hoursLeft, isAlive, isJailed, noHours, spendHours, type Ctx } from '../world';
 import { members } from '../outfits';
 import type { Thread, World } from '../types';
-import { ARCS, close, live, me, say, threadsOf } from './kit';
+import { alive, ARCS, close, live, me, say, tellAgain, threadsOf } from './kit';
 import './ladder';
 import './place';
 import './rivalry';
@@ -61,8 +61,8 @@ export function threadsMonthly(c: Ctx) {
 /** The oath and the race are what the player waits on, so a stale state (an old save, a letter lost from the Director) is put right here:
  *  a turn dated further off than any stage lasts is brought to today, and a letter the Director has kept for a month is let go. */
 function repair(w: World, t: Thread) {
-  // (the wait for the date is the one stage that is meant to be long: without the exception it wrote the same letter every few weeks)
-  if (t.next > w.day + (t.stage === 'wait' ? 245 : 60)) t.next = w.day;
+  // (the oath's stages are meant to be long: a man told to let them come to him waits months, and a shorter limit wrote him the same letter within the week)
+  if (t.next > w.day + (t.kind === 'oath' ? 245 : 60)) t.next = w.day;
   const held = w.director?.held;
   if (held) { const i = held.findIndex((h) => h.kind === 'thread_beat' && h.ctx.th === t.id && w.day - h.day > 30); if (i >= 0) held.splice(i, 1); }
 }
@@ -98,7 +98,9 @@ function threadsPass(c: Ctx, ladderOnly = false) {
       if ((asked >= 1 && t.heat < 60 && !rung(t)) || asked >= 2 || (!rung(t) && director.full(w))) { t.next = w.day + rng.int(8, 20); continue; }
       asked++;
       t.next = w.day + 40;   // if the letter is answered, the story sets its own next day
-      raise(c, 'thread_beat', { th: t.id, st: t.stage, a: t.a, b: t.b ?? -1, who: t.c ?? -1, art: b.art, stamp: b.stamp, ...(rung(t) ? { rung: 1 } : {}) });
+      tellAgain(w, t);
+      // a third man who has died since is nobody in it: with his name on it the letter was thrown away every time, and the story stood still for years
+      raise(c, 'thread_beat', { th: t.id, st: t.stage, a: t.a, b: t.b ?? -1, who: alive(w.people[t.c ?? -1]) ? t.c! : -1, art: b.art, stamp: b.stamp, ...(rung(t) ? { rung: 1 } : {}) });
       continue;
     }
     if (b.me) { t.next = w.day + 20; continue; }   // the player is away or inside: it waits for him

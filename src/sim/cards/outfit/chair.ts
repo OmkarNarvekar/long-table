@@ -10,7 +10,7 @@ import type { Person } from '../../types';
 import { Bond, Dread, Esteem, Owes } from '../results';
 import { addWords, speak } from '../say';
 import type { Stage } from '../stage';
-import { Desk, letter, Named, Somebody, usual, Whoever } from './kit';
+import { Desk, letter, men, Named, Somebody, usual, Whoever, years } from './kit';
 
 const lost = (s: Stage): Person[] => lostClaimants(s.c, s.x as Record<string, number | string>);
 const mine = (s: Stage) => s.n('boss') === s.you.id;
@@ -55,15 +55,28 @@ function blame(s: Stage) {
 }
 const skimFound = letter('skim_found', 'THE ENVELOPES', 'envelope', {
   cast: { boss: new Somebody(), scape: new Later() },
-  title: `{boss.name} knows`,
-  words: `A man you know from the club leans in over the cards and says {boss.full} has been counting your envelopes twice. Twice! {boss.He} has not said a word to you about it. You would pay a hundred dollars to be shouted at.`,
+  title: [`{boss.name} knows`, `Counted twice`, `Short on Friday`],
+  words: [
+    `A man you know from the club leans in over the cards and says {boss.full} has been counting your envelopes twice. Twice! {boss.He} has not said a word to you about it. You would pay a hundred dollars to be shouted at.`,
+    `Your envelope has come back down the stairs with a pencil line under the figure. There's no note with it. {boss.full} has been over the others too, says the boy who carried it, but yours is the only one where {boss.he} used a ruler.`,
+    `{boss.full} asks how trade is, and you say that it's slow. {boss.He} says that it must be, and tells you to the dollar how slow. Then {boss.he} asks somebody else about the ball game.`,
+    `There's a new man on your corner with a notebook, and he counts well. By Thursday you know whose he is. {boss.full} hasn't said a word about your envelopes, and has asked twice this week if you're eating enough.`,
+  ],
   answers: {
     repay: {
       say: `"Here. What was short, and the same again on top."`, hint: `Costs $1,500. Buys some of the trust back.`,
       does: [(s) => { const r = rel(s.w, s.p('boss')!.id, s.you.id); s.you.wealth -= 1500; for (const m of r.mems) if (m.act === 'skimmed') m.w *= 0.4; recompute(r); }],
-      ends: `{boss} put the envelope in {boss.his} coat without counting it, and asked after your mother.`,
+      ends: [
+        `{boss} put the envelope in {boss.his} coat without counting it, and said that it was cold for the time of year.`,
+        `{boss} counted it in front of you, to the last note, and told you to take a cab home, because of the weather.`,
+        `“These things get mislaid,” said {boss}. {boss.He} looked at you until you had agreed.`,
+      ],
     },
-    wait: { say: `"I say nothing. Maybe {boss.he} forgets."`, hint: `Maybe {boss.he} will let it go. Maybe.`, ends: `You waited. Every time the phone rang you counted to three before you picked it up.` },
+    wait: { say: `"I say nothing. Maybe {boss.he} forgets."`, hint: `Maybe {boss.he} will let it go. Maybe.`, ends: [
+      `You waited. Every time that somebody knocked you counted to three before you went to the door.`,
+      `Nobody has said anything, and you have started to sit where you can see the stairs.`,
+      `{boss} passed you the bread on Sunday and held on to the basket a little.`,
+    ] },
     blame: {
       say: `"(Cunning) Somebody on the crew has been dipping, boss. I have been meaning to say."`, hint: `Someone else will pay for it. You will know who.`,
       if: (s) => skill(s.you, 'cunning') >= 11,
@@ -81,10 +94,13 @@ const skimFound = letter('skim_found', 'THE ENVELOPES', 'envelope', {
 const newBoss = letter('new_boss', 'THE TABLE', 'table', {
   domain: 'notices',
   cast: { boss: new Somebody(), dead: new Named(), lost: new NotePart(() => '', true) },
-  title: [[mine, `The chair is yours`], [theirs, `{boss.name} takes the chair`]],
+  title: [[mine, `The chair is yours`], [mine, `The head of the table`], [theirs, `{boss.name} takes the chair`], [theirs, `A new voice at the table`]],
   words: [
     // the chair came to the player: nobody kisses anybody's ring but theirs
     [mine, `{dead.full} is in the ground, the lunch is eaten, and the table has given the chair to you. {ofstood} Every man in the outfit is doing his arithmetic, and some of them are doing it out loud. You have the head of the table now, and everything that goes with it, including a chair that wobbles.`],
+    [mine, `They've moved {dead.full}'s glasses, and left the rest of the desk to you. {ofstood} There are eleven keys and nobody knows what four of them open. Everybody who comes in says your name with something in front of it, and waits to see if you'll sit down.`],
+    [theirs, `At the lunch after the funeral nobody would sit in {dead.full}'s chair. Then {boss.full} came in out of the rain and sat in it, and asked what everybody was looking at. That's the new boss. People are going up one at a time to say how glad they are.`],
+    [theirs, `The flowers for {dead.full} are still in the hall, and somebody has turned the cards round so that they'll do for {boss.full}. {boss.He} has the chair from today. There's a line of people waiting to shake {boss.his} hand, and somebody at the door is writing down who came.`],
     [theirs, `{dead.full} is in the ground and {boss.full} sits at the head of the table, already complaining about the chair. Every man in the outfit is doing his arithmetic. So are you.`],
   ],
   answers: {
@@ -113,8 +129,12 @@ const outfitBoss = new Whoever(({ w }) => { const p = w.people[w.player.charId],
 const promoted = letter('promoted', 'THE TABLE', 'table', {
   domain: 'notices',
   cast: { seat: new NotePart(() => 'capo'), over: outfitBoss },
-  title: `Made {seat}`,
-  words: `They told you at the table, in front of everybody, between the pasta and the fruit. {seat}. Men who would not look at you last year are buying you coffee, and one of them wants to ask about his cousin.`,
+  title: [`Made {seat}`, `Your new seat`],
+  words: [
+    `They told you at the table, in front of everybody, between the pasta and the fruit. {seat}. Men who would not look at you last year are buying you coffee, and one of them wants to ask about his cousin.`,
+    `Your chair has been moved. It's nearer the top by the width of three people, and somebody has put a cushion on it. {seat}, they tell you, and pour. The three people say that they're very pleased.`,
+    `“{seat},” somebody says in the doorway, and it takes you a moment to see that it's you. By the coat stand two men are already arguing about which of them always said so.`,
+  ],
   answers: { ok: { say: `[over? "Thank {over.him}, and mean it."|"Thank them, and mean it."]` } },
 });
 
@@ -137,15 +157,20 @@ const made = letter('made', 'THE OATH', 'church', {
 
 const passedOver = letter('passed_over', 'THE TABLE', 'table', {
   cast: { chosen: new Somebody(), seat: new NotePart(() => 'capo') },
-  title: `Passed over`,
-  words: `{chosen.full} got it. [seat:made? The oath, the card, the pin.|The {seat}'s seat.] You waited longer. Everybody at the table knows you waited longer, and a couple of them are being very kind about it, which is worse.`,
+  title: [`Passed over`, `{chosen.full} got it`, `Not this year`],
+  words: [
+    `{chosen.full} got it. [seat:made? The oath, the card, the pin.|The {seat}'s seat.] You waited longer. Everybody at the table knows you waited longer, and a couple of them are being very kind about it, which is worse.`,
+    [men('you', 'chosen'), `You had bought a tie for it. [seat:made? They gave {chosen.full} the oath instead|They gave {chosen.full} the {seat}'s seat instead], and the tie is on {chosen.him}, because {chosen.he} had come without one and you were asked.`],
+    `Somebody reads out a name before the soup, and it's {chosen.full}. [seat:made? {chosen.He} takes the oath tonight.|{chosen.He} is {seat} from tonight.] You clap as long as everybody else does. The man next to you moves the knives a little further off, for a joke.`,
+    [[men('you'), years(1920, 1966)], `You heard it from the hat-check girl. [seat:made? {chosen.full} is to be made|{chosen.full} is the new {seat}], and she thought that you knew. She has given you back your hat and somebody else's gloves.`],
+  ],
   answers: {
     congratulate: {
       say: `"Congratulations, {chosen}. Well deserved."`, hint: `Grace. It costs nothing you can see.`,
       does: [new Esteem('chosen', 'spoke_for', 8), (s) => { const r = rel(s.w, s.you.id, s.p('chosen')!.id); for (const m of r.mems) if (m.act === 'passed_over') m.w *= 0.6; recompute(r); }],
-      ends: ``,
+      ends: [`{chosen} thanked you, and looked to see if you meant it.`, `{chosen} said that it should have been you. {chosen.He} said it where nobody else could hear.`, `You shook hands. {chosen.His} was wet.`],
     },
-    nothing: { say: `"Say nothing."`, hint: `It goes into the book in your head.`, ends: `` },
+    nothing: { say: `"Say nothing."`, hint: `It goes into the book in your head.`, ends: [`Everybody saw that you said nothing.`, `You finished what was on your plate, and then what was on the plate next to it.`, `You were home early. You hung your coat up very carefully.`] },
   },
   auto: 'nothing',
 });
