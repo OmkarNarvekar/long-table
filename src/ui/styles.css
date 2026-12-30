@@ -1710,7 +1710,11 @@ main.page > *:nth-child(2) { animation-delay: .04s; } main.page > *:nth-child(3)
 .corner-tabs button.on { color: var(--ink); border-bottom-color: var(--blood); }
 .corner-tabs button:focus-visible, .corner-hoods button:focus-visible { outline: 2px solid var(--blood); outline-offset: -3px; }
 .corner-scene { margin: 0; border: 1px solid var(--rule-2); background: #1c2028; }
-.corner-scene .scene { display: block; width: 100%; height: clamp(220px, 32vw, 390px); }
+.corner-scene .scene { display: block; width: calc(100% * var(--long, 1)); height: auto; max-width: none; }
+.scene-box { position: relative; } .scene-pan { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #57503f #1c2028; }
+.scene-step { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 60px; border: 1px solid #57503f; background: #0d0c0a; color: #ebe3d1; font: 30px/1 var(--serif); cursor: pointer; } .scene-step.l { left: 0; } .scene-step.r { right: 0; } .scene-step:hover, .scene-step:focus-visible { border-color: #e3b75a; color: #e3b75a; outline: none; }
+.door-card { background: var(--card); border-top: 1px solid var(--rule-2); padding: 10px 14px; position: relative; } .door-card .venue { border: 0; padding: 0; margin: 0; background: none; } .door-card p { margin: 6px 0 0; } .door-card .door-do { display: flex; gap: 14px; align-items: center; margin-top: 10px; }
+.envelope { animation: envelope 7s linear infinite; } @keyframes envelope { from { offset-distance: 0%; } to { offset-distance: 100%; } } .envelope { offset-rotate: 0deg; } @media (prefers-reduced-motion: reduce) { .envelope { display: none; } }
 .corner-scene .door { cursor: pointer; } .corner-scene .door:hover > rect:first-child, .corner-scene .door:focus-visible > rect:first-child { stroke: #e3b75a; stroke-width: 3; } .corner-scene .door:focus { outline: none; }
 .corner-scene figcaption { display: flex; gap: 16px; align-items: center; justify-content: space-between; background: var(--card); border-top: 1px solid var(--rule-2); padding: 8px 14px; font-size: 16px; line-height: 1.35; }
 .corner-years { display: flex; gap: 8px; align-items: center; font-family: var(--type); flex: 0 0 auto; } .corner-years input { width: 150px; accent-color: var(--blood); min-height: 32px; }
@@ -1740,7 +1744,7 @@ main.page > *:nth-child(2) { animation-delay: .04s; } main.page > *:nth-child(3)
 .nightcard .night-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .nightcard .pot { font-family: var(--type); font-size: 30px; color: var(--blood); } .night-text { font-size: 21px; line-height: 1.42; min-height: 88px; } .night-risk { margin: 14px 0; display: grid; gap: 5px; } .nightcard .foot { display: flex; justify-content: space-between; gap: 10px; } .nightcard .foot .btn { min-height: 46px; flex: 1; } .nightcard .op-bar { display: block; } .nightcard .op-bar i { background: var(--blood); }
 .scout { margin-bottom: 8px; }
 @media (max-width: 760px) {
-  .corner-scene .scene { height: 236px; } .corner-scene figcaption { flex-direction: column; align-items: stretch; gap: 6px; } .corner-years input { flex: 1; width: auto; }
+  .corner-scene .scene { height: 236px; width: auto; } .corner-scene figcaption { flex-direction: column; align-items: stretch; gap: 6px; } .corner-years input { flex: 1; width: auto; }
   .corner-tabs button { padding: 8px 10px; font-size: 16.5px; } .corner .desks { grid-template-columns: minmax(0, 1fr); } .env > div { grid-template-columns: 1fr; gap: 2px; }
 }
 .room-usual { display: inline-flex; gap: 8px; align-items: center; margin: 0 10px; }

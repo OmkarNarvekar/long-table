@@ -7,6 +7,7 @@ import type { RaidView } from '../../sim/corner/raids';
 import { Fold, Hover, Loading, money, PersonLink, useNav } from '../components';
 import { useQuery } from '../hooks';
 import { sim } from '../client';
+import { READS } from '../DoorCard';
 import { StreetScene } from '../StreetScene';
 import { Choices, Desk } from './Law';
 import { RacketsBody } from './Rackets';
@@ -51,9 +52,9 @@ export function CornerScreen() {
       )}
       <figure className="corner-scene">
         <StreetScene hood={v.hood} name={h.name} year={past?.y ?? v.street.year} month={past ? undefined : v.street.month} look={past?.s ?? v.street.look} heat={past ? 0 : v.street.heat} nick={past ? undefined : v.name.nick} table={v.hood === v.table && !past}
-          places={past ? v.street.places.map((p, i) => ({ ...p, raid: false, shut: false, yours: v.street.places.filter((q) => q.yours).indexOf(p) >= 0 && i < (past.s[4] ?? 0) })) : v.street.places} on={tab === 'rackets' ? venue : undefined} onPick={pick} />
+          places={past ? v.street.places.map((p, i) => ({ ...p, raid: false, shut: false, yours: v.street.places.filter((q) => q.yours).indexOf(p) >= 0 && i < (past.s[4] ?? 0) })) : v.street.places} on={tab === 'rackets' ? venue : undefined} onPick={pick} doors={past ? undefined : v.street.doors} />
         <figcaption>
-          <span><b>{h.name}</b>{past ? `, as it was in ${past.y}` : `. ${caption(v)}`}</span>
+          <span><b>{past ? h.name : <Hover tip={READS}>{h.name}</Hover>}</b>{past ? `, as it was in ${past.y}` : `. ${caption(v)}`}</span>
           {v.street.years.length > 1 && (
             <label className="corner-years"><Hover tip="Your street is kept once a year. Slide back to see what it was before you, and after."><span>{past?.y ?? v.street.year}</span></Hover>
               <input type="range" min={0} max={v.street.years.length} value={past ? v.street.years.indexOf(past) : v.street.years.length} aria-label="Look back" onChange={(e) => setYear(v.street.years[Number(e.target.value)]?.y)} /></label>
