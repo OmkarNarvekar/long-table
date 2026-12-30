@@ -313,7 +313,7 @@ export const MANUSCRIPT = new Vigil('memoir', {
     const { beat } = s.v, lost_ = ['lostpage', 'chair', 'chair2'].includes(beat), cur = s.x.cur === undefined ? undefined : Number(s.x.cur), over = !!s.v.end, order = String(s.x.order ?? '').split(',').filter(Boolean).map(Number);
     // a page as it lies there: what's typed on it, and whatever he has done to it since
     const sheet = (i: number) => { const typed = typedOn(s, i), how = String(s.x[`d${i}`] ?? ''); return { n: Number(s.x[`n${i}`]), typed, how, margin: String(s.x[`m${i}`] ?? ''), rung: s.x[`q${i}`] === 'yes' || s.x.rung === i, cuts: how === 'struck' || how === 'mine' ? cuts(s, i, typed, how) : [] }; };
-    const lostly = { n: Number(s.x.of) - 6, typed: s.say(`I was with {lost.name} at the end. I had hold of {lost.his} hand. {lost.He} asked me what time it was, and I told {lost.him}.`), how: s.x.his_ === 'mine' ? 'mine' : s.x.his_ === 'struck' ? 'struck' : '', margin: s.x.his_ === 'mine' ? 'Nobody was.' : '', rung: s.seen('chair'), cuts: s.x.his_ === 'struck' ? [[0, 999]] : [], goose: s.x.heard === 'yes' };
+    const lostly = { n: Number(s.x.of) - 6, typed: s.say(`I was with {lost.name} at the end. I had hold of {lost.his} hand. {lost.He} asked me what time it was, and I told {lost.him}.`), how: s.x.his_ === 'mine' ? 'mine' : s.x.his_ === 'struck' ? 'struck' : '', margin: s.x.his_ === 'mine' ? 'Nobody was.' : '', rung: s.seen('chair'), cuts: s.x.his_ === 'struck' ? [[0, 999]] : [], goose: s.x.heard === 'yes', alone: true };
     const on = lost_ ? 'lost' : ['page', 'rung', 'tired', 'sleepy'].includes(beat) ? 'page' : beat === 'index' ? 'index' : beat === 'write' ? 'last' : beat === 'dawn' ? 'dawn' : cur === undefined ? 'title' : 'done';
     return {
       at: s.at, on: over ? 'over' : on, of: Number(s.x.of), left: undone(s).length, pile: order.map(sheet), sheet: on === 'lost' ? lostly : cur === undefined ? undefined : sheet(cur), lost: s.x.his_ === undefined ? undefined : lostly,
@@ -413,7 +413,7 @@ function rest(q: Stage) {
   s.x.left_ = s.g('his') >= 75 ? 'most' : s.g('his') < 40 ? 'little' : 'some'; s.x.jury_ = s.g('jury') >= 70 ? 'red' : 'no'; if (s.x.jury_ === 'red') s.mark(`If anybody ever reads it aloud in a courtroom, they won't need long.`);
   if (s.x.left_ === 'most' && s.v.end !== 'burnt') s.mark(`{captain.He} says that there are nine other pages. {captain.He} hasn't said who has seen them, and it's nobody.`);
   if (s.x.his_ === 'kept') s.mark(`You know where {captain.name} was at six o'clock, in {lost_year}, and {lost.first}'s people don't.`);
-  if (s.x.out_ === 'read') s.mark(`{out.name} is telling people about a wet night and a locked gate. It isn't in there.`); if (s.x.out_ === 'no') s.mark(`{out.name} isn't in it.`);
+  if (s.x.out_ === 'read') s.mark(`{out.name} is telling people about a wet night and a locked gate. It isn't in there.`); if (s.x.out_ === 'no' && s.x.his_ !== 'put') s.mark(`{out.name} isn't in it.`);
   const cap = s.p('captain'); if (cap && isAlive(cap) && Number(s.x.calls) >= 3) { cap.health = Math.max(5, cap.health - 12); s.mark(`{captain.He} was on the telephone for half the night, and {captain.he} hasn't the breath for it.`); }
   if (s.x.as_credit === 'left') { const who = s.w.people[Number(s.x.who_credit ?? -1)]; if (who && isAlive(who)) remember(s.w, who.id, s.you.id, { kind: 'esteem', act: 'v2_mm_line', w: 4 }); }
 }
