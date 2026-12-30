@@ -1,9 +1,9 @@
 // What whoever brings the outfit's letters says about them.
-import { petitionsFor } from '../../sim/family';
+import { petitionOf, type Petition, type PetitionKind } from '../../sim/family';
 import { seatsOf } from '../../sim/seats';
-import { age, isAlive, type Ctx } from '../../sim/world';
+import { age, isAlive, remember, type Ctx } from '../../sim/world';
 import type { Cast } from '../../sim/director';
-import type { Person } from '../../sim/types';
+import type { Outfit, Person } from '../../sim/types';
 
 const others = (c: Ctx, p: Person, ok: (q: Person) => boolean = () => true) => Object.values(c.w.people).filter((q) => isAlive(q) && q.id !== p.id && age(c.w, q) >= 18 && ok(q));
 const mates = (c: Ctx, p: Person) => others(c, p, (q) => p.outfitId !== null && q.outfitId === p.outfitId);
@@ -11,6 +11,9 @@ const one = (c: Ctx, all: Person[]) => (all.length ? c.rng.pick(all) : undefined
 const bossOf = (c: Ctx, p: Person) => (p.outfitId === null ? undefined : c.w.people[c.w.outfits[p.outfitId].boss ?? -1]);
 const dead = (c: Ctx, p: Person) => one(c, Object.values(c.w.people).filter((q) => q.died !== undefined && q.id !== p.id));
 const rival = (c: Ctx, p: Person) => one(c, Object.values(c.w.outfits).filter((o) => o.id !== p.outfitId) as never) as unknown as { id: number } | undefined;
+
+const ASKED: PetitionKind[] = ['dispute', 'sanction', 'marry_out', 'widow', 'made', 'loan', 'complaint', 'retire', 'boy', 'apart', 'ease', 'sorry', 'out'];
+let step: Outfit | undefined;
 
 export const BROUGHT: Record<string, (c: Ctx, p: Person, n: number) => Cast | undefined> = {
   skim_found: (c, p) => { const b = bossOf(c, p); return b && b.id !== p.id && isAlive(b) ? { boss: b.id } : undefined; },
@@ -25,14 +28,24 @@ export const BROUGHT: Record<string, (c: Ctx, p: Person, n: number) => Cast | un
   notice: () => ({ title: 'A split', text: 'Everyone at the club is counting who is left.' }),
   op_result: () => ({ title: 'A shakedown', text: 'The man paid, and asked for a receipt.' }),
   petition: (c, p, n) => {
-    const o = p.outfitId === null ? undefined : c.w.outfits[p.outfitId];
+    const o = p.outfitId === null ? undefined : c.w.outfits[p.outfitId], kind = ASKED[n % ASKED.length], round = Math.floor(n / ASKED.length);
+    if (step) step.small = undefined; step = undefined;
     if (!o) return undefined;
-    const want = ['dispute', 'sanction', 'marry_out', 'widow', 'made', 'loan', 'complaint'][n % 7];
-    let pet;
-    for (let i = 0; i < 6 && !pet; i++) pet = petitionsFor(c, o, 4).find((q) => q.kind === want && q.a !== p.id);
-    const m = mates(c, p), a = one(c, m), b = one(c, m.filter((q) => q.id !== a?.id)), v = one(c, c.w.venues as never) as unknown as { id: number };
-    pet ??= a && { kind: want, a: a.id, b: ['marry_out', 'made', 'loan'].includes(want) ? undefined : b?.id, venue: want === 'dispute' ? v.id : undefined, amount: want === 'loan' ? 1000 : undefined };
-    return pet && { outfit: o.id, kind: pet.kind, a: pet.a, b: pet.b ?? -1, venue: pet.venue ?? -1, amount: pet.amount ?? 0 };
+    // every third time it's four boys on a step, for the things that are asked there
+    if (round % 3 === 2 && ['loan', 'boy', 'ease', 'sorry', 'out'].includes(kind)) { o.small = true; step = o; }
+    let pet: Petition | undefined;
+    if (kind === 'sorry') { const a = one(c, mates(c, p)); if (a) { remember(c.w, p.id, a.id, { kind: 'slight', act: ['answered_back', 'skimmed', 'broke_word', 'caught_lying'][round % 4], w: 12 }); pet = { kind, a: a.id }; } }
+    else for (let i = 0; i < 6 && !pet; i++) { const q = petitionOf(c, o, kind); if (q && q.a !== p.id && q.b !== p.id) pet = q; }
+    // the ones that are rare enough to need some help
+    const m = mates(c, p), a = one(c, m);
+    if (!pet && a && kind === 'sanction') { const b = one(c, others(c, p, (q) => q.outfitId !== o.id && q.first !== a.first)); if (b) { remember(c.w, a.id, b.id, { kind: 'wound', act: 'slapped_public', w: 20 }); pet = { kind, a: a.id, b: b.id }; } }
+    if (!pet && kind === 'complaint') { const x = m.find((q) => q.rank === 'soldier' && q.capo !== undefined && q.capo !== o.boss && q.capo !== p.id && isAlive(c.w.people[q.capo])); if (x) pet = { kind, a: x.id, b: x.capo }; }
+    if (!pet) return undefined;
+    // how it went the last time, in turn
+    const marks = (c.w.player.marks ??= {}), last = [undefined, 'no', kind === 'loan' ? 'owes' : 'less', kind === 'loan' ? 'paid' : 'no'][round % 4];
+    if (last === 'no' || last === 'less') marks[`pt:${last}:${kind}:${pet.a}`] = c.w.day - 380 - n * 7;
+    if (last === 'owes') marks[`owes:h:${pet.a}`] = 500;
+    return { outfit: o.id, kind, a: pet.a, b: pet.b ?? -1, venue: pet.venue ?? -1, amount: step && kind === 'loan' ? 4 + n % 50 : pet.amount ?? 0, ...(pet.why ? { why: pet.why } : {}), ...(last ? { last } : {}) };
   },
   racket_given: (c, p) => { const v = c.rng.pick(c.w.venues), k = one(c, mates(c, p)); return { venue: v.id, capo: k?.id ?? -1 }; },
   faction_invite: (c, p) => faction(c, p),

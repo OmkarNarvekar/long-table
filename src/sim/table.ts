@@ -7,7 +7,7 @@ import type { Outfit, Person, Venue, World } from './types';
 import type { ActionView } from './viewtypes';
 import { age, chron, hoursFor, isAlive, isInside, isLawman, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from './world';
 import { members } from './outfits';
-import { aiRuling, booksOpen, crewOf, enlist, makeMan, petitionsFor, rulePetition } from './family';
+import { aiRuling, booksOpen, crewOf, enlist, loansBack, makeMan, petitionsForYou, rulePetition } from './family';
 import { atWar, declareWar, startOp, warsOf } from './ops';
 import { autoParts, MOVES, planMove } from './moves';
 import { claimVenue } from './street';
@@ -25,8 +25,9 @@ export function playerTable(c: Ctx, month: number) {
   if (!p || !isAlive(p) || p.outfitId === null) return;
   const o = w.outfits[p.outfitId];
   if (!o || o.dissolved) return;
+  loansBack(c, p);
   if (o.boss === p.id) {
-    for (const pet of petitionsFor(c, o, rng.chance(0.45) ? 2 : 1)) raise(c, 'petition', { outfit: o.id, kind: pet.kind, a: pet.a, b: pet.b ?? -1, venue: pet.venue ?? -1, amount: pet.amount ?? 0 });
+    for (const pet of petitionsForYou(c, o, rng.chance(0.45) ? 2 : 1)) raise(c, 'petition', { outfit: o.id, kind: pet.kind, a: pet.a, b: pet.b ?? -1, venue: pet.venue ?? -1, amount: pet.amount ?? 0, ...(pet.why ? { why: pet.why } : {}), ...(pet.last ? { last: pet.last } : {}) });
     o.lastTable = w.day;
     return;
   }
