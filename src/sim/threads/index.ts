@@ -8,7 +8,7 @@ import { Turn } from './turn';
 import { houseMembers, hoursLeft, isAlive, isJailed, noHours, spendHours, type Ctx } from '../world';
 import { members } from '../outfits';
 import type { Thread, World } from '../types';
-import { ARCS, close, live, me, say, tellAgain, threadsOf } from './kit';
+import { alive, ARCS, close, live, me, say, tellAgain, threadsOf } from './kit';
 import './ladder';
 import './place';
 import './rivalry';
@@ -99,7 +99,8 @@ function threadsPass(c: Ctx, ladderOnly = false) {
       asked++;
       t.next = w.day + 40;   // if the letter is answered, the story sets its own next day
       tellAgain(w, t);
-      raise(c, 'thread_beat', { th: t.id, st: t.stage, a: t.a, b: t.b ?? -1, who: t.c ?? -1, art: b.art, stamp: b.stamp, ...(rung(t) ? { rung: 1 } : {}) });
+      // a third man who has died since is nobody in it: with his name on it the letter was thrown away every time, and the story stood still for years
+      raise(c, 'thread_beat', { th: t.id, st: t.stage, a: t.a, b: t.b ?? -1, who: alive(w.people[t.c ?? -1]) ? t.c! : -1, art: b.art, stamp: b.stamp, ...(rung(t) ? { rung: 1 } : {}) });
       continue;
     }
     if (b.me) { t.next = w.day + 20; continue; }   // the player is away or inside: it waits for him
