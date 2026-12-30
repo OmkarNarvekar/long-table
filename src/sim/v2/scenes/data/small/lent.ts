@@ -16,7 +16,7 @@ import { seatsOf } from '../../../../seats';
 import { numberWord } from '../../../../text';
 import type { Person, World } from '../../../../types';
 import { age, ensureIndex, kinWord, P as at, remember } from '../../../../world';
-import { era, free, isAlive, me, mine, type Ctx } from '../../../kit';
+import { era, free, isAlive, me, mine, yearOf, type Ctx } from '../../../kit';
 import { by, single, stranger, sum } from '../../cast';
 import { Deed, Marks, runOf, Story, Then } from '../../kit';
 import { Dies, Jailed } from '../../results';
@@ -92,7 +92,7 @@ export const LENT = new Story('v2_s_lent', {
     lady: new PersonPart({ optional: true, sex: 'f', age: [48, 76], also: (p, { w }, so) => { const o = at(w, Number(so.old ?? -1)); return so.boot === 'body' && !!o && nobodyOfMine(w, p) && single(w, p) && p.houseId !== o.houseId && !kinWord(w, o, p) && other(w, p, so); } }),
     child: new PersonPart({ optional: true, age: [4, 11], also: (p, { w }, so) => so.boot === 'goat' && small(w, palOf(w, so))?.id === p.id }),
   },
-  later: { haul: new SumPart(({ w }) => Math.max(askedOf(w, me(w), 700), era(w, 180))), big: sum(260), small: sum(30) },
+  later: { haul: new SumPart(({ w }) => Math.max(askedOf(w, me(w), 700), era(w, 180 + 12 * Math.max(0, yearOf(w.day) - 1945)))), big: sum(260), small: sum(30) },
   doors: { boot: (s) => ({ judge: 'robe', dress: 'lace', money: 'sacks', body: 'chair', goat: 'sunday' } as Record<string, string>)[String(s.x.boot)] ?? 'gloves' },
   deeds: {
     married: marry('groom', 'bride'), love: marry('pal', 'bride'),
@@ -192,7 +192,7 @@ export const LENT = new Story('v2_s_lent', {
     // -------------------------------------------------------------- he'd promised to take an old friend home
     chair: {
       stamp: 'THE BOOT', art: 'car', mood: 'plain', size: 0.5, with: ['pal', 'old', 'wife', 'lady'], broken: 'gloves', title: 'It hadn\'t seemed right',
-      words: `{le_lead}\n\nIt's old {old.name}, in his good coat, with his hands folded. He's dead. It was his heart, {pal} says, at eleven o'clock last night, in the middle of a sentence, in {lady.name}'s armchair. He's been going there every Thursday for nineteen years. His wife thinks that he plays dominoes.\n\n{lady} had sent for {pal}, because he's strong, and doesn't talk. He was to take the old man home, and sit him in his own chair, and then it got light. He'd washed the car first. It hadn't seemed right, the way it was. He's brushed the coat as well, and done up the shoes. "I couldn't have him in the front," says {pal}. "People wave."`,
+      words: `{le_lead}\n\nIt's {old.name}, in his good coat, with his hands folded. He's dead. It was his heart, {pal} says, at eleven o'clock last night, in the middle of a sentence, in {lady.name}'s armchair. He's been going there every Thursday for nineteen years. His wife, {wife}, thinks that he plays dominoes.\n\n{lady} had sent for {pal}, because he's strong, and doesn't talk. He was to take the old man home, and sit him in his own chair, and then it got light. He'd washed the car first. It hadn't seemed right, the way it was. He's brushed the coat as well, and done up the shoes. "I couldn't have him in the front," says {pal}. "People wave."`,
       answers: {
         home: { say: `Put him in his own chair, while {wife} is at the shops.`, hint: `He'd have died at home, in his sleep. It goes by your nerve, and by how long the queue is.`, goes: [
           { odds: by('nerve', 0.42), does: [did('home'), new Dies('old', 'a bad heart', undefined, { place: 'at home, in his chair' }), new Then('laces', [2, 3])], ends: `You're on your way down the stairs when she comes in at the back. You can hear her telling him what they're asking for fish.` },
