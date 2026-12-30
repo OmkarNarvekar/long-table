@@ -9,7 +9,7 @@ import { Later, NotePart, sayPerson } from '../../../directors/parts';
 import { holderOf, seatsOf } from '../../../seats';
 import type { SeatKind } from '../../../types';
 import { age, kinWord } from '../../../world';
-import { era, free, isAlive, lim, me, mine, orgOf, P, yearOf, type World } from '../../kit';
+import { era, free, isAlive, lim, me, mine, orgOf, P, yearOf, type Person, type World } from '../../kit';
 import { begin, Marks, Story, Then } from '../../scenes/kit';
 import { arrival } from '../../scenes/cast';
 import { Noise } from '../../scenes/results';
@@ -27,7 +27,7 @@ export const DINNER = new Story('v2_al_dinner', {
   name: 'The Annex: dinner', about: 'People who decide things have begun to ask what you think.',
   rests: 60, first: 'soup', cast: { contact: contact(), host: holder('governor', 'mayor'), judge: holder('judge', 'da'), editor: holder('editor', 'columnist'), heir: clean },
   later: { other: new Later() },
-  arranges: (c) => { acquainted(c); const a = annexOf(c.w)!; a.stands = 'even'; a.did = Math.max(4, a.did); const p = me(c.w); if (age(c.w, p) < 40) { for (const q of [...RING.siblings(c.w, p), ...RING.cousins(c.w, p)]) if (q && q.outfitId === null && age(c.w, q) >= 12 && age(c.w, q) < 30) { q.born -= Math.round((32 - age(c.w, q)) * 365.25); break; } } },
+  arranges: (c) => { acquainted(c); const a = annexOf(c.w)!; a.stands = 'even'; a.did = Math.max(4, a.did); const p = me(c.w); const kin = [RING.siblings, RING.cousins, RING.nephews, RING.children, RING.grandchildren].flatMap((r) => r(c.w, p)).filter((q): q is Person => !!q && isAlive(q) && q.outfitId === null && free(c.w, q) && !q.traits.includes('didtime')); if (!kin.some((q) => age(c.w, q) >= 30 && age(c.w, q) < 64)) { const q = kin.find((k) => age(c.w, k) < 30); if (q) q.born -= Math.round((32 - age(c.w, q)) * 365.25); } },
   chapters: {
     soup: {
       stamp: 'A TALL HOUSE', art: 'table', mood: 'light', size: 0.7, with: ['contact', 'host', 'judge', 'editor'],
@@ -94,11 +94,11 @@ const last = (s: Stage) => { const l = longOf(s.w), a = annexOf(s.w)!, p = dad(s
 addWords({ pages, lastpage: last, dadis: (s, form) => { const p = dad(s.w); return !p ? 'somebody' : form === 'kin' ? kinWord(s.w, s.you, p) ?? 'friend' : sayPerson(s.c, p, form); } });
 const he_ = (s: Stage) => dad(s.w)?.sex !== 'f';
 const cool = new NotePart(({ w }, x) => String(x.was ?? 'working') === 'cool' ? 'yes' : 'no');
-export const BACK = new Story('v2_al_back', {
+export const AT_THE_BACK = new Story('v2_al_back', {
   name: 'The Annex: people at the back', about: 'At the funeral there are people whom nobody in the family knows. One of them has something for you.',
   rests: 1, first: 'back', cast: { contact: contact() }, later: { kid: new Kept((w) => { const x = annexOf(w)?.long?.inside; return x && x.step >= 2 && x.who !== annexOf(w)?.contact ? x.who : undefined; }, true), cool, trunk: new NotePart(({ w }) => (secondTrunk(w) ? 'yes' : 'no')), all: new NotePart(({ w }) => (annexOf(w)?.long?.umbrellas ? 'yes' : 'no')) },
-  doors: { back: (s) => (s.x.was === 'cool' ? 'hat' : 'back') },
-  arranges: (c) => { acquainted(c); const { w } = c, l = longOf(w), a = annexOf(w)!, d = Object.values(w.people).filter((p) => p.died !== undefined && p.houseId === me(w).houseId)[0] ?? RING.parents(w, me(w))[0] ?? RING.uncles(w, me(w))[0]; l.of = [d?.id ?? me(w).id, me(w).id]; if (a.file.length < 5) for (const [i, t] of ['Kept a trunk until Thursday, and put a blanket over it.', 'Asked for a door, and got it.', 'There is said to be a second trunk.', 'Was made to wait for twenty minutes. Read my newspaper, and told me how it ended.'].entries()) a.file.push({ d: w.day - 4000 + i * 900, t }); if (c.rng.chance(0.4)) l.book ??= { since: w.day - 900, lines: [], at: 'home', lie: w.day - 700 }; },
+  doors: { back: (s) => ((s.x.was ?? annexOf(s.w)?.stands) === 'cool' ? 'hat' : 'back') },
+  arranges: (c) => { acquainted(c); const { w } = c, l = longOf(w), a = annexOf(w)!, d = Object.values(w.people).filter((p) => p.died !== undefined && p.houseId === me(w).houseId)[0] ?? RING.parents(w, me(w))[0] ?? RING.uncles(w, me(w))[0]; l.of = [d?.id ?? me(w).id, me(w).id]; if (a.file.length < 5) for (const [i, t] of ['Kept a trunk until Thursday, and put a blanket over it.', 'Asked for a door, and got it.', 'There is said to be a second trunk.', 'Was made to wait for twenty minutes. Read my newspaper, and told me how it ended.'].entries()) a.file.push({ d: w.day - 4000 + i * 900, t }); if (c.rng.chance(0.4)) l.book ??= { since: w.day - 900, lines: [], at: 'home', lie: w.day - 700 }; if (c.rng.chance(0.3)) a.stands = 'cool'; },
   chapters: {
     back: {
       stamp: 'THE CEMETERY', art: 'church', mood: 'dark', size: 0.9, with: ['contact'], meets: ['kid', 'trunk', 'all'],
@@ -136,14 +136,14 @@ export const BACK = new Story('v2_al_back', {
 });
 
 export const endIdea: Idea = {
-  key: 'end', stories: [DINNER, BACK],
+  key: 'end', stories: [DINNER, AT_THE_BACK],
   pitches: ({ w }, a, l) => (l.dined === undefined && a.did >= 3 && (a.stands === 'even' || l.doors.length >= 3) && ['boss', 'underboss', 'consigliere', 'capo'].includes(me(w).rank) && age(w, me(w)) >= 36 ? [pitch(DINNER, 2)] : []),
   // somebody at the table remembers who he is, and the police are reminded of other priorities
   year: ({ w }, _a, l) => { const p = l.seat && P(w, l.seat.who), o = mine(w); if (!p || !isAlive(p)) return; me(w).heat = (me(w).heat ?? 0) * 0.5; if (o) { const g = orgOf(w, o); g.noise.jobs = lim(g.noise.jobs * 0.65); g.noise.rackets = lim(g.noise.rackets * 0.65); } },
   heir: (c, a, _l, was) => {
     const { w, rng } = c, had = a.stands; a.stands = 'new'; if (bookOf(w)?.at === 'home') bookOf(w)!.moved = undefined;
     if (isAlive(was)) { a.stands = had; written(w, 'The name on the drawer has been changed. Somebody did it with a ruler.'); return; }
-    if (!isAlive(P(w, a.contact)) || !begin(c, BACK, { contact: a.contact, was: had }, rng.int(5, 11))) a.stands = had;
+    if (!isAlive(P(w, a.contact)) || !begin(c, AT_THE_BACK, { contact: a.contact, was: had }, rng.int(5, 11))) a.stands = had;
   },
   keep: (l) => [l.seat?.who, ...l.of.slice(-3)],
 };
