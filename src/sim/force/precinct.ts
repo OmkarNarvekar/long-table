@@ -54,12 +54,56 @@ export function known(c: Ctx, s: Seat): { beat: Person; sarge: Person } {
 
 // ---------------------------------------------------------------- terms
 
-export const RULE: Record<ForceRule, { short: string; wont: string; broke: string }> = {
-  blood: { short: 'No bodies', wont: 'No bodies on his ground. A body means a detective, and a detective means a second set of books.', broke: 'There was a body on his ground' },
-  dope: { short: 'No heroin', wont: 'No heroin on his ground. He has said so to better men than you.', broke: 'There is heroin being sold on his ground' },
-  noise: { short: 'Nothing for the papers', wont: 'Nothing that gets into the papers. If a photographer comes, somebody has to have been arrested.', broke: 'His streets have been in the papers' },
-  badge: { short: 'Hands off his men', wont: 'Nobody lays a hand on a policeman. He was one.', broke: 'Somebody laid a hand on one of his men' },
-  season: { short: 'An arrest every half-year', wont: 'An arrest every half-year, with a face people will recognise.', broke: 'Six months went by without an arrest' },
+type Says = readonly ((h: Person, what: string) => string)[];
+/** `wont`: how he says it, always to be read after "And" as well. `broke`: that it has happened (`what`: who was killed, if somebody was). */
+export const RULE: Record<ForceRule, { short: string; wont: Says; broke: Says }> = {
+  blood: { short: 'No bodies', wont: [
+    (h) => `No bodies on ${his(h)} ground. A body means a detective, and a detective means a second set of books.`,
+    (h) => `Nobody turns up dead in ${his(h)} streets. There's a river, and the river belongs to the harbour squad.`,
+    (h) => `Whoever has to be shot gets shot over the bridge. The captain over there is a man ${he(h)} can't stand.`,
+    (h) => `No killings on ${his(h)} side of the avenue. The last one took forty-one forms, and ${he(h)} typed them with two fingers.`,
+    (h) => `Anybody who's alive on ${his(h)} ground in the evening is to be alive on it in the morning.`,
+  ], broke: [
+    (h, v) => `There was a body on ${his(h)} ground${v ? `: ${v}` : ''}`,
+    (h, v) => (v ? `${v} lived on ${his(h)} ground, and has stopped` : `Somebody has stopped living on ${his(h)} ground`),
+    (h, v) => `Somebody killed ${v || 'a man'}, and the forms are on ${his(h)} desk`,
+  ] },
+  dope: { short: 'No heroin', wont: [
+    (h) => `No heroin on ${his(h)} ground. ${h.sex === 'f' ? 'She' : 'He'} has said so to better people than you.`,
+    (h) => `If ${he(h)} finds a needle in a doorway, ${he(h)}'ll come and see you about it first, whoever's needle it is.`,
+    () => `No heroin, not a spoon of it. Two boys were carried down the stairs this year, and one of them was the grocer's.`,
+    (h) => `No heroin, and no telling ${him(h)} that it's only to get people through the week. ${h.sex === 'f' ? 'She' : 'He'} has heard that from a doctor.`,
+  ], broke: [
+    (h) => `There is heroin being sold on ${his(h)} ground`,
+    (h) => `One of ${his(h)} patrolmen bought heroin on ${his(h)} ground, in uniform, to see if it could be done`,
+    (h) => `Somebody is selling heroin from a door that ${he(h)} walks past`,
+  ] },
+  noise: { short: 'Nothing for the papers', wont: [
+    () => 'Nothing that gets into the papers. If a photographer comes, somebody has to have been arrested.',
+    (h) => `Nothing that wakes the monsignor. The rectory is on ${his(h)} ground, and the monsignor has the commissioner's private number.`,
+    (h) => `No broken windows, and no ladies writing to the newspaper about them. ${h.sex === 'f' ? 'She' : 'He'} reads the letters page first.`,
+    (h) => `Whatever you do is to be done quietly. If downtown rings up to ask what the noise was, ${he(h)}'s going to tell them.`,
+  ], broke: [
+    (h) => `${h.sex === 'f' ? 'Her' : 'His'} streets have been in the papers`,
+    (h) => `Downtown rang ${him(h)} up to ask what the noise was`,
+    (h) => `There was a reporter on ${his(h)} stairs this morning, asking how to spell ${his(h)} name`,
+  ] },
+  badge: { short: 'Hands off his men', wont: [
+    (h) => `Nobody lays a hand on a policeman. ${h.sex === 'f' ? 'She' : 'He'} was one.`,
+    (h) => `Nobody touches ${his(h)} men. They can be insulted, if it's done politely.`,
+    (h) => `A policeman on ${his(h)} ground gets hit by his sergeant, and by nobody else.`,
+    (h) => `If one of ${his(h)} men goes home with a black eye, ${he(h)} wants it to be from a door.`,
+  ], broke: [
+    (h) => `Somebody laid a hand on one of ${his(h)} men`,
+    (h) => `One of ${his(h)} men went home with the print of somebody's ring on one cheek`,
+    (h) => `A policeman got hurt on ${his(h)} ground, and ${he(h)} knows which table it came from`,
+  ] },
+  season: { short: 'An arrest every half-year', wont: [() => 'An arrest every half-year, with a face people will recognise.'], broke: [
+    () => 'Six months went by without an arrest',
+    (h) => `${h.sex === 'f' ? 'She' : 'He'} was promised a face every half-year, and the half-year has been and gone`,
+    (h) => `The arrest you promised ${him(h)} is late`,
+    (h) => `${h.sex === 'f' ? 'She' : 'He'} had ${his(h)} hair cut in good time, and nobody was arrested`,
+  ] },
 };
 export const RULES = Object.keys(RULE) as ForceRule[];
 /** How long he waits for the arrest he was promised. */
@@ -92,7 +136,7 @@ export function comeToTerms(c: Ctx, s: Seat, o: Outfit, pay: number, rules: Forc
   if (x.aim?.at === o.id) x.aim = undefined;
   if (pay > 0) { s.payroll[o.id] = pay; w.metrics.payrolls++; }
   touchHolds();
-  if (h) note(w, `You came to terms with Captain ${h.last} of ${house9(s)}. ${pay ? `$${pay.toLocaleString('en-US')} a month, on the first Friday.` : 'He takes nothing, and he has said what he will not have.'}`, s.id);
+  if (h) note(w, `You came to terms with Captain ${h.last} of ${house9(s)}. ${pay ? `$${pay.toLocaleString('en-US')} a month, on the first Friday.` : `${cap(he(h))} takes nothing, and has said what ${he(h)} will not have.`}`, s.id);
 }
 
 /** It is over: by his choice, by yours, or because he has gone. */
@@ -223,7 +267,7 @@ function goFor(c: Ctx, s: Seat, k: Mark) {
   const { w, rng } = c, m = mine(w);
   if (m && k.o.id === m.o.id) {
     const his9 = k.places.filter((v) => answersFor(w, m, v));
-    if (his9.length) { const vs = doors(c, s, his9); raise(c, 'fp_raid', { seat: s.id, places: vs.map((v) => v.id).join(','), how: noticeOf(w, s, m), aimed: seePre(w, s).aim?.at === m.o.id ? 1 : 0 }); struck(w); return; }
+    if (his9.length) { const vs = doors(c, s, his9), { aim } = seePre(w, s); raise(c, 'fp_raid', { seat: s.id, places: vs.map((v) => v.id).join(','), how: noticeOf(w, s, m), aimed: aim?.at === m.o.id ? (aim.by !== undefined && aim.by !== m.o.id ? 1 : 2) : 0 }); struck(w); return; }
   }
   const f = Math.max(0, policeCover(w, k.o.id, k.places[0].hood));
   if (f >= 0.45 && rng.chance(f * 0.4)) {
@@ -332,7 +376,7 @@ function changed(c: Ctx, s: Seat, was: Precinct) {
   const places = placesOn(w, m.o.id, s).filter((v) => answersFor(w, m, v));
   if (!places.length && s.hoods.includes(m.p.hood) === false && !had) return;
   if (h.houseId === w.player.houseId) return;
-  if (handles(w) && (had || places.length >= 2 || (places.length && near1(c, s)))) { x.met = true; raise(c, 'fp_newcap', { seat: s.id, old: old?.id ?? '', had: had && had.outfit === m.o.id ? 1 : 0, how: g?.how ?? '', by: g?.by ?? '', from: g?.from ?? '' }); }
+  if (handles(w) && (had || places.length >= 2 || (places.length && near1(c, s)))) { x.met = true; raise(c, 'fp_newcap', { seat: s.id, old: old?.id ?? '', had: had && had.outfit === m.o.id ? (had.pay > 0 ? 2 : 1) : 0, how: g?.how ?? '', by: g?.by ?? '', from: g?.from ?? '' }); }
   else note(w, `${cap(house9(s))} has a new man behind the desk: ${nm(h)}, ${officeName(s.title)}.`, s.id);
 }
 
