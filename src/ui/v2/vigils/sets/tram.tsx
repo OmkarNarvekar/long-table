@@ -16,7 +16,7 @@ const Outside = ({ x, n }: { x: number; n: number }) => (
 
 export const tram: Drawing | undefined = ({ v, d, spot, met }) => {
   const up = d.up === true, away = v.beat?.key === 'last', far = v.refs[Number((d.friend as { id?: number } | undefined)?.id)];
-  return <div className={`tr${away ? ' still' : ''}`}>
+  return <div className={`tr-set${away ? ' still' : ''}`}>
     <svg className="vg-set tr-back" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <defs>{[0, 1, 2].map((n) => <clipPath key={n} id={`tr-w${n}`}><rect x={48 + n * 276} y="160" width="252" height="250" rx="16" /></clipPath>)}</defs>
       <rect className="wall" width="900" height="700" /><path className="roof" d="M0 0H900V58Q450 92 0 58Z" />

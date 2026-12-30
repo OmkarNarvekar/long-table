@@ -11,7 +11,7 @@ const files = walk(ui), sheets = files.filter((f) => f.endsWith('.css'));
 const text = Object.fromEntries(files.filter((f) => /\.(css|tsx?)$/.test(f)).map((f) => [f, readFileSync(f, 'utf8')]));
 
 /** Lettering inside a drawing, and headlines that are fitted to the window. */
-const DRAWN = /citymap|\.pln|\.mn\b|scene|lv-street|lv-block|\.tp-|\.dn-table|\.hero|\.ct-(words|news|big|cut|ban)|bk-words|\.pr-front|\.f-|pattern|pen-|print|\.frontis/;
+const PICTURES = /vigils\/sets\//, DRAWN = /citymap|\.pln|\.mn\b|scene|lv-street|lv-block|\.tp-|\.dn-table|\.hero|\.ct-(words|news|big|cut|ban)|bk-words|\.pr-front|\.f-|pattern|pen-|print|\.frontis/;
 const PALETTE = /^--(paper|card|ink|rule|blood|law|brass|yes|pick|oc\d|f\d|s\d)(-|$|\d)/;
 /** The shared families, and the older one-word names that are left. Nothing new joins the second line. */
 const SHARED = new Set('btn act opt tabs sub strip gauge pull row tag chip badge notice seg price nothing sh answers chance dk br term veil tip toast sr lit night app rail rule type cond small muted blood law block'.split(' '));
@@ -34,7 +34,7 @@ for (const f of sheets) {
     const hex = body.match(/#[0-9a-f]{3,8}\b/i); if (hex) say(at, `${hex[0]}: colours live in tokens.css`, sel);
     for (const d of body.split(';')) { const p = d.match(/^\s*([\w-]+)\s*:\s*(.*)$/s); if (!p) continue;
       if (PALETTE.test(p[1])) say(at, `${p[1]} given a value: put class lit or night on the box`, sel);
-      if (/^font(-size)?$/.test(p[1]) && /[\d.]+px/.test(p[2]) && !DRAWN.test(sel)) say(at, `${p[2].match(/[\d.]+px/)[0]}: use --f1 to --f9`, sel);
+      if (/^font(-size)?$/.test(p[1]) && /[\d.]+px/.test(p[2]) && !DRAWN.test(sel) && !PICTURES.test(f)) say(at, `${p[2].match(/[\d.]+px/)[0]}: use --f1 to --f9`, sel);
       if (p[1] === 'border-top' && /^([3-9]|\d\d)px solid/.test(p[2]) && !DRAWN.test(sel)) say(at, 'a mark is a left edge', sel); }
     for (const one of sel.replace(/\([^()]*\)/g, '').split(',')) { const c = one.trim().match(/^\.([a-z]{1,8})$/); if (c && !SHARED.has(c[1]) && !OLD.has(c[1])) say(at, `.${c[1]} is a name another page could take: give it its page's prefix`, sel); }
   }
