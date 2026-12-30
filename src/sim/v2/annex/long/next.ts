@@ -38,7 +38,7 @@ export const HOOK = new Story('v2_al_hook', {
   name: 'The Annex: the right hook', about: 'Somebody has washed up the cup, and hung it where it goes. They\'ve never done that.',
   rests: 14, first: 'hook', cast: { contact: contact() },
   later: { going: new NotePart(({ w }) => (wanted(w) ? 'you' : 'them')) },
-  arranges: (c) => { acquainted(c); const { w } = c, p = P(w, annexOf(w)!.contact); if (p && age(w, p) < 60) p.born -= Math.round((62 - age(w, p)) * 365.25); annexOf(w)!.since = w.day - 9000; longOf(w).cup = 'right'; if (c.rng.chance(0.6)) { longOf(w).closed = undefined; longOf(w).book ??= { since: w.day - 900, lines: [], at: 'home', known: c.rng.chance(0.8) }; } },
+  arranges: (c) => { acquainted(c); const { w } = c, p = P(w, annexOf(w)!.contact); if (p && age(w, p) < 60) p.born -= Math.round((62 - age(w, p)) * 365.25); annexOf(w)!.since = w.day - 9000; longOf(w).cup = 'right'; if (c.rng.chance(0.5)) annexOf(w)!.owed ||= 1; if (c.rng.chance(0.5)) ((w.v2!.scenes ??= { open: [], told: {} }).past ??= []).push({ story: 'v2_annex', day: w.day - 9000, ending: '', said: ['trunk:keep'], cast: {}, you: w.player.charId }); if (c.rng.chance(0.6)) { longOf(w).closed = undefined; longOf(w).book ??= { since: w.day - 900, lines: [], at: 'home', known: c.rng.chance(0.8) }; } },
   chapters: {
     hook: {
       stamp: 'YOUR KITCHEN', art: 'door', mood: 'tense', size: 0.8, with: ['contact'], meets: ['going'],
