@@ -5,7 +5,7 @@ import { Bond, Dread, Esteem, Health, Heat, Learns, Marker, Name, Slight, Wound 
 import type { Does } from '../../../../cards/results';
 import '../../../../cards/family/card';
 import type { Stage } from '../../../../cards/stage';
-import { Close, RING } from '../../../../directors/close';
+import { atOdds, Close, RING } from '../../../../directors/close';
 import { NotePart, PersonPart, PlacePart } from '../../../../directors/parts';
 import { reconcile } from '../../../../acts';
 import { memoryLine } from '../../../../text';
@@ -48,7 +48,7 @@ export const COAT = new Story('v2_s_coat', {
     fee: sum(150),
   },
   later: {
-    friend: new Close([RING.men, RING.siblings, RING.friends, RING.mates], { age: [18, 65], optional: true, also: (p, c, so) => notIn('hater', 'pro', 'lamp', 'check')(p, c, so) && p.outfitId !== null, better: (p) => p.skills.nerve }),
+    friend: new Close([RING.men, RING.siblings, RING.friends, RING.mates], { age: [18, 65], optional: true, never: [atOdds], also: (p, c, so) => notIn('hater', 'pro', 'lamp', 'check')(p, c, so) && p.outfitId !== null && ['associate', 'soldier', 'capo'].includes(p.rank), better: (p) => p.skills.nerve }),
     sarge: new PersonPart({ roles: ['sergeant', 'detective'], optional: true, also: (p, c, so) => notIn('hater')(p, c, so) }),
   },
   chapters: {
@@ -111,7 +111,7 @@ export const COAT = new Story('v2_s_coat', {
       ],
       answers: {
         shout: { say: `Shout at {check.him} about the coat, in front of everybody.`, hint: `It'd be all over the city that {check.he}'s a fool. Nobody pays to have a fool seen to.`, does: [new Bond('check', 'v2_coat_shouted', 26), new Name('honour', -3), new Marks('safe', 'yes'), new Then('table', [12, 25])], ends: `You do it properly. You do the price of the coat, and what a child of six could manage. {check.He} cries, and {check.he}'s good at it, and they take a week off {check.his} money while you stand there. {hater.first} finishes {hater.his} coffee. When you go {check.he} holds your coat out for you, and doesn't look at you, and you put your arms in. Two streets away you find a new packet of peppermints.` },
-        ask: { say: `"Why?" you say, to the coat.`, if: '!why:yes', hint: `{check.He}'d tell you, quietly. It wouldn't make {check.him} any safer.`, does: [new Marks('why', 'yes'), new Then('cloak')], ends: `{check.He} finds something on the collar, and brushes it. "I felt it when I hung it up," {check.he} says. "So I looked in the other pocket. There were forty-one coats in here that night, and I hold every one of them." Brush. "You say good night," {check.he} says. "I've counted. There's three of you."` },
+        ask: { say: `Let {check.him} brush it, and ask why.`, if: '!why:yes', hint: `{check.He}'d tell you, quietly. It wouldn't make {check.him} any safer.`, does: [new Marks('why', 'yes'), new Then('cloak')], ends: `{check.He} finds something on the collar, and brushes it. "I felt it when I hung it up," {check.he} says. "So I looked in the other pocket. There were forty-one coats in here that night, and I hold every one of them." Brush. "You say good night," {check.he} says. "I've counted. There's three of you."` },
         thank: { say: `Put {fee} in the saucer.`, cost: 'fee', booked: 'the cloakroom', hint: `You'd like {check.him} to have it. So would anybody who was watching you put it there.`, goes: [
           { odds: by('discretion', 0.25, 0.8), does: [new Bond('check', 'v2_coat_saucer', 20), new Name('generosity', 4), new Then('table', [12, 25])], ends: `You put your gloves down on top of it, and leave the gloves. {check.He} rings the bell for the next one. In the spring there's somebody new with the coats, who gives you a ticket and doesn't look up. {check.first} has bought a share in a hat shop, on the other side of the river.` },
           { does: [new Bond('check', 'v2_coat_saucer', 12), new Health('check', -30), new Wound('check', 'v2_coat_stairs', 20, 'hater'), new Then('table', [12, 25])], ends: `In the mirror {hater.first} is counting it as well. On the Friday {check.first} is met on {check.his} own stairs. It's {check.his} left hand. "I can still do it with the one," {check.he} says, when you go to see {check.him}. "They only have to put their arms in."` },
@@ -125,7 +125,7 @@ export const COAT = new Story('v2_s_coat', {
       answers: {
         coat: { say: `Have {hater.him} given the wrong coat.`, hint: `The heavy one, or one like it. You'd put the page back in the pocket. You'd change the address.`, does: [new Dread('hater', 'v2_coat_wrong', 34), new Name('cunning', 6), new Talk(3, 0)], ends: `Somebody holds it out for {hater.him}, and {hater.he} puts {hater.his} arms in. You see {hater.him} through the glass, on the steps, find that there's something in the left pocket. Then {hater.he} looks in the right. You'd taken some trouble over the seven in {hater.his} house number. {hater.He} stands there while the cabs go by, and doesn't seem to know how to get out of it.` },
         sit: { say: `Take your plate over, and sit down.`, hint: `You'd have to talk about it. It'd go by how you did, and by how long {hater.he} has been carrying it.`, goes: [
-          { odds: by('presence', 0.25), does: [(s) => { const p = s.p('hater'); if (p && isAlive(p)) reconcile(s.c, s.you, p, 'over a plate of veal'); }, new Name('honour', 4)], ends: `You say your side of it, and {hater.first} says {hater.theirs}, and there turn out to be two different evenings in it. It takes until they put the chairs up. {hater.He} says that {hater.he}'ll pay for the coat. "Which?" you say, and that's the first time that anybody at that table has laughed since the soup.` },
+          { odds: by('presence', 0.25), does: [(s) => { const p = s.p('hater'); if (p && isAlive(p)) reconcile(s.c, s.you, p, 'over a plate of veal'); }, new Name('honour', 4)], ends: `You say your side of it, and {hater.first} says {hater.theirs}, and there turn out to be two different evenings in it. It takes until they put the chairs up. {hater.He} says that {hater.he}'ll pay for the coat. You ask which one, and it's the first time that anybody at that table has laughed since the soup.` },
           { does: [new Slight('hater', 'v2_coat_sat', 6)], ends: `{hater.He} hears you out. Then {hater.he} takes your fork off your plate, and wipes it, and gives it back to you. "I wouldn't have missed," {hater.he} says. "If I'd done it myself." {hater.He} leaves the veal.` },
         ] },
         same: { say: `Hire the same two, and send them to {hater.his} corner.`, cost: 'fee', booked: 'two on a corner', hint: `They know the work. They've been told off about it once already.`, goes: [
@@ -138,25 +138,25 @@ export const COAT = new Story('v2_s_coat', {
   },
   memories: {
     v2_coat_rang: '{who} rang {you} at eleven at night in {yr}, about a corner.',
-    v2_coat_hurt: '{you} went to a corner for {who} in {yr}, and one of them had a knife.',
+    v2_coat_hurt: '{who} sent {you} to a corner in {yr}, and one of them had a knife.',
     v2_coat_corner: '{who} sent somebody round the corner to {you} with a milk crate, in {yr}.',
-    v2_coat_corner_kin: 'In {yr} there were two people on a corner, and everybody knows that {who} had asked them to be there.',
-    v2_coat_police: '{who} had {you} arrested for stealing a coat in {yr}. {you} would rather it had been anything else.',
-    v2_coat_done: '{who} told {you} on the telephone in {yr} that {who} was dead. It was the next morning before {you} knew.',
-    v2_coat_talked: 'Somebody talked in {yr}, and {you} has always thought that it was {who}.',
+    v2_coat_corner_kin: '{who} had asked two people to be on a corner, in {yr}, and everybody knows it.',
+    v2_coat_police: '{who} had {you} arrested for stealing a coat in {yr}. {You} would rather it had been anything else.',
+    v2_coat_done: '{who} rang {you} up in {yr} to say that it was done, and was at the kiosk the next morning, buying a paper.',
+    v2_coat_talked: '{who} may have been the one who talked in {yr}. Somebody did.',
     v2_coat_name: '{who} rang {you} in {yr}, about a coat, and spelt the name.',
     v2_coat_even: '{who} held {your} coat for {you} in {yr}, at ten to twelve, with the gun still in it.',
     v2_coat_asked: '{who} asked {you} a question in {yr} that nobody ought to ask, and put the gun down first.',
-    v2_coat_lent: 'In {yr} {who} lent a good coat to somebody in {your} family, because it was raining.',
+    v2_coat_lent: '{who} lent a good coat to somebody in {your} family in {yr}, because it was raining.',
     v2_coat_named: '{who} gave {your} name to the police in {yr}, over a coat.',
-    v2_coat_breakfast: '{you} came to say that {who} was dead in {yr}, and was given eggs.',
-    v2_coat_shouted: '{who} called {you} a fool in front of forty people in {yr}, and {you} has kept the ticket.',
+    v2_coat_breakfast: '{who} was supposed to be dead in {yr}, and gave {you} eggs.',
+    v2_coat_shouted: '{who} called {you} a fool in front of forty people in {yr}. {You} kept the ticket.',
     v2_coat_saucer: '{who} left {you} a good deal in a saucer in {yr}, for a mistake with a coat.',
     v2_coat_stairs: '{who} had {you} met on the stairs in {yr}, over a coat.',
     v2_coat_away: '{who} took {you} away from the coats in {yr}, and held {your} own.',
-    v2_coat_wrong: '{who} had {you} given the wrong coat in {yr}. {you} looks in both pockets now.',
+    v2_coat_wrong: '{who} had {you} given the wrong coat in {yr}. {You} looks in both pockets now.',
     v2_coat_sat: '{who} came over to {your} table in {yr}, with a plate.',
-    v2_coat_same: '{who} sent two people to {your} corner in {yr}. They\'d been to {who} first.',
+    v2_coat_same: '{who} sent two people to {your} corner in {yr}, and they were the same two.',
     v2_coat_evening: '{who} wished {you} a good dinner in {yr}, and that was all.',
   },
   after: (s, ending) => {
