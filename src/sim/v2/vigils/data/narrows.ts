@@ -23,26 +23,28 @@ import { Ends, Keeps, Logs, Moves, Notices, Passes, Tally, To, Uses, Vigil, type
 
 // ---------------------------------------------------------------- who
 
-const OFFICE = ['priest', 'bishop', 'child', 'student', 'judge', 'prosecutor', 'politician', 'warden', 'guard', 'agent'];
+const OFFICE = ['priest', 'bishop', 'child', 'student', 'judge', 'prosecutor', 'politician', 'warden', 'guard', 'agent', 'runner', 'enforcer', 'earner', 'bookmaker', 'fixer', 'boss'];
 const honest = (w: World, p: Person) => free(w, p) && p.outfitId === null && p.houseId !== me(w).houseId && !kinWord(w, me(w), p) && !isLawman(w, p) && !OFFICE.includes(p.role);
+/** Whoever still has the kitchen: nobody in the life, and nobody's policeman. */
+const atHome = (w: World, p: Person) => free(w, p) && p.outfitId === null && p.houseId !== me(w).houseId && !isLawman(w, p);
 /** Whoever was in the boat with him as a child: a grown brother or sister, by a mother or a father who's still in the kitchen. */
-export const inTheBoat = (w: World, p: Person) => siblings(w, p).filter((q) => honest(w, q) && age(w, q) >= 18 && age(w, q) < 60 && parents(w, q).some((r) => free(w, r) && r.outfitId === null && r.children.includes(p.id)));
+export const inTheBoat = (w: World, p: Person) => siblings(w, p).filter((q) => honest(w, q) && age(w, q) >= 18 && age(w, q) < 60 && parents(w, q).some((r) => atHome(w, r) && r.children.includes(p.id)));
 /** Whoever could be got out of bed for a boat: a grown man with nobody of his own, whose people are still about. */
 export const lostAtSea = (p: Person, w: World) => p.sex === 'm' && honest(w, p) && age(w, p) >= 18 && age(w, p) < 44 && !(P(w, p.spouse) && P(w, p.spouse)!.died === undefined) && !p.children.some((k) => w.people[k]?.died === undefined) && inTheBoat(w, p).length > 0;
 
 /** The family that it happened to, and the one who sent him. The story casts them by the same names. */
 export const FAMILY = {
   pilot: new Close([RING.siblings], { to: 'brother', life: false, age: [18, 61], never: [], also: (p, { w }, so) => inTheBoat(w, w.people[Number(so.brother)]).includes(p), better: (p) => (p.role === 'dockworker' ? 5 : 1) }),
-  keeper: new Close([RING.parents], { to: 'pilot', age: [30, 120], never: [], also: (p, _c, so) => p.children.includes(Number(so.brother)), better: (p) => (p.sex === 'f' ? 9 : 1) }),
-  // whoever speaks for him; or else the best that he has; or else a friend
-  sender: new Close([(w, p) => [P(w, p.capo), P(w, p.sponsor)], RING.men, RING.friends, RING.mates], { life: true, age: [20, 82], never: [kinTo('brother')], better: (p) => 1 + p.standing / 20 }),
+  keeper: new Close([RING.parents], { to: 'pilot', age: [30, 120], never: [], also: (p, { w }, so) => atHome(w, p) && p.children.includes(Number(so.brother)), better: (p) => (p.sex === 'f' ? 9 : 1) }),
+  // whoever speaks for him; or else the best that he has; or else a friend. Never the boss, who'd have had somebody else's stairs to sit on
+  sender: new Close([(w, p) => [P(w, p.capo), P(w, p.sponsor)], RING.men, RING.friends, RING.mates], { life: true, age: [20, 74], never: [kinTo('brother'), (p, { w }) => w.outfits[p.outfitId!]?.boss === p.id], better: (p) => 1 + p.standing / 20 }),
 };
 /** Everybody else who's out there that night. */
 export const CREW = {
   hand: new Close([RING.cousins, RING.siblings, RING.friends, RING.men, RING.nephews, RING.siblingsMates, RING.mates], { age: [18, 64], never: [outranks, atOdds, kinTo('sender'), kinTo('brother')], also: notIn('pilot', 'keeper', 'sender', 'brother') }),
   rival: new PersonPart({ life: true, age: [21, 64], also: (p, { w }) => p.outfitId !== me(w).outfitId && !kinWord(w, me(w), p) && w.outfits[p.outfitId!]?.boss !== p.id }),
   them: new OutfitPart({ also: (o, { w }, so) => o.id === P(w, Number(so.rival))?.outfitId }),
-  lampman: new PersonPart({ roles: ['patrolman'], age: [20, 62] }),
+  lampman: new PersonPart({ sex: 'm', life: false, roles: ['patrolman'], age: [20, 62] }),
 };
 
 // ---------------------------------------------------------------- the water
@@ -54,12 +56,15 @@ const play = (s: Stage) => s as Play, load = (s: Stage) => Number(s.x.load ?? 0)
 const floats = (s: Stage, more = 0) => tide(play(s).at) + more >= WANTS[load(s)];
 const COUNT: Record<number, string> = { 0: 'nothing', 50: 'fifty cases', 100: 'a hundred cases', 150: 'a hundred and fifty cases', 200: 'two hundred cases' }, CARD: Record<number, string> = { 50: 'c50', 100: 'c100', 150: 'c150', 200: 'c200' };
 addWords({
-  nwdeep: (s) => body(tide(play(s).at ?? 0)), nwwants: (s) => body(WANTS[load(s)]), nwcases: (s) => COUNT[load(s)],
+  nwdeep: (s) => body(tide(play(s).at ?? 0)), nwsky: (s) => (s.x.liner === 'yes' && play(s).at >= 7 ? 'A long way behind you there\'s something on the edge of the sea, lit up like an hotel.' : s.x.light === 'yes' ? 'There\'s a line of grey over the city that might be cloud.' : 'Over the city there isn\'t a light on, except at the bakers\'.'),
+  nwwants: (s) => body(WANTS[load(s)]), nwcases: (s) => COUNT[load(s)],
   nweta: (s) => play(s).clock[Math.min(12, play(s).at + 2)], nwthen: (s) => body(tide(play(s).at + 2)),
 });
 /** Cases in, or cases over the side. */
 const puts = (s: Stage, n: number) => { const q = play(s), had = load(s), now = Math.max(0, Math.min(200, had + n)); if (had) q.uses(CARD[had]); s.x.load = now; if (now) q.gets(CARD[now]); };
 class Cases extends Result { constructor(readonly by: number) { super(); } run(s: Stage) { puts(s, this.by); } }
+/** Another fifty. With four of the schooner's people on the rope every other one goes in without his noticing the time. */
+const aboard = (s: Stage) => { if (s.x.quick !== 'yes' || load(s) === 100) play(s).pass(); puts(s, 50); s.x.place = 'ship'; };
 const leg = (k: string) => new Keeps('leg', k), at = (k: string) => new Keeps('place', k);
 const steered = 'bow:pilot', both = 'crew:both';
 /** What the bar puts in over the side: the lower she sits, the more of it. */
@@ -70,7 +75,7 @@ const wet = (fast: boolean) => new Moves('boat', (s) => ships(s, fast));
 const home = (s: Stage) => {
   const n = load(s); if (s.x.fate === 'drowned' && s.x.lied === 'yes') return 'calm';
   if (s.x.shared === 'yes' && n > 0) return 'shared';
-  if (n === 0) return s.x.fate === 'aboard' ? 'coat' : 'fishing';
+  if (s.x.fate === 'aboard' && n <= 50) return 'coat'; if (n === 0) return 'fishing';
   return n >= 200 ? 'all' : n >= 100 ? 'load' : 'half';
 };
 /** Up to the pier. If somebody is waiting on it with an umbrella, there's that as well. */
@@ -80,10 +85,10 @@ const says = (who: 'sender' | 'you') => (s: Stage) => { if (s.x.bow !== 'pilot' 
 const learn = (key: string, ...lines: string[]) => (s: Stage) => { s.x[key] = 'yes'; for (const l of lines) play(s).note(l); };
 const MARKS = learn('marks', `On the flats it's up to your waist at two, your thigh from half past two until three, and your knee at half past three. After that you could walk.`, `Fifty cases, and she wants the knee. A hundred, the thigh. A hundred and fifty, the waist. Two hundred, the chest.`);
 /** One of the few things that he'll be asked tonight. After the last of them it's the bar. */
-const asked = (s: Stage) => { const n = Number(s.x.asks ?? 0) - 1; s.x.asks = n; if (n <= 0) s.x.leg = s.x.over === 'yes' ? 'ship' : 'bar'; };
+const asked = (s: Stage) => { const n = Number(s.x.asks ?? 0) - 1; s.x.asks = n; if (n <= 0) s.x.leg = s.x.crossed === 'yes' ? 'ship' : 'bar'; };
 /** Out over the bar, one way or another. Somebody who has only been paid says his first word there. */
-const bar = (s: Stage) => (s.x.over === 'yes' ? 'ship' : s.x.crew === 'both' ? 'sick' : 'wave');
-const over = (s: Stage) => { s.x.over = 'yes'; s.x.place = 'ship'; play(s).add('boat', s.x.bow === 'pilot' ? 7 : 15); const talks = s.x.came === 'paid' && s.x.bow === 'pilot'; if (talks) s.x.asks = 1; s.x.leg = talks ? 'talk' : 'ship'; };
+const bar = (s: Stage) => (s.x.crossed === 'yes' ? 'ship' : s.x.crew === 'both' ? 'sick' : 'wave');
+const over = (s: Stage) => { s.x.crossed = 'yes'; s.x.place = 'ship'; play(s).add('boat', s.x.bow === 'pilot' ? 7 : 15); const talks = s.x.came === 'paid' && s.x.bow === 'pilot'; if (talks) s.x.asks = 1; s.x.leg = talks ? 'talk' : 'ship'; };
 /** What there is on the way home: somebody shouting, if it has gone wrong for the other boat, and then what the pilot came for. */
 const asksHim = (s: Stage) => { s.x.leg = s.x.bow === 'pilot' && s.x.told === 'no' ? 'name' : 'home'; };
 const after = (s: Stage) => { if (s.x.fate === 'sunk') s.x.leg = 'shout'; else asksHim(s); };
@@ -133,19 +138,19 @@ export const NARROWS = new Vigil('narrows', {
     s.note(`{pilot} was asked first that night, and sent word that {pilot.he} had a cold.`, s.n('pilot'));
   },
   first: 'start', hub: (s) => { const k = String(s.x.leg); return k === 'talk' ? (Number(s.x.asks) > 0 ? 'talk' : bar(s)) : k === 'bar' ? bar(s) : k; },
-  hour: (s) => { s.v.g.tide = s.x.bow === 'pilot' ? tide(s.at) : 0; s.add('lamp', 2); if (s.x.place !== 'harbour') s.add('boat', s.x.bails === 'yes' ? -9 : -3); },
+  hour: (s) => { if (s.at >= 9) s.x.light = 'yes'; s.v.g.tide = s.x.bow === 'pilot' ? tide(s.at) : 0; s.add('lamp', 2); if (s.x.place !== 'harbour') s.add('boat', s.x.bails === 'yes' ? -9 : -3); },
   beats: {
     start: {
       words: [
         ['came:ready', `Eleven o'clock. {pilot.first} is standing in the bow with {pilot.his} back to you, and that's all that you'll see of {pilot.him} until it gets light: a back, and an arm. When it goes out to the left, you go left. [crew:both? {sender.first} is amidships in {sender.his} good overcoat, under an umbrella.|{sender.first} is staying with the trucks. {sender.He} waves from the end of the pier, the way that people do to a liner.]\n\nThere are three ways through the Narrows. The channel's deep and quick, and the cutter's lying in it with a searchlight. The flats are dark, and for some of the night they're under water. And there's the wreck side, where they found {brother.first}.`],
         ['came:paid', `Eleven o'clock. {pilot.first} counted it twice on the pier, got into the bow, and turned {pilot.his} back on you. {pilot.He} hasn't said a word since. An arm goes out to the left, and you go left. [crew:both? {sender.first} is amidships in {sender.his} good overcoat, under an umbrella.|{sender.first} is staying with the trucks. {sender.He} waves from the end of the pier, the way that people do to a liner.]\n\nThere are three ways through the Narrows. The channel's deep and quick, and the cutter's lying in it with a searchlight. The flats are dark, and for some of the night they're under water. And there's the wreck side, where they found {brother.first}.`],
-        ['came:theirs', `Eleven o'clock. {hand.first} is in the bow with a lump of lead on a string. You let it down, and it tells you how deep it was a moment ago. {sender.first} is amidships in {sender.his} good overcoat, under an umbrella. {pilot.first}'s boat isn't at the other pier any more, and there's a light on in the {keeper.last} kitchen.\n\nThere are three ways through the Narrows. The channel's deep and quick, and the cutter's lying in it with a searchlight. The flats are dark, and for some of the night they're under water. And there's the wreck side, which nobody does without a pilot.`],
+        `Eleven o'clock. {hand.first} is in the bow with a lump of lead on a string. You let it down, and it tells you how deep it was a moment ago. {sender.first} is amidships in {sender.his} good overcoat, under an umbrella. {pilot.first}'s boat isn't at the other pier any more, and there's a light on in the {keeper.last} kitchen.\n\nThere are three ways through the Narrows. The channel's deep and quick, and the cutter's lying in it with a searchlight. The flats are dark, and for some of the night they're under water. And there's the wreck side, which nobody does without a pilot.`,
       ],
       noise: 'water',
       answers: {
         chan: { say: `Take the channel.`, hint: `You'd be through it by half past eleven. All that you've got in the boat so far is a flask of tea.`, spot: 'channel', does: [new Passes(), new Moves('lamp', 14), at('channel'), new To('cutter')] },
         flats: { say: `Take the flats.`, hint: `An hour, in the dark, and nobody would know that you'd gone.`, spot: 'flats', does: [new Passes(2), at('flats'), (s) => { if (s.x.bow === 'pilot') { MARKS(s); s.x.asks = s.x.came === 'ready' ? 2 : 0; } }], ends: [[steered, `Halfway over there's a post, and {pilot.first} puts a hand on it as you go by, the way that you'd touch a dog. "That's your clock," {pilot.he} says. "When you come home, look at that, and don't look at your watch."`], ['!bow:pilot', `{hand.first} lets the string down, and pulls it up, and licks the lead. "Mud," {hand.he} says. "Four feet. No. Three." You go over the flats like somebody going downstairs in a strange house.`]] },
-        wreck: { say: `Take the wreck side.`, hint: `It's deep, and it's dark.`, shut: (s) => play(s).say(s.x.bow === 'pilot' ? `"Not that side," says {pilot.first}.` : `Nobody does that without a pilot.`) },
+        wreck: { say: `Take the wreck side.`, if: steered, once: true, hint: `It's deep, and it's dark, and {pilot.he} knows it better than anybody.`, spot: 'wreck', does: [learn('refused', `{pilot} won't be told to go by the wreck side. It's where {brother} was found. It's as deep as you like there, all night.`), new To('start')], ends: `You put the tiller over. The arm doesn't move. You're still pointing at the wreck, and it's still pointing at the channel, and after a time it's you that gives way. "Not that side," says {pilot.first}. "It's deep enough. It isn't that."` },
       },
     },
     cutter: {
@@ -162,9 +167,9 @@ export const NARROWS = new Vigil('narrows', {
     },
     talk: {
       words: [
-        [(s) => s.x.over === 'yes', `You're over the bar. "There," says {pilot.first}, and it's the first thing that {pilot.he} has said to you in a year. You could try {pilot.him} with a question, while {pilot.he}'s in the habit.`],
-        [(s) => s.x.over !== 'yes' && Number(s.x.asks) >= 2, `After that it's black water, and the engine, and {pilot.first}'s back. You could ask {pilot.him} something. {pilot.He} won't turn round, but {pilot.he}'ll answer. You've got as far as the bar.`],
-        [(s) => s.x.over !== 'yes' && Number(s.x.asks) < 2, `The arm goes out, and you follow it, and something large goes by on the other side, sucking its teeth. {pilot.first} doesn't say what it was. You've time for one more, before you need all of {pilot.him}.`],
+        [(s) => s.x.crossed === 'yes', `You're over the bar. "There," says {pilot.first}, and it's the first thing that {pilot.he} has said to you in a year. You could try {pilot.him} with a question, while {pilot.he}'s in the habit.`],
+        [(s) => s.x.crossed !== 'yes' && Number(s.x.asks) >= 2, `After that it's black water, and the engine, and {pilot.first}'s back. You could ask {pilot.him} something. {pilot.He} won't turn round, but {pilot.he}'ll answer. You've got as far as the bar.`],
+        `The arm goes out, and you follow it, and something large goes by on the other side, sucking its teeth. {pilot.first} doesn't say what it was. You've time for one more, before you need all of {pilot.him}.`,
       ],
       answers: {
         marks: { say: `"How much water will there be, coming home?"`, if: '!marks:yes', hint: `Ask it now. At three in the morning you'd be doing sums with your feet wet.`, does: [MARKS, asked], ends: `{pilot.He} shows you a post that you hadn't seen. "That's your clock. It's up to your waist there at two. Your thigh from half past until three. Your knee, half past three. After that you can leave the boat where it is, and walk." Then {pilot.he} tells you what she wants under her, for every fifty.` },
@@ -185,28 +190,28 @@ export const NARROWS = new Vigil('narrows', {
       title: 'The bar', words: `You hear it before you get to it. It's half a mile where the sea comes in over the sand, finds that there's no room, and stands up. She goes up one side with the engine racing, and down the other with your stomach still to come.\n\n{sender.first} has stopped holding the umbrella, and is holding the boat. {sender.He} has given back {sender.his} dinner, and after that {sender.his} lunch. "I don't understand it," {sender.he} says. "I looked out of the window at six. I said to them at home, I said, it's`,
       who: 'sender', mood: 'uneasy', noise: 'water',
       answers: {
-        bucket: { say: `Put the bucket in {sender.his} hands.`, hint: `Nobody can bail and talk.`, does: [new Keeps('bails', 'yes'), new Passes(2), over], ends: `"What's this?" says {sender.first}. It's a bucket. {sender.He} has seen them before, from the outside. [over:yes? Nobody has given {sender.him} one since {sender.he} was a {sender.boy}, and {sender.he} looks at you as though {sender.he}'d like to know your name.|{sender.He} gets the idea of it quite quickly, once the next one comes in.]` },
-        tea: { say: `Put the flask in {sender.his} hands.`, needs: 'tea', hint: `It's hot, and there's a knack to the top.`, does: [new Uses('tea'), new Keeps('flask', 'sender'), new Passes(2), over], ends: `It takes {sender.him} as far as the ship to get the top off.` },
-        roar: { say: `Open the engine right up.`, hint: `Nobody would hear a word that anybody said. They might hear the engine.`, noise: 'engine', does: [new Moves('lamp', 18), new Passes(2), over], ends: `You can see {sender.his} mouth going. Behind you, a long way off, the light stops, and thinks, and starts to come out after the noise.` },
-        let: { say: `Let {sender.him} finish.`, hint: `It takes {sender.his} mind off {sender.his} stomach.`, does: [(s) => says('sender')(s), new Passes(2), over], ends: [[steered, `"flat calm," says {sender.first}. The arm in the bow stays where it is. It's the rest of {pilot.him} that has stopped.`], ['!bow:pilot', `"flat calm," says {sender.first}, and it goes by you on the right, all eleven feet of it.`]] },
+        bucket: { say: `Put the bucket in {sender.his} hands.`, hint: `Nobody can bail and talk.`, does: [new Keeps('bails', 'yes'), new Passes(3), over], ends: `"What's this?" says {sender.first}. It's a bucket. {sender.He} has seen them before, from the outside. [over:yes? Nobody has given {sender.him} one since {sender.he} was a {sender.boy}, and {sender.he} looks at you as though {sender.he}'d like to know your name.|{sender.He} gets the idea of it quite quickly, once the next one comes in.]` },
+        tea: { say: `Put the flask in {sender.his} hands.`, needs: 'tea', hint: `It's hot, and there's a knack to the top.`, does: [new Uses('tea'), new Keeps('flask', 'sender'), new Passes(3), over], ends: `It takes {sender.him} as far as the ship to get the top off.` },
+        roar: { say: `Open the engine right up.`, hint: `Nobody would hear a word that anybody said. They might hear the engine.`, noise: 'engine', does: [new Moves('lamp', 18), new Passes(3), over], ends: `You can see {sender.his} mouth going. Behind you, a long way off, the light stops, and thinks, and starts to come out after the noise.` },
+        let: { say: `Let {sender.him} finish.`, hint: `It takes {sender.his} mind off {sender.his} stomach.`, does: [(s) => says('sender')(s), new Passes(3), over], ends: [[steered, `"flat calm," says {sender.first}. The arm in the bow stays where it is. It's the rest of {pilot.him} that has stopped.`], ['!bow:pilot', `"flat calm," says {sender.first}, and it goes by you on the right, all eleven feet of it.`]] },
       },
     },
     wave: {
       title: 'The bar', words: `You hear it before you get to it. It's half a mile where the sea comes in over the sand, finds that there's no room, and stands up. {pilot.first} has both arms out, like somebody holding two horses, and {pilot.he} talks to you over {pilot.his} shoulder.\n\n"Who was that on the pier? With the umbrella."\n\nThat was {sender.name}, you say. {sender.He}'s looking after the trucks.\n\n"{sender.He} waved," says {pilot.first}. "You don't wave at a boat. You might as well wave at a hearse. The watchman told us that somebody waved at {brother.first}."`,
       noise: 'water',
       answers: {
-        everybody: { say: `"{sender.He} waves at everybody."`, hint: `It's true. It isn't an answer.`, does: [(s) => says('sender')(s), new Passes(2), over], ends: `"Does {sender.he}," says {pilot.first}. {pilot.He} says it to the sea.` },
+        everybody: { say: `"{sender.He} waves at everybody."`, hint: `It's true. It isn't an answer.`, does: [(s) => says('sender')(s), new Passes(3), over], ends: `"Does {sender.he}," says {pilot.first}. {pilot.He} says it to the sea.` },
         city: { say: `"Half the city doesn't know that."`, hint: `You didn't know it yourself until now.`, why: 'Your cunning.', goes: [
-          { odds: by('cunning', 0.4), does: [new Passes(2), over], ends: `"No," says {pilot.first}. "They don't get told." And both the arms go to the right, hard, and you've something else to think about.` },
-          { does: [(s) => says('sender')(s), new Passes(2), over], ends: `"This one's had a year to find out," says {pilot.first}.` },
+          { odds: by('cunning', 0.4), does: [new Passes(3), over], ends: `"No," says {pilot.first}. "They don't get told." And both the arms go to the right, hard, and you've something else to think about.` },
+          { does: [(s) => says('sender')(s), new Passes(3), over], ends: `"This one's had a year to find out," says {pilot.first}.` },
         ] },
-        quiet: { say: `Mind the sea, and say nothing.`, hint: `{pilot.He} can hear that as well.`, does: [new Passes(2), over, new Keeps('waved', 'yes')], ends: `You get over it. Nobody's proud of how.` },
+        quiet: { say: `Mind the sea, and say nothing.`, hint: `{pilot.He} can hear that as well.`, does: [new Passes(3), over, new Keeps('waved', 'yes')], ends: `You get over it. Nobody's proud of how.` },
       },
     },
     ship: {
       title: 'Sold twice', words: [
         ['came:theirs', `One lamp, a long way up. Under it there's a side of wet wood, and the noise of a pump with a crack in it. There's a boat there already, with a good deal in it, and {rival.name} of {them} is standing on top in a very nice hat. In the bow there's a back that you know. {pilot.first} doesn't turn it round.\n\n"You'll have to wait for the next cab," {rival.first} calls down.`],
-        ['!came:theirs', `One lamp, a long way up. Under it there's a side of wet wood, and the noise of a pump with a crack in it. Nine people have been working that since Sunday, and they look down at you without much interest. On the other side of her there's a second boat, and somebody standing up in it in a very nice hat. It's {rival.name}, of {them}.\n\n"Did somebody ring for a cab?" {rival.first} calls up.`],
+        `One lamp, a long way up. Under it there's a side of wet wood, and the noise of a pump with a crack in it. Nine people have been working that since Sunday, and they look down at you without much interest. On the other side of her there's a second boat, and somebody standing up in it in a very nice hat. It's {rival.name}, of {them}.\n\n"Did somebody ring for a cab?" {rival.first} calls up.`,
       ],
       says: { who: 'captain', t: `You've both paid me. Every trip for six years there's been somebody who didn't come. This time I sold it twice, to be sure of one.` }, who: 'captain', mood: 'wary', noise: 'bell',
       answers: {
@@ -224,10 +229,12 @@ export const NARROWS = new Vigil('narrows', {
         [(s) => load(s) === 50, `Fifty. {hand.first} has stacked them amidships and put a sack over the top, as if they might feel the cold. [bow:pilot? "She hardly knows that they're there," says {pilot.first}. "You'd be at the post by {nweta}. It'll be up to the {nwthen}. She wants the {nwwants}."|"She's sitting lovely," says {hand.first}, who has never been asked before.]`],
         [(s) => load(s) === 100, `A hundred. You can't see {hand.first} any more, only {hand.his} cap going by. [bow:pilot? "That's what I'd take," says {pilot.first}. "You'd be at the post by {nweta}, and it'll be up to the {nwthen}. She wants the {nwwants}." {pilot.He} looks at the sky, and there's nothing in it.|"Room for a few more," says {hand.first}'s cap.]`],
         [(s) => load(s) === 150, `A hundred and fifty. There used to be two feet of dry wood between you and the sea, and there's one. [bow:pilot? {pilot.first} has stopped telling you what {pilot.he}'d do. "The post by {nweta}," {pilot.he} says. "Up to the {nwthen}. She wants the {nwwants}."|{hand.first} has gone quiet. {hand.He}'s looking at the side of the boat, where there used to be some.]`],
-        [(s) => load(s) === 200, `Two hundred. The sea's looking in at you. {hand.first} wants to pass you something, and it has to go along the top from hand to hand. [bow:pilot? In the bow {pilot.first} has sat down on a case. {pilot.He} takes {pilot.his} boots off, and puts them side by side under the seat, with the socks in.|{hand.first} has found that {hand.he} can wash {hand.his} hands without leaning over.]`],
+        `Two hundred. The sea's looking in at you. {hand.first} wants to pass you something, and it has to go along the top from hand to hand. [bow:pilot? In the bow {pilot.first} has sat down on a case. {pilot.He} takes {pilot.his} boots off, and puts them side by side under the seat, with the socks in.|{hand.first} has found that {hand.he} can wash {hand.his} hands without leaning over.]`,
       ],
       answers: {
-        more: { say: `Another fifty.`, if: (s) => load(s) < (s.x.shared === 'yes' ? 100 : 200), hint: `It's {fifty}, and three inches.`, noise: 'slam', does: [(s) => { if (s.x.quick !== 'yes' || load(s) % 100 === 0) play(s).pass(); puts(s, 50); }, at('ship')] },
+        more: { say: `Another fifty.`, if: (s) => load(s) === 50, hint: `It's {fifty}, and three inches[quick:yes? .|, and half an hour.]`, noise: 'slam', does: [aboard] },
+        third: { say: `Fifty more.`, if: (s) => load(s) === 100 && s.x.shared !== 'yes', hint: `It's {fifty}, and half an hour, and it's most of what's left of the side.`, noise: 'slam', does: [aboard] },
+        last: { say: `All that she's got.`, if: (s) => load(s) === 150, hint: `Another {fifty}. You'd have the best load of the year, and about a hand's breadth.`, noise: 'slam', does: [aboard] },
         back: { say: `Send fifty back up.`, if: (s) => load(s) >= 150, hint: `Nobody would laugh. Not where you could hear it.`, does: [new Cases(-50), new Esteem('pilot', 'v2_narrows_back', 4)], ends: `{captain.first} doesn't say anything, and nor does {hand.first}, who has only just put them in. The boat comes up three inches and shakes herself.` },
         go: { say: `Cast off.`, hint: `There's more up there. Somebody else will have it.`, spot: 'rope', does: [(s) => { s.x.leg = s.x.came === 'theirs' ? 'offer' : s.x.shared === 'yes' ? 'back' : 'ask'; if (s.x.pumps === 'yes') s.x.tired = 'yes'; }] },
       },
@@ -263,7 +270,7 @@ export const NARROWS = new Vigil('narrows', {
     back: {
       title: 'The bar, from the other side', words: [
         [(s) => load(s) >= 150, `Here it is again, and now it's behind you. It picks her up, has a look at what you've got, and puts her down a yard from where she was. With {nwcases} in her she doesn't come up again. She goes through. There's a foot of it in the boat before anybody has said a word.`],
-        [(s) => load(s) < 150, `Here it is again, and now it's behind you, which is worse. It picks her up, has a look at what you've got, and puts her down. She's a different boat with {nwcases} in her. She's thinking about something else.`],
+        `Here it is again, and now it's behind you, which is worse. It picks her up, has a look at what you've got, and puts her down. She's a different boat with {nwcases} in her. She's thinking about something else.`,
       ],
       noise: 'water',
       answers: {
@@ -275,10 +282,10 @@ export const NARROWS = new Vigil('narrows', {
     shout: {
       title: 'On the left', words: [
         ['came:theirs', `Somewhere out on the left there's a voice. You shut the engine down, and there's only sea. Then there it is again, not very loud, and quite polite.\n\n"Taxi," it says.\n\nAnd then there's another one, that isn't shouting at all. "Mind the cases," says {pilot.first}. "They're all round you."`],
-        ['!came:theirs', `Somewhere out on the left there's a voice. You shut the engine down, and there's only sea. Then there it is again, not very loud, and quite polite.\n\n"Taxi," it says.`],
+        `Somewhere out on the left there's a voice. You shut the engine down, and there's only sea. Then there it is again, not very loud, and quite polite.\n\n"Taxi," it says.`,
       ],
       answers: {
-        go: { say: `Go back.`, hint: `Half an hour, and there isn't any room. You'd have to make some.`, does: [new Passes(), (s) => { if (load(s) >= 150) puts(s, -50); s.x.fate = 'aboard'; play(s).uses('coat'); }, new Moves('boat', 6), new Moves('lamp', 6), new Owes('rival', 'v2_narrows_taxi', 34), fetched], ends: [
+        go: { say: `Go back.`, hint: `Half an hour, and there isn't any room. You'd have to make some.`, does: [new Passes(), (s) => { if (load(s) >= 100) puts(s, -50); s.x.fate = 'aboard'; play(s).uses('coat'); }, new Moves('boat', 6), new Moves('lamp', 6), new Owes('rival', 'v2_narrows_taxi', 34), fetched], ends: [
           [both, `It takes three goes. In the end it's {sender.first} who gets {rival.him}, by the collar, with the handle of the umbrella, and nobody's more surprised than {sender.first}. You put your coat on {rival.him}. [lied:yes? "You said that it was flat calm," says {rival.first}, to the coat.|"What do I owe you?" says {rival.first}, and then {rival.he} can't talk any more, for {rival.his} teeth.]`],
           ['!crew:both', `It takes three goes. {hand.first} gets hold of {rival.him} by the hair. You put your coat on {rival.him}. [lied:yes? "You said that it was flat calm," says {rival.first}, to the coat.|"What do I owe you?" says {rival.first}, and then {rival.he} can't talk any more, for {rival.his} teeth.]`],
         ] },
@@ -301,7 +308,7 @@ export const NARROWS = new Vigil('narrows', {
       words: [
         ['heard:you', `You're over, and it's quieter, if you can call an engine quiet. {pilot.first} gives the bow to {hand.first}, and comes back along the boat over the cases, and sits down in front of you. {pilot.He} has {brother.first}'s way of looking at people, you'd forgotten that. [crew:both? {sender.first}'s ten feet away. You'd have to shout for {sender.him} to hear it.|There's nobody to hear it but the three of you.]\n\n"You said it tonight, the way that he did it at the door. You didn't make that up. You got it off somebody."`],
         [['!heard:you', both], `You're over, and it's quieter, if you can call an engine quiet. {pilot.first} gives the bow to {hand.first}, and comes back along the boat over the cases, and sits down in front of you. It's what {pilot.he} came for, and {pilot.he} says it into your ear. [bails:yes? {sender.first}'s ten feet away with the bucket.|{sender.first}'s ten feet away with {sender.his} head over the side.] You'd have to shout for {sender.him} to hear it.`],
-        [['!heard:you', '!crew:both'], `You're over, and it's quieter, if you can call an engine quiet. {pilot.first} gives the bow to {hand.first}, and comes back along the boat over the cases, and sits down in front of you. It's what {pilot.he} came for. {pilot.He} looks at you for the length of one whole wave before {pilot.he} says it.`],
+        `You're over, and it's quieter, if you can call an engine quiet. {pilot.first} gives the bow to {hand.first}, and comes back along the boat over the cases, and sits down in front of you. It's what {pilot.he} came for. {pilot.He} looks at you for the length of one whole wave before {pilot.he} says it.`,
       ],
       says: { who: 'pilot', t: [['heard:sender', `Somebody told him that it was flat calm. I'd like to hear it from you.`], ['heard:you', `So who says it?`], ['heard:no', `Somebody told him that it was flat calm. I want to know who.`]] },
       answers: {
@@ -326,8 +333,8 @@ export const NARROWS = new Vigil('narrows', {
     },
     home: {
       title: 'Three ways in', words: [
-        [steered, `{now}, and here are the Narrows again, with the light going round in them. [bow:pilot? "It's up to the {nwdeep} on the flats," says {pilot.first}. "With what you've got in her, she wants the {nwwants}."|] [liner:yes? A long way behind you there's something on the edge of the sea, lit up like an hotel.|There's a line of grey over the city that might be cloud.]`],
-        ['!bow:pilot', `{now}, and here are the Narrows again, with the light going round in them. {hand.first} has {hand.his} string ready. {hand.He}'s sure that it was about here. [liner:yes? A long way behind you there's something on the edge of the sea, lit up like an hotel.|There's a line of grey over the city that might be cloud.]`],
+        [steered, `{now}, and here are the Narrows again, with the light going round in them. [bow:pilot? "It's up to the {nwdeep} on the flats," says {pilot.first}. "With what you've got in her, she wants the {nwwants}."|] {nwsky}`],
+        `{now}, and here are the Narrows again, with the light going round in them. {hand.first} has {hand.his} string ready. {hand.He}'s sure that it was about here. {nwsky}`,
       ],
       answers: {
         chan: { say: `The channel.`, hint: `It's as deep as you like, and it's lit.`, spot: 'channel', does: [at('channel'), new To('chan')] },
@@ -374,12 +381,12 @@ export const NARROWS = new Vigil('narrows', {
     walks: {
       title: 'Over the flats', words: [
         [steered, `{pilot.first} gets out. You think that {pilot.he} has fallen, but {pilot.he}'s standing there, with the sea up to {pilot.his} {nwdeep}. {pilot.He} puts the rope over {pilot.his} shoulder and leads her in across the flats, like somebody bringing a cow home. There isn't a light anywhere. All round you the mud's coming up, and breathing.`],
-        ['!bow:pilot', `{hand.first} gets out. You think that {hand.he} has fallen, but {hand.he}'s standing there, with the sea up to {hand.his} {nwdeep}, and nobody's more pleased. {hand.He} puts the rope over {hand.his} shoulder and starts to walk. All round you the mud's coming up, and breathing.`],
+        `{hand.first} gets out. You think that {hand.he} has fallen, but {hand.he}'s standing there, with the sea up to {hand.his} {nwdeep}, and nobody's more pleased. {hand.He} puts the rope over {hand.his} shoulder and starts to walk. All round you the mud's coming up, and breathing.`,
       ],
       answers: {
-        out: { say: `Get out, and take the other side of the rope.`, hint: `She'd float an inch higher without you. It's cold.`, noise: 'water', does: [new Bond('pilot', 'v2_narrows_rope', 12), new Keeps('walked', 'you'), (s) => lands(s)], ends: `You go in together, with the rope over your shoulders and {nwcases} coming along behind. Nobody says anything. The city's getting a grey edge to it, and somewhere there's a baker who has just got up.` },
-        send: { say: `Send {sender} out, to help {pilot.him}.`, if: (s) => s.x.crew === 'both' && s.x.bow === 'pilot', hint: `They'd have half a mile to themselves, in the dark, with one rope.`, does: [new Keeps('walked', 'sender'), new Slight('sender', 'v2_narrows_send', 5), (s) => lands(s)], ends: [['told:sender', `{sender.first} goes over the side in {sender.his} good overcoat, holding the umbrella up out of the wet. You can see the two of them in front, one on each side of the rope. It's {pilot.first} who's talking. It goes on nearly as far as the pier, and you never see {sender.first} answer.`], ['!told:sender', `{sender.first} goes over the side in {sender.his} good overcoat, holding the umbrella up out of the wet. {sender.He} tells {pilot.first} all about it. You can hear {sender.his} voice, going on and on across the mud, and every now and then the place where somebody else might have said something.`]] },
-        stay: { say: `Stay in the dry, and steer.`, hint: `Somebody has to.`, does: [(s) => lands(s)], ends: `She slides, and sticks, and slides. You tell them left, and they've already gone left.` },
+        out: { say: `Get out, and take the other side of the rope.`, hint: `She'd float an inch higher without you. It's cold.`, noise: 'water', does: [new Bond('pilot', 'v2_narrows_rope', 12), new Keeps('walked', 'you'), new Passes(), (s) => lands(s)], ends: `You go in together, with the rope over your shoulders and {nwcases} coming along behind. Nobody says anything. [light:yes? The city's getting a grey edge to it, and somewhere there's a baker taking the first ones out.|Somewhere over there a baker has just got up. You can smell it across the mud.]` },
+        send: { say: `Send {sender} out, to help {pilot.him}.`, if: (s) => s.x.crew === 'both' && s.x.bow === 'pilot', hint: `They'd have half a mile to themselves, in the dark, with one rope.`, does: [new Keeps('walked', 'sender'), new Slight('sender', 'v2_narrows_send', 5), new Passes(), (s) => lands(s)], ends: [['told:sender', `{sender.first} goes over the side in {sender.his} good overcoat, holding the umbrella up out of the wet. You can see the two of them in front, one on each side of the rope. It's {pilot.first} who's talking. It goes on nearly as far as the pier, and you never see {sender.first} answer.`], ['!told:sender', `{sender.first} goes over the side in {sender.his} good overcoat, holding the umbrella up out of the wet. {sender.He} tells {pilot.first} all about it. You can hear {sender.his} voice, going on and on across the mud, and every now and then the place where somebody else might have said something.`]] },
+        stay: { say: `Stay in the dry, and steer.`, hint: `Somebody has to.`, does: [new Passes(), (s) => lands(s)], ends: `She slides, and sticks, and slides. You tell them left, and they've already gone left.` },
       },
     },
     aground: {
@@ -407,7 +414,7 @@ export const NARROWS = new Vigil('narrows', {
     liner: {
       title: 'The Liverpool boat', words: [
         [(s) => s.x.crew === 'both' && s.x.told !== 'sender', `At four she comes. First it's a glow, and then it's a street, nine floors of it, with every window lit, coming in from the sea with a dance band on the second floor. The cutter gets out of the way. Everything does.\n\n"Now," says [bow:pilot? {pilot.first}|{hand.first}], and you put {nwcases} of whisky in under her dark side, forty feet from the plates. And the sea goes down. It lies there like a floor. {sender.first} lets go of the seat, and looks about, and smiles for the first time tonight. "Well, would you look at that," {sender.he} says. "It's`],
-        [(s) => s.x.crew !== 'both' || s.x.told === 'sender', `At four she comes. First it's a glow, and then it's a street, nine floors of it, with every window lit, coming in from the sea with a dance band on the second floor. The cutter gets out of the way. Everything does.\n\n"Now," says [bow:pilot? {pilot.first}|{hand.first}], and you put {nwcases} of whisky in under her dark side, forty feet from the plates. And the sea goes down. It lies there like a floor. High up at the rail there's somebody in evening dress with a glass, finishing it, because they've got to be dry by the lighthouse.`],
+        `At four she comes. First it's a glow, and then it's a street, nine floors of it, with every window lit, coming in from the sea with a dance band on the second floor. The cutter gets out of the way. Everything does.\n\n"Now," says [bow:pilot? {pilot.first}|{hand.first}], and you put {nwcases} of whisky in under her dark side, forty feet from the plates. And the sea goes down. It lies there like a floor. High up at the rail there's somebody in evening dress with a glass, finishing it, because they've got to be dry by the lighthouse.`,
       ],
       noise: 'horn',
       answers: (s): Record<string, VigilAnswer> => (s.x.crew === 'both' && s.x.told !== 'sender' ? {
@@ -439,17 +446,17 @@ export const NARROWS = new Vigil('narrows', {
     },
   },
   ends: {
-    all: { word: 'All of it', good: true, home: 'Go to bed', words: `Two hundred cases, by the light of the morning, with people going to work over your head. {hand.first} sits down on the steps and laughs, until somebody has to hit {hand.him} on the back. Nobody on this side of the water would believe it. By dinner time they've all been told.`,
+    all: { word: 'All of it', good: true, home: 'Go to bed', words: `Two hundred cases. When the last of it goes up the steps there are people going to work over your head. {hand.first} sits down on the steps and laughs, until somebody has to hit {hand.him} on the back. Nobody on this side of the water would believe it. By dinner time they've all been told.`,
       does: [new Gain('fifty', 0.25), new Name('cunning', 9), new Name('menace', 2), new Talk(7, 3), new Noise('jobs', 6), new Tally(`Two hundred cases. It's the best load of the year, and it was the only one.`), tell] },
-    load: { word: 'What she\'d carry', good: true, home: 'Go to bed', words: `You've got {nwcases} on the pier, and the boat's sitting up in the water again and looking about her. {hand.first} has kissed the last one. It's light enough to see what you all look like, and nobody says anything about it.`,
+    load: { word: 'What she\'d carry', good: true, home: 'Go to bed', words: `You've got {nwcases} on the pier, and the boat's sitting up in the water again and looking about her. {hand.first} has kissed the last one. By then it's light enough to see what you all look like, and nobody says anything about it.`,
       does: [(s) => new Gain('fifty', 50 / load(s)).run(s), new Name('cunning', 5), new Talk(4, 2), new Noise('jobs', 4), tell] },
-    half: { word: 'Fifty', good: true, home: 'Go to bed', words: `Fifty cases. You could have carried them in from the car. But there's a lot of sea out there this morning with a boat in it that isn't yours, and {hand.first} counts everybody on the steps, twice, to be sure that {hand.he} gets the same number.`,
+    half: { word: 'Fifty', good: true, home: 'Go to bed', words: `Fifty cases. You could have fetched them in a taxi. {hand.first} counts them, and after that {hand.he} counts everybody on the steps, twice, to be sure of getting the same number. Somebody has opened one already. It's very good, and nobody likes to mention it.`,
       does: [new Gain('fifty'), new Name('cunning', 2), new Talk(2, 1), tell] },
     shared: { word: 'Halves', good: true, home: 'Go home, and say nothing', words: `{rival.first} goes off to the left, and you go off to the right, and neither of you looks round. There are people in two houses who'll want to know how anybody could stand on one deck with the other lot and come home with half. They weren't there. It was quite easy.`,
       does: [(s) => new Gain('fifty', 50 / Math.max(50, load(s))).run(s), new Name('honour', 6), new Bond('rival', 'v2_narrows_shared', 16), new Talk(1, 5), new Tally(`{rival.name} of {them} has the other half, and you've each got something on the other.`), tell] },
-    coat: { word: 'One coat', good: true, home: 'Go home without it', words: `You come in with {rival.first} in your coat, and no whisky whatever. {rival.He} can stand, by the steps. "What do I owe you for the ride?" {rival.he} says. {rival.He} goes up them one at a time, holding the coat shut at the neck, and nobody has the heart to ask {rival.him} for it.`,
-      does: [new Name('honour', 9), new Talk(2, 4), new Tally(`{rival.name} of {them} is alive, and has got your coat.`), tell] },
-    fishing: { word: 'Fishing', home: 'Go home', words: `It's getting light, and there's nothing in the boat but wet people. You went out at eleven with a flask of tea, and you've come back without that. {hand.first} looks into the bucket. There's an eel in it.`,
+    coat: { word: 'One coat', good: true, home: 'Go home without it', words: `You come in with {rival.first} in your coat, [load:50? sitting on fifty cases|and no whisky whatever]. {rival.He} can stand, by the steps. "What do I owe you for the ride?" {rival.he} says. {rival.He} goes up them one at a time, holding the coat shut at the neck, and nobody has the heart to ask {rival.him} for it.`,
+      does: [(s) => { if (load(s)) new Gain('fifty').run(s); }, new Name('honour', 9), new Talk(2, 4), new Tally(`{rival.name} of {them} is alive, and has got your coat.`), tell] },
+    fishing: { word: 'Fishing', home: 'Go home', words: `There's nothing in the boat but wet people. You went out at eleven with a flask of tea, and you've come back [flask:lamp,sender? without that|with a flask of tea]. {hand.first} looks into the bucket. There's an eel in it.`,
       does: [new Talk(-1, 1), new Tally(`Whatever there was is on the bottom, and it'll keep.`), tell] },
     taken: { word: 'Dry feet', home: 'Say good morning to the sergeant', words: `They're very polite. They give you a blanket each, and cocoa. [sorry:yes? "I'm sorry," says {lampman.first}, "there were two of them awake."|{lampman.first} spells your name for them, without having to ask.] The sun comes up behind the customs house while you're signing for your own belt. They've left [load:0? the bucket|your cases] standing on the quay, in the open, and you've never seen so many policemen take an interest in the sunrise.`,
       does: [new Heat(16), new Noise('jobs', 8), new Name('menace', -1), new Tally(`They'll want a fine, and they'll want to know who had the bow.`), tell] },
@@ -468,13 +475,13 @@ export const NARROWS = new Vigil('narrows', {
   sense: (s, open) => {
     const take = (...ks: string[]) => ks.find((k) => open.includes(k)) ?? open[open.length - 1], n = load(s);
     switch (s.v.beat) {
-      case 'start': return 'chan';
+      case 'start': return s.v.dice % 3 ? 'chan' : 'flats';
       case 'cutter': return take('tea', 'count');
       case 'talk': return take('marks', 'him', 'where');
       case 'sick': return 'bucket';
-      case 'ship': return take('pay', 'halves');
-      case 'load': return n > 100 ? take('back') : n < 100 ? take('more', 'go') : 'go';
-      case 'ask': return 'pilot';
+      case 'ship': return s.v.dice % 4 === 1 ? 'halves' : take('pay', 'halves');
+      case 'load': return n > 100 ? take('back') : take('more', 'go');
+      case 'ask': return s.v.dice % 2 ? 'truth' : 'pilot';
       case 'offer': return take('boots');
       case 'back': return 'slow';
       case 'shout': return 'go';
