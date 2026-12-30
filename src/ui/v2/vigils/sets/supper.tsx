@@ -40,7 +40,7 @@ export const supper: Drawing | undefined = ({ v, d, met, spot }) => {
   const turn = (sides.olda + sides.newb) % 2, left = turn ? ['oldb', 'olda'] as const : ['olda', 'oldb'] as const, right = turn ? ['newb', 'newa'] as const : ['newa', 'newb'] as const;
   const seat = (k: keyof Sides, [x, y, s]: readonly [number, number, number]) => { const id = sides[k], p = v.refs[id], q = v.people.find((o) => o.id === id), away = gone(id) || over; return <g key={k}><Chair x={x - s * 0.06} y={y + s * 0.2} s={s * 1.12} empty={away} />{!away && p && <g {...spot(`seat${k}`)}><Cut p={p} x={x} y={y} size={s} mood={q?.mood} /></g>}</g>; };
   const table = here === 'table' || over || v.beat?.key === 'raw';
-  return <div className={`sp${dark ? ' dark' : ''}${over ? ' over' : ''}`}>
+  return <div className={`sp-set${dark ? ' dark' : ''}${over ? ' over' : ''}`}>
     <svg className="vg-set sp-back" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       {table && <Room glow={!dark}>
         <g className="door" {...spot('door')}><rect className="jamb" x="22" y="168" width="124" height="252" /><rect className="leaf" x="32" y="178" width="104" height="242" /><circle className="ring" cx="84" cy="248" r="34" /><circle className="port" cx="84" cy="248" r="27" /><path className="who" d="M70 274V256Q70 236 84 236T98 256V274Z" /><rect className="push" x="112" y="308" width="14" height="42" /></g>
