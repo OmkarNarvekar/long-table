@@ -46,7 +46,8 @@ for (let n = 0; n < cities; n++) {
     const story: Story = ours[Math.floor(life / 2 + (life % 2) * (ours.length > 1 ? 1 : 0)) % ours.length]; if (w.pending.length) w.pending = [];
     story.def.arranges?.(c); if (!begin(c, story)) { short++; continue; } told.add(story.id);
     // half of the lives go straight to the chapter that has been told least, of those that have everybody they need
-    const run = scenesNow(w).open[0], settled = (ch: Chapter, k: string) => run.cast[k] !== undefined || !!ch.own.meets?.includes(k) || !!ch.own.brings;
+    const run = scenesNow(w).open[0]; if (!run) { short++; continue; }   // it was over at once: somebody that its first chapter needs had gone
+    const settled = (ch: Chapter, k: string) => run.cast[k] !== undefined || !!ch.own.meets?.includes(k) || !!ch.own.brings;
     // whoever a night or an answer would have found has to be there, or it couldn't have come to this chapter
     const could = (ch: Chapter) => (ch.own.with ?? []).every((k) => settled(ch, k)) && ch.written().every((l) => asksFor(l.line, ch.parts).uses.every((u) => ch.parts[u.key].of !== 'person' || settled(ch, u.key) || u.under.includes(u.key)));
     const rare = Object.values(story.chapters).filter(could).sort((x, y) => (seen[x.id] ?? 0) - (seen[y.id] ?? 0))[0];
@@ -78,6 +79,8 @@ for (let n = 0; n < cities; n++) {
       // and sometimes it goes as well as it can, which a machine wouldn't manage by itself
       const tape = w.v2!.tape; if (tape && life % 3 === 0) { if (tape.play) tape.play.end = 'rival'; else tape.reel = tape.reel.filter((l) => l.how !== 'plain').slice(0, 1); }
       w.player.talk = undefined; if (!isAlive(me(w))) break;
+      // an evening out, a job by the hour and a trial have checks of their own, and nothing else goes on while they do
+      const v = w.v2!; if (v.small?.night) v.small.night = undefined; if (v.work?.outing) v.work.outing = undefined; if (v.court?.open) v.court.open = undefined;
       const r = scenesNow(w).open[0]; if (r && r.next !== undefined && r.day > w.day + 1) { const skip = r.day - w.day - 1; r.day -= skip; for (const d of r.due) d.day -= skip; }
       h.step(1);
     }

@@ -98,7 +98,7 @@ export const BARRELS = new Story('v2_barrels', {
     // -------------------------------------------------------------- the careful way in
     smell: {
       stamp: 'TUESDAY', art: 'car', meets: ['host', 'bride', 'groom', 'struck', 'guest', 'price'], with: ['driver', 'seller', 'host', 'bride', 'groom'], broken: 'returned',
-      opens: [new Earns('cut', 1, 'the barrels'), new Marks('why', (s) => careful(s)?.[1](s, s.p('driver')!) ?? '')],
+      opens: [new Earns('cut', 1, 'the barrels'), new Marks('why', (s) => careful(s)?.[1](s, s.p('driver')!) ?? 'The price had come down by two dollars a barrel, and it had been on everybody\'s mind since Monday.')],
       title: '{driver} turned the truck round',
       words: `{why} So tonight {driver.he} knocked the bung out of the third one, put {driver.his} nose to it, and drove all six back to {seller.hood} with the windows down. It's wood alcohol. One glass gets you drunk and two make you blind, and nobody finds out which it was until the morning.\n\nBefore ten o'clock {seller.name} is on your step with his hat in his hands. He says that he was cheated himself. He'd take it as a kindness if you didn't mention it to anybody, because he sold eight more this morning, for a wedding on Saturday. {bride.name} is marrying {groom.name}. She's {host.name}'s {bride.kin}, and {host} is with {host.outfit}.`,
       answers: {
