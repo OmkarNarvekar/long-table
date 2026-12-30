@@ -1,5 +1,7 @@
 // Going straight. It isn't one decision. There's a list of places that have to be shut or given away, and a list of people who have only ever
 // done one thing, and each of them has to be found something else to do in the mornings. And the telephone goes on ringing.
+import { director } from '../../director';
+import { Caller, type Offer } from '../../directors/caller';
 import { dissolveOutfit } from '../../family';
 import { nm } from '../../text';
 import { age, remember } from '../../world';
@@ -10,7 +12,7 @@ import { rankValue } from '../../outfits';
 import { numberWord } from '../../text';
 import { leave } from '../gangs';
 import { side } from '../honest/state';
-import { say } from '../lives/kit';
+import { anyOf, say } from '../lives/kit';
 import { GOOD_FOR, JOBS, LAST, type JobDef } from './data/jobs';
 import { firm, jot, mark, since } from './state';
 import type { PlacedV2, StraightV2 } from './types';
@@ -34,16 +36,24 @@ export const makes = (w: World, s: StraightV2) => s.placed.reduce((a, x) => { co
 export function place(c: Ctx, s: StraightV2, p: Person, job: string): PlacedV2 { const x = { id: p.id, job, d: c.w.day, fit: fit(p, JOBS[job]) }; s.placed = [...s.placed.filter((q) => q.id !== p.id), x]; return x; }
 
 export function straightMonth(c: Ctx) {
-  const { w, rng } = c, s = straight(w); if (!s) return; s.placed = s.placed.filter((x) => isAlive(P(w, x.id)));
+  const { w } = c, s = straight(w); if (!s) return; s.placed = s.placed.filter((x) => isAlive(P(w, x.id)));
   if (s.done !== undefined) { if (s.who === w.player.charId || me(w).houseId === P(w, s.who)?.houseId) pay(w, Math.max(0, makes(w, s)), s.name ?? 'the firm'); s.who = me(w).houseId === P(w, s.who)?.houseId ? w.player.charId : s.who; return; }
   const o = mine(w); if (!going(w) || !o) { if (s.who !== w.player.charId || !o || o.id !== s.outfit) { jot(w, 'It was going to be different. Nobody says so any more.'); firm(w).straight = undefined; } return; }
   const n = makes(w, s); if (n > 0) pay(w, n, 'the firm'); else pay(w, n, 'the chairs by the door'); for (const x of s.placed) { const p = P(w, x.id)!; if (x.fit > 45 && (p.heat ?? 0) > 0) addHeat(p, -3); x.fit = lim(x.fit + (x.fit > 40 ? 0.8 : 0), 0, 98); }
-  if (w.player.auto || w.pending.length > 2 || since(w, 'st') < 55 || !free(w, me(w))) return; const go = (k: string, x: Record<string, unknown>) => { mark(w, 'st'); raise(c, k, x as never); };
-  if (!dirty(w).length && !waiting(w, s).length) return go('v2_s_done', {});
-  const bad = s.placed.find((x) => x.fit < 38 && !x.asked && w.day - x.d > 40 && isAlive(P(w, x.id))); if (bad && rng.chance(0.5)) { bad.asked = true; return go('v2_s_misfit', { who: bad.id }); }
-  if (since(w, 'last') > 420 && rng.chance(0.2)) { const p = rng.pick(waiting(w, s).length ? waiting(w, s) : folk(w)); if (p) { mark(w, 'last'); return go('v2_s_last', { who: p.id, n: s.next++ % LAST.length }); } }
-  if (since(w, 'smell') > 520 && dirty(w).length && rng.chance(0.16)) { const e = rng.pick(orgs(w, 1, 2, 3).filter((q) => q !== o && free(w, boss(w, q)))); if (e) { mark(w, 'smell'); return go('v2_s_smell', { who: e.boss, v: rng.pick(dirty(w)).id }); } }
+  // nothing is left to shut, and nobody is left to place
+  if (over(w, s) && since(w, 'st') >= 55 && director.room(w) && free(w, me(w))) { mark(w, 'st'); raise(c, 'v2_s_done', {}); }
 }
+const over = (w: World, s: StraightV2) => !dirty(w).length && !waiting(w, s).length;
+/** What comes up on the way: somebody in the wrong place, somebody who only wants one more, and somebody who has smelt it. */
+export const STRAIGHT_CALLS = new Caller('the ones who are going straight with him', {
+  offers: (c) => {
+    const { w, rng } = c, s = w.v2 && going(w); if (!s || over(w, s) || since(w, 'st') < 55 || !free(w, me(w))) return []; const out: Offer[] = [], told = (k: string) => () => { mark(w, 'st'); mark(w, k); };
+    if (rng.chance(0.55)) out.push(...anyOf(s.placed.filter((x) => x.fit < 38 && !x.asked && w.day - x.d > 40 && isAlive(P(w, x.id))), (x) => ({ kind: 'v2_s_misfit', with: { who: x.id }, weight: 2, matters: 0.8, taken: () => { mark(w, 'st'); x.asked = true; } })));
+    if (since(w, 'last') > 420 && rng.chance(0.22)) out.push(...anyOf(waiting(w, s).length ? waiting(w, s) : folk(w), (p) => ({ kind: 'v2_s_last', with: { who: p.id, n: s.next % LAST.length }, matters: 0.7, taken: () => { told('last')(); s.next++; } })));
+    if (since(w, 'smell') > 520 && dirty(w).length && rng.chance(0.18)) out.push(...anyOf(orgs(w, 1, 2, 3).filter((q) => q !== mine(w) && free(w, boss(w, q))), (e) => ({ kind: 'v2_s_smell', with: { who: e.boss!, v: rng.pick(dirty(w)).id }, matters: 0.7, taken: told('smell') })));
+    return out;
+  },
+});
 export function finish(c: Ctx, name: string): void {
   const { w } = c, s = straight(w)!, o = mine(w)!, all = folk(w); s.rest = rest(w); s.done = w.day; s.name = name; for (const p of all) { if (['enforcer', 'gun', 'muscle', 'runner', 'soldier'].includes(p.role)) p.role = 'clerk'; p.legit = true; remember(w, p.id, me(w).id, { kind: 'debt', act: 'v2_s_place', w: 22 }); }
   dissolveOutfit(c, o, 'went into business'); me(w).legit = true; me(w).ambition = { kind: 'legit', since: w.day }; me(w).heat = Math.max(0, (me(w).heat ?? 0) * 0.3); side(w, 'street', 8); note(w, `${o.name} has stopped. There's a firm there now, called ${name}, and it has ${all.length} people in it, and a bell.`, [me(w)], 5, true, `They've put a name over the door`); jot(w, `${name}. It's painted on the glass.`);
