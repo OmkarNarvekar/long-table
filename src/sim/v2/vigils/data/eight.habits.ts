@@ -87,7 +87,7 @@ export const HABITS: Record<string, Habit> = {
   tie: {
     fits: (p) => 1 + t(p, 'vain', 'handsome', 'philanderer', 'proud', 'spendthrift'), note: `{one} has a new tie every day, and asks the artist how it's coming out.`, tape: `somebody asking if it's the tie`,
     off: `{one} has worn the brown tie since a week last Monday.`, dream: `"I'd have a mirror with lights round it," says {one}. "Never mind what for."`,
-    hurt: `{one.He} looks at you in the mirror, and not at {one.himself}, which has never happened before in there. "Is it something I've got on?" {one.he} says.`,
+    hurt: `{one.He} looks at you in the mirror, and not at {one.self}, which has never happened before in there. "Is it something I've got on?" {one.he} says.`,
     gift: `a silk tie, the blue of a good car`, pleased: `The artist has to go out for another blue. It's in the Clarion on the Friday, and so is {one.he}, from {one.his} good side.`,
     months: [`Thirty ties so far. The artist has asked for a quieter one.`, `Has paid the artist to leave out a chin.`, `Has a tie with holly on it, and it plays something if it's pressed.`, `Can't get the headphones on without spoiling the hair. Is holding one to {one.his} ear, like a shell.`, `Sixty ties. Has begun again from the other end of the rail.`, `Won't be drawn with that nose. Has turned the chair round.`, `A hundred. Linen, because of the sun.`, `Has swatted a fly with silk, and is in mourning for the silk.`],
   },

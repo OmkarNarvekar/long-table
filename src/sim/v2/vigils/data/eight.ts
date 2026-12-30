@@ -256,7 +256,7 @@ export const TENMONTHS = new Vigil('eight', {
       answers: {
         pay: { say: `Pay a month for everybody's.`, hint: `It's a great deal of money. They'd be rude to you for weeks.`, cost: 'fee', booked: 'eight lawyers, for a month', does: [(s) => sees(s as Play), new Moves('table', 18), new Name('generosity', 3), new To('hub')], ends: `Nobody thanks you. {mid} says that your tie's crooked. In the morning somebody has eaten the middle out of your sandwich, and put the crusts back.` },
         ask: { say: `Ask them both what's the matter.`, hint: `At the table, in front of everybody, as you'd ask about the weather.`, does: [(s) => sees(s as Play), new Moves('table', -5), new To('hub')], ends: `"Nothing," says one of them. "Nothing," says the other. They've both said it to you, and they've both looked at the door.` },
-        leave: { say: `Leave them alone.`, hint: `It's February. Nobody's {you.himself}.`, does: [(s) => sees(s as Play), new Moves('nerve', 5), new To('hub')], ends: `You move your chair round, to be out of the draught. It has started to snow again, and it isn't trying.` },
+        leave: { say: `Leave them alone.`, hint: `It's February. Nobody's {you.self}.`, does: [(s) => sees(s as Play), new Moves('nerve', 5), new To('hub')], ends: `You move your chair round, to be out of the draught. It has started to snow again, and it isn't trying.` },
       },
     },
     cold: {
@@ -328,7 +328,7 @@ export const TENMONTHS = new Vigil('eight', {
       answers: {
         long: { say: `"How long?"`, does: [new To('nearly')], ends: `"October," {rat.he} says. "I gave them that thing that you said about the judge. I thought, that can't hurt anybody."` },
         me: { say: `"What have they got on me?"`, does: [new To('nearly')], ends: [[(s) => s.x.why === 'grudge', `"You were the first thing that I gave them," {rat.he} says. {rat.He} has to say it loudly, because of the water.`], `"Less than they'd like," {rat.he} says. "I say that I can't remember. I've got a terrible memory, for you." {rat.He} has to say it loudly, because of the water.`] },
-        ham: { say: `Wash your hands.`, hint: `{rat.He} might want to say it by {rat.himself}.`, does: [new Bond('rat', 'v2_eight_taps', 8), new To('nearly')], ends: `You wash your hands, next to each other, for a good while. There's one towel, and {rat.he} gives it to you.` },
+        ham: { say: `Wash your hands.`, hint: `{rat.He} might want to say it by {rat.self}.`, does: [new Bond('rat', 'v2_eight_taps', 8), new To('nearly')], ends: `You wash your hands, next to each other, for a good while. There's one towel, and {rat.he} gives it to you.` },
       },
     },
     nearly: {
@@ -431,7 +431,7 @@ export const TENMONTHS = new Vigil('eight', {
       title: 'All eight, one at a time', noise: 'heart',
       words: [
         [(s) => s.x.all === 'yes', `It takes a quarter of an hour, because there are eight of you, and nineteen counts, and the clerk has a stammer. "Not guilty," says the clerk. "Not guilty." After the fourth one somebody starts to count them out loud. After the sixth, it's the marshals who are counting.`],
-        [(s) => s.x.you === 'guilty', `It takes a quarter of an hour, because there are eight of you, and nineteen counts, and the clerk has a stammer. {downN}, says the clerk, and then the clerk says your name, and takes three tries at the next word. You could have told {you.him}self it, and saved everybody the time.`],
+        [(s) => s.x.you === 'guilty', `It takes a quarter of an hour, because there are eight of you, and nineteen counts, and the clerk has a stammer. {downN}, says the clerk, and then the clerk says your name, and takes three tries at the next word. You could have said it for the clerk, and saved everybody the time.`],
         `It takes a quarter of an hour, because there are eight of you, and nineteen counts, and the clerk has a stammer. You're let go. So are some of the others. It's guilty for {downN}, and you hear it all, one word at a time, with your hand on the back of a chair.`,
       ],
       answers: { on: { say: `Stand up.`, does: [new To((s) => (s.x.all === 'yes' ? 'party' : 'ending'))] } },
