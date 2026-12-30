@@ -1,0 +1,19 @@
+/* Two rooms, in section, as in an old printed sheet. Everything in them is drawn with the page's own ink. */
+.ax-rooms { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto 10px; color: var(--ink-2); }
+.ax-rooms path, .ax-rooms circle, .ax-rooms ellipse { stroke-linecap: round; stroke-linejoin: round; }
+.ax-wall { fill: var(--card); stroke: var(--ink-3); stroke-width: 1; }
+.ax-floor { stroke: var(--ink-2); stroke-width: 2.5; }
+.ax-hatch { stroke: var(--ink-3); stroke-width: 1; opacity: .5; }
+.ax-line { fill: none; stroke: currentColor; stroke-width: 1.4; }
+.ax-solid { fill: var(--rule); stroke: currentColor; stroke-width: 1.3; }
+.ax-paper { fill: var(--paper); stroke: currentColor; stroke-width: 1.2; }
+.ax-black { fill: var(--ink-2); stroke: none; }
+.ax-book { fill: var(--blood); stroke: currentColor; stroke-width: 1.2; }
+.ax-dust { fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 2; }
+.ax-glow { fill: var(--brass); opacity: .22; }
+.ax-hit { fill: transparent; }
+.ax-name { font: 600 var(--f1)/1 var(--type); text-anchor: middle; fill: var(--ink); text-transform: uppercase; }
+.ax-tiny { font: 600 var(--f1)/1 var(--type); text-anchor: middle; fill: var(--ink-2); }
+.ax-o { cursor: help; }
+.ax-o:hover { color: var(--ink); }
+.ax-whose { text-align: center; font-style: italic; color: var(--ink-2); margin: 0 0 14px; }

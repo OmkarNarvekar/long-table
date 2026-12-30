@@ -3,7 +3,7 @@
 // month after month, until New Year's Eve of 1958, when there's one plane and there are too few seats.
 import { Bond, Dread, Esteem, Heat, Learns, Name, Owes, Slight, Standing, Wound, Written } from '../../../cards/results';
 import '../../../cards/family/card';
-import type { Stage } from '../../../cards/stage';
+import type { Stage, When } from '../../../cards/stage';
 import type { Cast } from '../../../director';
 import { atOdds, Close, kinTo, RING } from '../../../directors/close';
 import { Later } from '../../../directors/parts';
@@ -23,6 +23,22 @@ const buys = (share: number) => (s: Stage) => { s.you.island = (s.you.island ?? 
 const sells = (times: number) => (s: Stage) => { const n = Math.round((s.you.island ?? 0) * times); s.you.island = undefined; if (n) pay(s.w, n, 'half of a hotel'); };
 /** Those who didn't get a seat. The island was not kind to all of them. */
 const left = (...keys: string[]) => (s: Stage) => { for (const k of keys) { const p = s.p(k); if (!isAlive(p)) continue; if (s.rng.chance(k === 'partner' ? 0.7 : 0.3)) die(s.c, p, k === 'partner' ? 'a bad heart' : 'shot'); else p.away = { since: s.w.day, until: s.w.day + s.rng.int(400, 1100), why: 'the island', where: 'a fortress with a view of the sea' }; } };
+
+/** How it's told, years later. The first of them that's so. */
+const TOLD: readonly (readonly [When, string])[] = [
+  [[said('eve:out'), 'home:boat'], '{you} gave up a seat in the last aeroplane off Isla Dorada, and came home in the bottom of a boat with four hundred lobsters.'],
+  [said('eve:out'), '{you} gave up a seat in the last aeroplane off Isla Dorada, and peeled for six days in the kitchen of {you.his} own hotel.'],
+  [said('eve:old'), '{you} had four seats in the last aeroplane off Isla Dorada, and took {close.name}\'s hand off {you.his} sleeve, one finger after another.'],
+  [said('eve:family'), '{you} got {close.name} and a girl from Ohio into the last aeroplane off Isla Dorada, on the night that the band stopped.'],
+  [said('warned:sell'), '{you} had half of a hotel on Isla Dorada, and sold it to somebody that nobody liked, the year before there were chickens in the lobby.'],
+  [said('warned:warn'), '{you} told every family that had money on Isla Dorada to get it out by Christmas, and two of them did.'],
+  [[said('knows:tell'), 'out:yes'], '{you} told {partner.name} what size shoes a bellboy wanted, and {partner.he} sold a hotel on Isla Dorada while there was still somebody to buy it.'],
+  [said('knows:tell'), '{you} told {partner.name} that a hotel on Isla Dorada wasn\'t going to last, because of some shoes, and got {you.his} face patted.'],
+  [said('knows:no'), '{you} wouldn\'t buy half of a hotel on Isla Dorada, because of what size shoes the bellboy wanted, and nobody has ever understood it.'],
+  [said('decide:no'), '{you} went all the way to Isla Dorada to look at half of a hotel, and left the papers on the table with the pen on top.'],
+  [said('offer:no'), '{you} was offered half of a hotel on Isla Dorada, and said that {you.he} didn\'t like anything that {you.he} couldn\'t drive to.'],
+  [(s) => ['offer:buy', 'decide:buy', 'knows:buy', 'knows:annex'].some((x) => s.holds(said(x))), '{you} had half of a hotel on Isla Dorada, and {partner.name} had the other half, and a bad heart.'],
+];
 
 export const ISLE = new Story('v2_isle', {
   name: 'The island', about: 'Half of a hotel in the sun, from an old partner with a bad heart. It ends on New Year\'s Eve, 1958.',
@@ -121,7 +137,7 @@ export const ISLE = new Story('v2_isle', {
       answers: {
         family: { say: `[partner? {partner}, {close}, and the girl from Ohio.|{close}, and the girl from Ohio, and the cook.]`, hint: `[boy? It's what anybody would do. {boy} would be left holding the bags.|It's what anybody would do.]`, does: [left('boy'), new Owes('partner', 'v2_isle_seat', 40), new Owes('close', 'v2_isle_seat', 26), new Then('morning', [1, 2])], ends: `[boy? {boy} shut the door of the aeroplane for you. He knocked on it twice, the way that you do with a taxi.|The pilot asked if there was anybody else. You said that there was, and to go.]` },
         old: { if: ['boy', 'partner'], say: `{partner}, {boy}, and the girl from Ohio.`, hint: `{close} is young, and has two legs, and stole from you.`, shut: (s) => (s.x.knew === 'yes' ? undefined : `You've no reason to leave ${him(s.p('close')!)}.`), does: [left('close'), new Owes('partner', 'v2_isle_seat', 40), new Owes('boy', 'v2_isle_seat', 40), new Wound('close', 'v2_isle_left', 44), new Name('menace', 4), new Then('morning', [1, 2])], ends: `You took {close.his} hand off your sleeve, one finger after another. "It was four thousand," you said. {close.He} asked if you were joking. Everybody in the aeroplane looked at their knees.` },
-        out: { say: `Put four of them on it, and stay.`, hint: `There's a fishing boat, sometimes. It goes by your nerve.`, goes: [{ odds: by('nerve', 0.3, 0.85), does: [new Owes('partner', 'v2_isle_seat', 50), new Owes('close', 'v2_isle_seat', 50), new Owes('boy', 'v2_isle_seat', 50), new Name('honour', 12), new Learns('you', 'nerve', 1), new Talk(8, 10), new Then('morning', [6, 9])], ends: `You walked down to the harbour in a paper hat, singing. Everybody was singing. You got two days in the bottom of a boat with a man called Jesús and four hundred lobsters, and you've never been able to eat one since.` }, { does: [new Owes('partner', 'v2_isle_seat', 50), new Owes('close', 'v2_isle_seat', 50), new Owes('boy', 'v2_isle_seat', 50), new Name('honour', 12), new Talk(8, 10), (s) => { s.you.health = Math.max(20, s.you.health - 30); s.you.island = undefined; }, new Heat(8), new Then('morning', [9, 14])], ends: `They kept you for six days in the kitchen of your own hotel. They weren't cruel. They made you peel. One of them was wearing a very good pair of boots, and when you looked at them he looked at you, and on the seventh day somebody had left the yard door open.` }] },
+        out: { say: `Put four of them on it, and stay.`, hint: `There's a fishing boat, sometimes. It goes by your nerve.`, goes: [{ odds: by('nerve', 0.3, 0.85), does: [new Marks('home', 'boat'), new Owes('partner', 'v2_isle_seat', 50), new Owes('close', 'v2_isle_seat', 50), new Owes('boy', 'v2_isle_seat', 50), new Name('honour', 12), new Learns('you', 'nerve', 1), new Talk(8, 10), new Then('morning', [6, 9])], ends: `You walked down to the harbour in a paper hat, singing. Everybody was singing. You got two days in the bottom of a boat with a man called Jesús and four hundred lobsters, and you've never been able to eat one since.` }, { does: [new Owes('partner', 'v2_isle_seat', 50), new Owes('close', 'v2_isle_seat', 50), new Owes('boy', 'v2_isle_seat', 50), new Name('honour', 12), new Talk(8, 10), (s) => { s.you.health = Math.max(20, s.you.health - 30); s.you.island = undefined; }, new Heat(8), new Then('morning', [9, 14])], ends: `They kept you for six days in the kitchen of your own hotel. They weren't cruel. They made you peel. One of them was wearing a very good pair of boots, and when you looked at them he looked at you, and on the seventh day somebody had left the yard door open.` }] },
       },
     },
     morning: {
@@ -145,4 +161,5 @@ export const ISLE = new Story('v2_isle', {
       },
     },
   },
+  after: (s) => TOLD.find(([when]) => s.holds(when))?.[1],
 });

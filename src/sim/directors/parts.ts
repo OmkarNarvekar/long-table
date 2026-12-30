@@ -68,6 +68,7 @@ export class PersonPart extends Part {
   holds(c: Ctx, who: Ref, so: Cast): boolean { const p = c.w.people[Number(who)]; return !!p && this.suits(c, p, so); }
   given(c: Ctx, who: Ref) { known(c.w, c.w.people[Number(who)]); if (this.want.once) (c.w.player.marks ??= {})[markOf(this.want, who)] = c.w.day; }
   there(c: Ctx, who: Ref | undefined) { return super.there(c, who) && isAlive(c.w.people[Number(who)]); }
+  called({ w }: Ctx, who: Ref) { return w.people[Number(who)]?.first ?? ''; }
   say(c: Ctx, who: Ref, form = '') { return sayPerson(c, c.w.people[Number(who)], form); }
 }
 /** Somebody the answer itself will find: the cousin who comes, whoever has to be asked. Nobody has the part until then. */

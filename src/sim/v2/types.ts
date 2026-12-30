@@ -11,6 +11,8 @@ import type { PurseV2 } from './owed/types';
 import type { FiddleV2 } from './fiddle/types';
 import type { DinnerV2 } from './dinner/types';
 import type { TapeV2 } from './tape/types';
+import type { RoadV2 } from './road/road';
+import type { VigilV2 } from './vigils/types';
 import type { BigDayV2 } from './bigday/types';
 import type { HonestV2 } from './honest/types';
 import type { OwnV2 } from './own/types';
@@ -275,7 +277,9 @@ export interface V2 {
   scenes?: ScenesV2;
   /** The office over the umbrella shop, once it has noticed him (annex/). */
   bail?: BailV2; cover?: CoverV2; slips?: SlipsV2;
-  annex?: AnnexV2; honest?: HonestV2; own?: OwnV2; books?: BooksV2; practice?: PracticeV2; lives?: LivesV2; bigday?: BigDayV2; tape?: TapeV2; fiddle?: FiddleV2; firm?: FirmV2; purse?: PurseV2; dinner?: DinnerV2;
+  annex?: AnnexV2; honest?: HonestV2; own?: OwnV2; books?: BooksV2; practice?: PracticeV2; lives?: LivesV2; bigday?: BigDayV2; tape?: TapeV2; fiddle?: FiddleV2; firm?: FirmV2; purse?: PurseV2; dinner?: DinnerV2; vigil?: VigilV2;
+  /** The expressway, once somebody has seen the line for it (road/). */
+  road?: RoadV2;
   days?: HundredDays;
   owed?: { told: number[]; met: number[]; deeds: number };
   /** Who the player was last week, to know when somebody else has taken over. */

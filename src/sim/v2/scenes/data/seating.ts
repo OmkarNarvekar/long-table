@@ -3,7 +3,7 @@
 // itself is played at the table (`dinner/`): this story asks him to give it, and then looks at who's still on their feet.
 import { Bond, Dread, Esteem, Learns, Name, Owes, Shame, Slight, Standing, Wound, Written } from '../../../cards/results';
 import '../../../cards/family/card';
-import type { Stage } from '../../../cards/stage';
+import type { Stage, When } from '../../../cards/stage';
 import { Later, NotePart } from '../../../directors/parts';
 import { allOutfits } from '../../../family';
 import { die } from '../../../life';
@@ -32,6 +32,22 @@ function why({ w }: Ctx, a: number, b: number): string {
 }
 const peace = (s: Stage) => { const { w } = s, os = new Set(has(s).map((id) => P(w, id)?.outfitId).filter((o): o is number => o !== null && o !== undefined)); for (const x of w.wars) if (x.ended === undefined && os.has(x.a) && os.has(x.b)) closeWar(s.c, x, w.outfits[x.a], w.outfits[x.b], ['a dinner, and no more said about it']); };
 const all = (kind: typeof Bond | typeof Esteem | typeof Slight, act: string, n: number) => new kind((s: Stage) => has(s).map((id) => P(s.w, id)), act, n);
+
+/** How it's told, years later. The first of them that's so. */
+const TOLD: readonly (readonly [When, string])[] = [
+  [said('ask:no'), 'Seven people who didn\'t speak to each other all said that they\'d come to dinner at {you}\'s, and {you.he} was having the floor done.'],
+  [said('flour:home'), '{you} gave a dinner for seven people who didn\'t speak to each other, and by the cheese they were singing, and {gun.name} went home by the yard with some lamb in a dish.'],
+  [[said('flour:shake'), 'spoke:yes'], '{you} gave a peace dinner, and sat {gun.name} down next to {target.name}, and by the cheese {gun.he} had told {target.him} what it was all about.'],
+  [said('flour:shake'), '{you} gave a peace dinner, and sat {gun.name} down next to {target.name}, and {gun.he} shook everybody\'s hand but one.'],
+  [said('flour:tell'), '{gun.name} brought a gun to {you}\'s peace dinner, and {target.name} was taken into the kitchen and shown it.'],
+  [said('shelf:keep'), '{you} gave a dinner for seven people who didn\'t speak to each other, and they sang until two, and somebody left a gun behind.'],
+  [said('shelf:ask'), '{you} gave a dinner for seven people who didn\'t speak to each other, and somebody left a gun behind, and {you.he} sent it round to {gun.name} with some of the cake.'],
+  [said('floor:doctor'), '{you} knelt in the gravy for twenty minutes, at {you.his} own peace dinner, with a thumb in {target.name}, whom {gun.name} had shot over the coffee.'],
+  [said('floor:gun'), '{gun.name} shot {target.name} over the coffee at {you}\'s peace dinner, and it was the host who shut the door, and picked up the gun.'],
+  [said('floor:out'), 'There was a shot over the coffee at {you}\'s peace dinner, and {you.he} got the others out through the kitchen window, and the big one stuck.'],
+  [said('street:sorry'), '{you} gave a peace dinner that ended on the pavement, and went round to each of them in the week with some of the lamb.'],
+  [said('street:well'), '{you} gave a peace dinner that ended on the pavement, with everybody still in their napkins, and said that at least nobody had died.'],
+];
 
 export const SEATING = new Story('v2_seating', {
   name: 'The seating plan', about: 'You\'re giving the peace dinner. There\'s one gun more than there are guests.',
@@ -71,7 +87,7 @@ export const SEATING = new Story('v2_seating', {
       answers: {
         home: { say: `Send {gun.him} home by the yard, with some lamb in a dish.`, hint: `{gun.He}'d owe you for as long as {gun.he} lives, and {target} would never know why.`, does: [new Owes('gun', 'v2_seat_lamb', 36), new Dread('gun', 'v2_seat_lamb', 10), peace, new Talk(4, 8), new Name('cunning', 4)], ends: `You said that it was {gun.his} stomach. Everybody was sorry to hear it. The dish came back on Wednesday, washed, with nothing in it and no note. You've got the gun in the drawer with the good spoons.` },
         shake: { say: `Take {gun.him} back in, and sit {gun.him} next to {target}.`, hint: `With no coat, and no gun, and you in the chair on the other side. It goes by your presence.`, goes: [
-          { odds: by('presence', 0.2), does: [(s) => { for (const [a, b] of [['gun', 'target'], ['target', 'gun']]) for (const m of s.w.rels[`${s.n(a)}>${s.n(b)}`]?.mems ?? []) m.w *= 0.35; }, new Esteem('gun', 'v2_seat_chair', 18), new Esteem('target', 'v2_seat_chair', 14), peace, new Talk(6, 10), new Learns('you', 'presence', 1), new Written('{gun} and {target} sat side by side at your table, and got as far as the coffee.', 'gun')], ends: `It took them until the cheese. {target} passed {gun.him} the bread without being asked. {gun} looked at it for a while, and then {gun.he} said the thing, the actual thing, out loud. {target} said that {target.he}'d never known. You don't think that anybody breathed until one of them reached for the butter.` },
+          { odds: by('presence', 0.2), does: [new Marks('spoke', 'yes'), (s) => { for (const [a, b] of [['gun', 'target'], ['target', 'gun']]) for (const m of s.w.rels[`${s.n(a)}>${s.n(b)}`]?.mems ?? []) m.w *= 0.35; }, new Esteem('gun', 'v2_seat_chair', 18), new Esteem('target', 'v2_seat_chair', 14), peace, new Talk(6, 10), new Learns('you', 'presence', 1), new Written('{gun} and {target} sat side by side at your table, and got as far as the coffee.', 'gun')], ends: `It took them until the cheese. {target} passed {gun.him} the bread without being asked. {gun} looked at it for a while, and then {gun.he} said the thing, the actual thing, out loud. {target} said that {target.he}'d never known. You don't think that anybody breathed until one of them reached for the butter.` },
           { does: [new Slight('gun', 'v2_seat_chair', 10), peace, new Talk(2, 3)], ends: `They sat there like two people in a dentist's. {gun.He} left before the coffee, and shook everybody's hand but one.` },
         ] },
         tell: { say: `Fetch {target}, and show {target.him} the draining board.`, hint: `{target.He} ought to know. {target.He}'d want to do something about it.`, does: [new Owes('target', 'v2_seat_told', 34), new Shame('gun', 'v2_seat_told_on', 24), new Wound('target', 'v2_seat_meant', 26, 'gun'), new Talk(2, 4)], ends: `{target} looked at the gun, and at {gun}, and at the parsley. {target.He} said that it was a beautiful dinner. {target.He} kissed you on both cheeks and went to find {target.his} hat, and {gun} began to put {gun.his} wet coat on, very slowly, one arm at a time.` },
@@ -106,4 +122,5 @@ export const SEATING = new Story('v2_seating', {
       },
     },
   },
+  after: (s) => TOLD.find(([when]) => s.holds(when))?.[1],
 });

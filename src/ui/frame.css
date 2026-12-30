@@ -84,7 +84,7 @@
 .set-rows .k { font: 500 var(--f4)/1.25 var(--cond); }
 .set-sheet .sh-foot { justify-content: flex-start; flex-wrap: wrap; }
 /* an open sheet has its words and its buttons at the foot, so the slip comes in at the head */
-body:has(.sh) .toast { top: var(--s5); bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100vw - 2 * var(--s5))); animation: none; }
+body:has(.sh, .stg-root) .toast { top: var(--s5); bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100vw - 2 * var(--s5))); animation: none; }
 
 /* the title page: his own book first, and then another life */
 .start .again { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s5); align-items: center; padding: var(--s6) 0; border-bottom: 1px solid var(--ink-2); text-align: left; }

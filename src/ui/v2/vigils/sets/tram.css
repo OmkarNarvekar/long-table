@@ -1,0 +1,28 @@
+.tr-set { position: absolute; inset: 0; overflow: hidden; }
+.tr-back .wall { fill: var(--pic-wood); } .tr-back .roof { fill: var(--pic-sand); } .tr-back .rim { fill: var(--pic-gold); } .tr-back .globe { fill: var(--pic-glow); }
+.tr-back .cards rect { fill: var(--pic-cloth); stroke: var(--pic-wood-2); stroke-width: 3; } .tr-back .cards g:nth-child(even) rect { fill: var(--pic-sand); } .tr-back .cards text { font: 600 13px var(--cond); letter-spacing: .06em; fill: var(--pic-red); text-anchor: middle; } .tr-back .cards .s { font: italic 12px var(--serif); letter-spacing: 0; fill: var(--pic-soot); }
+.tr-back .dark { fill: var(--pic-dusk); } .tr-back .h1 { fill: var(--pic-coal); } .tr-back .h2 { fill: var(--pic-roof); } .tr-back .lit-w { fill: var(--pic-lamp); opacity: .8; }
+.tr-back .frame { fill: transparent; stroke: var(--pic-wood-2); stroke-width: 11; } .tr-back .sash { stroke: var(--pic-wood-2); stroke-width: 6; }
+.tr-back .rain path { stroke: var(--pic-stone); stroke-width: 1.6; opacity: .7; stroke-dasharray: 14 60; animation: tr-rain .9s linear infinite; } .tr-back .rain path:nth-child(3n) { animation-duration: 1.2s; } .tr-back .rain path:nth-child(3n + 1) { animation-duration: .7s; }
+.tr-back .by { animation: tr-by 5s linear infinite; } .tr-back .lamp { fill: var(--pic-glow); animation: tr-lamp 2.5s linear infinite; animation-delay: calc(var(--n) * -.83s); }
+.tr-back .sign rect { fill: var(--pic-cloth); stroke: var(--pic-soot); stroke-width: 3; } .tr-back .sign text { font: 600 27px var(--cond); fill: var(--pic-soot); text-anchor: middle; } .tr-back .sign { animation: tr-sign .9s cubic-bezier(.2, .8, .3, 1) both; }
+.tr-back .rail { fill: var(--pic-gold); } .tr-back .slat { fill: var(--pic-wood-2); } .tr-back .slat:nth-child(even) { fill: var(--pic-brick); opacity: .75; } .tr-back .seat { fill: var(--pic-wood-2); } .tr-back .floor { fill: var(--pic-shadow); }
+.tr-back .cord { fill: none; stroke: var(--pic-cloth); stroke-width: 4; } .tr-back .pull { fill: var(--pic-red); stroke: var(--pic-red); stroke-width: 3; }
+.tr-back .straps path { fill: none; stroke: var(--pic-soot); stroke-width: 7; } .tr-back .straps .loop { stroke-width: 6; } .tr-back .straps > g { animation: tr-sway 1.7s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -.21s); }
+.tr-back .box { fill: var(--pic-white); stroke: var(--pic-stone); } .tr-back .string { fill: none; stroke: var(--pic-red); stroke-width: 2; }
+.tr-set.still .by, .tr-set.still .lamp, .tr-set.still .straps > g { animation-play-state: paused; }
+.tr-front { pointer-events: none; } .tr-front .vg-spot { pointer-events: auto; }
+.tr-front .hit { fill: transparent; } .tr-front .sag { fill: none; stroke: var(--pt-ink); stroke-width: 3; }
+.tr-front .env { fill: var(--pic-cloth); stroke: var(--pic-soot); stroke-width: 2.5; } .tr-front .flap { fill: none; stroke: var(--pic-stone); stroke-width: 2; } .tr-front .ink { stroke: var(--pic-blue); stroke-width: 3; }
+.tr-front .hand { fill: var(--pt-paper); stroke: var(--pt-ink); stroke-width: 2.5; }
+.tr-front .page { fill: var(--pic-cloth); stroke: var(--pic-stone); stroke-width: 2; } .tr-front .page.b { fill: var(--pic-sand); } .tr-front .fold { stroke: var(--pic-stone); stroke-width: 3; } .tr-front .col { stroke: var(--pic-stone); stroke-width: 4; } .tr-front .cut { fill: var(--pic-ash); }
+.tr-front .mast { font: 700 31px var(--serif); fill: var(--pic-soot); text-anchor: middle; } .tr-front .head { font: 700 35px var(--cond); fill: var(--pic-soot); text-anchor: middle; letter-spacing: .04em; }
+.tr-front .shoe { fill: var(--pic-black); stroke: var(--pic-stone); stroke-width: 2.5; } .tr-front .lace { stroke: var(--pic-stone); stroke-width: 2; } .tr-front .thumb { fill: var(--pt-paper); stroke: var(--pt-ink); stroke-width: 2.5; } .tr-front .news { animation: tr-up .35s ease-out both; }
+@keyframes tr-rain { to { stroke-dashoffset: -74; } }
+@keyframes tr-by { to { transform: translateX(-148px); } }
+@keyframes tr-lamp { from { transform: translateX(300px); } to { transform: translateX(-60px); } }
+@keyframes tr-sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes tr-sign { from { transform: translateX(560px); } }
+@keyframes tr-up { from { transform: translateY(60%); } }
+/* a phone shows less of the window, so the name of the stop hangs lower in it */
+@media (max-width: 760px) { .tr-back .sign rect, .tr-back .sign text { transform: translateY(54px); } }

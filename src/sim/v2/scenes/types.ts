@@ -16,4 +16,17 @@ export interface RunV2 {
   /** How it ended, when something that is due still has to happen. */
   over?: string;
 }
-export interface ScenesV2 { open: RunV2[]; told: Record<string, number>; last?: number; /** The day that anybody first looked. */ since?: number }
+/** One that's over: who was in it, what he said, and how it might be told later. Other stories look back at these. */
+export interface PastV2 {
+  story: string; day: number; ending: string; said: string[]; cast: Cast;
+  /** Whose life it was in. */
+  you: number;
+  /** One sentence, in the past tense, for a book, a hearing or a table of old men. */
+  line?: string;
+}
+export interface ScenesV2 {
+  open: RunV2[]; told: Record<string, number>; last?: number; /** The day that anybody first looked. */ since?: number;
+  /** The last day that a small one began. */
+  small?: number;
+  past?: PastV2[];
+}

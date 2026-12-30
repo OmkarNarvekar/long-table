@@ -11,6 +11,7 @@ import { voting } from './firm/firm';
 import { inLife, lifeBrief } from './lives/lives';
 import { onAir } from './tape/kit';
 import { dining } from './dinner/kit';
+import { keeping } from './vigils/kit';
 import { yearOf } from '../calendar';
 import { RACKETS } from '../data/rackets';
 import { ref, visibleChronicle } from '../view';
@@ -29,7 +30,7 @@ import { boss, cred, isAlive, isInside, officeOf, isMine, leads, loyalty, me, me
 /** On every frame: what the menu and the overlays need to know. */
 export function briefOf(w: World) {
   const p = me(w), o = mine(w), g = o && orgOf(w, o), v = v2(w);
-  return { tier: g?.tier, kind: g?.kind, small: isSmall(w), leads: leads(w, o), name: o?.name, alias: g?.alias?.name, rank: p?.rank, night: !!v.small?.night || !!outNow(w) || !!inCourt(w) || inBooks(w) || inPractice(w) || inLife(w) || voting(w) || !!nightOn(w) || !!dayOn(w) || onAir(w) || dining(w), tape: onAir(w), dinner: dining(w), bigday: !!dayOn(w), bail: !!nightOn(w), out: !!outNow(w), court: !!inCourt(w), phase: v.cycle.phase, start: v.start, honest: honestBrief(w), books: booksBrief(w), practice: lawBrief(w), living: lifeBrief(w), vote: voting(w), lean: g?.lean, own: !!v.small, wars: ownWars(w, p) || feudsOf(w, p?.id ?? -1).length > 0 || v.feuds.some((f) => !f.done && f.kind === 'proxy' && f.push !== undefined) };
+  return { tier: g?.tier, kind: g?.kind, small: isSmall(w), leads: leads(w, o), name: o?.name, alias: g?.alias?.name, rank: p?.rank, night: !!v.small?.night || !!outNow(w) || !!inCourt(w) || inBooks(w) || inPractice(w) || inLife(w) || voting(w) || !!nightOn(w) || !!dayOn(w) || onAir(w) || dining(w) || keeping(w), tape: onAir(w), dinner: dining(w), vigil: keeping(w), bigday: !!dayOn(w), bail: !!nightOn(w), out: !!outNow(w), court: !!inCourt(w), phase: v.cycle.phase, start: v.start, honest: honestBrief(w), books: booksBrief(w), practice: lawBrief(w), living: lifeBrief(w), vote: voting(w), lean: g?.lean, own: !!v.small, wars: ownWars(w, p) || feudsOf(w, p?.id ?? -1).length > 0 || v.feuds.some((f) => !f.done && f.kind === 'proxy' && f.push !== undefined) };
 }
 export type OutfitCard = ReturnType<typeof card>;
 const card = (w: World, o: Outfit, hue = coloursOf(w)) => {

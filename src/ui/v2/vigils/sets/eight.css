@@ -1,0 +1,24 @@
+/* Ten months at the defence table. Everything here begins with ei-. */
+.ei-wall { fill: var(--pic-straw); } .ei-panel { fill: var(--pic-wood); } .ei-late .ei-wall { fill: var(--pic-stone); } .ei-late .ei-panel { fill: var(--pic-wood-2); }
+.ei-tile { fill: var(--pic-ash); } .ei-grout { stroke: var(--pic-stone); stroke-width: 1.5; fill: none; } .ei-glass { fill: var(--pic-sky); } .ei-shine { fill: var(--pic-white); opacity: .22; } .ei-lampcone { fill: var(--pic-lamp); opacity: .28; }
+.ei-paper, .ei-sheet { fill: var(--pic-cloth); stroke: var(--pic-black); stroke-width: 1.6; } .ei-sheet { fill: var(--pic-white); } .ei-ink { fill: var(--pic-black); } .ei-face { fill: var(--pic-sand); stroke: var(--pic-black); stroke-width: 1.5; }
+.ei-line { fill: none; stroke: var(--pic-black); stroke-width: 1.6; } .ei-line2 { fill: var(--pic-line); } .ei-stone { fill: var(--pic-stone); stroke: var(--pic-black); stroke-width: 1.4; } .ei-ash { fill: var(--pic-ash); stroke: var(--pic-black); stroke-width: .7; }
+.ei-redfill { fill: var(--pic-red); stroke: var(--pic-black); stroke-width: 1; } .ei-bluefill { fill: var(--pic-blue); } .ei-green { fill: var(--pic-green); stroke: var(--pic-black); stroke-width: 1.4; } .ei-gold { fill: var(--pic-gold); stroke: var(--pic-black); stroke-width: 1.5; } .ei-straw { fill: var(--pic-straw); stroke: var(--pic-black); stroke-width: 1.5; } .ei-brick { fill: var(--pic-brick); stroke: var(--pic-black); stroke-width: 1.5; } .ei-ham { fill: var(--pic-brick); }
+.ei-sky { fill: var(--pic-sky); } .ei-dusk { fill: var(--pic-dusk); } .ei-roofs { fill: var(--pic-roof); } .ei-frame { fill: none; stroke: var(--pic-wood-2); stroke-width: 9; } .ei-sill, .ei-shelf, .ei-rail { fill: var(--pic-wood-2); stroke: var(--pic-black); stroke-width: 1.8; } .ei-box { fill: var(--pic-wood); stroke: var(--pic-black); stroke-width: 2; }
+.ei-snow { fill: var(--pic-white); animation: ei-fall 7s linear infinite; } .ei-leaf { fill: var(--pic-brick); animation: ei-fall 9s linear infinite; }
+.ei-pole { stroke: var(--pic-gold); stroke-width: 6; } .ei-flag { fill: var(--pic-cloth); stroke: var(--pic-black); stroke-width: 1.6; } .ei-stripe { fill: none; stroke: var(--pic-red); stroke-width: 10; }
+.ei-month { font: 700 30px var(--cond); text-anchor: middle; fill: var(--pic-black); } .ei-cross { stroke: var(--pic-red); stroke-width: 1.6; fill: none; } .ei-dot { stroke: var(--pic-black); stroke-width: 2; } .ei-icing { font: 700 22px var(--serif); text-anchor: middle; fill: var(--pic-red); }
+.ei-door { fill: var(--pic-stone); stroke: var(--pic-black); stroke-width: 2; } .ei-wheel circle { fill: none; stroke: var(--pic-gold); stroke-width: 5; } .ei-wheel circle + circle { fill: var(--pic-gold); } .ei-wheel path { fill: none; stroke: var(--pic-gold); stroke-width: 4; }
+.ei-ring { fill: none; stroke: var(--pic-black); stroke-width: 3; } .ei-hand { stroke: var(--pic-black); stroke-width: 3; fill: none; } .ei-chair { fill: var(--pic-wood-2); stroke: var(--pic-black); stroke-width: 2; } .ei-needle { stroke: var(--pic-white); stroke-width: 3; }
+.ei-cloth { fill: var(--pic-cloth); stroke: var(--pic-black); stroke-width: 2; } .ei-drop { fill: var(--pic-ash); } .ei-fold { fill: none; stroke: var(--pic-stone); stroke-width: 2; } .ei-pencil { stroke: var(--pic-gold); stroke-width: 5; stroke-linecap: round; }
+.ei-cream { fill: none; stroke: var(--pic-cloth); stroke-width: 7; } .ei-wax { fill: var(--pic-white); stroke: var(--pic-black); stroke-width: 1.4; } .ei-icing.big { font-size: 34px; }
+.ei-band { fill: none; stroke: var(--pic-black); stroke-width: 6; } .ei-flame { fill: var(--pic-glow); stroke: var(--pic-brick); stroke-width: 1; animation: ei-flick 2.4s ease-in-out infinite; }
+.ei-coffee { fill: var(--pic-wood-2); stroke: var(--pic-black); stroke-width: 1.5; } .ei-steam { fill: none; stroke: var(--pic-white); stroke-width: 2.5; stroke-dasharray: 9 7; animation: ei-run 5s linear infinite; }
+.ei-basin { fill: var(--pic-stone); } .ei-pipe { fill: none; stroke: var(--pic-shadow); stroke-width: 8; } .ei-water { fill: none; stroke: var(--pic-white); stroke-width: 7; stroke-dasharray: 26 5; animation: ei-run .9s linear infinite; } .ei-floor { fill: var(--pic-shadow); }
+.ei-fly { animation: ei-buzz 6s ease-in-out infinite; } .ei-tick { animation: ei-tock 1s steps(2) infinite; transform-origin: 432px 502px; }
+@keyframes ei-fall { from { transform: translateY(-14px); } to { transform: translateY(22px); } }
+@keyframes ei-run { to { stroke-dashoffset: -62; } }
+@keyframes ei-flick { 50% { opacity: .75; } }
+@keyframes ei-buzz { 25% { transform: translate(26px, -18px); } 50% { transform: translate(-10px, 22px); } 75% { transform: translate(-30px, -6px); } }
+@keyframes ei-tock { 50% { transform: rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .ei-snow, .ei-leaf, .ei-flame, .ei-steam, .ei-water, .ei-fly, .ei-tick { animation: none; } }

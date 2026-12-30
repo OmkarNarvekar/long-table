@@ -108,6 +108,14 @@ export function App() {
   const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => { sim.start().then(() => setReady(true)); }, []);
+  // A phone drops a page that nobody is looking at, and one evening can be a long time in the playing. So the book is put away when he looks
+  // somewhere else, and whenever a screen asks for it ('lt-keep').
+  useEffect(() => {
+    if (!started) return;
+    const keep = () => { if (!sim.latest?.gameOver) void autosave(); }, away = () => { if (document.visibilityState === 'hidden') keep(); };
+    document.addEventListener('visibilitychange', away); window.addEventListener('lt-keep', keep);
+    return () => { document.removeEventListener('visibilitychange', away); window.removeEventListener('lt-keep', keep); };
+  }, [started]);
   useEffect(() => sim.subscribe((s) => {
     setSummary(s);
     const m = Math.floor(s.day / 30.44);

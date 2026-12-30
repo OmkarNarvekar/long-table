@@ -112,7 +112,7 @@ export class Card extends Letter {
   /** Whoever brought it says who it is about. The rest of the parts are filled here, and it is stamped. */
   ready(c: Ctx, given: Cast): Cast {
     const x: Cast = { ...given };
-    for (const [k, part] of Object.entries(this.parts)) if (x[k] === undefined) { const one = director.office.late(c, part, x); if (one !== undefined) x[k] = one; }
+    for (const [k, part] of Object.entries(this.parts)) if (x[k] === undefined) { const one = director.office.late(c, part, x, this.parts); if (one !== undefined) x[k] = one; }
     return this.looks(c, { ...x, me: x.me ?? c.w.player.charId });
   }
   /** Its stamp and its picture, which go with it to the desk. */
@@ -128,9 +128,11 @@ export class Card extends Letter {
 
   // ---------------------------------------------------------------- the words
 
-  title(c: Ctx, x: Cast) { const s = this.stage(c, x), all = openLines(s, this.def.title); return speak(s, all.length > 1 ? anew(c, `t:${this.id}`, all) : all[0]); }
+  /** Which of a list of lines could be told now. */
+  protected lines(s: Stage, say: Say): string[] { return openLines(s, say); }
+  title(c: Ctx, x: Cast) { const s = this.stage(c, x), all = this.lines(s, this.def.title); return speak(s, all.length > 1 ? anew(c, `t:${this.id}`, all) : all[0]); }
   text(c: Ctx, x: Cast) {
-    const s = this.stage(c, x), all = openLines(s, this.def.words);
+    const s = this.stage(c, x), all = this.lines(s, this.def.words);
     return `${this.date(c)}${speak(s, all.length < 2 ? all[0] : x.v !== undefined ? all[Number(x.v) % all.length] : anew(c, `w:${this.id}`, all))}`;
   }
   protected date(c: Ctx) { return this.def.dated === false ? '' : `${fmtMonth(c.w.day)}. `; }
@@ -145,8 +147,8 @@ export class Card extends Letter {
   options(c: Ctx, x: Cast): DecisionOption[] {
     const s = this.stage(c, x);
     return Object.entries(this.answers(s)).filter(([, a]) => s.holds(a.if)).map(([key, a]) => {
-      const cost = this.costs(s, a), short = cost > 0 && cost > s.you.wealth, shut = a.shut?.(s), hint = a.hint === undefined ? undefined : openLines(s, a.hint)[0];
-      return { key, label: speak(s, openLines(s, a.say)[0]), ...(hint ? { hint: speak(s, hint) } : {}), ...(shut ? { ...(shut === true ? {} : { req: shut }), off: true } : short ? { req: dollars(cost), off: true } : {}) };
+      const cost = this.costs(s, a), short = cost > 0 && cost > s.you.wealth, shut = a.shut?.(s), hint = a.hint === undefined ? undefined : this.lines(s, a.hint)[0];
+      return { key, label: speak(s, this.lines(s, a.say)[0]), ...(hint ? { hint: speak(s, hint) } : {}), ...(shut ? { ...(shut === true ? {} : { req: shut }), off: true } : short ? { req: dollars(cost), off: true } : {}) };
     });
   }
   private costs(s: Stage, a: Answer): number { return a.cost === undefined ? 0 : typeof a.cost === 'string' ? s.n(a.cost) : s.n(a.cost[0]) / a.cost[1]; }
@@ -177,7 +179,7 @@ export class Card extends Letter {
     const tells = o.tells ?? a.tells;
     if (tells) { const said = tells(s); return read ? said || undefined : undefined; }
     // on the autopilot there is nobody to read it (an answer may be to let it have the wheel, and that one is read)
-    const all = o.ends === undefined || !read ? [] : openLines(s, o.ends);
+    const all = o.ends === undefined || !read ? [] : this.lines(s, o.ends);
     return all.length ? speak(s, all.length > 1 ? anew(c, `e:${this.id}:${key}`, all) : all[0]) : undefined;
   }
   /** Which way it goes. */

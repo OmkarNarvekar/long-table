@@ -21,17 +21,23 @@ const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1), up = (s: stri
 
 export const linesOf = (say: Say): readonly Line[] => (typeof say === 'string' ? [say] : say);
 /** The ones that are true. */
+/** How a list of lines goes in a story, where it's read once: the first that has a condition and is so, and if none is, any of those without
+ *  one. (On a letter that comes again and again, one is drawn from all that are true.) */
+export const toldLines = (s: Stage, say: Say): string[] => { const all = linesOf(say), one = all.find((l) => typeof l !== 'string' && s.holds(l[0])); return one ? [one[1]] : all.filter((l): l is string => typeof l === 'string'); };
 export const openLines = (s: Stage, say: Say): string[] => linesOf(say).filter((l) => typeof l === 'string' || s.holds(l[0])).map((l) => (typeof l === 'string' ? l : l[1]));
 
 /** Does a sentence begin here, after what has been said so far? (Not at the "he" of: "Did they?" he said.) */
 const begins = (so: string, rest: string) => !(/[?!]["”] +$/.test(so) && /^ (said|says|asked|asks|wanted|shouted)\b/.test(rest)) && (!so.trim() || /[.!?]["”]? +$|\n$/.test(so) || /(^|[.!?]["”]? +|\n)["“]$/.test(so));
 export function speak(s: Stage, line: string): string {
   let so = '', from = 0;   // what has been said, and how far into the line that is
-  const all = line.replace(EITHER, (m: string, when: string, yes: string, no: string | undefined, at: number) => {
-    const said = s.holds(when.trim()) ? yes : no ?? '', t = said.trim(); if (!t) return '';
-    // the space inside a bracket only counts where one sentence has ended and the next begins
-    return (/^\s/.test(said) && /[.!?,;:]["”]?$/.test(line.slice(0, at)) ? ' ' : '') + t + (/\s$/.test(said) && /^[\w{"“]/.test(line.slice(at + m.length)) ? ' ' : '');
-  });
+  let all = '', at = 0;
+  for (const m of line.matchAll(EITHER)) {
+    all += line.slice(at, m.index); at = m.index + m[0].length;
+    const said = s.holds(m[1].trim()) ? m[2] : m[3] ?? '', t = said.trim(); if (!t) continue;
+    // the space inside a bracket only counts where one sentence has ended and the next begins (which may be in the bracket before it)
+    all += (/^\s/.test(said) && /[.!?,;:]["”]?$/.test(all) ? ' ' : '') + t + (/\s$/.test(said) && /^[\w{"“[]/.test(line.slice(at)) ? ' ' : '');
+  }
+  all += line.slice(at);
   for (const m of all.matchAll(GAP)) { so += all.slice(from, m.index); from = m.index + m[0].length; so += gap(s, line, m[1], m[2] ?? '', m[3], begins(so, all.slice(from))); }
   return (so + all.slice(from)).replace(/  +/g, ' ').replace(/ ([.,;])/g, '$1').trim();
 }

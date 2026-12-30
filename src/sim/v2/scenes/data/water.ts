@@ -3,7 +3,7 @@
 // the Navy has the lamp and whoever was holding it, and there's no more talk of anybody's word.
 import { Block, Bond, Dread, Esteem, Heat, Learns, Name, Owes, Slight, Written } from '../../../cards/results';
 import '../../../cards/family/card';
-import type { Stage } from '../../../cards/stage';
+import type { Stage, When } from '../../../cards/stage';
 import type { Cast } from '../../../director';
 import { Close, RING } from '../../../directors/close';
 import { Later, NotePart, PersonPart } from '../../../directors/parts';
@@ -14,7 +14,7 @@ import { jail } from '../../../prison';
 import { nm } from '../../../text';
 import { mine, venuesOf } from '../../kit';
 import { arrival, by, kinFeel, notIn, stranger, sum } from '../cast';
-import { Deed, runOf, said, Says, Story, Then } from '../kit';
+import { Deed, Marks, runOf, said, Says, Story, Then } from '../kit';
 import { Noise, Talk } from '../results';
 
 /** The piers are his if somebody of his is on them at night: because he said so, or because they always have been. */
@@ -25,6 +25,26 @@ function hang(s: Stage) {
 }
 /** To sea, on the convoys, until it's over. Most of them come back. */
 const toSea = (s: Stage) => { const p = s.p('boy'); if (!isAlive(p)) return; p.inside = undefined; p.prisonUntil = undefined; draft(s.c, p); if (p.away) p.away.where = 'the Atlantic, with the convoys'; };
+
+/** How it's told, years later. The first of them that's so. */
+const TOLD: readonly (readonly [When, string])[] = [
+  [[said('breakfast:spy'), said('dates:yes')], '{you} gave the Navy a real spy for a fire that he hadn\'t lit, and when they came back to ask if {you.he}\'d known it, {you.he} said yes.'],
+  [[said('breakfast:spy'), said('dates:he')], '{you} gave the Navy a real spy for a fire that he hadn\'t lit, and when they came back to ask, {you.he} asked if they\'d sooner not have.'],
+  [said('breakfast:spy'), 'In the war {you} gave the Navy a spy, who counted ships from a bench, and they shook {you.his} hand for it.'],
+  [[said('breakfast:truth'), said('cable')], '{boy.name} burned a ship in the war, with a lamp, and {you} told the Navy the truth and asked for {boy.his} life, and {boy.he} was lost with the convoys, going back down for a man.'],
+  [[said('breakfast:truth'), said('cook')], '{boy.name} burned a ship in the war, with a lamp, and {you} told the Navy the truth and asked for {boy.his} life, and {boy.he} came home from the convoys with a copper pan.'],
+  [said('breakfast:truth'), '{boy.name} burned a ship in the war, with a lamp, and {you} told the Navy the truth and asked for {boy.his} life, and they gave {boy.him} a tanker to cook on.'],
+  [said('breakfast:give'), '{boy.name} burned a ship in the war, with a lamp, and {you} gave {boy.him} to the Navy, and stood there while they put {boy.him} in the car.'],
+  [[said('breakfast:hide'), 'hid:yes'], '{boy.name} had no eyebrows, the week that a ship burned at Pier Nine, and {you} put {boy.him} on a truck and said that it was a terrible thing.'],
+  [said('breakfast:hide'), '{boy.name} burned a ship in the war, with a lamp, and {you} told the Navy that {you.he} had no idea, and there were sailors on the piers from then on.'],
+  [[said('late:swap'), said('cable')], '{you} swapped {boy.name}, who\'d burned a ship in the war, for a man on a bench who wrote to Lisbon, and {boy.he} was lost with the convoys, going back down for somebody.'],
+  [[said('late:swap'), said('cook')], '{you} swapped {boy.name}, who\'d burned a ship in the war, for a man on a bench who wrote to Lisbon, and {boy.he} came home from the convoys fat.'],
+  [said('late:swap'), '{you} swapped {boy.name}, who\'d burned a ship in the war, for a man on a bench who wrote to Lisbon.'],
+  [[said('late:lawyer'), (s) => isAlive(s.p('boy'))], '{you} got {boy.name} the best lawyer that there was, for burning a ship in the war, and fifteen years was thought to be a triumph.'],
+  [said('late:lawyer'), '{you} got {boy.name} the best lawyer that there was, for burning a ship in the war, and the jury was out for fifty minutes.'],
+  [said('late:leave'), '{boy.name} burned a ship in the war, with a lamp, and the Navy asked {you} about it, and was told that {boy.he}\'d known what {boy.he} was doing.'],
+  [said('nobody'), 'The week that a ship burned at Pier Nine, {you} went round the piers asking who was missing eyebrows.'],
+];
 
 export const WATER = new Story('v2_water', {
   name: 'Quiet water', about: 'The Navy would like some peace on the piers. Then a ship burns, and the lamp was one of yours.',
@@ -72,7 +92,7 @@ export const WATER = new Story('v2_water', {
           say: `Put {boy.him} on a truck, and tell him that you've no idea.`, hint: `He'll know, or he won't. It goes by your nerve.`,
           does: [(s) => { const p = s.p('boy'); if (p) p.away = { since: s.w.day, until: s.w.day + 700, why: 'a fire', where: 'an uncle\'s farm' }; }],
           goes: [
-            { odds: by('nerve', 0.12, 0.8), does: [new Bond('boy', 'v2_water_spared', 18), new Name('cunning', 4)], ends: `"A lamp," he said. "They think that it began with a lamp." You said that it was a terrible thing. He looked at the three plates on your draining board. He looked at them for a while, and then he wished you a good afternoon.` },
+            { odds: by('nerve', 0.12, 0.8), does: [new Marks('hid', 'yes'), new Bond('boy', 'v2_water_spared', 18), new Name('cunning', 4)], ends: `"A lamp," he said. "They think that it began with a lamp." You said that it was a terrible thing. He looked at the three plates on your draining board. He looked at them for a while, and then he wished you a good afternoon.` },
             { does: [new Bond('boy', 'v2_water_spared', 18), new Slight('officer', 'v2_water_lied', 18), new Heat(22), new Noise('rackets', 14), new Talk(0, -8)], ends: `He told you what kind of lamp it was. He told you whose it was as well, and how many cartons, and then he put his hat on. "I only wanted to see if you'd say it," he said. There have been sailors on your piers ever since, and none of them drinks coffee.` },
           ],
         },
@@ -134,5 +154,6 @@ export const WATER = new Story('v2_water', {
     },
     nobody: { stamp: 'PIER NINE', art: 'fire', title: 'A ship burned', mood: 'plain', size: 0.3, words: `The Elisabeth Cray burned to the waterline at Pier Nine with the watchman still aboard. The papers say that it was a spy. Nobody on the piers says anything, and they aren't saying it in rather a careful way.`, answers: { ok: { say: `Ask who's missing eyebrows.`, does: [new Learns('you', 'cunning', 1)], ends: `Nobody was. Somebody had left town on the Friday, though, and hadn't said goodbye to his mother.` } } },
   },
+  after: (s) => TOLD.find(([when]) => s.holds(when))?.[1],
 });
 
