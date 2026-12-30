@@ -1,5 +1,6 @@
 // What every part of v2 shares: the state, the outfits by size, money, and the one way that anything the player can press is
 // declared (`acts`), shown (`offer`) and done (`perform`). A part never checks hours or prices itself.
+import { director } from '../director';
 import { oddsWord } from './oddsword';
 import { anew } from '../again';
 import { yearOf } from '../calendar';
@@ -77,7 +78,7 @@ export function note(w: World, text: string, people: (Person | undefined)[] = []
 /** A plain letter: something the player needs to hear, with nothing to decide. */
 export const tell = (c: Ctx, title: string, text: string) => { if (!c.w.player.auto) raise(c, 'v2_note', { title, text }); };
 /** Two big things never open in the same week. Smaller news does not ask. */
-export function big(w: World, days = 9): boolean { const v = v2(w); if (w.pending.length || (v.big ?? 0) > w.day) return false; v.big = w.day + days; return true; }
+export function big(w: World, days = 9): boolean { const v = v2(w); if (!director.clear(w) || (v.big ?? 0) > w.day) return false; v.big = w.day + days; return true; }
 /** The first time the player meets a system, somebody in the story explains it, once. */
 export function teach(c: Ctx, key: string, title: string, text: string) { const t = v2(c.w).taught; if (t[key] !== undefined || t.all !== undefined || c.w.player.auto) return; t[key] = c.w.day; raise(c, 'v2_teach', { key, title, text }); }
 

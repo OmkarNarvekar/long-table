@@ -113,7 +113,9 @@ if (on('gate')) {
   }
   // and the ones who work for it don't know each other
   const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !f.startsWith(`director${sep}`)).map((f) => ({ f, s: readFileSync(join(root, f), 'utf8') }));
-  const subs = files.filter((x) => /extends SubDirector\b/.test(x.s)).map((x) => x.f.replace(/(?:[\\/]index)?\.ts$/, ''));
+  // nobody but the Director looks at how much is lying in front of the player: a mechanic offers what it has (directors/caller.ts), or asks `director.room` or `director.clear`
+  for (const { f, s } of files) if (!/^(?:host|directors[\\/]house)\.ts$/.test(f) && /\bpending(?:\?)?\.length\b/.test(s.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''))) fail(`${f} looks at how full the desk is. Offer it to the Director with a Caller, or ask director.room, director.full or director.clear.`);
+  const subs = files.filter((x) => /extends SubDirector\b/.test(x.s) && !/^directors[\\/]caller\.ts$/.test(x.f)).map((x) => x.f.replace(/(?:[\\/]index)?\.ts$/, ''));
   for (const { f, s } of files) if (subs.includes(f.replace(/(?:[\\/]index)?\.ts$/, ''))) for (const [, from] of s.matchAll(/from '(\.[^']+)'/g)) { const at = join(dirname(f), from); if (subs.includes(at)) fail(`${f} imports another sub-director, ${at}. Use director.callOut, or leave something in the city.`); }
 }
 if (on('v2')) for (const path of ['street', 'boat']) {
