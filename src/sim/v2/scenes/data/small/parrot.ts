@@ -28,7 +28,7 @@ const of = (w: World, so: Cast) => killing(w, w.people[Number(so.dead)]);
 const widowed = (w: World, p: Person) => [P(w, p.spouse)];
 const heirs = [widowed, RING.children, RING.siblings, RING.parents, RING.cousins];
 const near = (w: World, dead: Person) => (q: Person | undefined): q is Person => isAlive(q) && free(w, q) && q.outfitId === null && w.day - q.born > 18 * YEAR && q.id !== me(w).id && !kinWord(w, me(w), q) && q.id !== killing(w, dead)?.killer;
-const ready = (w: World, p: Person) => { const k = killing(w, p), h = k && P(w, k.killer); return !!k && !!room(k, p) && isAlive(h) && (h.id === me(w).id || free(w, h)) && p.id !== me(w).id && heirs.some((ring) => ring(w, p).some(near(w, p))); };
+const ready = (w: World, p: Person) => { const k = killing(w, p), h = k && P(w, k.killer); return !!k && !!room(k, p) && isAlive(h) && (h.id === me(w).id || free(w, h)) && !kinWord(w, p, h) && p.id !== me(w).id && heirs.some((ring) => ring(w, p).some(near(w, p))); };
 /** Whoever really did it. */
 class Hand extends PersonPart {
   constructor() { super({ you: true, anywhere: true, age: [0, 120] }); }
@@ -40,8 +40,8 @@ class Hand extends PersonPart {
 
 interface Tell { kind: string; ask: string; reply: string; seen: readonly string[]; shy?: readonly string[] }
 /** Somebody who's married. Whoever did it only says "my wife", and the others say her name, so it can be worked out by who's left over. */
-const wed = (s: Person, x: string) => [` has brought a cake, and says that it was ${x}'s idea`, ` can't stay long, because ${x}'s waiting downstairs`, s.sex === 'f' ? `'s wearing a cardigan that ${x} knitted` : `'s wearing a hat that ${x} chose`];
-const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const wed = (s: Person, x: string) => [` has brought a cake, and says that it was ${x}'s idea`, ` can't stay long, because ${x} is waiting downstairs`, s.sex === 'f' ? `'s wearing a cardigan that ${x} knitted` : `'s wearing a hat that ${x} chose`];
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen'];
 /** What anybody who has been in the same room with somebody would know about them. It has to have been so on the day of the killing as well. */
 function tells(w: World, p: Person, day: number): Tell[] {
   const s = P(w, p.spouse), m = P(w, p.mother), kids = p.children.map((k) => w.people[k]).filter((q) => !!q), out: Tell[] = [];
@@ -97,13 +97,13 @@ export const PARROT = new Story('v2_s_parrot', {
     dead: new DeadPart((p, { w }) => ready(w, p), { better: (p, { w }) => { const h = P(w, killing(w, p)?.killer); return h?.id === me(w).id ? 9 : h && h.outfitId !== null && h.outfitId === mine(w)?.id ? 4 : 1; } }),
     hand: new Hand(),
     holder: new Close(heirs, { to: 'dead', life: false, age: [18, 97], never: [], also: (p, c, so) => near(c.w, c.w.people[Number(so.dead)])(p) }),
-    other: new PersonPart({ life: true, age: [20, 80], also: (p, c, so) => notIn('hand', 'holder')(p, c, so) && !kinWord(c.w, me(c.w), p), better: (p, { w }, so) => { const k = of(w, so); return k?.said === p.id ? 4000 : p.outfitId === k?.victimOutfit ? 60 : 1; } }),
+    other: new PersonPart({ life: true, age: [20, 80], also: (p, c, so) => notIn('hand', 'holder')(p, c, so) && ![me(c.w), c.w.people[Number(so.dead)]].some((q) => kinWord(c.w, q, p)), better: (p, { w }, so) => { const k = of(w, so); return k?.said === p.id ? 4000 : p.outfitId === k?.victimOutfit ? 60 : 1; } }),
     det: new PersonPart({ life: false, roles: ['detective'], age: [26, 66], also: notIn('hand', 'holder', 'other') }),
     whose: new NotePart(({ w }, so) => { const h = w.people[Number(so.hand)], y = me(w); return h.id === y.id ? 'you' : h.houseId === y.houseId || (h.outfitId !== null && h.outfitId === mine(w)?.id) ? 'yours' : 'theirs'; }),
   },
   later: {
     yr: new NotePart(({ w }, so) => yearOf(of(w, so)?.day ?? w.day)), where: new NotePart(({ w }, so) => room(of(w, so), w.people[Number(so.dead)]) ?? 'in the kitchen'),
-    since: new NotePart(({ w }, so) => { const n = Math.round((w.day - (of(w, so)?.day ?? w.day)) / YEAR); return n < 2 ? 'a year' : `${COUNT[n] ?? n} years`; }),
+    since: new NotePart(({ w }, so) => { const n = (w.day - (of(w, so)?.day ?? w.day)) / YEAR; return n < 0.9 ? 'months' : n < 1.5 ? 'a year' : `${COUNT[Math.round(n)] ?? 'a good many'} years`; }),
     tie: new NotePart(({ w }, so) => { const d = w.people[Number(so.dead)], h = w.people[Number(so.holder)]; return d.spouse === h.id ? (h.sex === 'm' ? 'widower' : 'widow') : tieWord(w, d, h); }),
     ask: seat((x) => x.ask), reply: seat((x) => x.reply), chairs: seat((x) => x.text), n1: seat((x) => x.names[0]), n2: seat((x) => x.names[1]), n3: seat((x) => x.names[2]), at: seat((x) => x.at), cop: seat((x) => x.cop),
     price: sum(110), fee: new SumPart(({ w }, so) => (Number(so.price) || 100 + 0 * w.day) * 3),
@@ -113,8 +113,8 @@ export const PARROT = new Story('v2_s_parrot', {
     tea: {
       stamp: 'A FRONT ROOM', art: 'table', mood: 'tense', size: 0.5, with: ['holder', 'hand', 'other', 'det'], broken: 'sold', title: ['It does both of them', '"Finish your coffee"'],
       words: [
-        `{dead.name} was shot {where} in {yr}, over a cup of coffee, and nobody has ever been tried for it. The only witness was {dead.his} parrot. It was on the next chair, and it didn't say a word for {since}. Last month it began. All that it needs is the sound of a spoon in a cup.\n\n{holder.name}, who's {dead}'s {tie}, stirs {holder.his} tea to show you. "Sit down, sit down!" says {dead}'s voice, out of the cage. "{ask}" Then there's somebody else's voice, a quiet one, with nice manners. "Don't get up," it says. "Finish your coffee." Then it does the shot. {holder} stops stirring.\n\nIt also does an advertisement for corn plasters. {holder.He} can't live with it, and it's to be sold here on Saturday. Three people have been to ask about it, and not one of them asked what it eats. You know about such people, {holder.he} has heard. What would you do?`,
-        `"Sit down, sit down!" says {dead.name}, out of a cage. "{ask}" {dead.He} has been dead since {yr}.\n\nIt's {dead.his} parrot. Somebody shot {dead} {where}, over a cup of coffee, and nobody has ever been tried for it. The parrot was on the next chair. It didn't say a word for {since}, and now it does the whole thing, whenever {holder.name} stirs {holder.his} tea. First it's {dead}. Then it's somebody quiet, with nice manners, who says, "Don't get up. Finish your coffee." Then it's the shot. Apart from that it does an advertisement for corn plasters.\n\n{holder} is {dead}'s {tie}, and can't live with it. It's to be sold here on Saturday. Three people have been to ask about it, and not one of them asked what it eats. You know about such people, {holder.he} has heard. What would you do?`,
+        `{dead.name} was shot {where} in {yr}, over a cup of coffee, and nobody has ever been tried for it. The only witness was {dead.his} parrot. It was on the next chair, and it didn't say a word for {since}. Last month it began. All that it needs is the sound of a spoon in a cup.\n\n{holder.name}, who's {dead}'s {tie}, stirs {holder.his} tea to show you. "Sit down, sit down!" says {dead}'s voice, out of the cage. "{ask}" Then there's somebody else's voice, a quiet one, with nice manners. "Don't get up," it says. "Finish your coffee." Then it does the shot. {holder} stops stirring.\n\nIt also does an advertisement for corn plasters. {holder.He} can't live with it, and it's to be sold here on Saturday. Three people have been to ask about it, and not one of them asked what it eats. "You'd know about people like that," says {holder}. "What would you do?"`,
+        `"Sit down, sit down!" says {dead.name}, out of a cage. "{ask}" {dead.He} has been dead since {yr}.\n\nIt's {dead.his} parrot. Somebody shot {dead} {where}, over a cup of coffee, and nobody has ever been tried for it. The parrot was on the next chair. It didn't say a word for {since}, and now it does the whole thing, whenever {holder.name} stirs {holder.his} tea. First it's {dead}. Then it's somebody quiet, with nice manners, who says, "Don't get up. Finish your coffee." Then it's the shot. Apart from that it does an advertisement for corn plasters.\n\n{holder} is {dead}'s {tie}, and can't live with it. It's to be sold here on Saturday. Three people have been to ask about it, and not one of them asked what it eats. "You'd know about people like that," says {holder}. "What would you do?"`,
       ],
       answers: {
         listen: { say: `Stay for another cup, and hear it again.`, hint: `You'd go in on Saturday knowing more than the other three. {holder.He}'d have to sit through it again.`, does: [new Marks('heard', 'yes'), new Learns('you', 'cunning', 0.4), new Slight('holder', 'v2_parrot_again', 5), new Then('sale', [3, 6])], ends: `{holder} stirs, four times, and looks at the wall. After the question there's a gap, always the same, just long enough for somebody to answer. So somebody did. Whoever it was knew {dead} well enough to be asked.\n\nWhen you go, {holder} doesn't get up.` },
