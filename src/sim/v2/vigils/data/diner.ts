@@ -448,7 +448,7 @@ export const DINER = new Vigil('diner', {
       answers: {
         up: { say: `Put your hand up.`, hint: `No more names. What they've got, they've got until they die, and nobody has it after.`, noise: 'gavel', does: [on((s) => count(s, true))] },
         down: { say: `Keep it down.`, noise: 'gavel',
-          hint: [[is(follows), `{quiet} puts {quiet.his} hand wherever somebody else has put theirs. It'd be three and one, and then you'd see.`], [is((s) => yes(s) * 2 > present(s).length + 1), `They've got enough without you. It'd be carried, and you'd be the one who hadn't.`], `Somebody'd go and buy another book. You know who's got the money for it.`],
+          hint: [[is(follows), `{quiet} only ever puts {quiet.his} hand where somebody else has put theirs, and {quiet.he}'s looking at yours.`], [is((s) => yes(s) * 2 > present(s).length + 1), `They've got enough without you. It'd be carried, and you'd be the one who hadn't.`], `Somebody'd go and buy another book. You know who's got the money for it.`],
           does: [on((s) => { if (follows(s)) s.x.down_quiet = 'yes'; count(s, false); })],
           ends: [[is((s) => s.x.down_quiet === 'yes'), `{quiet.first} looks at you, to see what you're doing. Then {quiet.he} looks at {quiet.his} own hand, up there in the red light, as though somebody had left it there, and {quiet.he} brings it down, and sits on it.\n\nThat's two for stopping, and three against.`], `You put it round your cup, with the other one.`] },
       },
