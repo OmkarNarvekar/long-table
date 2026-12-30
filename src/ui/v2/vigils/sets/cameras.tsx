@@ -25,7 +25,7 @@ const Exhibit = ({ d, x, y }: { d: D; x: number; y: number }) => <g className="e
 export const cameras: Drawing | undefined = ({ v, d: given, spot, met }) => {
   const d = given as unknown as D, ref = (k: string) => v.refs[d.seats[k]?.id], last = (k: string) => ref(k)?.last ?? '', bar = d.view === 'bar', kitchen = d.view === 'kitchen', gallery = d.view === 'gallery', stairs = d.view === 'stairs', chart = d.view === 'chart', chair = d.view === 'chair';
   return (
-    <div className={`cm cm-${d.view}`}>
+    <div className={`cm-set cm-${d.view}`}>
       <Pic>
         {bar ? <>
           <rect className="dark" width="900" height="700" /><path className="shelf" d="M0 356 H900 M0 250 H196 M704 250 H900" />{Array.from({ length: 22 }, (_, i) => { const x = i < 11 ? 16 + i * 17 : 712 + (i - 11) * 17, h = 46 + (i * 29) % 34; return <path key={i} className={`bottle b${i % 4}`} d={`M${x} 248 V${248 - h} l4 -8 V${226 - h} h5 V${240 - h} l4 8 V248 Z`} />; })}
@@ -49,7 +49,8 @@ export const cameras: Drawing | undefined = ({ v, d: given, spot, met }) => {
           <g className="others"><Back x={128} y={262} s={.8} /><Back x={660} y={262} s={.8} /></g><Cut p={ref('dairy')} x={726} y={214} size={178} mood="calm" />
         </>}
       </Pic>
-      {!chart && !bar && met}
+      {/* he sits up behind the bench, so he's lifted until his chin clears it */}
+      {!chart && !bar && (d.view === 'bench' ? <div className="cm-met">{met}</div> : met)}
       <Pic front>
         {bar ? <><path className="counter" d="M0 470 H900 V700 H0 Z" />{[70, 226, 640, 800].map((x, i) => <Back key={x} x={x} y={440 + (i % 2) * 24} s={1.1} hat={i !== 2} />)}<g className="end"><Cut p={ref('pal')} x={352} y={392} size={250} mood={v.beat?.who?.mood ?? 'uneasy'} /></g><path className="glassy" d="M604 600 L612 662 H646 L654 600 Z" /></>
           : kitchen ? <><path className="table" d="M0 610 H900 V700 H0 Z" /><path className="cup" d="M190 566 H252 L244 612 H198 Z M252 576 q22 2 4 24" /><path className="cup" d="M640 566 H702 L694 612 H648 Z M702 576 q22 2 4 24" /></>
