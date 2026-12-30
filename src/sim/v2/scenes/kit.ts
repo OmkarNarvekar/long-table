@@ -5,7 +5,7 @@
 //
 // Nothing here knows any story. The Screenwriter (writer.ts) offers them, and other sub-directors can have stories of their own.
 import { Card, type CardDef } from '../../cards/card';
-import { asksFor, speak } from '../../cards/say';
+import { asksFor, speak, toldLines, type Say } from '../../cards/say';
 import { Result, type Does } from '../../cards/results';
 import { Stage, type When } from '../../cards/stage';
 import { director, fact, Scene, type Cast, type Part } from '../../director';
@@ -82,11 +82,13 @@ export class Chapter extends Card {
     const all = { ...story.def.cast, ...story.def.later };
     super(`${story.id}_${key}`, { ...own, waits: null, cast: Object.fromEntries(Object.entries(all).map(([k, p]) => [k, own.with?.includes(k) ? firm(p) : loose(p)])) });
     const costs = Object.values(own.answers).flatMap((a) => (a.cost === undefined ? [] : [typeof a.cost === 'string' ? a.cost : a.cost[0]]));
-    for (const k of [...this.written().flatMap((l) => { const a = asksFor(l.line, this.parts); return [...a.uses.map((u) => u.key), ...a.whens.map((x) => x.replace('!', '').split(':')[0])]; }), ...costs]) if (this.parts[k] && ['note', 'sum'].includes(this.parts[k].of)) this.says.add(k);
+    const asked = (when: When | undefined): string[] => (typeof when === 'string' ? [when.replace('!', '').split(':')[0]] : Array.isArray(when) ? when.flatMap(asked) : []), whens = Object.values(own.answers).flatMap((a) => [a.if, ...(a.goes ?? []).map((o) => o.when)]).flatMap(asked);
+    for (const k of [...this.written().flatMap((l) => { const a = asksFor(l.line, this.parts); return [...a.uses.map((u) => u.key), ...a.whens.flatMap(asked), ...asked(l.when)]; }), ...whens, ...costs]) if (this.parts[k] && ['note', 'sum'].includes(this.parts[k].of)) this.says.add(k);
   }
   /** The sums and the words that it says. It works them out for itself: only people have to be asked for (`meets`). */
   private readonly says = new Set<string>();
   protected get art() { return this.own.art ?? 'street'; }
+  protected lines(s: Stage, say: Say) { return toldLines(s, say); }
   ready(c: Ctx, given: Cast): Cast {
     const x: Cast = { ...given, ...this.own.brings?.(c, given) };
     for (const k of new Set([...this.own.meets ?? [], ...this.says])) if (x[k] === undefined) { const one = director.office.late(c, this.parts[k], x); if (one !== undefined) x[k] = one; }

@@ -90,7 +90,7 @@ function restless(c: Ctx) {
   const { w, rng } = c;
   for (const o of orgs(w, 1, 2)) {
     const idle = members(w, o).filter((p) => (p.rank === 'soldier' || p.rank === 'capo') && !w.venues.some((v) => v.manager === p.id)), room = held(w, o).length;
-    if (idle.length < room * 0.9) continue;
+    if (!idle.length || idle.length < room * 0.9) continue;
     for (const d of v2(w).deals.filter((x) => x.to === o.id)) if (rng.chance(0.09)) { const g = w.outfits[d.gang], b = boss(w, g), m = rng.pick(idle); if (!g || !b) continue; g.cash *= 0.8; d.leash = lim(d.leash - 7); remember(w, b.id, m.id, { kind: 'slight', act: 'squeezed', w: 8, stack: 300 }); }
   }
 }
