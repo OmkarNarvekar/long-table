@@ -4,7 +4,7 @@ import { He, he, him, his, nm } from '../../text';
 import { age, ensureIndex, isInside } from '../../world';
 import { jobNoun } from '../../jobs';
 import { newcomer, somebody } from '../../somebody';
-import { era, free, isAlive, me, nid, P, yearOf, type Ctx, type Person, type World } from '../kit';
+import { anew, era, free, isAlive, me, nid, P, yearOf, type Ctx, type Person, type World } from '../kit';
 import { PAPERS, paperOf } from './data/papers';
 import { BLAMED } from './data/blamed';
 import { NATURES } from './data/foes';
@@ -38,10 +38,14 @@ export function paperCaller(c: Ctx, want?: string): CallerV2 | undefined {
 }
 export function made(c: Ctx, p: Paper, who: Person, other: Person): CallerV2 {
   const { w, rng } = c, words = { ...Object.fromEntries(Object.entries(p.def.words ?? {}).map(([k, v]) => [k, rng.pick([...v])])), age: String(age(w, who)) };
-  return { id: nid(w), kind: 'paper', paper: p.key, who: who.id, other: other.id, fee: usualFee(w, p), until: w.day + rng.int(40, 70), t: fill(w, { c: who.id, o: other.id, f: other.id }, rng.pick([...p.def.asks]), words), hood: who.hood, words };
+  return { id: nid(w), kind: 'paper', paper: p.key, who: who.id, other: other.id, fee: usualFee(w, p), until: w.day + rng.int(40, 70), t: fill(w, { c: who.id, o: other.id, f: other.id }, anew(c, `p:asks:${p.key}`, p.def.asks), words), hood: who.hood, words };
 }
 
-const SAYS = ['"They say that I was in on {crime}," {full} says. {He} has got {his} best shoes on. "I wouldn\'t know how. I can\'t even get the lid off a jar."', '{full} was picked up on Tuesday, about {crime}, and let out again to find a lawyer. {He} has written down where {he} was, and what {he} had for {his} supper, and what it cost.', '"I was asleep," says {full}. It was {crime}, over on {where}, and somebody says that they saw {him}. "I\'m always asleep. Ask anybody."', '{full} hasn\'t sat down. It\'s about {crime}, on {where}. There\'s a witness, and {he} has never seen them before in {his} life, and {he} says that that\'s the worst part of it.'];
+const SAYS = [
+  '"They say that I was in on {crime}," {full} says. {He} has got {his} best shoes on. "I wouldn\'t know how. I can\'t even get the lid off a jar."', '{full} was picked up on Tuesday, about {crime}, and let out again to find a lawyer. {He} has written down where {he} was, and what {he} had for {his} supper, and what it cost.',
+  '"I was asleep," says {full}. It was {crime}, over on {where}, and somebody says that they saw {him}. "I\'m always asleep. Ask anybody."', '{full} hasn\'t sat down. It\'s about {crime}, on {where}. There\'s a witness, and {he} has never seen them before in {his} life, and {he} says that that\'s the worst part of it.',
+  '{full} has got a letter from a priest that says {he} is honest, and another one from a landlord, which is shorter. They want {him} for {crime}, over on {where}.', '"I ran," says {full}. "Everybody ran. I was the one who fell over." It\'s about {crime}.',
+  'They read it all out to {full} at the station, and {he} signed to say that {he}\'d heard it. "Was that wrong?" {he} says. It was about {crime}. {He} hasn\'t been near {where} since a wedding.', 'It was a row of eight people, and {full} was the third from the left. Somebody pointed. It\'s for {crime}, and {he} would like to know what they\'d have done if {he}\'d stood fourth.'];
 /** Somebody who has been picked up for something that somebody else did. Whoever did it is somebody too. */
 export function caseCaller(c: Ctx, near = false): CallerV2 | undefined {
   const { w, rng } = c, not = busy(w), jobs = (w.jobs ?? []).filter((q) => q.done && ['clean', 'messy'].includes(q.result ?? '') && q.leader !== me(w).id && w.day - (q.due ?? q.offered) < 120 && isAlive(P(w, q.leader)));
@@ -50,7 +54,7 @@ export function caseCaller(c: Ctx, near = false): CallerV2 | undefined {
   // Somebody honest hears of no jobs. Then it's a man from one of the families, and one of the things that the families do.
   const did = j ? P(w, j.leader)! : rng.weighted([...ensureIndex(w).alive].map((id) => w.people[id]).filter((p) => p.outfitId !== null && p.id !== me(w).id && age(w, p) >= 18 && free(w, p) && !not.includes(p.id)), mine); if (!did) return undefined;
   const hood = j?.hood ?? did.hood, who = somebody(c, { age: [18, 70], also: plain(w, (p) => p.houseId !== did.houseId && p.outfitId === null) }, { not: [...not, did.id], hood }); if (!who) return undefined;
-  const crime = j ? jobNoun(j.def) : rng.pick(BLAMED.filter((q) => (q.from ?? 0) <= y && y <= (q.to ?? 9999))).crime, t = rng.pick(SAYS).replace(/\{(\w+)\}/g, (_, k: string) => ({ crime, full: nm(who), He: He(who), he: he(who), him: him(who), his: his(who), where: w.hoods[hood].name })[k] ?? '');
+  const crime = j ? jobNoun(j.def) : rng.pick(BLAMED.filter((q) => (q.from ?? 0) <= y && y <= (q.to ?? 9999))).crime, t = anew(c, 'p:says', SAYS).replace(/\{(\w+)\}/g, (_, k: string) => ({ crime, full: nm(who), He: He(who), he: he(who), him: him(who), his: his(who), where: w.hoods[hood].name })[k] ?? '');
   return { id: nid(w), kind: 'case', who: who.id, fee: era(w, 45 + 15 * rng.int(0, 5) + practiceOf(w)!.name * 0.8), until: w.day + rng.int(24, 40), t, job: j?.id, did: did.id, years: rng.int(1, 4), hood, words: { crime } };
 }
 

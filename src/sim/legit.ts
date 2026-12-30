@@ -85,7 +85,7 @@ function memberActions(w: World, pl: Person, m: Person): BizView[] {
       const open = careerOpenTo(w, m, path);
       out.push({
         key: `lg_sponsor_${path}`, label: `${CAREER_WORD[path]} ($${SPONSOR_COST.toLocaleString()})`, hint: `${CAREER_HINT[path]} Paid ${pay.from}.`, target: m.id,
-        enabled: open && pay.ok && !inside, reason: !open ? `Not for a woman, not yet: not until ${WOMEN_FROM[path]}.` : inside ? `${first(m)} is not free to go anywhere.` : `It costs $${SPONSOR_COST.toLocaleString()} ${pay.from}, and the money is not there.`,
+        enabled: open && pay.ok && !inside, reason: !open ? 'Not for a woman, not yet.' : inside ? `${first(m)} is not free to go anywhere.` : `It costs $${SPONSOR_COST.toLocaleString()} ${pay.from}, and the money is not there.`,
       });
     }
   }
@@ -120,9 +120,9 @@ export function otherSideView(w: World): OtherSideView | undefined {
     const steps = car ? CAREER_STEPS[car.path] : undefined;
     const nextAt = car && steps && car.step + 1 < steps.length ? yearOf(car.since + Math.round(steps[car.step + 1] * YEAR)) : undefined;
     members.push({
-      ref: ref(w, m, src), age: a, role: m.role, legit: !!m.legit, inLife,
+      ref: ref(w, m, src), age: a, role: ref(w, m, src).role, legit: !!m.legit, inLife,
       career: car ? { path: car.path, label: CAREER_LABEL[car.path], where: STEP_WORD[car.path as CareerPath]?.[car.step] ?? '', since: yearOf(car.since), next: nextAt ? `${STEP_WORD[car.path as CareerPath]?.[car.step + 1] ?? 'the next step'} by about ${nextAt}` : undefined } : undefined,
-      seat: st?.title, married: m.spouse !== undefined && P(w, m.spouse) ? nm(P(w, m.spouse)!) : undefined,
+      seat: st?.title, married: isAlive(P(w, m.spouse)) ? nm(P(w, m.spouse)!) : undefined,
       actions: memberActions(w, pl, m),
     });
   }

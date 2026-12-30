@@ -3,7 +3,7 @@
 // that alone can carry it up, with no corner and no fame. It all rests on them, though. If one of them dies, what he thought dies too.
 import { JOB, JOBS } from '../data/jobs';
 import { groundOf, liveDef, makeJob, placeFit } from '../jobs';
-import { He, he, nm } from '../text';
+import { He, he, him, nm } from '../text';
 import { remember } from '../world';
 import type { Job, Outfit } from '../types';
 import { Caller, type Offer } from '../directors/caller';
@@ -15,7 +15,7 @@ import { craftOf, hardness, kindOf } from './craft';
 import { jobMade, work } from './heard';
 import { setTier } from './gangs';
 import type { NightKind, Rate } from './types';
-import { acts, anew, boss, cred, era, free, isAlive, leads, lim, me, members, mine, offers, orgOf, orgs, P, skill, teach, tell, v2, type Ctx, type Part, type Person, type World, type Z } from './kit';
+import { acts, anew, another, boss, cred, era, free, isAlive, leads, lim, me, members, mine, offers, orgOf, orgs, P, skill, teach, tell, v2, type Ctx, type Part, type Person, type World, type Z } from './kit';
 
 export const rates = (w: World): Rate[] => (work(w).rates ??= []);
 /** How far his opinion goes. */
@@ -51,7 +51,7 @@ export function read(c: Ctx, job: Job, o: { came: boolean; clean: boolean; noise
   const g = groundOf(w, job.hood, mine(w)?.id), pool = orgs(w, 1, 2).filter((q) => q !== mine(w) && q.boss !== f?.loser).flatMap((q) => members(w, q).filter((p) => (p.rank === 'capo' || p.rank === 'boss' || p.rank === 'consigliere') && free(w, p)).map((p) => ({ p, n: (q === g ? 3 : 1) * (p.rank === 'boss' ? 0.6 : 1.2) * (rates(w).some((r) => r.who === p.id) ? 3 : 1) })));
   const it = rng.weighted(pool, (q) => q.n)?.p; if (!it) return out;
   const was = rates(w).some((r) => r.who === it.id), why = anew(c, `v2:read:${k}`, READ[k]); rate(w, it, 5 + hard / 9 + good / 14, k, why); out.push(`${nm(it)} ${why}${was ? '' : ` ${He(it)} asked one man who it was.`}`);
-  teach(c, 'regard', 'Somebody good did that', 'You can be nobody on the street and somebody to the few who matter. A captain, a buyer or a boss who can read a job sees how it was done, and asks who did it. They don\'t tell anybody, because they want to use you themselves. They tell the man above them. Enough of that is as good as street cred, and nobody shoots at it. It\'s on The Work page, under who rates your work.');
+  teach(c, 'regard', 'Somebody good did that', 'You can be nobody on the street and somebody to the few who matter. A capo, a buyer or a boss who can read a job sees how it was done, and asks who did it. They don\'t tell anybody, because they want to use you themselves. They tell the man above them. Enough of that is as good as street cred, and nobody shoots at it. It\'s on The Work page, under who rates your work.');
   return out;
 }
 
@@ -84,7 +84,7 @@ function month(c: Ctx) {
   const { w, rng } = c, x = work(w), us = mine(w); if (!isAlive(me(w)) || w.player.auto || !x.rates?.length) return;
   for (const r of [...x.rates]) {
     const p = P(w, r.who);
-    if (!p || !isAlive(p)) { x.rates = x.rates.filter((q) => q !== r); if (r.n >= 34 && p) tell(c, 'One of the few', `${nm(p)} is dead. ${He(p)} thought more of your work than almost anybody, and hadn't told more than two people. You went to the funeral and stood at the back, and somebody asked you which side of the family you were.`); continue; }
+    if (!p || !isAlive(p)) { x.rates = x.rates.filter((q) => q !== r); if (r.n >= 34 && p) tell(c, 'One of the few', another(c, 'v2:few', [`${nm(p)} is dead. ${He(p)} thought more of your work than almost anybody, and hadn't told more than two people. You went to the funeral and stood at the back, and somebody asked you which side of the family you were.`, `Somebody cut the notice out of the paper and pushed it under your door. ${nm(p)} is dead. Hardly anybody knew that ${he(p)} rated your work, and one of them wanted you to know that they did.`, `${nm(p)} has died. ${He(p)} used to say a good word for you in rooms where you've never been, and it went with ${him(p)}.`])); continue; }
     if (p.outfitId !== null && p.outfitId === us?.id) { x.rates = x.rates.filter((q) => q !== r); continue; }
     if (w.day - r.d > 240) r.n = lim(r.n - 0.7); if (r.n < 1) { x.rates = x.rates.filter((q) => q !== r); continue; }
     // word goes up, and never out
@@ -108,7 +108,7 @@ acts('rg', {
 export function regardView(z: Z) {
   const { w } = z, x = work(w);
   return {
-    rates: [...(x.rates ?? [])].filter((r) => isAlive(w.people[r.who])).sort((a, b) => b.n * reach(w, w.people[b.who]) - a.n * reach(w, w.people[a.who])).slice(0, 8).map((r) => { const p = w.people[r.who], o = p.outfitId === null ? undefined : w.outfits[p.outfitId]; return { who: r.who, n: Math.round(r.n), what: o && !o.dissolved ? `${{ boss: 'the boss', capo: 'a captain', underboss: 'the underboss', consigliere: 'the consigliere' }[p.rank as string] ?? 'one'} of ${o.name}`.replace(/^one of/, 'with') : 'buys from you', why: `${He(p)} ${r.why}`, line: NIGHT[r.line].at }; }),
+    rates: [...(x.rates ?? [])].filter((r) => isAlive(w.people[r.who])).sort((a, b) => b.n * reach(w, w.people[b.who]) - a.n * reach(w, w.people[a.who])).slice(0, 8).map((r) => { const p = w.people[r.who], o = p.outfitId === null ? undefined : w.outfits[p.outfitId]; return { who: r.who, n: Math.round(r.n), what: o && !o.dissolved ? `${{ boss: 'the boss', capo: 'a capo', underboss: 'the underboss', consigliere: 'the consigliere' }[p.rank as string] ?? 'one'} of ${o.name}`.replace(/^one of/, 'with') : 'buys from you', why: `${He(p)} ${r.why}`, line: NIGHT[r.line].at }; }),
     regard: regardOf(w), called: x.called, acts: offers(z, 0, 'rg.speak'),
   };
 }

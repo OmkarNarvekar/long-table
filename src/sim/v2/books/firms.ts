@@ -51,9 +51,9 @@ export function ripe(w: World): { k: ClientV2; n: number }[] {
 /** How likely it is that somebody new comes up the stairs in a month, if there's any room on the shelf. */
 export const looking = (w: World) => { const b = booksOf(w)!; return b.clients.length < room(w) && w.day - (b.had.new ?? -99) > 70 ? 0.2 + b.name / 220 : 0; };
 /** Something in one of the boxes is wrong, and the owner has begun to wonder. */
-export function trouble(c: Ctx, k: ClientV2): ClientV2 {
-  const { w } = c;
-  const scheme = plot(c, k); k.odd = { scheme, since: w.day, t: say(anew(c, `bk:says:${scheme}`, [...SCHEMES.get(scheme).says]), told(w, k, CHAINS.get(k.chain))) }; return k;
+export function trouble(c: Ctx, k: ClientV2, scheme = plot(c, k)): ClientV2 {
+  // one list of what he has been told, whatever is the matter: half of these are said about more than one thing
+  const { w } = c; k.odd = { scheme, since: w.day, t: say(anew(c, 'bk:says', [...SCHEMES.get(scheme).says]), told(w, k, CHAINS.get(k.chain))) }; return k;
 }
 export function firmsMonth(c: Ctx) {
   const { w, rng } = c, b = booksOf(w)!, quiet = !!w.player.auto; pay(w, month(w), 'keeping other people\'s books');

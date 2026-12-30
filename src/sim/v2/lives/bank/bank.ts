@@ -25,7 +25,7 @@ const alreadyIn = (b: BankV2) => [b.who, ...b.loans.filter((l) => !l.end).map((l
 
 class Bank extends Life<'bank'> {
   readonly key = 'bank'; readonly label = 'The Bank'; readonly path = 'bank'; readonly role = 'banker';
-  readonly day = 'You\'ve got two windows, a safe out of a ship, and everybody else\'s money. It\'s all on the page called The Bank.';
+  readonly day = 'You\'ve got two windows, a safe out of a ship, and everybody else\'s money. It\'s all in The Bank.';
   readonly rungs = [
     { at: 0, label: 'Two windows and a safe', line: 'The safe came out of a ship. People come in to look at it, and then they ask you what your real job is.' }, { at: 24, label: 'The bank on the corner', line: 'People say "the bank" and mean yours.' },
     { at: 48, label: 'The one that knows them', line: 'You\'ve lent to the fathers of the people who come in now. They sit in the same chair.' }, { at: 72, label: 'The bank that didn\'t close', line: 'There\'s nobody in this part of the city who hasn\'t had something out of your safe, and very nearly all of it came back.' },

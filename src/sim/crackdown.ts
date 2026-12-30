@@ -5,6 +5,7 @@
 // feeds it, the alderman who cuts its budget. It ends when it has its scalps, when the will runs out, or when it has
 // been turned on somebody else.
 import { Caller, type Offer } from './directors/caller';
+import { anew } from './again';
 import { frontHelp } from './connected';
 import { afterRaid } from './places/raided';
 import { YEAR, yearOf } from './calendar';
@@ -535,6 +536,13 @@ export function buyChance(w: World, cd: Crackdown, agent: Person, by: Person): n
 }
 export const buyCost = (cd: Crackdown) => (cd.level === 'federal' ? 5000 : 2500);
 
+/** What is read of something that somebody did about the crackdown. The lines go round when it was the player (again.ts), so they are written with
+ *  {who} and {he} in them, and filled in afterwards. */
+function came(c: Ctx, cd: Crackdown, by: Person, key: string, lines: readonly string[], who: Person | undefined, more: Record<string, string> = {}): string {
+  const line = by.id === c.w.player.charId ? anew(c, `cd:${key}`, lines) : lines[0];
+  const say: Record<string, string> = { ...(who ? { who: nm(who), he: he2(who), He: He(who), his: his(who), him: him(who) } : {}), cd: cd.name, Cd: cap(cd.name), ...more };
+  return line.replace(/\{(\w+)\}/g, (_m, k: string) => say[k] ?? '');
+}
 /** An envelope for a man on the task force. If he takes it, the outfit has eyes inside; if not, he tells. */
 export function tryBuy(c: Ctx, cd: Crackdown, o: Outfit, by: Person, agentId?: number): string {
   const { w, rng } = c;
@@ -550,7 +558,11 @@ export function tryBuy(c: Ctx, cd: Crackdown, o: Outfit, by: Person, agentId?: n
     remember(w, agent.id, by.id, { kind: 'debt', act: 'offered_bribe', w: 10 });
     touchHolds();
     log(cd, 'shadow', w.day, `${cap(o.name)} has a man inside ${cd.name}. ${w.player.fog && me(w)?.outfitId !== o.id ? '' : `It is ${nm(agent)}.`}`.trim());
-    return `${nm(agent)} took the envelope in a church, counted it in the confessional, and said ${he(agent)} would call when there was something to say. You have a man inside ${cd.name}.`;
+    return came(c, cd, by, 'bought', [
+      '{who} took the envelope in a church, counted it in the confessional, and said {he} would call when there was something to say. You have somebody inside {cd}.',
+      '{who} put it in the lining of {his} hat without opening it, and asked after your family. {He} rang that night, and let it ring once, to see whether the number worked. You have somebody inside {cd}.',
+      '{who} said that {he}\'d have to think about it, and thought about it for as long as it takes to drink a cup of coffee. You have somebody inside {cd}.',
+    ], agent);
   }
   (cd.bought ??= []).push(agent.id);
   cd.will = clamp(cd.will + 8);
@@ -559,7 +571,11 @@ export function tryBuy(c: Ctx, cd: Crackdown, o: Outfit, by: Person, agentId?: n
   personHeat(by, 10);
   remember(w, agent.id, by.id, { kind: 'slight', act: 'offered_bribe', w: 20 });
   log(cd, 'shadow', w.day, `Somebody offered ${nm(agent)} of the task force an envelope. ${He(agent)} took it straight to ${nm(P(w, cd.lead))}, and the newspapers had it by morning.`);
-  return `${nm(agent)} looked at the envelope a long time, and then at you, and said ${he2(agent)} would see you in court. It was in the papers two days later. ${cap(cd.name)} has a new story to tell, and your name is in it.`;
+  return came(c, cd, by, 'refused', [
+    '{who} looked at the envelope a long time, and then at you, and said {he} would see you in court. It was in the papers two days later. {Cd} has a new story to tell, and your name is in it.',
+    '{who} counted it in front of you, out loud, and wrote you a receipt. There\'s a photograph of the receipt in the paper. {Cd} has your name on it, in ink.',
+    '{who} held the envelope up to the light, and thanked you, and called two people in from the next room. It made the front page. They\'ve framed the envelope.',
+  ], agent);
 }
 
 /** A witness is paid, frightened, or killed. */
@@ -571,29 +587,50 @@ export function leanOnWitness(c: Ctx, cd: Crackdown, o: Outfit, by: Person, wid:
   const drop = () => { for (const e of inv.evidence) if (e.source === wid && !e.lost) { e.lost = true; e.what += ' (the witness stopped remembering)'; } };
   if (how === 'pay') {
     o.cash -= 1500;
-    if (rng.chance(has(wit, 'honest') ? 0.15 : 0.6)) { drop(); log(cd, 'shadow', w.day, `A witness in ${theName(cd.name)} case moved to Florida, and bought a house there.`); return `${nm(wit)} took the money and remembered a sister in Florida. The case has one witness fewer.`; }
+    if (rng.chance(has(wit, 'honest') ? 0.15 : 0.6)) { drop(); log(cd, 'shadow', w.day, `A witness in ${theName(cd.name)} case moved to Florida, and bought a house there.`); return came(c, cd, by, 'paid', [
+      '{who} took the money and remembered a sister in Florida. The case has one witness fewer.',
+      '{who} took it, and asked whether the ticket could be for two. The grand jury sat for an hour and a quarter looking at an empty chair. The case has one witness fewer.',
+      'There\'s been a postcard, with a flamingo on it and nothing written on the back. It\'s {who}\'s way of saying that it\'s warm. The case has one witness fewer.',
+    ], wit); }
     cd.will = clamp(cd.will + 6); personHeat(by, 8);
     addEvidence(inv, 'witness', by.id, rng.int(4, 7), w.day, `${nm(wit)}, who was offered money to forget`, wid);
-    return `${nm(wit)} took the money to the task force. Now there is a second thing to testify about.`;
+    return came(c, cd, by, 'told', [
+      '{who} took the money to the task force. Now there is a second thing to testify about.',
+      '{who} put the money down in front of the task force and the ticket on top of it. {He} had wanted to see Florida all {his} life, {he} told them. Now there are two things for {him} to swear to.',
+    ], wit);
   }
   if (how === 'scare') {
     remember(w, wit.id, by.id, { kind: 'dread', act: 'threatened', w: 30 });
-    if (rng.chance(0.5 + skill(by, 'presence') / 60 - (has(wit, 'honest') ? 0.2 : 0))) { drop(); log(cd, 'shadow', w.day, `A witness in ${theName(cd.name)} case told the grand jury ${he2(wit)} could not be sure of anything any more.`); return `Two men stood outside ${nm(wit)}'s building for a week, and said nothing to anybody. ${He(wit)} told the grand jury ${he2(wit)} could not be sure of anything any more.`; }
+    if (rng.chance(0.5 + skill(by, 'presence') / 60 - (has(wit, 'honest') ? 0.2 : 0))) { drop(); log(cd, 'shadow', w.day, `A witness in ${theName(cd.name)} case told the grand jury ${he2(wit)} could not be sure of anything any more.`); return came(c, cd, by, 'scared', [
+      'Two men stood outside {who}\'s building for a week, and said nothing to anybody. {He} told the grand jury {he} could not be sure of anything any more.',
+      '{who} told the grand jury that it had been dark, and that {he}\'d had the wrong glasses on, and then that {he} didn\'t wear glasses. They let {him} go home.',
+      'Nobody laid a finger on {who}. Somebody held the door for {him}, going out and coming in, for a week. On the day {he} couldn\'t have told them what street {he} lived on.',
+    ], wit); }
     cd.will = clamp(cd.will + 5);
     addOutrage(w, 4, o.id);
-    return `${nm(wit)} went to the task force about the men outside ${his(wit)} building. They moved ${him(wit)} to a hotel with a policeman on the door.`;
+    return came(c, cd, by, 'bold', [
+      '{who} went to the task force about the men outside {his} building. They moved {him} to a hotel with a policeman on the door.',
+      '{who} came down in {his} slippers and took the number of the car, and asked the two of them how they spelled their names. {He}\'s at a hotel now, with a policeman, and in very good spirits.',
+    ], wit);
   }
   // kill
   const shooter = members(w, o).filter((m) => (m.rank === 'soldier' || m.rank === 'capo') && !isInside(w, m) && m.id !== w.player.charId).sort((a, b) => skill(b, 'nerve') - skill(a, 'nerve'))[0] ?? by;
   if (rng.chance(0.55 + skill(shooter, 'nerve') / 50 - (inv.agency === 'federal' && yearOf(w.day) >= 1970 ? 0.25 : 0))) {
     murder(c, shooter, wit, { reason: 'he was going to testify' });
-    log(cd, 'shadow', w.day, `A witness in ${theName(cd.name)} case was found in the trunk of a car at the airport.`);
-    return `${nm(wit)} was found in the trunk of a car in the long-term lot at the airfield. The case lost a witness. The city lost its patience.`;
+    log(cd, 'shadow', w.day, yearOf(w.day) >= 1950 ? `A witness in ${theName(cd.name)} case was found in the trunk of a car at the airport.` : `A witness in ${theName(cd.name)} case was found dead, two days before the grand jury sat.`);
+    return came(c, cd, by, 'silenced', [
+      '{who} was expected at the courthouse at ten. The chair stood there until noon, and then somebody put it back against the wall. The case lost a witness. The city lost its patience.',
+      'They waited for {who} at the courthouse until a boy came in with the evening paper. The case has no witness now. It has a great many reporters.',
+      ...(yearOf(w.day) >= 1950 ? ['{who} was found in the trunk of a car in the long-term lot at the airport. The case lost a witness, and the city lost its patience.'] : []),
+    ], wit);
   }
   failedHit(c, shooter, wit);
   cd.will = clamp(cd.will + 14);
   addOutrage(w, 10, o.id);
-  return `${nm(shooter)} missed. ${nm(wit)} is in a hotel now with two marshals and a reason to talk louder.`;
+  return came(c, cd, by, 'missed', [
+    '{shooter} missed. {who} is in a hotel now with two marshals and a reason to talk louder.',
+    '{shooter} missed. {who} has had {his} picture taken, pointing at the hole. {He}\'ll be there on the day, {he} says, if they have to carry {him} in.',
+  ], wit, { shooter: nm(shooter) });
 }
 
 /** Give the task force somebody else: a stash house, a ledger, a name. The wave goes where it is pointed. */
@@ -613,7 +650,11 @@ export function feedRival(c: Ctx, cd: Crackdown, o: Outfit, rival: Outfit, by: P
     const theirs = venuesOf(w, rival).filter((v) => v.racket && !(v.closedUntil && v.closedUntil > w.day));
     for (const v of rng.shuffle(theirs).slice(0, 2)) { v.closedUntil = w.day + rng.int(60, 150); v.stash = 0; }
     cd.will = clamp(cd.will - 10);
-    text = `An address in an envelope with no name on it: ${rival.name}'s ${rival.narcotics ? 'heroin' : 'money'}, and where it sleeps. The task force kicked the door in the same week.`;
+    text = came(c, cd, by, 'fed', [
+      'An address in an envelope with no name on it: {them}\'s {what}, and where it sleeps. The task force kicked the door in the same week.',
+      'Somebody who wouldn\'t give a name rang the task force about {them}, and gave the street, and the floor, and which of the stairs creaked. They went in on the Thursday.',
+      'There was a key in the task force\'s morning post, with a label tied to it. It fitted a cellar where {them} kept their {what}. Nobody has asked whose handwriting it was.',
+    ], undefined, { them: rival.name, what: rival.narcotics ? 'heroin' : 'money' });
     const year = yearOf(w.day);
     if (!rc && !lineage(w, cd).includes(rival.id) && lineage(w, cd).length < 3 && ((rival.heat ?? 0) > (o.heat ?? 0) || rng.chance(0.3)) && cd.scalps < cd.appetite * 0.6) {
       divert(c, cd, o, rival);
@@ -624,7 +665,10 @@ export function feedRival(c: Ctx, cd: Crackdown, o: Outfit, rival: Outfit, by: P
     log(cd, 'shadow', w.day, `The task force got a tip about ${rival.name}. Nobody signed it.`);
   } else {
     cd.will = clamp(cd.will + 3);
-    text = `The task force took the tip about ${rival.name}, looked at where it came from, and wrote ${o.name}'s name next to it.`;
+    text = came(c, cd, by, 'unfed', [
+      'The task force took the tip about {them}, looked at where it came from, and wrote {us}\'s name next to it.',
+      'They read out the tip about {them} at the task force, and somebody laughed, and it went up on the wall under {us}.',
+    ], undefined, { them: rival.name, us: o.name });
     log(cd, 'shadow', w.day, `${cap(o.name)} tried to hand the task force ${rival.name}. They saw the hand.`);
   }
   // a rival that learns who sold it out
@@ -672,21 +716,21 @@ export function pullStrings(c: Ctx, cd: Crackdown, o: Outfit, by: Person): strin
   const cut = 6 + hold * 9;
   cd.will = clamp(cd.will - cut);
   o.cash -= 1000;
+  const one = (key: string, lines: string[]) => (by.id === w.player.charId ? anew(c, `cd:${key}`, lines) : rng.pick(lines));
   const how = cd.level === 'federal'
-    ? rng.pick(['A senator who owes the governor asked the Justice Department why so much money was being spent in one city.', 'The United States attorney discovered other priorities, in another borough.', 'Two of the task force were transferred to the Canadian border.'])
-    : rng.pick(['The council\'s finance committee found the inquiry\'s budget excessive.', 'The mayor told reporters the city could not afford a witch hunt.', 'An editorial asked how much the inquiry had cost, and what it had found.', 'Three of the special prosecutor\'s detectives were sent back to their precincts.']);
+    ? one('senate', ['A senator who owes the governor asked the Justice Department why so much money was being spent in one city.', 'The United States attorney discovered other priorities, in another borough.', 'Two of the task force were transferred to the Canadian border.'])
+    : one('council', ['The council\'s finance committee found the inquiry\'s budget excessive.', 'The mayor told reporters the city could not afford a witch hunt.', 'An editorial asked how much the inquiry had cost, and what it had found.', 'Three of the special prosecutor\'s detectives were sent back to their precincts.']);
   log(cd, 'state', w.day, how);
-  let text = `${how} ${cap(cd.name)} is thinner for it.`;
+  let text = `${how} ${came(c, cd, by, 'thinner', ['{Cd} is thinner for it.', 'There are empty desks at {cd}.', '{Cd} has been asked to share a telephone.', 'You can hear it in the way they answer the telephone at {cd}.'], undefined)}`;
   // an honest man notices
   if (rng.chance(0.15 + (crusading(w, ['editor', 'columnist'], o.id) ? 0.2 : 0))) {
     cd.will = clamp(cd.will + cut * 0.8);
     addOutrage(w, 8, o.id);
     ensureLaw(w).scandals.push({ day: w.day, text: `A columnist printed who had leaned on ${cd.name}, and on whose behalf.` });
     w.metrics.scandals++;
-    text += ' And then a columnist printed who had asked for it, and on whose behalf, and the inquiry got its money back with interest.';
+    text += came(c, cd, by, 'printed', [' And then a columnist printed who had asked for it, and on whose behalf, and the inquiry got its money back with interest.', ' It lasted for nine days. Then a columnist had it, with the lunch, and what was eaten, and who paid, and the inquiry was given twice what it had lost.'], undefined);
     log(cd, 'state', w.day, 'A columnist printed who had leaned on the inquiry, and for whom.');
   }
-  void by;
   return text;
 }
 
@@ -786,16 +830,21 @@ function crackOffers(c: Ctx): Offer[] {
   const { w } = c, pl = me(w), o = pl && pl.outfitId !== null ? w.outfits[pl.outfitId] : undefined, cd = o && crackdownOn(w, o.id), out: Offer[] = [];
   if (!pl || !o || !cd || !isAlive(pl) || isInside(w, pl)) return out;
   const top = pl.rank === 'boss' || pl.rank === 'underboss', senior = top || pl.rank === 'consigliere' || pl.rank === 'capo';
-  const taken = () => { w.metrics.warLetters++; }, add = (kind: string, weight: number, x: Record<string, number> = {}) => out.push({ kind, weight, with: { cd: cd.id, ...x }, matters: 0.8, taken });
-  const agent = cd.force.map((id) => w.people[id]).find((p) => isAlive(p) && !isInside(w, p) && weaknessOf(p) && !(cd.bought ?? []).includes(p.id) && p.id !== cd.inside);
-  if (senior && agent && cd.inside === undefined) add('cd_inside', 1.2, { agent: agent.id });
-  const wit = witnessesOf(w, cd)[0];
-  if (senior && wit) add('cd_witness', 1, { witness: wit.id });
-  if (top && cd.struck === undefined && (w.day - cd.started) / 30.44 >= 3) add('cd_lead', 0.5);
-  const rival = feedable(w, o).find((x) => x.kind !== 'family');
-  if (senior && rival && !cd.fed.includes(rival.id)) add('cd_feed', 0.9, { rival: rival.id });
-  if ((top || pl.rank === 'consigliere') && politicalHold(w, o.id, cd.level) > 0.3 && (cd.pulled === undefined || w.day - cd.pulled > 150)) add('cd_strings', 0.8, { who: bestString(w, o.id, cd.level)?.id ?? -1 });
-  if (!senior) add('cd_squeeze', 1);
+  // each of them is quiet for a while when it has been told, and longer about the same person: `on` is who it would be about
+  const quiet = (k: string) => (w.player.cool?.[k] ?? 0) > w.day, rest = (k: string, days: number) => { (w.player.cool ??= {})[k] = w.day + days; };
+  const add = (kind: string, weight: number, days: number, x: Record<string, number> = {}, on?: number) => {
+    if (quiet(kind) || (on !== undefined && quiet(`${kind}:${on}`))) return;
+    out.push({ kind, weight, with: { cd: cd.id, ...x }, matters: 0.8, taken: () => { w.metrics.warLetters++; rest(kind, days); if (on !== undefined) rest(`${kind}:${on}`, days * 4); } });
+  };
+  const agent = cd.force.map((id) => w.people[id]).find((p) => isAlive(p) && !isInside(w, p) && weaknessOf(p) && !(cd.bought ?? []).includes(p.id) && p.id !== cd.inside && !quiet(`cd_inside:${p.id}`));
+  if (senior && agent && cd.inside === undefined) add('cd_inside', 1.2, 90, { agent: agent.id }, agent.id);
+  const wit = witnessesOf(w, cd).find((p) => p.id !== w.player.charId && !quiet(`cd_witness:${p.id}`));
+  if (senior && wit) add('cd_witness', 1, 60, { witness: wit.id }, wit.id);
+  if (top && cd.struck === undefined && (w.day - cd.started) / 30.44 >= 3) add('cd_lead', 0.5, 120, {}, cd.id);
+  const rival = feedable(w, o).find((x) => x.kind !== 'family' && !cd.fed.includes(x.id) && !quiet(`cd_feed:${x.id}`));
+  if (senior && rival) add('cd_feed', 0.9, 90, { rival: rival.id }, rival.id);
+  if ((top || pl.rank === 'consigliere') && politicalHold(w, o.id, cd.level) > 0.3 && (cd.pulled === undefined || w.day - cd.pulled > 150)) add('cd_strings', 0.8, 120, { who: bestString(w, o.id, cd.level)?.id ?? -1 });
+  if (!senior) add('cd_squeeze', 1, 75);
   return out;
 }
 export const CRACK_CALLS = new Caller('a crackdown on his own', { often: 0.34, alone: 0.1, offers: crackOffers });
@@ -809,7 +858,11 @@ export function answerRaid(c: Ctx, cd: Crackdown, venueId: number, how: 'move' |
   if (how === 'move') {
     (cd.warned ??= {})[v.id] = w.day + 45;
     log(cd, 'street', w.day, `The task force hit ${v.name} on ${v.street} and found coffee cups and a calendar.`);
-    return `By four in the morning the books, the money and the slips were in the trunk of a car parked outside a church. At six the task force found coffee cups and a calendar at ${v.name}.`;
+    return anew(c, 'cd:moved', [
+      'By four in the morning the books, the money and the slips were in the trunk of a car parked outside a church. At six the task force found coffee cups and a calendar at {place}.',
+      'They came at six with axes, and {place} was open, and lit, and smelled of floor polish. An old man was reading the paper to a cat. The photographer took the cat.',
+      'By five it was all in a bread van, under the bread. At {place} the task force found a broom, and a note for the milkman, and had it photographed.',
+    ]).replace('{place}', v.name);
   }
   if (how === 'burn') {
     v.closedUntil = w.day + rng.int(120, 240);
@@ -817,7 +870,11 @@ export function answerRaid(c: Ctx, cd: Crackdown, venueId: number, how: 'move' |
     v.stash = 0;
     hoodHeat(w, v.hood, 15);
     log(cd, 'street', w.day, `${cap(v.name)} on ${v.street} burned down the night before the task force came for it.`);
-    return `${cap(v.name)} burned to the waterline at three in the morning. The fire marshal said it was the wiring. The task force said a great deal more, to anyone who would listen, and could prove none of it.`;
+    return cap(anew(c, 'cd:burned', [
+      '{place} burned to the waterline at three in the morning. The fire marshal said it was the wiring. The task force said a great deal more, to anyone who would listen, and could prove none of it.',
+      '{place} went up at twenty to three. When the task force came with its warrants there was nothing left to serve them on, and somebody handed them a hose.',
+      'You could see {place} from the river. The man from the insurance says that he\'s met wiring like that before. So has the task force, and they\'ve asked him to lunch.',
+    ]).replace('{place}', v.name));
   }
   return raid(c, cd, o, [v], v) || `The task force went through ${v.name} with crowbars.`;
 }

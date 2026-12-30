@@ -15,7 +15,7 @@ import { NIGHT } from '../data/craft';
 import { isHome, jobMade, learn, work } from '../heard';
 import { caseAt, hands, jot } from '../trail';
 import type { PostV2 } from '../types';
-import { acts, anew, cap, era, free, isAlive, isInside, known, lim, me, mine, noise, offers, P, pay, raise, skill, tell, v2, yearOf, $, type Ctx, type Part, type Person, type World, type Z } from '../kit';
+import { acts, anew, another, cap, era, free, isAlive, isInside, known, lim, me, mine, noise, offers, P, pay, raise, skill, tell, v2, yearOf, $, type Ctx, type Part, type Person, type World, type Z } from '../kit';
 import { bossOf, dayOf, fill, goodIn, jotDay, moveGood } from './kit';
 
 export const post = (w: World): PostV2 | undefined => v2(w).day?.post;
@@ -53,10 +53,10 @@ function month(c: Ctx) {
   const x = d.post; if (!x) return; const t = def(x);
   x.mates = x.mates.filter((id) => isAlive(w.people[id]) && !isInside(w, w.people[id]) && w.people[id].outfitId === null); while (x.mates.length < 2) x.mates.push(hire(c, t, x.hood, [20, 50], [x.boss, ...x.mates], t.role).id);
   d.books = d.books.filter((id) => isAlive(w.people[id]));
-  if (!isAlive(bossOf(w)) && !owns(x)) { const was = P(w, x.boss), b = hire(c, t, x.hood, [30, 60], x.mates, t.small ? 'shopkeeper' : 'clerk'); x.boss = b.id; x.trust = lim(x.trust * 0.5, 10); tell(c, `Somebody new at ${x.name}`, `${was ? nm(was) : 'The old boss'} is dead. They shut for a day, and then for half a day. ${nm(b)} has the office now. ${He(b)} has moved the desk, and ${he(b)} doesn't know what you were promised.`); }
+  if (!isAlive(bossOf(w)) && !owns(x)) { const was = P(w, x.boss), b = hire(c, t, x.hood, [30, 60], x.mates, t.small ? 'shopkeeper' : 'clerk'); x.boss = b.id; x.trust = lim(x.trust * 0.5, 10); const old = was ? nm(was) : 'the old boss'; tell(c, `Somebody new at ${x.name}`, cap(another(c, 'v2:newboss', [`${old} is dead. They shut for a day, and then for half a day. ${nm(b)} has the office now. ${He(b)} has moved the desk, and ${he(b)} doesn't know what you were promised.`, `There's a wreath on the door at ${x.name}, for ${old}. ${nm(b)} is in the office, and is seeing everybody, one at a time. You were promised things, and ${he(b)} has asked for them in writing.`, `${old} died over the weekend. ${nm(b)} has the chair now, and has called you by the name of the man before you.`]))); }
   if (!free(w, p)) {
     if (owns(x)) { pay(w, Math.round(wage(w, x) * 0.6), x.name); return; }
-    if (++x.missed > (x.trust >= 60 ? 6 : 1)) { tell(c, 'Your coat was on the hook', `They've taken your name off the board at ${x.name}. ${fill(w, '{b} said that {he} was sorry, and that there were fourteen people outside.', { b: bossOf(w) })}`); leave(w, 'They got tired of waiting for you.'); } return;
+    if (++x.missed > (x.trust >= 60 ? 6 : 1)) { tell(c, 'Your coat was on the hook', `They've taken your name off the board at ${x.name}. ${fill(w, anew(c, 'v2:coat', ['{b} said that {he} was sorry, and that there were fourteen people outside.', '{b} has put your things in a box, with a list of what\'s in it. Somebody else is standing where you stood.']), { b: bossOf(w) })}`); leave(w, 'They got tired of waiting for you.'); } return;
   }
   x.missed = 0; const n = wage(w, x); x.made += n; pay(w, n, x.name); noise(w, mine(w), 'jobs', -2 - x.stage); learn(w, x.hood, 3);
   x.inside = lim(x.inside + 3 + Math.max(0, skill(p, 'cunning') - 8) * 0.3); if (x.trust < 58) x.trust = lim(x.trust + 2);
@@ -121,7 +121,7 @@ acts('po', {
       if (!ok) { k.hot = lim(k.hot + 6); x.trust = lim(x.trust - 9); return line(w, x, anew(c, 'v2:unsworn', UNSWORN)); }
       const l = y.loose.filter((q) => q.job === t && (q.kind === 'face' || q.kind === 'known')).sort((a, b) => b.step - a.step)[0]; if (l) y.loose = y.loose.filter((q) => q !== l); k.hot = lim(k.hot - 22); x.trust = lim(x.trust - 3); jot(w, k, `They say at ${x.name} that you were there all night.`);
       return owns(x) ? `Everybody who works for you was quite sure of it, and they'd all used the same words. He wrote it down anyway.` : line(w, x, anew(c, 'v2:swore', SWORE)); } },
-  quit: { label: 'Give it up', hint: 'And hand in the apron.', can: (z) => { const x = post(z.w); return !x ? '' : x.robbed !== undefined ? 'Not until you\'ve done what you\'re planning.' : undefined; }, hard: true, run: (z) => { const x = X(z), own = owns(x), s = line(z.w, x, anew(z.c, 'v2:quit', QUIT)); if (own) pay(z.w, Math.round(price(z.w, { ...x, stage: 2 }) * 0.8), `${x.name}, sold`); leave(z.w, own ? 'You sold it.' : 'You left.'); return own ? 'You sold it to a man with a cigar, who has plans. You kept the first pencil.' : s; } },
+  quit: { label: 'Give it up', hint: (z) => (owns(X(z)) ? 'Somebody will buy it. Somebody always does.' : 'And have nowhere to be in the mornings.'), can: (z) => { const x = post(z.w); return !x ? '' : x.robbed !== undefined ? 'Not until you\'ve done what you\'re planning.' : undefined; }, hard: true, run: (z) => { const x = X(z), own = owns(x), s = line(z.w, x, anew(z.c, 'v2:quit', QUIT)); if (own) pay(z.w, Math.round(price(z.w, { ...x, stage: 2 }) * 0.8), `${x.name}, sold`); leave(z.w, own ? 'You sold it.' : 'You left.'); return own ? 'You sold it to a man with a cigar, who has plans. You kept the first pencil.' : s; } },
 });
 
 const wire = () => addPay((w) => { const x = post(w); return x ? [{ t: cap(x.name), n: wage(w, x) }] : []; });

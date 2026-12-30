@@ -1,0 +1,39 @@
+/* The Chronicle and the last chapter. The frame of the book is in styles.css; here is what the two of them share, in the book's own serif. */
+.chr-news { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4) var(--s6); margin: var(--s4) 0 var(--s5); }
+.chr-news .seg { margin: 0; }
+.chr-news .tick-row { border: 0; padding: 0; margin: 0; }
+.chr-news .tick-row small { display: none; }
+.chr-news .nothing { margin: 0 0 0 auto; }
+.chr-print { margin: var(--s7) 0 var(--s5); text-align: center; }
+.chr .book { max-width: none; }
+.chr .book-toc { max-width: none; margin: 0; padding: 0; border: 0; }
+.chr .book-toc ol { columns: 2 280px; column-gap: var(--s7); }
+.chr .book-toc li { break-inside: avoid; }
+.chr .book-toc li button { padding-left: 0; padding-right: 0; }
+.chr-bound { display: none; }
+.epi-sums { margin: var(--s2) 0 0; columns: 2 280px; column-gap: var(--s7); }
+.epi-sums > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding: var(--s3) 0; border-bottom: 1px dotted var(--rule); break-inside: avoid; }
+.epi-sums dt { font: 400 var(--f4)/1.3 var(--serif); }
+.epi-sums small { display: block; font-size: var(--f3); color: var(--ink-3); }
+.epi-sums dd { margin: 0; white-space: nowrap; font: 500 var(--f5)/1.2 var(--serif); font-feature-settings: 'lnum' 1, 'tnum' 1; }
+:is(.epi, .chr) :is(.epi-verdict b, .epi-line b, .epi-row b, .epi-clip .head) { font-family: var(--serif); font-weight: 500; }
+:is(.epi, .chr) .epi-line .n { font-family: var(--serif); font-feature-settings: 'lnum' 1; }
+:is(.epi, .chr) .epi-row { grid-template-columns: 104px minmax(0, 1fr) auto; font-size: var(--f4); position: relative; }
+:is(.epi, .chr) .epi-row .muted { font-size: var(--f3); }
+:is(.epi, .chr) .epi-row .yr { font-family: var(--serif); font-size: var(--f4); font-feature-settings: 'lnum' 1, 'tnum' 1; }
+:is(.epi, .chr) .epi-row.mine { box-shadow: none; padding-left: 0; }
+.epi-row.mine::before { content: ''; position: absolute; left: calc(var(--s4) * -1); top: 0; bottom: 0; width: var(--edge); background: var(--brass); }
+.epi-note { margin: var(--s3) 0; font-size: var(--f4); color: var(--ink-2); }
+.book-now { max-width: 780px; margin: 0 auto; }
+.epi-verdict { text-align: center; }
+.book-now .epi-verdict { margin-top: var(--s4); }
+.epi .tab-label { font: 500 var(--f6)/1.2 var(--serif); letter-spacing: 0; text-transform: none; }
+.epi .tab-label > span + span { font: italic 400 var(--f3)/1.2 var(--serif); }
+.epi h4.sub { font: italic 400 var(--f5)/1.2 var(--serif); }
+@media (max-width: 720px) {
+  :is(.epi, .chr) .epi-row { grid-template-columns: 76px minmax(0, 1fr); gap: var(--s3); }
+  .chr-news .nothing { margin: 0; }
+  .chr .book-toc li button { min-height: var(--h-touch); align-items: center; }
+  .epi-row.mine::before { left: -10px; }
+}
+@media print { .chr-bound { display: block; } .chr .page-head { display: none; } }

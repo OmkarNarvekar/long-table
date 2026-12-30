@@ -17,15 +17,13 @@ import { RACKETS } from '../data/rackets';
 import { ref, visibleChronicle } from '../view';
 import { TIERS, PRESENCE_WORD, WORD_WORD, wordFor } from './data/tiers';
 import { KINDS } from './data/kinds';
+import { aboveView, clubView, manView } from './clubhouse';
 import { contact, dealOf, DEPTHS, POLICIES, patronOf, under, weightOf } from './affiliates';
 import { coloursOf, NOBODYS } from './colours';
 import { feudsOf, ownWars } from './mywars';
 import { outNow } from './outing';
 import { nextTier } from './gangs';
 import { isSmall } from './small';
-import { upstairs, deskRoom } from './office';
-import { DESKS } from './data/desks';
-import { crewMen } from '../crews';
 import type { Org } from './types';
 import { boss, cred, isAlive, isInside, officeOf, isMine, leads, loyalty, me, members, mine, offers, orgOf, orgs, v2, venuesOf, type Outfit, type Part, type Person, type World, type Z } from './kit';
 
@@ -73,17 +71,5 @@ export function blurbView(z: Z, arg: unknown) {
   return { ...c, line: TIERS[c.tier].line, here: h && { name: h.name, home: orgOf(w, o).hood === h.id, places: places.slice(0, 3).map((v) => v.name), n: places.length, of: all, men: c.seen ? men!.length : undefined, lead: c.seen ? men!.find((p) => p.rank === 'capo')?.last : undefined } };
 }
 /** The house your outfit lives in, floor by floor: who sits where, for the drawing at the top of The Family. */
-export function clubView(z: Z) {
-  const { w, o } = z; if (!o) return null;
-  const g = orgOf(w, o), all = members(w, o), at = (r: string) => all.find((p) => p.rank === r)?.id, up = upstairs(w, o), f = officeOf(w, o), taken = new Set([at('boss'), at('underboss'), at('consigliere'), f.pencil]);
-  const crew = (id: number) => crewMen(w, id).length;
-  return {
-    name: o.name, tier: g.tier, size: TIERS[g.tier].label, kind: KINDS[g.kind].label, line: KINDS[g.kind].line, lean: Math.round(g.lean), leads: leads(w, o), alias: g.alias?.name, place: venuesOf(w, o)[0]?.name, hood: w.hoods[g.hood].name, men: all.length,
-    boss: at('boss'), under: at('underboss'), cons: at('consigliere'), pencil: f.pencil, me: z.me.id,
-    desks: up.filter((p) => !taken.has(p.id)).map((p) => ({ id: p.id, desk: f.up[p.id]?.desk && DESKS[f.up[p.id].desk!].label })), empty: g.tier <= 2 ? Math.max(0, deskRoom(w, o) - up.filter((p) => f.up[p.id]?.desk).length) : 0,
-    capos: all.filter((p) => p.rank === 'capo').map((p) => ({ id: p.id, men: crew(p.id), hood: w.hoods[p.hood].name })), loose: all.filter((p) => (p.rank === 'soldier' || p.rank === 'associate') && !f.up[p.id] && !taken.has(p.id) && (g.tier > 2 || w.people[p.capo ?? -1]?.rank !== 'capo')).map((p) => p.id).slice(0, 14),
-    gangs: under(w, o).map((d) => ({ gang: d.gang, name: w.outfits[d.gang].name, who: contact(w, d)?.id, men: members(w, w.outfits[d.gang]).length })),
-  };
-}
-export const views: Part = { key: 'views', pages: { club: clubView, outfits: outfitsView, outfit: outfitView, blurb: blurbView } };
+export const views: Part = { key: 'views', pages: { club: clubView, clubman: manView, above: aboveView, outfits: outfitsView, outfit: outfitView, blurb: blurbView } };
 

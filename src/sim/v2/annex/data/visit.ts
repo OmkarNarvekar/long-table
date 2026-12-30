@@ -30,7 +30,7 @@ const door: ChapterDef = {
   words: `{contact} is on the bench by the ferry, with a paper bag, feeding the gulls. They don't seem grateful. "You'll have something that's stuck," {contact.he} says. "Everybody has. I know a few people who are good with doors."\n\n{contact.He} doesn't look at you while {contact.he} says it. {contact.He}'s watching a gull with one foot.`,
   answers: {
     ...eachDoor,
-    later: { say: `"Nothing today. You can owe me one."`, hint: `It keeps. You can ask for it from the page about the law.`, does: [new Esteem('contact', 'v2_civil', 6), (s) => { const a = annexOf(s.w)!; a.owed = Math.max(1, a.owed); written(s.w, 'Wanted nothing today. Watch this one.'); }], ends: `"That's what the good ones say," {contact.he} said, and gave you the rest of the bag. You stood there with it. The gull with one foot came and looked at you as if you'd always been the one with the bread.` },
+    later: { say: `"Nothing today. You can owe me one."`, hint: `It keeps. You can ask for it in The Department.`, does: [new Esteem('contact', 'v2_civil', 6), (s) => { const a = annexOf(s.w)!; a.owed = Math.max(1, a.owed); written(s.w, 'Wanted nothing today. Watch this one.'); }], ends: `"That's what the good ones say," {contact.he} said, and gave you the rest of the bag. You stood there with it. The gull with one foot came and looked at you as if you'd always been the one with the bread.` },
   },
 };
 

@@ -1,9 +1,12 @@
 // The reporter's page: whatever is on the spike, and the front pages that he's kept.
 import { useState } from 'react';
 import type { PRESS } from '../../../sim/v2/lives/press/press';
-import { money, PersonLink, Portrait, typo } from '../../components';
-import { Acts, W } from '../bits';
-import type { PageOf } from './Living';
+import { money, typo } from '../../components';
+import { PersonRow } from '../../people';
+import { Acts, Nothing, Section, W } from '../bits';
+import { Halves, Trade } from '../trade/Trade';
+import { PaperFront } from '../trade/windows';
+import { frame, type PageOf } from './Living';
 
 type V = PageOf<typeof PRESS.page>;
 export type FrontPage = V['pages'][number];
@@ -18,16 +21,26 @@ export function Front({ f, paper, small }: { f: FrontPage; paper: string; small?
     {f.wrong && <div className="wrong">Not true</div>}
   </article>;
 }
+const cold = (d: number) => (d > 180 ? 'Cold' : d > 90 ? 'Going cold' : d > 30 ? 'A month old' : 'Fresh');
 export function PressPage({ v }: { v: V }) {
-  const r = v.refs, [open, setOpen] = useState<number>(), at = v.pages.find((p) => p.n === open);
-  return <>
-    <dl className="v2-need"><div><dt><W k="prsold">{v.paper} sells</W></dt><dd>{v.sold.toLocaleString('en-US')}</dd></div>{r[v.editor.id] && <div><dt>{v.chair ? 'On your old desk' : 'The editor'}</dt><dd><PersonLink p={r[v.editor.id]} /></dd></div>}<div><dt>It pays you</dt><dd>{money(v.wage)} a month</dd></div>{v.right + v.wrong > 0 && <div><dt>Front pages</dt><dd>{v.right} right{v.wrong ? `, ${v.wrong} wrong` : ''}</dd></div>}</dl>
-    <h2 className="lv-h"><W k="prtip">On the spike</W></h2>
-    {v.tips.map((t) => <article key={t.n} className="desk v2-card pr-tip"><div className="t">{typo(t.label)}</div><p className="quirk">{typo(`"${t.wire}"`)}</p><div className="small muted">{t.hood}{t.days > 60 ? '. It\u2019s going cold' : ''}</div><Acts list={t.acts} refs={r} art="table" /></article>)}
-    {!v.tips.length && <p className="small muted">There’s nothing on it.</p>}
-    <Acts list={v.acts} refs={r} art="table" />
-    {v.pages.length > 0 && <><h2 className="lv-h">In the drawer</h2>{at && <Front f={at} paper={v.paper} />}<div className="pr-drawer">{v.pages.map((p) => <button key={p.n} aria-pressed={p.n === open} aria-label={`${p.year}. ${p.head}`} onClick={() => setOpen(p.n === open ? undefined : p.n)}><Front f={p} paper={v.paper} small /></button>)}</div></>}
-    {v.friends.length > 0 && <><h2 className="lv-h"><W k="prfriends">People who pick up when you ring</W></h2><div className="v2-mates">{v.friends.map((f) => r[f.id] && <div key={f.id}><Portrait p={r[f.id]} size={40} /><div><PersonLink p={r[f.id]} /></div></div>)}</div></>}
-    {v.foes.length > 0 && <><h2 className="lv-h"><W k="prfoesn">People who&apos;ve been in it</W></h2><div className="v2-mates">{v.foes.map((f) => r[f.id] && <div key={f.id}><Portrait p={r[f.id]} size={40} /><div><PersonLink p={r[f.id]} /><div className="small muted">{typo(f.head)}, {f.year}</div></div></div>)}</div></>}
-  </>;
+  const r = v.refs, [open, setOpen] = useState<number>(), at = v.pages.find((p) => p.n === open), ed = r[v.editor.id];
+  return (
+    <Trade {...frame(v, v.wage, 'What it pays you', { k: <W k="prsold">Sold</W>, v: v.sold.toLocaleString('en-US'), word: `The other one is ${v.rival}` })}
+      tip={<>Somebody rings up, and it goes on <W k="prtip">the spike</W>. You go and ask, and then you choose what the front page says.</>}
+      window={(go) => <PaperFront go={go} p={{ name: v.paper, year: v.year, sold: v.sold, tips: v.tips.map((t) => ({ label: t.label, line: t.wire })), pages: v.pages.map((p) => ({ head: p.head, year: p.year, wrong: !!p.wrong })), editor: ed && `${ed.first} ${ed.last}` }} />}
+      tabs={{
+        today: <>
+          <Section title={<W k="prtip">On the spike</W>}>{v.tips.length ? <div className="tr-cards">{v.tips.map((t) => <article key={t.n} className="desk pr-tip"><header><div><div className="t">{t.hood}</div><div className="n">{typo(t.label)}</div></div><b className="end">{cold(t.days)}</b></header><p className="quirk">{typo(`"${t.wire}"`)}</p><Acts list={t.acts} refs={r} art="table" /></article>)}</div> : <Nothing>There’s nothing on it.</Nothing>}</Section>
+          <Section title="The desk"><Acts list={v.acts} refs={r} art="table" wide /></Section>
+        </>,
+        people: <>
+          {ed && <Section title={v.chair ? 'Your old desk' : 'The editor'}><PersonRow p={ed} /></Section>}
+          <Halves>
+            <Section title={<W k="prfriends">Who picks up</W>}>{v.friends.map((f) => r[f.id] && <PersonRow key={f.id} p={r[f.id]} />)}{!v.friends.length && <Nothing>Nobody yet. Buy somebody lunch.</Nothing>}</Section>
+            <Section title={<W k="prfoesn">Who’s been in it</W>}>{v.foes.map((f) => r[f.id] && <PersonRow key={f.id} p={r[f.id]} line={f.head} end={f.year} />)}{!v.foes.length && <Nothing>Nobody yet.</Nothing>}</Section>
+          </Halves>
+        </>,
+        kept: v.pages.length > 0 && <Section title="Front pages" aside={`${v.right} right${v.wrong ? `, ${v.wrong} wrong` : ''}`}>{at && <Front f={at} paper={v.paper} />}<div className="pr-drawer">{v.pages.map((p) => <button key={p.n} type="button" aria-pressed={p.n === open} aria-label={`${p.year}. ${p.head}`} onClick={() => setOpen(p.n === open ? undefined : p.n)}><Front f={p} paper={v.paper} small /></button>)}</div></Section>,
+      }} />
+  );
 }

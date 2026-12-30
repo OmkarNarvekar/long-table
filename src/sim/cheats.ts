@@ -214,7 +214,7 @@ export function runCheat(c: Ctx, cmd: CheatCmd): CheatResult {
       for (const id of ensureIndex(w).alive) { const q = w.people[id]; if (q.id === p.id || q.tier !== 'full') continue; if (q.houseId !== p.houseId && q.outfitId !== p.outfitId) continue; const r = rel(w, q.id, p.id); r.base.affection += 40; r.base.trust += 40; r.base.respect += 30; recompute(r); }
       mark(c, `Everyone in ${nm(p)}'s family and outfit would die for ${p.sex === 'm' ? 'him' : 'her'}.`, [p.id]); return ok('Loyalty, bought wholesale.');
     }
-    case 'skipYears': { const target = w.day + Math.round(cmd.years * YEAR); const auto = w.player.auto; w.player.auto = true; while (w.day < target) advanceDay(c); w.player.auto = auto; mark(c, `${cmd.years} years passed in an afternoon.`, []); return ok(`Skipped ${cmd.years} years.`); }
+    case 'skipYears': { const target = w.day + Math.round(cmd.years * YEAR); const auto = w.player.auto; w.player.auto = true; while (w.day < target) advanceDay(c); w.player.auto = auto; const n = cmd.years === 1 ? 'A year' : `${cmd.years} years`; mark(c, `${n} passed in an afternoon.`, []); return ok(`${n} passed.`); }
     case 'event':
       if (cmd.kind === 'favour_asked') return sendSomebody(c) ? ok('Somebody is on the stairs.') : { ok: false, msg: 'Nobody you could help is in trouble just now.' };
       if (cmd.kind === 'family') return !w.player.auto && director.ask(c, [FAMILY], true) ? ok('Something at home. It is on your desk.') : { ok: false, msg: 'Nothing is happening at home just now. Try again when somebody has married, or grown.' };

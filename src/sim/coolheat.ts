@@ -111,17 +111,17 @@ export function coolOffers(w: World): CoolOffer[] {
     out.push({ key: x.key, scope: x.scope, target: x.target, label: x.label, hint: x.hint, cost: x.cost, odds: x.odds, enabled: !no, reason: no, wait: wait || undefined });
   };
   const h = pl.heat ?? 0;
-  const cold = (n: number, what: string) => (n < 10 ? `${what} is cool enough already.` : undefined);
+  const cold = (n: number, what: string) => (n < 10 ? `${what === 'You' ? 'You\'re' : `${what} is`} cool enough already.` : undefined);
 
   add({ key: 'trip', scope: 'you', label: 'Leave town for a few weeks', odds: 1, cost: money(w, 300, pl), no: cold(h, 'You'),
-    hint: 'A house on the water, a cousin upstate, nothing in the papers. Certain. Takes off about half your heat, and at least 18 points.' });
+    hint: 'A house on the water, a cousin upstate, nothing in the papers. It takes off about half your heat.' });
   add({ key: 'file', scope: 'you', label: 'Have a captain lose your file', odds: bribeOdds(w, pl), cost: money(w, 800, pl), no: cold(h, 'You'),
-    hint: 'Takes most of your heat off at once (60 percent, at least 25 points). A friend in the seats of the Department makes it likelier. If he takes the money and does nothing, you are poorer, watched and a little hotter.' });
+    hint: 'Takes most of your heat off at once. A friend in the Department makes it likelier. If he takes the money and does nothing, you\'re poorer, watched and a little hotter.' });
 
   if (o && MADE.includes(pl.rank)) {
     const oh = o.heat ?? 0;
     add({ key: 'envelopes', scope: 'outfit', label: 'Put envelopes through the whole Department', odds: bribeOdds(w, pl), cost: money(w, 1800, pl), no: cold(oh, 'The outfit'),
-      hint: 'Takes about 40 percent off the outfit\'s heat (at least 20 points) and a fifth off every made man\'s. Dear, and it leans on the same friends in the Department. A miss costs the money and four points.' });
+      hint: 'Takes nearly half off the outfit\'s heat, and a fifth off every made man\'s. It leans on the same friends in the Department, and a miss costs the money and a little more heat.' });
   }
   if (o && o.boss === pl.id) {
     const n = hatGivers(w, o, pl).length, share = hatShare(w, pl);
@@ -131,7 +131,7 @@ export function coolOffers(w: World): CoolOffer[] {
   }
   if (o && TOP.includes(pl.rank)) {
     add({ key: 'stand_down', scope: 'outfit', label: 'Order everybody to stand down', odds: 1, cost: 0, no: cold(o.heat ?? 0, 'The outfit'),
-      hint: 'No money out of your pocket. The outfit\'s heat falls by 12 and every place of ours runs quiet and keeps its head down. They earn less while it lasts, and the capos will say so.' });
+      hint: 'No money out of your pocket. The outfit\'s heat falls a little, and every place of yours keeps its head down. They earn less while it lasts, and the capos will say so.' });
   }
   if (o && MADE.includes(pl.rank)) {
     for (const v of venuesOf(w, o).filter((x) => x.heat >= 15).sort((a, b) => b.heat - a.heat).slice(0, 6)) {
@@ -140,7 +140,7 @@ export function coolOffers(w: World): CoolOffer[] {
     }
     for (const id of hoodsMine(w, pl).filter((x) => (w.hoodState[x]?.heat ?? 0) >= 15).sort((a, b) => w.hoodState[b].heat - w.hoodState[a].heat).slice(0, 4)) {
       add({ key: 'street', scope: 'hood', target: id, label: `Spend on the street in ${w.hoods[id].name}`, odds: 1, cost: money(w, 500, pl),
-        hint: 'Coal for the winter, a feast day paid for, a priest with a new roof. Certain, slow to be forgotten, and the neighbourhood\'s heat falls by 40 percent (at least 12 points).' });
+        hint: 'Coal for the winter, a feast day paid for, a priest with a new roof. Certain, slow to be forgotten, and the neighbourhood\'s heat falls by nearly half.' });
     }
   }
   return out;

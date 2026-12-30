@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { listSaves, loadWorld, type SaveMeta } from '../save';
 import { sim } from '../client';
 import { Frontispiece } from '../frontispiece';
+import { Hover, Portrait, typo } from '../components';
+import { Section } from '../kit';
+import { edition } from '../../edition/ui';
 import type { Heritage, World } from '../../sim/types';
 import type { HistoryStep } from '../../sim/host';
 import { BOOKMARKS, heritagesFor, PATHS, type PathDef, type PathKey } from '../../sim/data/paths';
@@ -9,8 +12,13 @@ import { FIRST, HERITAGE_LABEL, LAST } from '../../sim/data/names';
 
 const pick = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
 
-/** `paths` replaces the ways in, in the order given. The first of them is the one that is picked to begin with. */
-export function StartScreen({ onStarted, paths = PATHS, sub = 'A chronicle of one family, across a hundred years' }: { onStarted: () => void; paths?: PathDef[]; sub?: string }) {
+/** Ways in that belong together, under one head. `either` is a life that a woman can lead as well: her name is enough. */
+export interface PathGroup { title: string; paths: (PathDef & { either?: boolean })[] }
+/** His name, and his house where the name doesn't already say it. */
+const titled = (s: SaveMeta) => (s.name.endsWith(` ${s.house}`) ? s.name : `${s.name} of the ${s.house} house`);
+/** `groups` replaces the ways in, in the order given. The first of them is the one that is picked to begin with. */
+export function StartScreen({ onStarted, groups = [{ title: 'How you came in', paths: PATHS }], sub = 'A chronicle of one family, across a hundred years' }: { onStarted: () => void; groups?: PathGroup[]; sub?: string }) {
+  const paths = groups.flatMap((g) => g.paths), [older, setOlder] = useState(false);
   const [year, setYear] = useState(1920);
   const [path, setPath] = useState<PathKey>(paths[0].key);
   const [heritage, setHeritage] = useState<Heritage>('italian');
@@ -58,9 +66,12 @@ export function StartScreen({ onStarted, paths = PATHS, sub = 'A chronicle of on
     setBusy(false);
   };
   const importFile = async (f: File) => {
+    setErr(undefined);
     try {
       const w = JSON.parse(await f.text()) as World;
       if (!w || typeof w.version !== 'number' || !w.people || !w.player) throw new Error('not a save');
+      const no = edition.refuse?.(w);
+      if (no) { setErr(no); return; }
       await sim.command({ c: 'load', world: w });
       onStarted();
     } catch { setErr('That file is not a Long Table save.'); }
@@ -79,46 +90,66 @@ export function StartScreen({ onStarted, paths = PATHS, sub = 'A chronicle of on
         </div>
       </header>
       <div className="frontis wide">
-        <div className="ornament" />
+        {saves[0] && (
+          <section className="again" aria-label="Your book">
+            {saves[0].who ? <Portrait p={saves[0].who} size={84} /> : <span />}
+            <div><div className="n">{titled(saves[0])}</div><div className="s">{saves[0].date}{saves[0].who?.age ? `. ${saves[0].who.age} years old` : ''}</div></div>
+            <button type="button" className="btn primary open-book" onClick={() => cont(saves[0].slot)} disabled={busy}>Carry on</button>
+          </section>
+        )}
+        <div className="others">
+          {saves.length > 1 && <button type="button" className="plink" aria-expanded={older} onClick={() => setOlder(!older)}>{older ? 'Put the others back' : 'Other books'}</button>}
+          {older && saves.slice(1, 6).map((s) => (
+            <button key={s.slot} type="button" className="act" onClick={() => cont(s.slot)} disabled={busy}>
+              <span className="l">{titled(s)}</span>
+              <span className="h">{s.date}. Saved {new Date(s.savedAt).toLocaleString()}</span>
+            </button>
+          ))}
+          <button type="button" className="plink" onClick={() => fileRef.current?.click()} disabled={busy}>Load a book from a file</button>
+          <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])} />
+          {err && <span className="blood">{err}</span>}
+        </div>
         <form onSubmit={begin} className="newgame">
-          <div className="tab-label"><span>THE YEAR</span><span>{bm.era}</span></div>
-          <div className="years" role="radiogroup" aria-label="The year you begin">
-            {BOOKMARKS.map((b) => (
-              <button type="button" key={b.year} role="radio" aria-checked={year === b.year} className={`act${year === b.year ? ' current' : ''}`} onClick={() => setYear(b.year)} disabled={busy}>
-                <span className="l">{b.year} · {b.era}</span>
-                <span className="h">{b.line}{b.year > 1920 ? ' The city lives through the years before it first.' : ''}</span>
-              </button>
-            ))}
+          <Section title="The year">
+            <div className="years" role="radiogroup" aria-label="The year you begin">
+              {BOOKMARKS.map((b) => (
+                <button type="button" key={b.year} role="radio" aria-checked={year === b.year} className={`act${year === b.year ? ' current' : ''}`} onClick={() => setYear(b.year)} disabled={busy}>
+                  <span className="l">{b.year} · {b.era}</span>
+                  <span className="h">{typo(b.line)}</span>
+                </button>
+              ))}
+            </div>
+          </Section>
+          {groups.map((g) => (
+            <Section key={g.title} title={g.title}>
+              <div className={`paths${g.paths.length <= 3 ? ' of3' : ''}`} role="radiogroup" aria-label={g.title}>
+                {g.paths.map((p) => (
+                  <button type="button" key={p.key} role="radio" aria-checked={path === p.key} className={`act${path === p.key ? ' current' : ''}`} onClick={() => setPath(p.key)} disabled={busy}>
+                    <span className="l">{typo(p.label)}</span>
+                    <span className="h">{typo(p.line)}</span>
+                  </button>
+                ))}
+              </div>
+            </Section>
+          ))}
+          <div className="tab-label"><span>Who you are</span><button type="button" className="plink" onClick={reroll} disabled={busy}>other names</button></div>
+          <div className="pathnote" aria-live="polite">
+            <div><span className="k">In your favour</span>{typo(pd.strength)}</div>
+            <div className="minus"><span className="k">Against you</span>{typo(pd.weakness)}</div>
           </div>
-
-          <div className="tab-label"><span>HOW YOU CAME IN</span><span>{pd.label}</span></div>
-          <div className="paths" role="radiogroup" aria-label="How you came into the life">
-            {paths.map((p) => (
-              <button type="button" key={p.key} role="radio" aria-checked={path === p.key} className={`act${path === p.key ? ' current' : ''}`} onClick={() => setPath(p.key)} disabled={busy}>
-                <span className="l">{p.label}</span>
-                <span className="h">{p.line}</span>
-              </button>
-            ))}
-          </div>
-          <div className="pathnote">
-            <div><span className="k">In your favour</span>{pd.strength}</div>
-            <div className="minus"><span className="k">Against you</span>{pd.weakness}</div>
-          </div>
-
-          <div className="tab-label"><span>WHO YOU ARE</span><button type="button" className="plink" onClick={reroll} disabled={busy}>other names</button></div>
           <div className="who">
             <div className="field"><label htmlFor="f-her">Your people</label>
               <select id="f-her" value={heritage} onChange={(e) => setHeritage(e.target.value as Heritage)} disabled={busy}>
                 {peoples.map((h) => <option key={h} value={h}>{HERITAGE_LABEL[h]}</option>)}
               </select>
             </div>
-            <div className="field"><label htmlFor="f-first">Your given name</label><input id="f-first" value={first} onChange={(e) => { setNamed(true); setFirst(e.target.value); }} disabled={busy} /></div>
+            <div className="field"><label htmlFor="f-first">{pd.either ? <Hover tip={<div>Write a woman’s name here, and you’ll be a woman.</div>}>Your given name</Hover> : 'Your given name'}</label><input id="f-first" value={first} onChange={(e) => { setNamed(true); setFirst(e.target.value); }} disabled={busy} /></div>
             <div className="field"><label htmlFor="f-house">Your family's name</label><input id="f-house" value={house} onChange={(e) => { setNamed(true); setHouse(e.target.value); }} disabled={busy} /></div>
-            <div className="field"><label htmlFor="f-seed">The city's seed</label><input id="f-seed" value={seed} onChange={(e) => setSeed(e.target.value.replace(/\D/g, ''))} inputMode="numeric" disabled={busy} title="The same seed gives the same city" /></div>
+            <div className="field"><label htmlFor="f-seed"><Hover tip={<div>The same number gives the same city, with the same people in it.</div>}>The city’s number</Hover></label><input id="f-seed" value={seed} onChange={(e) => setSeed(e.target.value.replace(/\D/g, ''))} inputMode="numeric" disabled={busy} /></div>
           </div>
           <div className="go">
             <label className="small ink2"><input type="checkbox" checked={ironman} onChange={(e) => setIronman(e.target.checked)} disabled={busy} /> Ironman: one save, no Back Room</label>
-            <button className="btn primary" style={{ fontSize: 20, minHeight: 48 }} disabled={busy}>{busy ? (history ? 'The city is living…' : 'Setting the table…') : 'Open the book'}</button>
+            <button className="btn primary open-book" disabled={busy}>{busy ? (history ? 'The city is living…' : 'Setting the table…') : saves[0] ? 'Begin another life' : 'Open the book'}</button>
           </div>
           {history && (
             <div className="history" aria-live="polite">
@@ -127,23 +158,6 @@ export function StartScreen({ onStarted, paths = PATHS, sub = 'A chronicle of on
             </div>
           )}
         </form>
-        <p className="epigraph">{pd.line} What you do with it is the story.</p>
-        {saves.length > 0 && (
-          <div style={{ marginTop: 28, textAlign: 'left', width: 'min(440px, 100%)', marginInline: 'auto' }}>
-            <div className="tab-label"><span>CONTINUE</span></div>
-            {saves.slice(0, 5).map((s) => (
-              <button key={s.slot} className="act" style={{ width: '100%', marginBottom: 6 }} onClick={() => cont(s.slot)} disabled={busy}>
-                <span className="l">{s.name} of the {s.house} house</span>
-                <span className="h">{s.date} · saved {new Date(s.savedAt).toLocaleString()}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        <p style={{ marginTop: 18 }}>
-          <button className="plink" onClick={() => fileRef.current?.click()} disabled={busy}>Load a save from a file</button>
-          <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])} />
-        </p>
-        {err && <p className="blood">{err}</p>}
       </div>
     </div></div>
   );

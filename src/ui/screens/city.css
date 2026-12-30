@@ -1,0 +1,67 @@
+/* The City (City.tsx, and mapops.tsx beside it). How the plate itself is drawn, .citymap, is in styles.css. */
+.cy-plate { display: grid; gap: var(--s5); }
+.cy-map { border: 1px solid var(--rule-2); background: var(--paper-2); min-width: 0; }
+.cy-map .map-stage { height: clamp(520px, calc(100vh - 290px), 760px); }
+.cy-map .map-modes { background: none; border: 0; padding: 0; }
+.cy-map .map-modes .seg { background: var(--paper); }
+.cy-map .map-zoom .btn { background: var(--card); min-height: 0; }
+.cy-map .map-key { flex-direction: row; gap: var(--s4); background: var(--card); font: 500 var(--f3)/1.2 var(--cond); }
+.cy-map .map-key span { display: flex; align-items: center; gap: var(--s2); }
+.cy.in .cy-plate { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--s6); align-items: start; }
+.cy.in .cy-map { position: sticky; top: var(--s5); }
+.cy.in .cy-map .map-stage { height: clamp(520px, calc(100vh - 130px), 900px); }
+.cy-panel { min-width: 0; }
+.cy-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s7); align-items: start; }
+.cy-two > .section > .tab-label { margin-top: 0; }
+
+.cy-key, .cy-month, .cy-rows { list-style: none; margin: 0; padding: 0; }
+.cy-key li, .cy-rows li { display: flex; align-items: baseline; gap: var(--s4); padding: var(--s3) 0; border-bottom: 1px dotted var(--rule-2); font-size: var(--f4); line-height: 1.35; }
+.cy-key li { align-items: center; }
+.cy-key b, .cy-stake b { font: 500 var(--f4)/1.3 var(--serif); min-width: 0; }
+.cy-key li > span:last-child, .cy-rows time, .cy-stake > span { margin-left: auto; font: 500 var(--f2)/1.3 var(--cond); color: var(--ink-2); text-align: right; white-space: nowrap; }
+.cy :is(.cy-key, .cy-stake) span.blood { color: var(--blood); }
+.cy-key .yours, .cy-stake.yours, .cy-place.yours { border-left: var(--edge) solid var(--brass); padding-left: var(--s4); }
+.cy-month li { border-bottom: 1px dotted var(--rule-2); }
+.cy-month button { display: block; width: 100%; border: 0; background: none; padding: var(--s3) 0; font-size: var(--f3); line-height: 1.38; color: var(--ink-2); text-align: left; }
+.cy-month b { font: 500 var(--f4)/1.3 var(--serif); color: var(--ink); margin-right: var(--s2); }
+.cy-month .fresh button { color: var(--ink); }
+.cy-month .talk button { font-style: italic; }
+.cy-month button:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.cy-panel .gauge { margin: var(--s3) 0 var(--s4); }
+.cy-line { margin: var(--s3) 0; font-size: var(--f4); line-height: 1.42; max-width: 46em; }
+
+.cy-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s4); margin-bottom: var(--s3); }
+.cy-head h2 { margin: 0; font: 500 var(--f7)/1.1 var(--serif); }
+.cy-head p { margin: var(--s2) 0 0; font-size: var(--f3); color: var(--ink-2); }
+.cy-head .btn { flex: none; }
+.cy-op { border-left: var(--edge) solid var(--rule-2); padding: var(--s2) 0 var(--s2) var(--s4); margin-bottom: var(--s4); }
+.cy-op.talk { border-left-style: dotted; }
+.cy-op.against { border-left-color: var(--blood); }
+.cy-op.picked, .cy-place.picked { background: var(--paper-2); box-shadow: 0 0 0 var(--s3) var(--paper-2); }
+.cy-op p { margin: 0 0 var(--s2); font-size: var(--f4); line-height: 1.4; }
+.cy-stake { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s1) var(--s4); align-items: center; padding: var(--s3) 0; border-bottom: 1px dotted var(--rule-2); }
+.cy-stake p { grid-column: 2 / -1; margin: 0; font-size: var(--f3); line-height: 1.38; color: var(--ink-2); }
+.cy-place { padding: var(--s3) 0; border-bottom: 1px dotted var(--rule-2); }
+.cy-place .top { display: flex; align-items: center; gap: var(--s3); }
+.cy-place b { font: 500 var(--f5)/1.2 var(--serif); }
+.cy-place .size { font: 400 var(--f2)/1 var(--serif); letter-spacing: .05em; color: var(--ink-2); }
+.cy-place .btn, .cy-panel .pe-row .btn { flex: none; white-space: nowrap; }
+.cy-place .top > .btn { margin-left: auto; min-height: 28px; padding: var(--s1) var(--s4); }
+.cy-place p { margin: var(--s1) 0 0; font-size: var(--f3); line-height: 1.38; color: var(--ink-2); }
+.cy-place .note { color: var(--ink); }
+.cy-place.shut { border-bottom-style: dashed; }
+.cy-place .choices { margin: var(--s4) 0 var(--s3); }
+@media (max-width: 1180px) { .cy.in .cy-plate { grid-template-columns: minmax(0, 1fr); } .cy.in .cy-map { position: static; } .cy.in .cy-map .map-stage { height: clamp(420px, 60vh, 620px); } .cy-panel { scroll-margin-top: var(--s5); } }
+@media (max-width: 760px) {
+  .cy-map .map-stage, .cy.in .cy-map .map-stage { height: 58dvh; }
+  .cy-map .map-modes { left: 0; right: 0; top: 0; }
+  .cy-map .map-modes .seg { display: flex; width: 100%; }
+  .cy-panel { scroll-margin-top: 60px; }
+  .cy-map .map-modes .seg button { flex: 1; min-height: 44px; padding: 0 var(--s1); }
+  .cy-map .map-zoom { top: 56px; }
+  .cy-map .map-key { display: flex; }
+  .cy-two { grid-template-columns: minmax(0, 1fr); }
+  .cy-two > .section + .section > .tab-label { margin-top: var(--s7); }
+  .cy-place .btn, .cy-head .btn, .cy-panel .pe-row .btn { min-height: 44px; }
+  .cy-key li { min-height: 44px; }
+}

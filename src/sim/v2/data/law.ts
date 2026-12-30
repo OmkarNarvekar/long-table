@@ -20,7 +20,16 @@ export const NEMESIS: Record<KindKey, string[]> = {
   cells: ['A telephone that should have been thrown in the river was thrown in a bin.', 'They followed one man from a car wash, and then the next one, and then the next.'],
   young: ['The nearest detective has numbers to make by Friday.', 'He\'s heard that you are easy. He has told his wife that it\'ll be a good month.'],
 };
-export const SWEEP = ['They came at five, through both doors at once.', 'It was a Friday, after the banks had shut, so that nobody could get at any money. They had thought of that.', 'There were nine of them and one dog. The dog was very good.', 'They had a list. It had been typed.'];
+/** How they come, told to somebody who has been loud, and to somebody who thought that he hadn't. */
+export const SWEEP: { t: string; loud: string; calm: string }[] = [
+  { t: 'They came at five, through both doors at once.', loud: 'You have been loud, and they have numbers to make. You have about as long as it takes to climb two flights of stairs.', calm: 'You had thought that they were looking at somebody else. You have about as long as it takes to climb two flights of stairs.' },
+  { t: 'It was a Friday, after the banks had shut, so that nobody could get at any money. They had thought of that.', loud: 'They\'d thought of you as well, because you\'ve been hard to miss. You can hear the street door coming off.', calm: 'You\'d have said that they had no reason to think of you at all. You can hear the street door coming off.' },
+  { t: 'There were nine of them and one dog. The dog was very good.', loud: 'It hadn\'t been needed, with the noise that you\'ve been making. They\'re on the first landing.', calm: 'It was the dog that was sure of the address. They\'re on the first landing.' },
+  { t: 'They had a list. It had been typed.', loud: 'You\'re at the top of it, on account of the noise. They\'re ticking off the doors, and the next one is yours.', calm: 'You\'re on the second page, where you\'d hoped that nobody would get to. The next door is yours.' },
+  { t: 'The boy on the corner whistled twice, which means a policeman, and then he went on whistling.', loud: 'That many don\'t come by accident, and the street has been complaining about you for weeks. There\'s one flight of stairs left between you and them.', calm: 'You all looked at each other, to see whose fault it was. There\'s one flight of stairs left between you and them.' },
+  { t: 'Somebody knocked, and said that it was about the gas.', loud: 'After the noise that you\'ve been making it takes eleven men to read a meter. You can see their shoes under the door.', calm: 'You haven\'t got gas. You can see the shoes under the door, and there are a great many shoes.' },
+  { t: 'A sergeant shouted up the stairs to ask if this was a bad moment. You could hear ten more of them behind him.', loud: 'He said that he could have found the place with his eyes shut, by the noise.', calm: 'It was nothing that you\'d done, he said. He was five short for the month, and you were on his way home.' },
+];
 
 export interface BigJob { key: string; label: string; line: string; take: number; from?: number; to?: number; need: 'nerve' | 'cunning' | 'discretion'; sale: string }
 export const BIG_JOBS: BigJob[] = [
@@ -50,10 +59,23 @@ export const TESTS = {
   silence: { label: 'The silence', line: 'Nobody buys a new coat. This is the hard one.', good: ['content', 'humble', 'shy', 'oldschool'], bad: ['spendthrift', 'drinker', 'proud', 'addict'] },
 } as const;
 export type TestKey = keyof typeof TESTS;
-export const STEPS: Record<TestKey, [string, string, string]> = {
-  night: ['{n} is breathing too loudly.', '{n} has dropped something, and it is still rolling.', 'A light has gone on across the yard, and there is a face in it.'],
-  sale: ['{n} wants to know why it is taking so long.', '{n} has told the buyer a price before you did.', 'The buyer has a friend, and the friend has a lot of questions.'],
-  silence: ['{n} has been standing in front of shop windows.', '{n} bought a drink for a stranger, and then for the stranger\'s friends.', '{n} has bought a car. It\'s yellow.'],
+/** What goes wrong in each test, the first time, the second and the third. */
+export const STEPS: Record<TestKey, [string[], string[], string[]]> = {
+  night: [
+    ['{n} is breathing too loudly.', '{n} has the hiccups.', '{n} came in the wrong shoes, and they squeak.'],
+    ['{n} has dropped something, and it is still rolling.', '{n} has trodden on a cat, and the cat is telling everybody.', 'The key that {n} had made goes in, and turns, and goes on turning.'],
+    ['A light has gone on across the yard, and there is a face in it.', 'Somebody is coming up the stairs, humming.', 'A telephone has rung in the next room, and somebody has picked it up.'],
+  ],
+  sale: [
+    ['{n} wants to know why it is taking so long.', '{n} has been going to look at it at night, with a lamp.', '{n} has been doing the division on a wall, and it comes out too high every time.'],
+    ['{n} has told the buyer a price before you did.', '{n} took a little of it to a pawnbroker, to see what would be said. A good deal was said.', '{n} has let two buyers find out about each other.'],
+    ['The buyer has a friend, and the friend has a lot of questions.', 'The buyer has guessed where it came from, and has told his wife, for a joke.', 'There was a list in the paper of everything that was taken, and the buyer can read.'],
+  ],
+  silence: [
+    ['{n} has been standing in front of shop windows.', '{n} has asked a tailor what the good cloth costs.', '{n} left a waiter enough to be remembered by.'],
+    ['{n} bought a drink for a stranger, and then for the stranger\'s friends.', '{n} has paid the grocer, the landlord and the doctor, all on one Saturday.', '{n} has been telling a whole barber\'s shop that work is for people with no ideas.'],
+    ['{n} has bought a car. It\'s yellow.', '{n} has bought a half share in a racehorse, and has named it after the job.', '{n} has bought a round for the whole of a police band.'],
+  ],
 };
-export const GRADES = ['somebody he has never heard of', 'somebody with a name', 'somebody who would be missed', 'somebody whose picture has been in the paper'];
-export const BENCH = ['on a bench by the reservoir', 'in the back pew, during somebody else\'s funeral', 'on the upper deck of the ferry, in the rain', 'at the zoo, by the bears', 'in a cinema in the afternoon, two seats apart'];
+export const GRADES = ['somebody new', 'somebody with a name', 'somebody who would be missed', 'somebody whose picture has been in the paper'];
+export const BENCH = ['on a bench by the reservoir', 'in the back pew, during somebody else\'s funeral', 'on the upper deck of the ferry, in the rain', 'at the zoo, by the bears', 'in a cinema in the afternoon, two seats apart', 'in the waiting room of a dentist who\'d gone home', 'among the stuffed birds at the museum', 'under the stand at a football ground, with nobody playing', 'at the far end of the fish market, after the hoses'];

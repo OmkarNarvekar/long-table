@@ -8,7 +8,7 @@ import { remember } from '../world';
 import type { Job } from '../types';
 import { Caller, type Offer } from '../directors/caller';
 import { director } from '../director';
-import { AFTER, BLAMED, EARED, ENVELOPE, GAVE, HELPED, NEVER, OWNED, placed, PLANTED, SEEN, TELLS, UNHELPED, UNPLANTED } from './data/hunt';
+import { AFTER, BLAMED, BLAMED_TITLES, EARED, ENVELOPE, GAVE, HELPED, NEVER, OWNED, placed, PLANTED, SEEN, TELLS, UNHELPED, UNPLANTED } from './data/hunt';
 import { work } from './heard';
 import { caseAt, cases, jot, live } from './trail';
 import type { Case, Hunt, Tell, Truth } from './types';
@@ -73,6 +73,8 @@ function week(c: Ctx) {
   }
 }
 function remembers(w: World, k: Case, of: number, blamed?: number) { const who = k.crew.filter((id) => isAlive(w.people[id])); if (who.length) (work(w).truths ??= []).push({ id: nid(w), label: k.label, of, blamed, who, day: k.day, take: k.take }); }
+/** "He" is whoever they went to see about it. */
+const theirs = (s: string, p: Person | undefined) => { const f = p?.sex === 'f'; return s.replace(/\{He\}/g, f ? 'She' : 'He').replace(/\{he\}/g, f ? 'she' : 'he').replace(/\{his\}/g, f ? 'her' : 'his').replace(/\{him\}/g, f ? 'her' : 'him'); };
 /** The day has come, and they believe something. */
 function ends(c: Ctx, k: Case, h: Hunt, g: Outfit, man: Person) {
   const { w, rng } = c, us = mine(w)!, top = others(w, h)[0]; shut(w, k); const x = work(w), log = (t: string) => { x.gone.push({ d: w.day, t: `${k.label}. ${t}` }); if (x.gone.length > 12) x.gone.shift(); };
@@ -80,9 +82,9 @@ function ends(c: Ctx, k: Case, h: Hunt, g: Outfit, man: Person) {
   if (top.o === us) { raise(c, 'v2_found', { of: g.id, man: man.id, label: k.label, take: k.take, lied: h.told === 'lie' || h.told === 'small' ? 1 : 0 }); return; }
   const hit = members(w, top.o).filter((p) => p.id !== top.o.boss && free(w, p)), v = hit.length ? rng.pick(hit) : P(w, top.o.boss);
   if (v && isAlive(v)) { v.health = Math.max(12, v.health - 38); remember(w, v.id, man.id, { kind: 'wound', act: 'beaten_for_it', w: 22 }); }
-  grudge(g, top.o, 34); grudge(top.o, g, 26); remembers(w, k, g.id, top.o.id); const t = put(anew(c, 'v2:blamed', BLAMED), g, man, top.o, v);
+  grudge(g, top.o, 34); grudge(top.o, g, 26); remembers(w, k, g.id, top.o.id); const t = put(theirs(anew(c, 'v2:blamed', BLAMED), v), g, man, top.o, v);
   log(`${cap(g.name)} settled on ${top.o.name}.`); note(w, `${cap(g.name)} have hurt somebody from ${top.o.name} over “${k.label}”. ${cap(top.o.name)} say that they had nothing to do with it.`, [man, v], 1, true);
-  tell(c, `They think it was ${top.o.name}`, `${t}\n\n${AFTER}`);
+  tell(c, anew(c, 'v2:blamed:title', BLAMED_TITLES).replace('{b}', top.o.name), `${t}\n\n${anew(c, 'v2:blamed:after', AFTER)}`);
 }
 
 // ------------------------------------------------------------------ years later

@@ -1,13 +1,18 @@
 // An evening. The room is drawn as a plan, the way a caterer would draw it, with the people standing about in it; beside it is
 // what has happened so far, and what the player could do next. A beat takes the floor until he answers it. The second half of
 // the file is his own list, before the doors open: who gets a chair, and which two sit next to him.
-import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import type { RoomKind, TalkMove } from '../../sim/types';
 import type { PersonRef, RoomPerson, RoomView } from '../../sim/viewtypes';
 import { sim } from '../client';
 import { play } from '../sound';
-import { Hover, Portrait, useNav } from '../components';
+import { Hover, Portrait, typo, useNav } from '../components';
 import { useQuery } from '../hooks';
+import { Nothing, Sub } from '../kit';
+import { Face, Name, PersonTip } from '../people';
+import { Answers, Foot, Sheet } from '../sheet';
+import { MoveAnswer, Said } from './Talk';
+import '../room.css';
 
 // ---------------------------------------------------------------- the furniture, from above
 
@@ -82,17 +87,27 @@ const PLAN: Record<RoomKind, Plan> = {
 // ---------------------------------------------------------------- the evening
 
 const LEFT = ['It is late.', 'There is time for one more thing.', 'There is time for two more things.', 'There is time for three more things.', 'The night is young yet.'];
-const HEAD: Record<RoomKind, string> = { wedding: 'A WEDDING', wake: 'A WAKE', feast: "THE SAINT'S STREET", table: 'AT THE TABLE', party: 'AN EVENING' };
+const HEAD: Record<RoomKind, string> = { wedding: 'A wedding', wake: 'A wake', feast: "The saint's street", table: 'At the table', party: 'An evening' };
 /** How much of the story he has already read, so that what is new stands out when he comes back from a talk. */
 let read = { key: '', n: 0 };
 
+const minds = (p: RoomPerson) => `${p.who.sex === 'f' ? 'She' : 'He'}'ll mind if you go home without a word.`;
 function Plate({ p, on, dim, twin, onPick }: { p: RoomPerson; on: boolean; dim: boolean; twin: boolean; onPick: () => void }) {
+  const tip = () => (
+    <>
+      <PersonTip p={p.who} />
+      <div className="small">{typo(p.stand)}{p.want ? ` ${typo(p.want)}` : ''}</div>
+      {p.due && <div className="small rm-key"><i className="rm-due" />{typo(minds(p))}</div>}
+    </>
+  );
   return (
-    <button className={`plate${on ? ' on' : ''}${dim ? ' dim' : ''}${p.been ? ' been' : ''}${p.sore ? ' sore' : ''}`} onClick={onPick} aria-pressed={on} title={p.stand}>
-      <span className="pic"><Portrait p={p.who} size={42} />{p.due && <i className="due" aria-label="Expects a word before you go" />}{p.want && <i className="want" aria-label="You know what this one wants" />}</span>
-      <span className="nm">{p.who.first}</span>
-      <span className="ln">{p.who.last}{twin ? `, ${p.who.age}` : ''}</span>
-    </button>
+    <Hover className="pe-hold" tip={tip}>
+      <button type="button" className={`rm-plate${on ? ' on' : ''}${dim ? ' dim' : ''}${p.been ? ' been' : ''}${p.sore ? ' sore' : ''}`} onClick={onPick} aria-pressed={on}>
+        <span className="pic"><Portrait p={p.who} size={40} />{p.due && <i className="rm-due" aria-label="Expects a word before you go" />}{p.want && <i className="rm-want" aria-label="You know what this one wants" />}</span>
+        <b>{p.who.first}</b>
+        <small>{p.who.last}{twin ? `, ${p.who.age}` : ''}</small>
+      </button>
+    </Hover>
   );
 }
 
@@ -103,115 +118,82 @@ export function RoomCard() {
   const [picking, setPicking] = useState<TalkMove>();
   const [from, setFrom] = useState(0);
   const [busy, setBusy] = useState(false);
-  const said = useRef<HTMLDivElement>(null);
+  // on a phone what he could do about somebody is under the room, out of sight
+  const about = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (sel !== undefined && matchMedia('(max-width: 760px)').matches) about.current?.scrollIntoView({ block: 'start' }); }, [sel]);
   const usual = useQuery<{ label: string; hint: string } | null>({ q: 'manner' });
   const take = (r: RoomView | null, before: number) => { setFrom(before); setV(r); if (r) read = { key: r.title + r.at, n: r.lines.length }; };
   useEffect(() => { sim.query<RoomView | null>({ q: 'room' }).then((r) => take(r, r && read.key === r.title + r.at ? Math.min(read.n, r.lines.length) : 0)); }, []);
-  useLayoutEffect(() => {
-    const el = said.current;
-    if (!el) return;
-    // the first new line at the top when there is more than a screenful of them, the bottom otherwise
-    const first = el.children[from] as HTMLElement | undefined;
-    el.scrollTop = first && from > 0 ? Math.min(first.offsetTop - el.offsetTop - 8, el.scrollHeight) : from === 0 ? 0 : el.scrollHeight;
-  }, [v?.lines.length]);
   if (!v) return null;
   if (v.plan) return <ListCard v={v} reload={async () => { take(await sim.query<RoomView | null>({ q: 'room' }), 0); }} />;
 
-  /** The rest of the evening goes the way that he usually is, and he reads what was said. */
-  const leave = async () => {
+  const run = async (op: 'do' | 'answer' | 'auto', key?: string, who?: number, sub?: string) => {
     if (busy) return;
     setBusy(true);
-    const before = v.lines.length;
-    try { const r = await sim.command<{ ok: boolean; text: string }>({ c: 'room', op: 'auto' }); if (!r.ok && r.text) nav.toast(r.text); take(await sim.query<RoomView | null>({ q: 'room' }), before); nav.refresh(); } finally { setBusy(false); }
-  };
-  const run = async (op: 'do' | 'answer', key: string, who?: number, sub?: string) => {
-    if (busy) return;
-    setBusy(true);
-    play('choose');
+    if (op !== 'auto') play('choose');
     const before = v.lines.length;
     try {
-      const r = await sim.command<{ ok: boolean; text: string }>({ c: 'room', op, key, who, sub });
+      const r = await sim.command<{ ok: boolean; text: string }>(op === 'auto' ? { c: 'room', op } : { c: 'room', op, key, who, sub });
       if (!r.ok && r.text) nav.toast(r.text);
-      const next = await sim.query<RoomView | null>({ q: 'room' });
-      take(next, before);
+      take(await sim.query<RoomView | null>({ q: 'room' }), before);
+      if (op === 'auto') nav.refresh();
       if (key !== 'send' && key !== 'bring') setSel(undefined);
     } finally { setPicking(undefined); setBusy(false); }
   };
+  const close = async () => { await sim.command({ c: 'room', op: 'close' }); read = { key: '', n: 0 }; nav.refresh(); };
   const people = v.spots.flatMap((s) => s.people), who = people.find((p) => p.who.id === sel), beat = v.beat;
   const twin = (p: RoomPerson) => people.some((q) => q !== p && q.who.first === p.who.first && q.who.last === p.who.last);
   const inBeat = (id: number) => !!beat && (beat.who?.id === id || beat.other?.id === id);
-  const watch = v.moves.find((m) => m.key === 'watch'), moves = v.moves.filter((m) => m.key !== 'watch');
-  const close = async () => { await sim.command({ c: 'room', op: 'close' }); read = { key: '', n: 0 }; nav.refresh(); };
-  const plan = PLAN[v.kind];
-  const pick = (m: TalkMove, op: 'do' | 'answer', id?: number) => { if (m.subs?.length) setPicking(m); else run(op, m.key, id); };
-  const Opt = ({ m, go }: { m: TalkMove; go: () => void }) => (
-    <button className="opt" disabled={m.off || busy} onClick={go}><span>{m.label}{m.req && <span className="req">{m.req}</span>}</span>{m.hint && <span className="hint">{m.hint}</span>}</button>
-  );
+  const watch = v.moves.find((m) => m.key === 'watch'), plan = PLAN[v.kind];
+  const list = picking ? picking.subs! : beat ? beat.answers : who ? who.acts : v.moves.filter((m) => m.key !== 'watch');
+  const press = (m: TalkMove) => {
+    if (picking) return run(beat ? 'answer' : 'do', picking.key, beat ? undefined : who?.who.id, m.key);
+    if (m.subs?.length) return setPicking(m);
+    return run(beat ? 'answer' : 'do', m.key, beat ? undefined : who?.who.id);
+  };
   return (
-    <div className="veil" role="dialog" aria-modal="true" aria-labelledby="room-title">
-      <div className={`letter room ${v.kind}`}>
-        <div className="stamp"><span>{HEAD[v.kind]}</span><span>{sim.latest?.dateLong}</span></div>
-        <div className="room-head"><h2 id="room-title">{v.title}</h2><span className="muted">{v.at}</span></div>
-        <div className="room-grid">
-          <div className={`floor${beat ? ' held' : ''}${v.done ? ' over' : ''}`} style={{ gridTemplateAreas: plan.areas, gridTemplateColumns: plan.cols }}>
-            {v.spots.map((s) => {
-              const f = plan.furn[s.key], w = watch?.subs?.find((q) => q.key === s.key);
-              return (
-                <section key={s.key} className={`spot${s.here ? ' here' : ''}`} style={{ gridArea: s.key }}>
-                  {f && <svg className="furn" viewBox={f[0]} preserveAspectRatio="xMidYMid meet" aria-hidden="true">{f[1]}</svg>}
-                  <h4><span>{s.label}</span>{w && !beat && !v.done && <button className="plink" title="You see more when you're not talking." disabled={busy} onClick={() => run('do', 'watch', undefined, s.key)}>watch</button>}</h4>
-                  <div className="plates">
-                    {s.here && <span className="plate me"><span className="pic"><Portrait p={v.me} size={42} /></span><span className="nm">You</span></span>}
-                    {s.people.map((p) => <Plate key={p.who.id} p={p} on={inBeat(p.who.id) || (!beat && sel === p.who.id)} dim={!!beat && !inBeat(p.who.id)} twin={twin(p)} onPick={() => { if (!beat && !v.done) { setPicking(undefined); setSel(sel === p.who.id ? undefined : p.who.id); } }} />)}
-                  </div>
-                  {s.line && <p className="glance">{s.line}</p>}
-                </section>
-              );
-            })}
-          </div>
-          <div className="room-side">
-            <div className="room-said" ref={said} aria-live="polite">
-              {v.lines.map((l, i) => (
-                <p key={i} className={`${l.by}${i >= from ? ' new' : ''}`}>{l.who && l.by === 'him' ? <><span className="by">{l.who}</span> “{l.text}”</> : l.text}</p>
-              ))}
-            </div>
-            {v.done ? (
-              <div className="room-end">
-                {v.got.length > 0 && <><h4 className="who-h">What you came away with</h4><ul>{v.got.map((g, i) => <li key={i}>{g}</li>)}</ul></>}
-                <div className="talk-foot"><span /><button className="btn primary" autoFocus onClick={close}>Go home</button></div>
+    <Sheet size="l" className="room" owed tall kicker={HEAD[v.kind]} aside={sim.latest?.dateLong} title={v.title} beside={v.at}
+      foot={v.done ? <Foot><button type="button" className="btn primary" autoFocus onClick={close}>Go home</button></Foot> : (
+        <Foot say={LEFT[Math.min(LEFT.length - 1, v.left)]} quiet={usual && !beat && (
+          <button type="button" className="plink" disabled={busy} onClick={() => run('auto')}><Hover className="plain-tip" tip={<><h5>{usual.label}</h5><div>{typo(usual.hint)} Whoever wants a word is seen first, then the people who matter, and you’re told afterwards what was said. Nothing is done that can’t be taken back. You can change how you usually are on the Corner.</div></>}>Let it go the usual way</Hover></button>
+        )}>
+          <button type="button" className="btn" disabled={busy || !!beat} onClick={() => run('do', 'coat')}>{v.mine ? 'See them out' : 'Get your coat'}</button>
+        </Foot>
+      )}>
+      <div className={`rm-floor${beat ? ' held' : ''}${v.done ? ' over' : ''}`} style={{ gridTemplateAreas: plan.areas, gridTemplateColumns: plan.cols }}>
+        {v.spots.map((s) => {
+          const f = plan.furn[s.key], w = watch?.subs?.find((q) => q.key === s.key);
+          return (
+            <section key={s.key} className={`rm-spot${s.here ? ' here' : ''}`} style={{ gridArea: s.key }}>
+              {f && <svg className="furn" viewBox={f[0]} preserveAspectRatio="xMidYMid meet" aria-hidden="true">{f[1]}</svg>}
+              <h4><span>{s.label}</span>{w && !beat && !v.done && <button type="button" className="plink" disabled={busy} onClick={() => run('do', 'watch', undefined, s.key)}><Hover className="plain-tip" tip="You see more when you’re not talking.">Watch</Hover></button>}</h4>
+              <div className="rm-plates">
+                {s.here && <span className="rm-plate me"><span className="pic"><Portrait p={v.me} size={40} /></span><b>You</b></span>}
+                {s.people.map((p) => <Plate key={p.who.id} p={p} on={inBeat(p.who.id) || (!beat && sel === p.who.id)} dim={!!beat && !inBeat(p.who.id)} twin={twin(p)} onPick={() => { if (!beat && !v.done) { setPicking(undefined); setSel(sel === p.who.id ? undefined : p.who.id); } }} />)}
               </div>
-            ) : picking ? (
-              <div className="room-do">
-                <div className="talk-ask"><b>{picking.label}.</b> <button className="plink small" onClick={() => setPicking(undefined)}>Something else</button></div>
-                <div className="room-opts">{picking.subs!.map((s) => <Opt key={s.key} m={s} go={() => run(beat ? 'answer' : 'do', picking.key, beat ? undefined : who?.who.id, s.key)} />)}</div>
-              </div>
-            ) : beat ? (
-              <div className="room-do"><div className="room-opts">{beat.answers.map((m) => <Opt key={m.key} m={m} go={() => pick(m, 'answer')} />)}</div></div>
-            ) : who ? (
-              <div className="room-do">
-                <div className="room-who">
-                  <Portrait p={who.who} size={58} />
-                  <div><b>{who.who.first} {who.who.last}</b>{who.as && <span className="muted">, {who.as}</span>}<p className="small ink2">{who.stand}{who.want ? ` ${who.want}` : ''}{who.due ? ` ${who.who.sex === 'f' ? 'She' : 'He'}'ll mind if you go home without a word.` : ''}</p></div>
+              {s.line && <p>{typo(s.line)}</p>}
+            </section>
+          );
+        })}
+      </div>
+      <div className="rm-side">
+        <Said lines={v.lines} from={from} />
+        {v.done ? v.got.length > 0 && (
+          <div className="rm-got"><Sub>What you came away with</Sub><ul>{v.got.map((g, i) => <li key={i}>{typo(g)}</li>)}</ul></div>
+        ) : (
+          <>
+            {picking ? <p className="talk-ask"><span>{typo(picking.label)}.</span><button type="button" className="plink" onClick={() => setPicking(undefined)}>Something else</button></p>
+              : who && !beat && (
+                <div className="rm-who" ref={about}>
+                  <Face p={who.who} />
+                  <div><h3><Name p={who.who} />{who.as && <small>{typo(who.as)}</small>}</h3><p>{typo(who.stand)}{who.want ? ` ${typo(who.want)}` : ''}{who.due ? ` ${typo(minds(who))}` : ''}</p></div>
                 </div>
-                <div className="room-opts">{who.acts.map((m) => <Opt key={m.key} m={m} go={() => pick(m, 'do', who.who.id)} />)}</div>
-              </div>
-            ) : (
-              <div className="room-do">
-                <p className="small muted room-tip">Pick somebody out in the room{moves.length ? ', or:' : '.'}</p>
-                <div className="room-opts">{moves.map((m) => <Opt key={m.key} m={m} go={() => pick(m, 'do')} />)}</div>
-              </div>
-            )}
-          </div>
-        </div>
-        {!v.done && (
-          <div className="talk-foot room-foot">
-            <span className="small muted">{LEFT[Math.min(LEFT.length - 1, v.left)]}<span className="key"><i className="due" /> expects a word before you go</span><span className="key"><i className="want" /> you know what this one wants</span><span className="key blood">in red, has something against you</span></span>
-            {usual && !beat && <span className="room-usual"><button className="btn" disabled={busy} onClick={leave}>Let it go the usual way</button><Hover tip={<><h5>{usual.label}</h5><div>{usual.hint} Whoever wants a word is seen first, then the people who matter, and you're told afterwards what was said. Nothing is done that can't be taken back. You can change how you usually are on the Corner.</div></>}><span className="small">{usual.label.toLowerCase()}</span></Hover></span>}
-            <button className="btn" disabled={busy || !!beat} onClick={() => run('do', 'coat')}>{v.mine ? 'See them out' : 'Get your coat'}</button>
-          </div>
+              )}
+            <Answers key={`${picking?.key ?? ''}.${sel ?? ''}`} label="What you could do">{list.map((m) => <MoveAnswer key={m.key} m={m} busy={busy} onPick={() => void press(m)} />)}</Answers>
+          </>
         )}
       </div>
-    </div>
+    </Sheet>
   );
 }
 
@@ -229,40 +211,28 @@ function ListCard({ v, reload }: { v: RoomView; reload: () => Promise<void> }) {
   };
   const rows = order.current.map((id) => p.pool.find((x) => x.who.id === id)).filter((x): x is (typeof p.pool)[number] => !!x);
   const off = rows.filter((x) => !x.asked && x.minds > 0), left = p.chairs - p.asked;
-  const chair = (x: PersonRef | undefined, side: string) => (
-    <div className={`chair${x ? '' : ' empty'}`}>
-      {x ? <button className="plate" onClick={() => run('beside', x.id)} title="Move somebody else up"><span className="pic"><Portrait p={x} size={76} /></span><span className="nm">{x.first} {x.last}</span></button> : <><span className="seat" /><span className="small muted">{side}</span></>}
-    </div>
-  );
+  const chair = (x: PersonRef | undefined, side: string) => <Face p={x} size="l" name={x ? 'full' : side} onPick={x ? () => run('beside', x.id) : undefined} />;
   return (
-    <div className="veil" role="dialog" aria-modal="true" aria-labelledby="room-title">
-      <div className="letter room list">
-        <div className="stamp"><span>THE LIST</span><span>{sim.latest?.dateLong}</span></div>
-        <div className="room-head"><h2 id="room-title">{v.title}</h2><span className="muted">{v.at}</span></div>
-        <div className="room-grid">
-          <div className="names">
-            {rows.map((x) => (
-              <div key={x.who.id} className={`name${x.asked ? ' asked' : ''}`}>
-                <button className="tick" role="checkbox" aria-checked={x.asked} disabled={busy} onClick={() => run('ask', x.who.id)}>
-                  <span className="box" aria-hidden="true">{x.asked ? '✓' : ''}</span><Portrait p={x.who} size={38} />
-                  <span className="t"><b>{x.who.first} {x.who.last}</b>{x.as && <span className="muted">, {x.as}</span>}{x.notes.map((n, i) => <span key={i} className={`note ${n.tone}`}>{n.text}</span>)}</span>
-                </button>
-                {x.asked && <button className="plink small" disabled={busy} onClick={() => run('beside', x.who.id)}>{x.beside ? 'move down' : 'next to me'}</button>}
-              </div>
-            ))}
+    <Sheet size="l" className="guests" owed tall kicker="The list" aside={sim.latest?.dateLong} title={v.title} beside={v.at}
+      foot={<Foot say="Your own house doesn't need asking."><button type="button" className="btn primary" disabled={busy || p.asked === 0} onClick={() => run('doors')}>Open the doors</button></Foot>}>
+      <div className="guest-list">
+        {rows.map((x) => (
+          <div key={x.who.id} className={`guest${x.asked ? ' asked' : ''}`}>
+            <button type="button" className="ask" role="checkbox" aria-checked={x.asked} disabled={busy} onClick={() => run('ask', x.who.id)}>
+              <span className="box" aria-hidden="true">{x.asked ? '✓' : ''}</span><Portrait p={x.who} size={40} />
+              <span><b>{x.who.first} {x.who.last}</b>{x.as && <i>{typo(x.as)}</i>}{x.notes.map((n, i) => <small key={i} className={n.tone === 'bad' ? 'blood' : ''}>{typo(n.text)}</small>)}</span>
+            </button>
+            {x.asked && <button type="button" className="plink" disabled={busy} onClick={() => run('beside', x.who.id)}>{x.beside ? 'Move down' : 'Next to you'}</button>}
           </div>
-          <div className="room-side">
-            <p className="left"><b>{left || 'No'}</b> {left === 1 ? 'chair' : 'chairs'} left, of {p.chairs}</p>
-            <div className="head-table">{chair(p.beside[0], 'On your left')}<div className="chair"><span className="plate me"><span className="pic"><Portrait p={v.me} size={76} /></span><span className="nm">You</span></span></div>{chair(p.beside[1], 'On your right')}</div>
-            <p className="small ink2">Everybody will look to see who has the two chairs next to yours.</p>
-            {off.length > 0 && <>
-              <h4 className="who-h">Not on it, and will hear of it</h4>
-              <p className="small">{off.map((x) => `${x.who.first} ${x.who.last}`).join(', ')}.</p>
-            </>}
-            <div className="talk-foot"><span className="small muted">Your own house doesn't need asking.</span><button className="btn primary" disabled={busy || p.asked === 0} onClick={() => run('doors')}>Open the doors</button></div>
-          </div>
-        </div>
+        ))}
+        {!rows.length && <Nothing>There’s nobody to ask.</Nothing>}
       </div>
-    </div>
+      <div>
+        <div className="head-table">{chair(p.beside[0], 'On your left')}<Face p={v.me} size="l" name="You" still />{chair(p.beside[1], 'On your right')}</div>
+        <p className="rm-chairs"><b>{left || 'No'}</b> {left === 1 ? 'chair' : 'chairs'} left of {p.chairs}</p>
+        <p className="small ink2">Everybody will look to see who has the two chairs next to yours.</p>
+        {off.length > 0 && <><Sub>Not on it, and will hear of it</Sub><p className="small">{off.map((x) => `${x.who.first} ${x.who.last}`).join(', ')}.</p></>}
+      </div>
+    </Sheet>
   );
 }

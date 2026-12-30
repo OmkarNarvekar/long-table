@@ -7,7 +7,7 @@ import type { Outfit, Person, Venue, World } from './types';
 import type { ActionView } from './viewtypes';
 import { age, chron, hoursFor, isAlive, isInside, isLawman, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from './world';
 import { members } from './outfits';
-import { aiRuling, booksOpen, crewOf, enlist, makeMan, petitionsFor, rulePetition } from './family';
+import { aiRuling, booksOpen, crewOf, enlist, loansBack, makeMan, petitionsForYou, rulePetition } from './family';
 import { atWar, declareWar, startOp, warsOf } from './ops';
 import { autoParts, MOVES, planMove } from './moves';
 import { claimVenue } from './street';
@@ -25,8 +25,9 @@ export function playerTable(c: Ctx, month: number) {
   if (!p || !isAlive(p) || p.outfitId === null) return;
   const o = w.outfits[p.outfitId];
   if (!o || o.dissolved) return;
+  loansBack(c, p);
   if (o.boss === p.id) {
-    for (const pet of petitionsFor(c, o, rng.chance(0.45) ? 2 : 1)) raise(c, 'petition', { outfit: o.id, kind: pet.kind, a: pet.a, b: pet.b ?? -1, venue: pet.venue ?? -1, amount: pet.amount ?? 0 });
+    for (const pet of petitionsForYou(c, o, rng.chance(0.45) ? 2 : 1)) raise(c, 'petition', { outfit: o.id, kind: pet.kind, a: pet.a, b: pet.b ?? -1, venue: pet.venue ?? -1, amount: pet.amount ?? 0, ...(pet.why ? { why: pet.why } : {}), ...(pet.last ? { last: pet.last } : {}) });
     o.lastTable = w.day;
     return;
   }
@@ -95,7 +96,7 @@ function openVenueActions(w: World, v: Venue): BizView[] {
   if (v.owner === undefined) add('shakedown', 'Shake it down', `Nerve ${skill(p, 'nerve')}. Put the place on an envelope for ${o.name}. You choose who goes, and who runs it after.`, !busy, 'You are already running an operation.');
   else if (v.owner !== o.id) {
     const rank = p.rank === 'associate' ? 'Your capo has to approve it.' : p.rank === 'boss' ? 'Your word is enough.' : p.rank !== 'soldier' ? 'You will tell the boss after.' : 'You will tell your capo after.';
-    add('takeover', 'Take it from them', `${rank} ${w.outfits[v.owner]?.name ?? 'They'} will remember it, and may answer it.`, !busy, 'You are already running an operation.');
+    add('takeover', 'Take it from them', `${rank} ${(w.outfits[v.owner]?.name ?? 'They').replace(/^the /, 'The ')} will remember it, and may answer it.`, !busy, 'You are already running an operation.');
     if (p.rank === 'boss' || p.rank === 'capo' || p.rank === 'underboss' || p.rank === 'consigliere') add('bombing', 'Send a message to it', 'In the small hours, with nobody inside. A message to its owners, and to the whole street.', !busy && (yearOf(w.day) >= 1930), busy ? 'You are already running an operation.' : 'Not in these years.');
   } else {
     if (v.manager !== p.id && (p.rank === 'boss' || p.rank === 'underboss' || p.rank === 'consigliere' || (p.rank === 'capo' && P(w, v.manager)?.capo === p.id))) add('take_over_running', 'Run it yourself', 'Take it off the man running it now. He will remember who took it.');

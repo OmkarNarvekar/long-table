@@ -10,12 +10,12 @@ import { sky, talkWord, wouldTalk } from './storm';
 
 const NEEDS = Object.keys(KEEPS) as Need[];
 export function coverView(z: Z) {
-  const { w } = z, x = w.v2?.cover, fs = friends(w), acts = offers(z, 0, 'cv.meet', 'cu.page', 'cu.print', 'cu.lock', 'rv.look'); if (!x) return { state: 'none' as const, word: 'Nothing over your head', line: 'You don\'t know anybody who\'d pick up a telephone.', keeps: [], friends: [], theirs: [], signs: [], past: [], log: [], acts, storm: undefined, clouds: undefined };
+  const { w } = z, x = w.v2?.cover, fs = friends(w), acts = offers(z, 0, 'cv.meet', 'cu.page', 'cu.print', 'cu.lock', 'rv.look'); if (!x) return { state: 'none' as const, word: 'Nothing over your head', line: 'There\'s nobody that you could ring yourself.', keeps: [], friends: [], theirs: [], signs: [], past: [], log: [], acts, storm: undefined, clouds: undefined };
   const on = NEEDS.map((k) => { const who = fs.filter((f) => postOf(f.post).keeps.includes(k)); return { key: k, label: KEEPS[k].label, tip: KEEPS[k].tip, n: who.length, up: who.some((f) => ready(w, f) && f.load < 80) }; }), torn = !!x.storm && x.storm.told > 0, bent = fs.some((f) => f.load > 80), sure = on.filter((k) => k.up).length;
   const state = !fs.length ? 'none' as const : torn ? 'torn' as const : sure < 2 || bent ? 'leaks' as const : 'dry' as const, s = x.storm, next = s && fs.find((f) => f.id === s.next), look = sky(w);
   return {
     state, word: { none: 'Nothing over your head', torn: 'Torn', leaks: 'It leaks', dry: 'Dry' }[state],
-    line: { none: 'You don\'t know anybody who\'d pick up a telephone.', torn: 'Somebody has let go of it.', leaks: bent ? 'One of them is carrying too much.' : 'There are holes in it.', dry: 'There\'s somebody for most things.' }[state],
+    line: { none: 'There\'s nobody that you could ring yourself.', torn: 'Somebody has let go of it.', leaks: bent ? 'One of them is carrying too much.' : 'There are holes in it.', dry: 'There\'s somebody for most things.' }[state],
     keeps: on, friends: [...fs].sort((a, b) => b.load - a.load).map((f) => { const p = w.people[f.id], st = seatIn(w, f.seat); return {
       id: f.id, title: titleOf(w, f), tip: sayC(w, postOf(f.post).tip, p), where: st?.hoods.length ? st.hoods.map((h) => w.hoods[h].name).slice(0, 3).join(', ') : f.hood !== undefined && postOf(f.post).local ? w.hoods[f.hood].name : 'All over the city', keeps: postOf(f.post).keeps.map((k) => KEEPS[k].label),
       load: Math.round(f.load), loadWord: loadWord(f.load), warm: Math.round(f.warm), warmWord: warmWord(f.warm, p), clean: !!postOf(f.post).clean, seat: f.seat !== undefined, away: away(w, f) ? fmtDate(f.south!) : undefined, stood: f.stood,

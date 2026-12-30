@@ -30,6 +30,9 @@
 .stg-page > * + * { margin-top: var(--s4); }
 .stg-page > .answers { margin-top: var(--s5); }
 .stg-page h3 { margin: 0; font: 600 var(--f6)/1.2 var(--serif); }
+.stg-row { display: grid; gap: var(--s2); font: 500 var(--f3)/1.25 var(--cond); color: var(--ink-2); }
+.stg-comes { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s1) var(--s5); font: 500 var(--f4)/1.2 var(--cond); color: var(--ink-2); } .stg-comes b { font: 600 var(--f6)/1.2 var(--serif); color: var(--ink); }
+.stg-page > .stg-told + p:not(.small) , .stg-page > .pick-one + p { margin-top: var(--s4); }
 .stg-foot { flex: none; padding: var(--s4) var(--s6) max(var(--s4), env(safe-area-inset-bottom)); border-top: 1px solid var(--rule-2); }
 .stg-page.more + .stg-foot { border-top: 3px double var(--ink-2); }
 .stg-more { margin-bottom: var(--s3); }
@@ -47,7 +50,7 @@
 .stg-table .on { position: absolute; inset: 0 5%; display: flex; align-items: center; justify-content: center; gap: var(--s5); }
 .stg-card { padding: var(--s3) var(--s4); background: var(--card); color: var(--ink); font: 600 var(--f4)/1.2 var(--cond); box-shadow: var(--lift); transform: rotate(-1deg); } .stg-card:nth-child(even) { transform: rotate(1.2deg); }
 
-.stg-seats { position: absolute; inset: 0; display: grid; grid-template: auto auto / repeat(var(--n), minmax(0, 300px)); justify-content: center; align-content: end; padding: 0 3%; column-gap: 1%; }
+.stg-seats { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 300px)); grid-auto-rows: auto; justify-content: center; align-content: end; padding: 0 3%; column-gap: 1%; }
 .stg-seat { position: relative; display: grid; grid-template-rows: subgrid; grid-row: span 2; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: center; line-height: 1.15; }
 .stg-seat .pic { display: block; position: relative; transition: filter .3s; } .stg-seat svg.portrait { display: block; width: 100%; height: auto; }
 .stg-seat .nm { position: relative; display: block; margin-top: -1px; padding: var(--s3) var(--s2); background: var(--pic-soot); border-top: var(--edge) solid var(--rule-2); min-height: 58px; }
@@ -57,7 +60,7 @@
 .stg-seat em { position: absolute; right: 8%; top: 12%; font: 600 var(--f3)/1 var(--cond); font-style: normal; }
 .stg-root :is(.stg-seat, .stg-met) svg.portrait { background: none; } .stg-root :is(.stg-seat, .stg-met) svg.portrait > path:nth-of-type(-n + 2) { display: none; }
 .stg-met { position: absolute; left: 50%; bottom: 0; height: 74%; aspect-ratio: 1 / 1.2; translate: -50% 0; animation: stg-up .4s both; } .stg-met svg.portrait { width: 100%; height: 100%; }
-.stg-seat .stg-stamp { position: absolute; left: 50%; top: 56%; translate: -50% 0; background: var(--pic-cloth); }
+.stg-seat .stg-stamp { position: absolute; z-index: 1; left: 50%; top: 56%; translate: -50% 0; background: var(--pic-cloth); }
 .stg-seat:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
 
 .stg-street { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -73,7 +76,7 @@
 
 /* ---- the page */
 .stg-told { font-size: var(--f6); line-height: 1.35; } .stg-told p + p { margin-top: var(--s3); font-size: var(--f5); line-height: 1.45; }
-.stg-said { margin: 0; font: italic var(--f6)/1.35 var(--serif); animation: stg-up .35s both; } .stg-said cite { display: block; margin-bottom: var(--s1); font: 500 var(--f3)/1.25 var(--cond); color: var(--ink-2); } .stg-said.own { font-style: normal; padding-left: var(--s4); border-left: var(--edge) solid var(--brass); font-size: var(--f5); }
+:where(.stg-said) { margin: 0; } .stg-said { font: italic var(--f6)/1.35 var(--serif); animation: stg-up .35s both; } .stg-said cite { display: block; margin-bottom: var(--s1); font: 500 var(--f3)/1.25 var(--cond); color: var(--ink-2); } .stg-said.own { font-style: normal; padding-left: var(--s4); border-left: var(--edge) solid var(--brass); font-size: var(--f5); }
 .stg-came { padding: var(--s1) 0 var(--s1) var(--s4); border-left: var(--edge) solid var(--rule-2); font-size: var(--f5); line-height: 1.42; animation: stg-up .35s both; } .stg-came.good { border-left-color: var(--yes); } .stg-came.bad { border-left-color: var(--blood); } .stg-came b { display: block; font: 600 var(--f3)/1.25 var(--cond); color: var(--ink-2); } .stg-came p + p { margin-top: var(--s3); }
 .stg-page > .stg-came + .stg-came { margin-top: var(--s3); }
 .stg-log { list-style: none; margin: var(--s6) 0 0; padding: var(--s3) 0 0; border-top: 1px dotted var(--rule); font-size: var(--f3); line-height: 1.4; color: var(--ink-3); } .stg-log li + li { margin-top: var(--s2); } .stg-log li:first-child { color: var(--ink-2); }
@@ -86,7 +89,8 @@
   .stg-strip { padding: 0 var(--s4); min-height: 34px; gap: var(--s2) var(--s4); } .stg-hours li.odd { display: none; } .stg-end { font-size: var(--f2); }
   .stg-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: 30dvh minmax(0, 1fr); } .stg-side { border-left: 0; border-top: 1px solid var(--rule-2); }
   .stg-page { padding: var(--s4) var(--s4) var(--s5); } .stg-foot { padding: var(--s3) var(--s4) max(var(--s3), env(safe-area-inset-bottom)); } .stg-exits .plink { min-height: 44px; }
-  .stg-seats { grid-template-columns: repeat(var(--n), minmax(0, 118px)); } .stg-seat .nm { padding: var(--s2) var(--s1); min-height: 40px; } .stg-seat b { font-size: var(--f4); } .stg-seat small { font-size: var(--f2); margin: 0; }
+  .stg-body.tall { grid-template-rows: 42dvh minmax(0, 1fr); } .stg-strip { flex-wrap: wrap; } .stg-hours:not(:last-child) { flex: 1 0 100%; min-height: 32px; } .stg-hours + .stg-bar { flex: 1 1 0; min-height: 28px; } .stg-hours + .stg-end { width: 100%; } .stg-bar:has(+ .stg-end) .wd { display: none; }
+  .stg-seats { grid-template-columns: repeat(var(--m), minmax(0, 118px)); } .stg-seat .nm { padding: var(--s2) var(--s1); min-height: 40px; } .stg-seat b { font-size: var(--f4); } .stg-seat small { font-size: var(--f2); margin: 0; }
   .stg-told { font-size: var(--f5); } .stg-said { font-size: var(--f5); }
 }
 @keyframes stg-in { from { opacity: 0; } }

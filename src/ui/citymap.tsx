@@ -1,7 +1,8 @@
 // The street map: the engraved plate with the neighbourhoods laid over it, hatched for whoever holds each.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MapHood, MapMark, MapView, OutfitRow } from '../sim/viewtypes';
-import { Hover } from './components';
+import { Hover, money, typo } from './components';
+import { Seg } from './kit';
 import { boroughPaths, hoodCells, inside, rand01, VIEW, type Cell, type Pt } from './map';
 import { PlateDefs, PlateFrame, PlateOver, PlateUnder } from './engraving';
 
@@ -9,7 +10,7 @@ export type MapMode = 'control' | 'heat' | 'money' | 'activity' | 'relations';
 export const MODES: { key: MapMode; label: string; hint: string }[] = [
   { key: 'control', label: 'Control', hint: 'Who holds each neighbourhood, and how hard.' },
   { key: 'heat', label: 'Heat', hint: 'Where the precinct is looking. Darker means closer to a raid.' },
-  { key: 'money', label: 'Money', hint: 'What the places pay. Yours in green, the others\' where you hold enough ground to hear it.' },
+  { key: 'money', label: 'Money', hint: 'What the places pay. Yours, and the others\' where you hold enough ground to hear it.' },
   { key: 'activity', label: 'Activity', hint: 'Where things are happening: operations, jobs, raids and killings.' },
   { key: 'relations', label: 'Relations', hint: 'Where your friends and your rivals live and keep their places.' },
 ];
@@ -84,7 +85,11 @@ function spotFor(cell: Cell, key: number): Pt {
 
 interface Cam { x: number; y: number; k: number }
 const K_MIN = 1, K_MAX = 7;
-const clampCam = (c: Cam): Cam => ({ k: Math.max(K_MIN, Math.min(K_MAX, c.k)), x: Math.max(VIEW.x, Math.min(VIEW.x + VIEW.w, c.x)), y: Math.max(VIEW.y, Math.min(VIEW.y + VIEW.h, c.y)) });
+/** Keeps the window on the plate: near an edge it stops, so there's never a strip of bare paper. */
+const clampCam = (c: Cam, sz: { w: number; h: number }): Cam => {
+  const k = Math.max(K_MIN, Math.min(K_MAX, c.k)), s = Math.min(sz.w / VIEW.w, sz.h / VIEW.h) * k, hw = Math.min(VIEW.w / 2, sz.w / s / 2), hh = Math.min(VIEW.h / 2, sz.h / s / 2);
+  return { k, x: Math.max(VIEW.x + hw, Math.min(VIEW.x + VIEW.w - hw, c.x)), y: Math.max(VIEW.y + hh, Math.min(VIEW.y + VIEW.h - hh, c.y)) };
+};
 
 export interface MapProps {
   m: MapView; byId: Map<number, OutfitRow>; sel?: number; onSel: (id: number | undefined) => void;
@@ -126,19 +131,19 @@ export function CityMap({ m, byId, sel, onSel, mode, onMode, focus, marked, onMa
   const flyTo = useCallback((to: Cam, ms = 450) => {
     cancelAnimationFrame(fly.current);
     const from = camRef.current, t0 = performance.now();
-    const target = clampCam(to);
+    const target = { ...to, k: Math.max(K_MIN, Math.min(K_MAX, to.k)) };
     const step = (t: number) => {
       const u = Math.min(1, (t - t0) / ms), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-      setCam({ x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e, k: from.k * Math.pow(target.k / from.k, e) });
+      setCam(clampCam({ x: from.x + (target.x - from.x) * e, y: from.y + (target.y - from.y) * e, k: from.k * Math.pow(target.k / from.k, e) }, sizeRef.current));
       if (u < 1) fly.current = requestAnimationFrame(step);
     };
     fly.current = requestAnimationFrame(step);
   }, []);
 
   const home = cells[m.playerHood];
-  const homeCam = useCallback((): Cam => ({ x: home?.label[0] ?? VIEW.x + VIEW.w / 2, y: home?.label[1] ?? VIEW.y + VIEW.h / 2, k: 2.1 }), [home]);
+  const homeCam = useCallback((): Cam => ({ x: home?.label[0] ?? VIEW.x + VIEW.w / 2, y: home?.label[1] ?? VIEW.y + VIEW.h / 2, k: Math.max(2.1, 1.1 * Math.max(size.w / VIEW.w, size.h / VIEW.h) / fit) }), [home, size, fit]);
   const started = useRef(false);
-  useEffect(() => { if (!started.current && box.current && box.current.clientWidth > 0) { started.current = true; setCam(clampCam(homeCam())); } }, [size, homeCam]);
+  useEffect(() => { if (!started.current && box.current && box.current.clientWidth > 0) { started.current = true; setCam(clampCam(homeCam(), size)); } else setCam((c) => clampCam(c, size)); }, [size]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!focus) return;
     const c = cells[focus.hood];
@@ -159,7 +164,7 @@ export function CityMap({ m, byId, sel, onSel, mode, onMode, focus, marked, onMa
       const wx = c.x + (e.clientX - r.left - sz.w / 2) / sc, wy = c.y + (e.clientY - r.top - sz.h / 2) / sc;
       const k = Math.max(K_MIN, Math.min(K_MAX, c.k * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016))));
       const s2 = Math.min(sz.w / VIEW.w, sz.h / VIEW.h) * k;
-      setCam(clampCam({ k, x: wx - (e.clientX - r.left - sz.w / 2) / s2, y: wy - (e.clientY - r.top - sz.h / 2) / s2 }));
+      setCam(clampCam({ k, x: wx - (e.clientX - r.left - sz.w / 2) / s2, y: wy - (e.clientY - r.top - sz.h / 2) / s2 }, sz));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
@@ -188,14 +193,14 @@ export function CityMap({ m, byId, sel, onSel, mode, onMode, focus, marked, onMa
         const k = Math.max(K_MIN, Math.min(K_MAX, g.cam.k * (d / g.d)));
         const cx = (ps[0].x + ps[1].x) / 2, cy = (ps[0].y + ps[1].y) / 2;
         const s0 = Math.min(sz.w / VIEW.w, sz.h / VIEW.h) * g.cam.k;
-        setCam(clampCam({ k, x: g.cam.x - (cx - g.x) / s0, y: g.cam.y - (cy - g.y) / s0 }));
+        setCam(clampCam({ k, x: g.cam.x - (cx - g.x) / s0, y: g.cam.y - (cy - g.y) / s0 }, sz));
         return;
       }
       const dx = ev.clientX - g.x, dy = ev.clientY - g.y;
       if (!moved.current && Math.hypot(dx, dy) < 5) return;
       moved.current = true;
       const sc = Math.min(sz.w / VIEW.w, sz.h / VIEW.h) * g.cam.k;
-      setCam(clampCam({ k: g.cam.k, x: g.cam.x - dx / sc, y: g.cam.y - dy / sc }));
+      setCam(clampCam({ k: g.cam.k, x: g.cam.x - dx / sc, y: g.cam.y - dy / sc }, sz));
     };
     const up = (ev: PointerEvent) => {
       ptrs.current.delete(ev.pointerId);
@@ -252,7 +257,7 @@ export function CityMap({ m, byId, sel, onSel, mode, onMode, focus, marked, onMa
       list.forEach((mk, i) => {
         const a = (i / Math.max(1, list.length)) * Math.PI * 2 - Math.PI / 2;
         const r = list.length > 1 ? 1 : 0;
-        out.push({ mk, x: c.label[0] + Math.cos(a) * r * 12 * (list.length > 3 ? 1.4 : 1), y: c.label[1] + Math.sin(a) * r * 12 * (list.length > 3 ? 1.4 : 1) - 8 });
+        out.push({ mk, x: c.label[0] + Math.cos(a) * r * 12 * (list.length > 3 ? 1.4 : 1), y: c.label[1] + Math.sin(a) * r * 12 * (list.length > 3 ? 1.4 : 1) });
       });
     }
     return out;
@@ -292,7 +297,7 @@ export function CityMap({ m, byId, sel, onSel, mode, onMode, focus, marked, onMa
           const live = mk.stage === 'planned' || mk.stage === 'underway';
           return (
             <Hover key={mk.id} as="g" tip={() => <MarkTip mk={mk} />}>
-              <g transform={`translate(${x} ${y})`} className={`pin k-${mk.kind}${mk.sure ? ' sure' : ' rumour'}${mk.fresh ? ' fresh' : ''}${mk.against ? ' against' : ''}${marked === mk.id ? ' picked' : ''}${live ? ' live' : ''}`}
+              <g transform={`translate(${x} ${y - (showHoods ? 17 * px : 0)})`} className={`pin k-${mk.kind}${mk.sure ? ' sure' : ' rumour'}${mk.fresh ? ' fresh' : ''}${mk.against ? ' against' : ''}${marked === mk.id ? ' picked' : ''}${live ? ' live' : ''}`}
                 onClick={(e) => { e.stopPropagation(); if (!moved.current) onMark(mk.id, mk.hood); }} role="button" aria-label={`${KIND_LABEL[mk.kind]} in ${m.hoods[mk.hood]?.name}`}>
                 {mk.fresh && <circle r={R} className="ping" />}
                 {mk.against && <circle r={R * 1.35} className="against-ring" />}
@@ -304,60 +309,38 @@ export function CityMap({ m, byId, sel, onSel, mode, onMode, focus, marked, onMa
           );
         })}
       </svg>
-      <div className="map-ui map-modes" role="toolbar" aria-label="Map modes">
-        {MODES.map((x) => <button key={x.key} type="button" className={`btn mode${mode === x.key ? ' on' : ''}`} onClick={() => onMode(x.key)} title={x.hint}>{x.label}</button>)}
-      </div>
+      <div className="map-ui map-modes"><Seg label="What the map shows" on={mode} set={onMode} list={MODES.map((x) => ({ k: x.key, l: x.label, tip: x.hint }))} /></div>
       <div className="map-ui map-zoom" role="group" aria-label="Zoom">
         <button type="button" className="btn" onClick={() => zoomBy(1.6)} aria-label="Zoom in">+</button>
         <button type="button" className="btn" onClick={() => zoomBy(1 / 1.6)} aria-label="Zoom out">−</button>
         <button type="button" className="btn" onClick={() => flyTo(homeCam())} title="Back to your own streets" aria-label="Home">⌂</button>
         <button type="button" className="btn" onClick={() => flyTo({ x: VIEW.x + VIEW.w / 2, y: VIEW.y + VIEW.h / 2, k: 1 })} title="The whole city" aria-label="Whole city">▢</button>
       </div>
-      <div className="map-ui map-key"><ModeKey mode={mode} /></div>
+      {mode !== 'control' && <div className="map-ui map-key"><ModeKey mode={mode} /></div>}
     </div>
   );
 }
 
-function ModeKey({ mode }: { mode: MapMode }) {
-  const tip = MODES.find((x) => x.key === mode)?.hint ?? '';
-  return (
-    <>
-      <span className="small muted">{tip}</span>
-      <span className="key-row">
-        {mode === 'heat' && <><i className="kswatch m-heat" /> <span className="small">hot</span></>}
-        {mode === 'money' && <><i className="kswatch m-own" /> <span className="small">yours</span> <i className="kswatch m-their" /> <span className="small">theirs</span></>}
-        {mode === 'activity' && <><i className="kswatch m-act" /> <span className="small">busy</span></>}
-        {mode === 'relations' && <><i className="kswatch m-friend" /> <span className="small">friends</span> <i className="kswatch m-rival" /> <span className="small">rivals</span></>}
-        <span className="small muted">solid sign: known. dotted sign with a ?: talk.</span>
-      </span>
-    </>
-  );
-}
+const KEYS: Record<MapMode, [string, string][]> = { control: [], heat: [['m-heat', 'hot']], money: [['m-own', 'yours'], ['m-their', 'theirs']], activity: [['m-act', 'busy']], relations: [['m-friend', 'friends'], ['m-rival', 'rivals']] };
+const ModeKey = ({ mode }: { mode: MapMode }) => <>{KEYS[mode].map(([c, word]) => <span key={c}><i className={`kswatch ${c}`} />{word}</span>)}</>;
+/** How to read the signs, for the hover on the list of them. */
+export const SIGNS = 'What has moved on the map. A solid sign is something you know. A dotted one with a question mark is only talk. A red ring means it’s aimed at you.';
 
-export function MarkTip({ mk }: { mk: MapMark }) {
-  return (
-    <>
-      <h5>{KIND_LABEL[mk.kind]}{mk.sure ? '' : ', as the talk goes'}</h5>
-      <div className="small">{mk.text}</div>
-      {mk.op !== undefined && <div className="small muted" style={{ marginTop: 4 }}>Click to see what you can do about it.</div>}
-    </>
-  );
-}
+export const MarkTip = ({ mk }: { mk: MapMark }) => <><h5>{KIND_LABEL[mk.kind]}{mk.sure ? '' : ', as the talk goes'}</h5><div>{typo(mk.text.replace(' (against you)', ', against you'))}</div></>;
 
 export function HoodTip({ h, byId, marks = [] }: { h: MapHood; byId: Map<number, OutfitRow>; marks?: MapMark[] }) {
   return (
     <>
       <h5>{h.name}</h5>
-      <div className="small muted">{h.borough} · {WEALTH[h.wealth]}{h.docks ? ' · the docks' : ''}{h.night ? ' · nightlife' : ''}</div>
-      {h.control.length === 0 && <div className="small" style={{ marginTop: 4 }}>Nobody's. {h.venues} places of business, all paying nobody.</div>}
+      <div className="muted">{h.borough}, {WEALTH[h.wealth]}{h.docks ? ', the docks' : ''}{h.night ? ', nightlife' : ''}</div>
+      {h.control.length === 0 && <div>Nobody’s. {h.venues} places of business, all paying nobody.</div>}
       {h.control.slice(0, 4).map((x) => <div key={x.outfit} className="row"><span>{byId.get(x.outfit)?.name ?? 'an outfit'}</span><span>{LEVEL_WORD[x.level]}</span></div>)}
-      {h.ears && <div className="small" style={{ marginTop: 4 }}>You hold {h.ears.word} here.{h.ears.grade === 'dominion' ? ' Nothing is planned here that you will not hear of.' : h.ears.grade === 'medium' ? ' You hear most of it while it happens.' : h.ears.grade === 'foothold' ? ' You hear of it after, and not always right.' : ' Only the big things reach you.'}</div>}
-      {h.income !== undefined && <div className="small">Your places took ${h.income.toLocaleString()} last month.</div>}
-      {h.heat > 30 && <div className="small blood" style={{ marginTop: 4 }}>{h.heat > 55 ? 'The precinct is under pressure to be seen doing something.' : 'The precinct is paying attention.'}</div>}
-      {marks.slice(0, 3).map((k) => <div key={k.id} className={`small${k.sure ? '' : ' muted'}`} style={{ marginTop: 4 }}>{k.sure ? '' : '? '}{k.text}</div>)}
-      {marks.length > 3 && <div className="small muted">and {marks.length - 3} more</div>}
-      {h.friends && <div className="small" style={{ marginTop: 4 }}>Friends here: {h.friends.map((f) => f.first).join(', ')}.</div>}
-      {h.rivals && <div className="small blood">Rivals here: {h.rivals.map((f) => f.first).join(', ')}.</div>}
+      {h.income !== undefined && <div>Your places took {money(h.income)} last month.</div>}
+      {h.heat > 30 && <div className="blood">{h.heat > 55 ? 'The precinct is under pressure to be seen doing something.' : 'The precinct is paying attention.'}</div>}
+      {marks.slice(0, 3).map((k) => <div key={k.id} className={k.sure ? '' : 'muted'}>{typo(k.text)}</div>)}
+      {marks.length > 3 && <div className="muted">And {marks.length - 3} more.</div>}
+      {h.friends && <div>Friends here: {h.friends.map((f) => f.first).join(', ')}.</div>}
+      {h.rivals && <div className="blood">Rivals here: {h.rivals.map((f) => f.first).join(', ')}.</div>}
     </>
   );
 }

@@ -40,7 +40,7 @@ const kinKilled = asking({ stamp: 'A DEATH IN THE FAMILY', art: 'church', waits:
     truth: new Later(), head: new Later(),
   },
   title: `{victim} is dead`,
-  words: `They brought {victim.full} home [way:pier? under a sheet from the pier][way:van? in the back of a florist's van, with the lilies][way:morgue? from the morgue on First Avenue, in a suit somebody else had picked out]. [tie? {you.His} {tie}.] {victim} was {victim.age}.\n\nThe wake is loud, the way wakes are. The women sit with the body and cry in shifts, an aunt keeps count of who sent flowers and who only sent a card, and the men stand in the kitchen with their hats on, eating the sandwiches. [accused:yes? In the kitchen they are saying one name, and saying it low: {believed.full}.|In the kitchen nobody will say a name, and they talk louder about the weather to cover it.]`,
+  words: `They brought {victim.full} home [way:pier? under a sheet from the pier][way:van? in the back of a florist's van, with the lilies][way:morgue? from the morgue on First Avenue, in a suit somebody else had picked out]. [tie? Your {tie}.] {victim} was {victim.age}.\n\nThe wake is loud, the way wakes are. The women sit with the body and cry in shifts, an aunt keeps count of who sent flowers and who only sent a card, and the men stand in the kitchen with their hats on, eating the sandwiches. [accused:yes? In the kitchen they are saying one name, and saying it low: {believed.full}.|In the kitchen nobody will say a name, and they talk louder about the weather to cover it.]`,
   answers: {
     swear: {
       if: ['accused:yes', standing], say: `"On {victim.his} coffin, I swear it. {believed.name} pays."`, hint: `{believed.full} becomes your nemesis. The family will remember you said it.`,
@@ -52,7 +52,7 @@ const kinKilled = asking({ stamp: 'A DEATH IN THE FAMILY', art: 'church', waits:
             hostility.swearVendetta(s.c, s.you, b, hostility.definingMemory(s.w, s.you.id, b.id));
             for (const m of houseMembers(s.w, s.you.houseId)) if (m.id !== s.you.id && age(s.w, m) >= 8) remember(s.w, m.id, b.id, { kind: 'wound', act: 'killed_kin', w: 20, victim: v.id });
           }],
-          ends: `{you.first} swore it on the coffin lid, in front of the whole family, and one of the aunts started to wail.`,
+          ends: `You swore it on the coffin lid, in front of the whole family, and one of the aunts started to wail.`,
         },
         bury,
       ],
@@ -112,7 +112,7 @@ const kinKilled = asking({ stamp: 'A DEATH IN THE FAMILY', art: 'church', waits:
 
 const walk = {
   does: [(s: Stage) => { s.you.rep.menace += 4; s.you.standing = Math.min(100, s.you.standing + 4); }],
-  ends: `{you.first} [catholic? walked to Mass in the good hat and sat in the third row with {you.his} back to the door. The priest, who had heard, preached on the lilies of the field and kept looking at {you.him}.|walked down {street} in the good hat, in the middle of the morning, and did not once look behind.]`,
+  ends: `You [catholic? walked to Mass in the good hat and sat in the third row with your back to the door. The priest, who had heard, preached on the lilies of the field and kept looking at you.|walked down {street} in the good hat, in the middle of the morning, and did not once look behind.]`,
 };
 
 const survived = blow('AN ATTEMPT', 'car')('survived_attempt', {

@@ -104,7 +104,7 @@ if (taken) {
   taken.payroll[other.id] = 200;
   const row2 = hoodView(w, hot)!.law.seats.find((s) => s.id === taken.id);
   say(row2?.take === 'theirs' && !!row2.by, 'one another outfit pays is marked theirs, and says whose', `${row2?.take} ${row2?.by}`);
-  delete taken.payroll[other.id];
+  taken.payroll = {};
   const row3 = hoodView(w, hot)!.law.seats.find((s) => s.id === taken.id);
   say(row3?.take === 'nobody', 'one nobody pays is marked so');
   if (keep !== undefined) taken.payroll[mine.id] = keep;

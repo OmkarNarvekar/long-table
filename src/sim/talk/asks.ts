@@ -22,7 +22,7 @@ import { plotOn, toldOf } from './tells';
 import { line } from './voice';
 import { giveWord, promiseWant, wordOn, wordsBetween } from './word';
 import { roadTo } from './roads';
-import { proofOf } from './ways';
+import { proofOf, proofToCome } from './ways';
 import { crossOver, giversOf, helpWant, isMade, knowsWant, outfitFor, placeOf, settlers, tendWant } from './wants';
 import { ASKS, got, hear, meOf, PLACES, registerAsks, registerTopics, shift, spoke, WANTS, type AskDef, type Note } from './kit';
 
@@ -49,7 +49,7 @@ const SIZE = (n: number) => (n <= 12 ? 'It is a small thing' : n <= 22 ? 'It is 
 export interface Sweet { key: string; label: string; n: number; hint?: string; off?: boolean; req?: string }
 export interface AskSheet {
   key: string; sub?: string; label: string; notes: Note[]; hidden: number; total: number; sweets: Sweet[];
-  block?: string; verdict: 'yes' | 'near' | 'no'; what: string; hours: number;
+  block?: string; verdict: 'yes' | 'near' | 'no'; /** What would turn him, when he would say no. */ tip?: string; what: string; hours: number;
 }
 
 /** What he is thinking about, for and against, before anything is put on the table. */
@@ -125,7 +125,35 @@ export function sumFor(w: World, me: Person, x: Person, key: string, sub?: strin
   return { notes, total: notes.reduce((n, q) => n + q.n, 0), sweets: sweetsFor(w, me, x, d, sub, true) };
 }
 
-const NEAR = 28;
+const list = (xs: string[]) => (xs.length < 2 ? xs[0] ?? '' : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+export interface Tipping { verdict: 'yes' | 'near' | 'no'; /** The fewest things that would turn him, or nothing would. */ xs?: string[]; /** The most that could be put on the scale. */ most: number; /** The same in words, when he would say no. */ tip?: string }
+/** He names his price himself when he is no further than this from it. */
+const HAGGLES = 28;
+/** How far somebody is from yes, and what it would take. The one judge of it: his own page, the sheet and a plot all ask here.
+ *  `on` is what is on the table already, and `proof` something that the player could bring him about this very thing. */
+export function tipping(w: World, me: Person, x: Person, total: number, sweets: Sweet[], on: string[] = [], proof?: { n: number; text: string }): Tipping {
+  if (total >= 0) return { verdict: 'yes', most: 0 };
+  const need = -total, open = sweets.filter((q) => !q.off && !on.includes(q.key)), more: { n: number; text: string }[] = [];
+  if (!inTalk(w, x)) more.push({ n: x.houseId === me.houseId ? 10 : 17, text: 'a good evening first' });
+  const debt = open.find((q) => q.key.startsWith('debt:')), word = open.find((q) => q.key === 'word'), paid = sweets.find((q) => q.key.startsWith('cash') && on.includes(q.key))?.n ?? 0;
+  if (proof) more.push(proof);
+  if (debt) more.push({ n: debt.n, text: `what ${he(x)} owes you` });
+  if (word) more.push({ n: word.n, text: `your word on what ${he(x)} wants ${x.sex === 'm' ? 'himself' : 'herself'}` });
+  // one envelope takes the place of another
+  const envs = [{ n: 0, text: '' }, ...open.filter((q) => q.key.startsWith('cash') && q.n > paid).map((q) => ({ n: q.n - paid, text: q.label.toLowerCase().replace(/ one, /, ' envelope, ').replace(/, \$/, ' of $') }))];
+  let best: { k: number; xs: string[] } | undefined, most = 0;
+  for (let i = 0; i < envs.length; i++) for (let m = 0; m < 1 << more.length; m++) {
+    const xs = more.filter((_, j) => m & (1 << j)), sum = envs[i].n + xs.reduce((n, q) => n + q.n, 0), k = xs.length * 1.1 + (i ? 0.8 + i * 0.1 : 0);
+    most = Math.max(most, sum);
+    if (sum >= need && (!best || k < best.k)) best = { k, xs: [...(i ? [envs[i].text] : []), ...xs.map((q) => q.text)] };
+  }
+  const xs = best?.xs;
+  return {
+    verdict: xs && xs.length < 3 ? 'near' : 'no', xs, most,
+    tip: xs ? `${Cap(list(xs))} ${xs.length === 1 && !xs[0].startsWith('a good evening') ? 'would' : 'might'} do it.` : 'You haven\'t got enough to put on the scale.',
+  };
+}
+
 /** The whole sheet for one thing asked of one person. */
 export function askSheet(w: World, id: number, key: string, sub?: string, on: string[] = []): AskSheet | undefined {
   const me = meOf(w), x = P(w, id), d = ASKS.find((q) => q.key === key);
@@ -135,7 +163,9 @@ export function askSheet(w: World, id: number, key: string, sub?: string, on: st
   const total = all.reduce((n, q) => n + q.n, 0) + sweets.filter((s) => on.includes(s.key) && !s.off).reduce((n, s) => n + s.n, 0);
   const know = intelOn(w, x.id).level >= 2 || x.houseId === me.houseId;
   const notes = all.filter((q) => know || !q.hide), hidden = all.length - notes.length;
-  return { key, sub, label: askedFor(w, me, x, d, sub), notes, hidden, total, sweets, block: askBlock(w, me, x, d, sub), verdict: total >= 0 ? 'yes' : total >= -NEAR ? 'near' : 'no', what: d.hint?.(w, me, x) ?? '', hours: inTalk(w, x) ? 0 : 1 };
+  const about = key === 'for_him' ? P(w, Number(sub)) : undefined, proof = about?.want ? proofToCome(w, me, about, about.want) : undefined;
+  const { verdict, tip } = tipping(w, me, x, total, total >= 0 ? [] : sweetsFor(w, me, x, d, sub, true), on, proof);
+  return { key, sub, label: askedFor(w, me, x, d, sub), notes, hidden, total, sweets, block: askBlock(w, me, x, d, sub), verdict, tip, what: d.hint?.(w, me, x) ?? '', hours: inTalk(w, x) ? 0 : 1 };
 }
 const inTalk = (w: World, x: Person) => !!w.player.talk && !w.player.talk.done && w.player.talk.who === x.id;
 
@@ -206,7 +236,7 @@ export function ask(c: Ctx, id: number, key: string, sub: string | undefined, on
     note(w, x, `no:${d.key}${sub ? `:${sub}` : ''}`);
     // the ones that leave a mark leave it whether they worked or not
     for (const s of used) if (s.key === 'threat' || s.key.startsWith('secret')) spend(c, me, x, d, sub, s);
-    const near = sh.total >= -NEAR ? price(w, me, x, d, sub, -sh.total, on) : undefined;
+    const near = sh.total >= -HAGGLES ? price(w, me, x, d, sub, -sh.total, on) : undefined;
     said = never || near ? line(c, x, never ? 'ask_never' : 'ask_price') : words('no');
     text = near ?? d.no?.(c, me, x, sub) ?? whyNot(x, sh.notes);
     // he has named his price: it is still open, and the asking does not count against you until you have heard the end of it

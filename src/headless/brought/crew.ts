@@ -4,7 +4,9 @@ import { HEARD } from '../../sim/gripes';
 import { TURNINGS } from '../../sim/turnings';
 import type { Cast } from '../../sim/director';
 import { crewMen } from '../../sim/crews';
-import { age, isAlive, isInside, type Ctx } from '../../sim/world';
+import { JOBS } from '../../sim/data/jobs';
+import { tieMark } from '../../sim/ties';
+import { age, isAlive, isInside, remember, type Ctx } from '../../sim/world';
 import type { Person, Venue } from '../../sim/types';
 
 const living = (c: Ctx) => Object.values(c.w.people).filter((q) => isAlive(q) && q.id !== c.w.player.charId && age(c.w, q) >= 17);
@@ -38,6 +40,21 @@ function complaint(c: Ctx, p: Person, n: number): Cast | undefined {
   return { who: k.id, key };
 }
 
+const ALL_SORTS = ['greedy', 'proud', 'hotblooded', 'shy', 'drinker', 'gambler', 'lonewolf', 'veteran', 'paranoid', 'devout', 'oldschool', 'familyman', 'smooth', 'vindictive'], TRADES = ['baker', 'dockworker', 'captain', 'judge', 'homemaker'];
+/** Somebody who offers his hand, with something behind it: jobs, a cell, the stoop, a good turn, a wake, or that he has asked before. */
+function handOut(c: Ctx, p: Person, n: number): Cast | undefined {
+  const { w } = c, q = one(c, (d) => (n % 3 ? d.outfitId === p.outfitId : d.outfitId !== p.outfitId)) ?? one(c, () => true); if (!q) return undefined;
+  const both = (act: string) => { remember(w, q.id, p.id, { kind: 'bond', act, w: 9 }); remember(w, p.id, q.id, { kind: 'bond', act, w: 9 }); };
+  const job = (result: 'clean' | 'failed') => { w.player.set = { [q.id]: 2 + (n % 7) }; (w.jobs ??= []).push({ id: w.nextId++, def: JOBS[0].key, leader: p.id, crew: [q.id], outfit: p.outfitId, hood: p.hood, source: 'own', offered: w.day - 60, expires: w.day - 30, started: w.day - 40, due: w.day - 30, done: true, result }); };
+  const told = (k: 'no' | 'later') => { (w.player.marks ??= {})[tieMark(w, k, q.id)] = Math.max(1, w.day - (k === 'no' ? 2100 : 260)); if (n % 2) w.people[p.id].friends = [one(c, (d) => d.id !== q.id)!.id]; };
+  w.player.set = undefined; both('friends');
+  [
+    () => { q.traits = ALL_SORTS; q.role = TRADES[n % 5]; }, () => job('clean'), () => both('did_time_together'), () => { q.born = p.born + 90; both('grew_up_together'); }, () => remember(w, q.id, p.id, { kind: 'debt', act: 'table_helped', w: 14 }),
+    () => told('no'), () => told('later'), () => job('failed'), () => remember(w, p.id, q.id, { kind: 'debt', act: 'gift', w: 14 }), () => remember(w, q.id, p.id, { kind: 'esteem', act: 'paid_respects', w: 9 }), () => { q.role = TRADES[n % 5]; },
+  ][n % 11]();
+  return { who: q.id };
+}
+
 export const BROUGHT: Record<string, (c: Ctx, p: Person, n: number) => Cast | undefined> = {
   crew_aim: (c, p) => (leads(c, p) ? { lead: p.id } : undefined),
   crew_name: (c, p, n): Cast | undefined => {
@@ -59,11 +76,12 @@ export const BROUGHT: Record<string, (c: Ctx, p: Person, n: number) => Cast | un
     (p.gripes ??= {})[key] = HEARD + 1;
     return { key };
   },
-  tie_offer: (c, p) => { const q = one(c, (d) => d.outfitId === p.outfitId) ?? one(c, () => true); return q && { who: q.id }; },
+  tie_offer: handOut,
   tie_news: (c, _p, n) => {
     const what = ['broken', 'died', 'rival'][n % 3];
     const q = what === 'died' ? Object.values(c.w.people).find((d) => d.died !== undefined && d.id !== c.w.player.charId) : one(c, () => true);
-    return q && { who: q.id, what, why: what === 'broken' ? 'It was about money.' : '' };
+    const how = ['done', 'drift', ''][Math.floor(n / 3) % 3];
+    return q && { who: q.id, what, why: what === 'broken' ? 'It was about money.' : '', ...(what === 'broken' ? { how } : {}) };
   },
   hat_pass: (c, p, n) => {
     const o = p.outfitId === null ? undefined : c.w.outfits[p.outfitId]; if (!o) return undefined;

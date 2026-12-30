@@ -272,7 +272,7 @@ function trialOf(c: Ctx, x: Person, by: Person) {
   if (rng.chance(Math.max(0.1, Math.min(0.92, convict)))) {
     const years = cut.flipped ? rng.int(1, 3) : rng.int(3, 12);
     releaseFromPrison(c, x, 'dropped');
-    jail(c, x, years, 'what he did for someone else');
+    jail(c, x, years, "somebody else's doing");
     cut.done = cut.flipped ? 'flipped' : 'served'; cut.ended = w.day;
     if (!cut.support && !cut.flipped) remember(w, x.id, by.id, { kind: 'betrayal', act: 'hung_out', w: 30 });
     if (by.id === w.player.charId) chron(w, { kind: 'action', text: `${nm(x)} got ${years} ${years === 1 ? 'year' : 'years'}. ${cut.flipped ? `${He(x)} gave them your name for it.` : cut.support ? `${He(x)} never said your name. ${His(x)} mother gets an envelope every Friday.` : `${He(x)} never said your name. ${He(x)} has a long time to think about why you did nothing for ${him(x)}.`}`, people: [by.id, x.id], houses: [by.houseId], weight: 2, public: false });

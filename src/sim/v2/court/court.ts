@@ -6,8 +6,8 @@ import { isAlive, isAway, isInside } from '../../world';
 import { caseFor, caseStrength } from '../../law';
 import { seatsOf } from '../../seats';
 import { thing } from '../../things';
-import { nm } from '../../text';
-import { era, free, leads, me, mine, nid, P, tell, type Ctx, type Part, type Person, type World } from '../kit';
+import { He, him, his, nm } from '../../text';
+import { anew, another, era, free, leads, me, mine, nid, P, tell, type Ctx, type Part, type Person, type World } from '../kit';
 import { Hearing } from './case';
 import { related } from './near';
 import { deal, dealReckoning, knowsOf } from './deal';
@@ -58,7 +58,7 @@ const TRIAL = new Trial('v2_trial'), RECKONING = new Reckoning('v2_reckoning');
 function unheard(c: Ctx, d: DocketV2) {
   const { w } = c, x = casesNow(w), m = matterOf(d.matter); x.docket = x.docket.filter((q) => q !== d); if (!m.still(c, d.matter)) return;
   const won = c.rng.chance(Math.min(0.95, m.odds(c, d.matter) + d.grade * 0.15)), p = w.people[d.matter.who]; m.settle(c, d.matter, won);
-  if (d.matter.key !== 'charge') tell(c, won ? `${p.first} walks` : `${p.first} goes down`, `The case about ${d.matter.crime} was heard this morning, and you weren't in the room. ${won ? 'The jury was back before the coffee was.' : 'The jury didn\'t look at anybody.'}`);
+  if (d.matter.key !== 'charge') tell(c, won ? `${p.first} walks` : `${p.first} goes down`, `${another(c, 'v2:court:away', [`The case about ${d.matter.crime} was heard this morning, and you weren't in the room.`, `They heard the case about ${d.matter.crime} today, without you.`])} ${won ? another(c, 'v2:court:won', ['The jury was back before the coffee was.', `One of the jury shook ${his(p)} hand on the way out.`, 'The prosecutor had brought the wrong box.']) : another(c, 'v2:court:lost', ['The jury didn\'t look at anybody.', 'It took them as long as it takes to eat a sandwich.', `${He(p)} took off ${his(p)} watch, and gave it to the lawyer to look after.`])}`);
 }
 function due(c: Ctx) {
   const { w } = c, x = w.v2?.court; if (!x || x.open || !x.docket.length || !isAlive(me(w))) return;
@@ -131,7 +131,7 @@ function after(c: Ctx, s: CaseV2) {
   director.report(c, s.scene, { docket: s.id }, { ending: s.won ? 'won' : 'lost', changed: [s.f.w, s.f.c], size: s.swift ? 0.3 : 0.8, unfinished: s.spared ? 'a question that nobody asked' : undefined });
   if (s.truth && s.motive === 'other' && b && free(w, b)) {
     if (b.outfitId !== null && b.outfitId === me(w).outfitId || jobOf(w, 'job' in m ? m.job : undefined)?.leader === me(w).id) list(c, { key: 'friend', who: b.id, job: 'job' in m ? m.job : undefined, years: 'years' in m ? m.years : 2, crime: m.crime, hood: m.hood }, { grade: 1, scene: TRIAL.id, from: s.id });
-    else { b.heat = Math.min(100, (b.heat ?? 0) + 25); tell(c, 'They\'ve gone to see somebody', `Two detectives went to find ${nm(b)} this morning, with the clerk's notes from yesterday. It was you who said the name.`); }
+    else { b.heat = Math.min(100, (b.heat ?? 0) + 25); tell(c, anew(c, 'v2:named:title', ['They\'ve gone to see somebody', 'The name that you said']), another(c, 'v2:named', [`Two detectives went to find ${nm(b)} this morning, with the clerk's notes from yesterday. It was you who said the name.`, `Somebody on the public benches had written down what you said, and by breakfast there were two detectives on ${nm(b)}'s stairs.`, `${nm(b)} had visitors this morning, with your words typed out on a sheet of paper. They read them to ${him(b)}, twice.`])); }
   }
 }
 export const court: Part = {

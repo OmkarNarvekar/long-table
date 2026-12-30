@@ -654,7 +654,7 @@ export function careersYearly(c: Ctx) {
 export function callElections(c: Ctx) {
   const { w, rng } = c;
   if (!w.seats) return;
-  const y = yearOf(w.day);
+  const y = yearOf(w.day), far: [Election, number][] = [];
   for (const s of w.seats) {
     if (!s.elected || s.nextElection === undefined || !seatOpen(w, s)) continue;
     // an office that opened after its first election would have been (the carters', in 1930) has one two years on
@@ -686,8 +686,14 @@ export function callElections(c: Ctx) {
       cd.share += Math.min(0.08, spend / 25000);
     }
     const pl = w.people[w.player.charId];
-    if (pl && isAlive(pl) && pl.outfitId !== null && (pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere' || (pl.rank === 'capo' && s.kind === 'union')) && s.weight >= 4) raise(c, 'election', { election: e.id });
+    if (pl && isAlive(pl) && pl.outfitId !== null && (pl.rank === 'boss' || pl.rank === 'underboss' || pl.rank === 'consigliere' || (pl.rank === 'capo' && s.kind === 'union')) && s.weight >= 4) {
+      // boys on a step can't pay for a campaign: of the ones that are too dear they hear of one, the biggest
+      const o = w.outfits[pl.outfitId];
+      if (o.small && o.cash + o.clean < electionCost(w, e)) far.push([e, s.weight]); else raise(c, 'election', { election: e.id });
+    }
   }
+  const big = far.sort((a, b) => b[1] - a[1])[0];
+  if (big) raise(c, 'election', { election: big[0].id });
 }
 
 function challengerFor(c: Ctx, s: Seat, reformer: boolean): Person {

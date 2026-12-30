@@ -1,0 +1,41 @@
+/* The courtroom, on the stage: the jury along the strip, the box and whoever is standing in it, and the three moments that fill the room. */
+.crt-jury { display: flex; align-items: center; gap: var(--s4); white-space: nowrap; } .crt-jury > span:first-child { display: flex; gap: var(--s2); }
+.crt-jury svg { width: 16px; height: 26px; } .crt-jury path { fill: none; stroke: var(--ink-3); stroke-width: 1.6; transition: fill .15s; } .crt-jury .on path { fill: var(--ink); stroke: var(--ink); } .crt-jury .need { padding-right: var(--s3); border-right: 1px solid var(--brass); width: 25px; } .crt-jury .hop { animation: crt-hop .32s; }
+.crt-fright { display: inline-flex; align-items: center; gap: var(--s3); } .crt-fright > span:last-child { display: inline-flex; gap: 3px; } .crt-fright i { width: 11px; height: 11px; border: 1px solid var(--ink-2); } .crt-fright i.on { background: var(--ink-2); } .crt-fright.hot i { border-color: var(--blood); } .crt-fright.hot i.on { background: var(--blood); }
+
+.crt-wall { position: absolute; inset: 0; width: 100%; height: 100%; } .crt-rail { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 15%; }
+.crt :is(.crt-wall, .crt-rail) .a { fill: var(--pic-roof); } .crt :is(.crt-wall, .crt-rail) .b { fill: var(--pic-shadow); } .crt .crt-wall .c { fill: var(--pic-coal); } .crt .crt-rail .c { fill: var(--pic-wood); } .crt .crt-wall .t { fill: var(--pic-shadow); } .crt .crt-rail .t { fill: var(--pic-wood-2); } .crt .crt-wall .glass { fill: var(--pic-dusk); } .crt .crt-wall .l { fill: none; stroke: var(--pic-soot); stroke-width: 1.4; }
+.crt-who { position: absolute; left: 50%; bottom: 9%; height: 84%; aspect-ratio: 1 / 1.2; transform: translateX(-50%); } .crt-who > div { height: 100%; }
+.crt-who svg.portrait { display: block; width: 100%; height: 100%; background: none; } .crt-who svg.portrait > path:nth-of-type(-n + 2) { display: none; }
+.crt-who.sunk { transition: transform 2.2s; transform: translate(-50%, 9%); }
+.crt-name { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: 11%; display: flex; align-items: center; justify-content: center; gap: var(--s5); font: 500 var(--f4)/1.2 var(--cond); color: var(--pic-cloth); } .crt-name b { font-size: var(--f6); font-weight: 600; } .crt-name .term { color: var(--pic-cloth); }
+.crt-end { position: absolute; left: 0; right: 0; bottom: 17%; z-index: 1; text-align: center; } .crt-end .stg-stamp { font-size: var(--f7); padding: var(--s3) var(--s5); background: var(--pic-cloth); }
+.crt-light { position: absolute; inset: 0; background: var(--pic-white); opacity: 0; pointer-events: none; }
+
+.crt .crt-said { min-height: 90px; animation: none; } .crt-said .u { opacity: 0; } .crt-said.nar { font-style: italic; color: var(--ink-2); } .crt-said.say { font-style: normal; font-size: var(--f7); line-height: 1.25; } .crt-said.fresh { border-left: var(--edge) solid var(--blood); padding-left: var(--s4); }
+.crt-lines { display: flex; gap: var(--s2); } .crt-lines button { flex: 1; height: var(--h); border: 0; border-bottom: var(--edge) solid var(--rule); background: none; color: var(--ink-2); font: 600 var(--f4)/1 var(--cond); } .crt-lines button.fresh { color: var(--blood); } .crt-lines button[aria-pressed='true'] { border-bottom-color: var(--ink); color: var(--ink); background: var(--card); } .crt-lines button:hover { color: var(--ink); border-bottom-color: var(--ink-2); }
+.crt .stg-page > p + p { margin-top: var(--s4); } .crt .crt-ask + p { margin-top: var(--s3); } .crt-ask .way { color: var(--blood); } .crt-papers { display: grid; gap: var(--s3); }
+.crt-why { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s4); align-items: center; } .crt-why > span:only-child { grid-column: 1 / -1; }
+.crt .stg-stamp { white-space: nowrap; }
+
+.crt-judge { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; background: var(--pic-soot); text-align: center; } .crt-judge svg.portrait { width: auto; height: 62%; background: none; } .crt-judge svg.portrait > path:nth-of-type(-n + 2) { display: none; } .crt-judge p { width: 100%; padding: var(--s4); background: var(--pic-black); font-size: var(--f7); } .crt-judge .yes { min-height: 90px; padding-top: 0; color: var(--brass); }
+.crt-w { display: block; }
+.crt-news { padding: var(--s5); background: var(--card); border: 1px solid var(--ink); animation: stg-up .5s both; } .crt-news > p { margin-top: var(--s3); }
+.crt-news .mh { padding-bottom: var(--s3); border-bottom: 3px double var(--ink); font: 600 var(--f8)/1 var(--serif); text-align: center; } .crt-news .dl { display: flex; justify-content: space-between; padding: var(--s2) 0; border-bottom: 1px solid var(--ink); font: 500 var(--f3)/1.2 var(--cond); }
+.crt-news h1 { margin: var(--s4) 0 0; font: 600 clamp(var(--f8), 4vw, var(--f9))/.95 var(--serif); text-align: center; text-wrap: balance; } .crt-news .sb { padding-bottom: var(--s3); border-bottom: 1px solid var(--ink); font-size: var(--f5); font-style: italic; line-height: 1.25; text-align: center; } .crt-news .sm { padding-top: var(--s3); border-top: 1px solid var(--rule-2); font-size: var(--f3); color: var(--ink-2); }
+
+/* the paper that does it: a word, the paper, and then the eyes */
+.crt-cut { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--pic-black); cursor: pointer; }
+.crt-cut .rays { position: absolute; left: -40%; top: -40%; width: 180%; height: 180%; animation: crt-rush .9s linear infinite; }
+.crt-cut .word { position: relative; width: min-content; padding: .14em .22em .2em; background: var(--pic-cloth); color: var(--pic-black); font: 600 clamp(var(--f9), 14vw, calc(var(--f9) * 2.4))/.86 var(--serif); text-align: center; rotate: -4deg; animation: stg-slam .26s cubic-bezier(.2, 1.5, .5, 1) both; }
+.crt-cut .doc { width: min(88%, 520px); padding: var(--s6); background: var(--pic-white); color: var(--pic-black); font: var(--f5)/1.4 var(--type); rotate: -1deg; animation: stg-up .38s both; } .crt-cut .doc b { display: block; margin-bottom: var(--s3); font: 600 var(--f6)/1.2 var(--cond); } .crt-cut .doc.hand span { font: italic var(--f6)/1.3 var(--serif); }
+.crt-cut .eyes { position: relative; width: 100%; max-height: 100%; aspect-ratio: 46 / 19; overflow: hidden; background: var(--pic-ash); animation: crt-open .3s both; } .crt-cut .eyes svg { position: absolute; left: -58.7%; top: 0; width: 217.4%; height: auto; margin-top: -89%; transform-origin: 50% 42%; animation: crt-creep 2.6s linear both; }
+@media (max-width: 760px) {
+  .crt-jury svg { width: 12px; height: 20px; } .crt-jury .need { width: 21px; } .crt-jury { width: 100%; justify-content: space-between; } .crt .stg-strip { padding-top: var(--s2); padding-bottom: var(--s2); }
+  .crt .crt-said { min-height: 62px; } .crt-said.say { font-size: var(--f6); } .crt-name { font-size: var(--f3); } .crt-name b { font-size: var(--f4); } .crt-end .stg-stamp { font-size: var(--f5); } .crt .crt-ask.two { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); } .crt-ask .opt { padding-inline: var(--s3); }
+  .crt-papers { display: flex; margin-inline: calc(-1 * var(--s4)); padding-inline: var(--s4); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; } .crt-papers .stg-paper { display: flex; flex-direction: column; justify-content: flex-start; flex: 0 0 82%; scroll-snap-align: center; }
+}
+@keyframes crt-hop { 40% { transform: translateY(-7px); } }
+@keyframes crt-rush { to { transform: rotate(7deg) scale(1.12); } }
+@keyframes crt-open { from { transform: scaleY(0); } }
+@keyframes crt-creep { to { transform: scale(1.12); } }

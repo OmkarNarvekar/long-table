@@ -2,15 +2,16 @@
 // of outfits. Layer 2.
 import { ext, rules } from './ext';
 import { shakyStart } from './schism';
-import { mindCap } from './minding';
-import { fillPicked, keepMen, makeOwn, capRank, roomForOwn } from './crews';
-import { liveIn, yearOf } from './calendar';
+import { keepShare, mindCap } from './minding';
+import { fillPicked, keepMen, makeOwn, capRank, mindRank, roomForOwn } from './crews';
+import { dateOf, liveIn, yearOf } from './calendar';
 import { eraMod } from './era';
 import { HOODS } from './data/places';
 import { LAST } from './data/names';
 import { CREW_WORDS } from './data/titles';
-import type { Faction, FactionKind, Heritage, House, Outfit, OutfitKind, Person, Venue, World } from './types';
-import { age, bumpGen, chron, ensureIndex, has, hatred, isAlive, loyalty, nid, P, remember, siblings, skill, type Ctx } from './world';
+import type { Faction, FactionKind, Heritage, House, Memory, Outfit, OutfitKind, Person, Venue, World } from './types';
+import { age, bumpGen, chron, ensureIndex, getRel, has, hatred, isAlive, isInside, isJailed, isLawman, kinLabel, loyalty, nid, P, recompute, remember, siblings, skill, type Ctx } from './world';
+import { anew } from './again';
 import { assignSponsors } from './org';
 import { madeChecks, missing } from './oath';
 import { windfall } from './standing';
@@ -143,6 +144,8 @@ export function crewOf(w: World, capoId: number): Person[] {
   for (const id of ensureIndex(w).alive) { const p = w.people[id]; if (p.capo === capoId && (p.rank === 'soldier' || p.rank === 'associate')) out.push(p); }
   return out;
 }
+/** What he would keep of what a place takes, if he minded it. */
+export const shareOf = (w: World, p: Person) => keepShare(mindRank(w, p));
 
 // ---------------------------------------------------------------- recruiting
 
@@ -227,8 +230,10 @@ export const booksOpen = (w: World, o: Outfit) => o.kind !== 'family' || !w.comm
 
 // ---------------------------------------------------------------- the Sunday table
 
-export type PetitionKind = 'dispute' | 'sanction' | 'marry_out' | 'widow' | 'made' | 'loan' | 'complaint';
-export interface Petition { kind: PetitionKind; a: number; b?: number; venue?: number; amount?: number }
+/** The first seven are heard at every table in the city. The rest are only brought to the player's own (further down). */
+export type PetitionKind = 'dispute' | 'sanction' | 'marry_out' | 'widow' | 'made' | 'loan' | 'complaint' | 'retire' | 'boy' | 'apart' | 'ease' | 'sorry' | 'out';
+/** `why`: what a loan is for. `last`: how it went the last time that he asked for the same. */
+export interface Petition { kind: PetitionKind; a: number; b?: number; venue?: number; amount?: number; why?: string; last?: string }
 
 /** What the people around the table come to ask for. */
 // the widows of an outfit's murdered men, gathered once a day for every outfit
@@ -411,8 +416,119 @@ export function rulePetition(c: Ctx, o: Outfit, boss: Person, pet: Petition, yes
       remember(w, b.id, a.id, { kind: 'wound', act: 'went_over_head', w: 14 });
       return `The boss backed his capo. ${a.first} went back to ${b.first}'s crew, which is a different crew now.`;
     }
+    // the ones that only come to the player's own table
+    case 'retire': {
+      if (how === 'less') {
+        for (const v of w.venues) if (v.manager === a.id) v.manager = undefined;
+        remember(w, a.id, boss.id, { kind: 'esteem', act: 'came_through', w: 9 });
+        return `${nm(a)} gave up the keys and kept ${his(a)} chair.`;
+      }
+      if (yes) {
+        goHome(w, o, a, 'retired', `${He(a)} asked at the table, and ${nm(boss)} let ${him(a)} stop.`);
+        remember(w, a.id, boss.id, { kind: 'debt', act: 'let_him_stop', w: 16 });
+        for (const id of a.children) if (P(w, id)?.outfitId === o.id) remember(w, id, boss.id, { kind: 'debt', act: 'let_him_stop', w: 6, victim: a.id });
+        moveSentiment(w, a.hood, o.id, 2, 0);
+        return `${nm(a)} went home, with the table's leave.`;
+      }
+      remember(w, a.id, boss.id, { kind: 'slight', act: 'turned_him_away', w: 10 });
+      return `${nm(a)} was told that ${he(a)} was still needed.`;
+    }
+    case 'boy': {
+      if (!b || !isAlive(b)) return '';
+      if (how === 'mine') {
+        boss.wealth = Math.max(0, boss.wealth - (pet.amount ?? 0));
+        b.legit = true;
+        remember(w, a.id, boss.id, { kind: 'debt', act: 'paid_for_school', w: 12 });
+        remember(w, b.id, boss.id, { kind: 'slight', act: 'kept_out', w: 5 });
+        return `${nm(b)} went to school, and the boss paid.`;
+      }
+      if (yes) {
+        enlist(c, o, b, a);
+        remember(w, a.id, boss.id, { kind: 'debt', act: 'took_my_boy_on', w: 12, victim: b.id });
+        // nobody has asked his mother
+        const mother = P(w, b.mother);
+        if (isAlive(mother) && mother.id !== a.id && mother.outfitId === null) remember(w, mother.id, boss.id, { kind: 'slight', act: 'took_my_boy', w: 8, victim: b.id });
+        return `${nm(b)} was taken on.`;
+      }
+      remember(w, a.id, boss.id, { kind: 'slight', act: 'turned_him_away', w: 8 });
+      remember(w, b.id, boss.id, { kind: 'slight', act: 'kept_out', w: 5 });
+      return `There was nothing for ${nm(b)}.`;
+    }
+    case 'apart': {
+      if (!b || !isAlive(b)) return '';
+      if (how === 'less') {
+        // a hand on it takes half of it away, and less from a man who keeps lists
+        for (const [x, y] of [[a, b], [b, a]] as const) {
+          const r = getRel(w, x.id, y.id);
+          if (r) { for (const q of r.mems) if (SORE.has(q.kind)) q.w *= has(x, 'vindictive') ? 0.8 : 0.5; recompute(r); }
+          remember(w, x.id, y.id, { kind: 'bond', act: 'reconciled', w: 8 });
+          remember(w, x.id, boss.id, { kind: 'esteem', act: 'settled_it', w: 6 });
+        }
+        return `${nm(a)} and ${nm(b)} shook hands on it.`;
+      }
+      const to = yes ? elsewhere(w, o, a) : undefined, from = P(w, a.capo);
+      if (to) {
+        a.capo = to.id;
+        remember(w, a.id, boss.id, { kind: 'esteem', act: 'ruled_for', w: 10 });
+        if (from && from.id !== boss.id) remember(w, from.id, boss.id, { kind: 'slight', act: 'took_my_men', w: 8 });
+        return `${nm(a)} went to ${nm(to)}'s crew.`;
+      }
+      remember(w, a.id, boss.id, { kind: 'slight', act: 'ruled_against', w: 8 });
+      remember(w, a.id, b.id, { kind: 'slight', act: 'cold_shoulder', w: 5 });
+      return `${nm(a)} and ${nm(b)} were told to grow up.`;
+    }
+    case 'ease': {
+      const v = w.venues.find((x) => x.id === pet.venue);
+      if (!v) return '';
+      if (yes) {
+        v.pace = 'quiet';
+        remember(w, a.id, boss.id, { kind: 'debt', act: 'took_less', w: 12 });
+        moveSentiment(w, v.hood, o.id, 3, 0);
+        return `${Cap(v.name)} pays less than it did.`;
+      }
+      remember(w, a.id, boss.id, { kind: 'slight', act: 'turned_him_away', w: 8 });
+      moveSentiment(w, v.hood, o.id, -3, 1);
+      return `${Cap(v.name)} pays what it paid.`;
+    }
+    case 'sorry': {
+      if (yes) {
+        const r = getRel(w, boss.id, a.id);
+        if (r) { for (const q of r.mems) if (SORE.has(q.kind)) q.w *= 0.5; recompute(r); }
+        remember(w, boss.id, a.id, { kind: 'bond', act: 'apologised', w: 8 });
+        remember(w, a.id, boss.id, { kind: 'bond', act: 'heard_me_out', w: 10 });
+        return `${nm(a)} said that ${he(a)} was sorry, and was let sit down again.`;
+      }
+      remember(w, a.id, boss.id, { kind: 'humiliation', act: 'refused_hand', w: 10 });
+      return `${nm(a)} said that ${he(a)} was sorry, and nobody answered.`;
+    }
+    case 'out': {
+      if (!b || !isAlive(b)) return '';
+      if (yes) {
+        goHome(w, o, b, 'clerk', `${nm(a)} came to the table for ${him(b)}, and ${nm(boss)} let ${him(b)} go.`);
+        remember(w, a.id, boss.id, { kind: 'debt', act: 'gave_him_back', w: 18, victim: b.id });
+        remember(w, b.id, boss.id, { kind: 'slight', act: 'cut_loose', w: 5 });
+        moveSentiment(w, a.hood, o.id, 2, 0);
+        return `${nm(b)} went home with ${his(b)} ${a.sex === 'm' ? 'father' : 'mother'}.`;
+      }
+      remember(w, a.id, boss.id, { kind: 'slight', act: 'turned_him_away', w: 12 });
+      moveSentiment(w, a.hood, o.id, -1, 0);
+      return `${nm(a)} went home alone.`;
+    }
   }
   return '';
+}
+
+/** He leaves with the boss's blessing: out of the crew and the places that he ran, and nobody asks him in again. */
+function goHome(w: World, o: Outfit, p: Person, role: string, why: string) {
+  step(w, p, 'left', `left ${o.name}`, why);
+  leaveFaction(w, p);
+  for (const v of w.venues) { if (v.manager === p.id) v.manager = undefined; if (v.partner === p.id) v.partner = undefined; }
+  p.outfitId = null; p.rank = 'none'; p.capo = undefined; p.sponsor = undefined; p.pledge = undefined; p.role = role; p.legit = true;
+  bumpGen(w);
+}
+/** The capo that a man could be moved to: another one, with the fewest men. */
+export function elsewhere(w: World, o: Outfit, p: Person): Person | undefined {
+  return members(w, o).filter((x) => x.rank === 'capo' && x.id !== p.capo && x.id !== o.boss && !isInside(w, x)).sort((x, y) => crewOf(w, x.id).length - crewOf(w, y.id).length || x.id - y.id)[0];
 }
 
 const His = (p: Person) => (p.sex === 'm' ? 'His' : 'Her');
@@ -430,6 +546,12 @@ export function aiRuling(w: World, o: Outfit, boss: Person, pet: Petition): bool
     case 'made': return la > -5 && !((a.noMakeUntil ?? 0) > w.day) && madeChecks(w, o, a).every((k) => k.ok);
     case 'loan': return o.cash > 5000 && la > 10;
     case 'complaint': return has(boss, 'just') ? la > lb - 10 : la > lb + 15;
+    case 'retire': return !has(boss, 'greedy') && (la > 0 || has(boss, 'merciful') || has(boss, 'familyman'));
+    case 'boy': return la > 5 || has(boss, 'oldschool');
+    case 'apart': return la >= lb - 10;
+    case 'ease': return has(boss, 'generous') || has(boss, 'merciful') || (la > 10 && !has(boss, 'greedy'));
+    case 'sorry': return !has(boss, 'vindictive') && (la > 0 || !has(boss, 'proud'));
+    case 'out': return has(boss, 'merciful') || has(boss, 'familyman') || has(boss, 'generous');
   }
   return false;
 }
@@ -466,6 +588,241 @@ export function petitionLine(w: World, pet: Petition): string {
     case 'made': return `${nm(a)} asked, again, to be made.`;
     case 'loan': return `${nm(a)} asked for $${(pet.amount ?? 1000).toLocaleString()} from the stash.`;
     case 'complaint': return `${nm(a)} complained about ${his(a)} capo, ${b ? nm(b) : ''}.`;
+    case 'retire': return `${nm(a)} asked to go home for good.`;
+    case 'boy': return `${nm(a)} asked for something for ${his(a)} ${(b && kinLabel(w, a, b)) ?? 'friend'}, ${b ? nm(b) : ''}.`;
+    case 'apart': return `${nm(a)} asked to be put in another crew than ${b ? nm(b) : ''}.`;
+    case 'ease': return `${nm(a)} asked to pay less for ${v?.name ?? 'the shop'}.`;
+    case 'sorry': return `${nm(a)} asked for something to be forgotten.`;
+    case 'out': return `${nm(a)} asked for ${b ? nm(b) : 'a boy'} back.`;
+  }
+}
+
+// ---------------------------------------------------------------- the player's own table
+//
+// The other tables of the city pull a name out of a hat, and nobody reads what was asked. The player reads all of it. So at his table a man isn't
+// heard twice on the same thing until he has had his rest, whatever has been asked least lately is asked first, and six kinds are brought to
+// him that nobody else hears. A widow who is paid is paid, and what is lent comes back when the man has it.
+
+/** Days before the same thing is asked again: by anybody, and by the same man. */
+const REST: Record<PetitionKind, readonly [anybody: number, him: number]> = {
+  dispute: [120, 730], sanction: [60, 365], marry_out: [150, 4 * 365], widow: [45, 400], made: [120, 365], loan: [110, 600], complaint: [150, 730],
+  retire: [200, 900], boy: [170, 730], apart: [150, 900], ease: [150, 900], sorry: [110, 730], out: [170, 730],
+};
+/** And before the same man comes with something else. */
+const HAD_HIS_SAY = 150;
+/** What four boys on a step can bring to the one who leads them. There are only four of them, and they are always short. */
+const ON_THE_STEP: PetitionKind[] = ['loan', 'boy', 'ease', 'sorry', 'out'];
+const restOf = (o: Outfit, k: PetitionKind) => (o.small && k === 'loan' ? [70, 300] as const : REST[k]);
+/** Kept with the player's other marks: `pt:`, what it was about, and the day. */
+const since = (w: World, what: string) => w.day - (w.player.marks?.[`pt:${what}`] ?? -1e5);
+const note = (w: World, what: string) => { (w.player.marks ??= {})[`pt:${what}`] = w.day; };
+/** Days since he was last told no, or given less than he asked for. */
+export const lastTold = (w: World, pet: Petition) => Math.min(since(w, `no:${pet.kind}:${pet.a}`), since(w, `less:${pet.kind}:${pet.a}`));
+/** What he still owes, to the house and to the player himself. */
+export const owes = (w: World, id: number) => (w.player.marks?.[`owes:h:${id}`] ?? 0) + (w.player.marks?.[`owes:y:${id}`] ?? 0);
+
+const SORE = new Set<Memory['kind']>(['wound', 'humiliation', 'betrayal', 'slight']);
+/** The worst that one of them has against the other. `of`: only these. */
+export const worstOf = (w: World, a: number, b: number, least = 0, of?: ReadonlySet<string>) => getRel(w, a, b)?.mems.filter((m) => SORE.has(m.kind) && m.w >= least && (!of || (of.has(m.act) && !m.inherited))).sort((x, y) => y.w - x.w)[0];
+/** What a man can be sorry for: something that he did, and knows that he did. */
+export const WRONGS: ReadonlySet<string> = new Set(['caught_lying', 'made_demands', 'skimmed', 'brought_trouble', 'fell_out', 'answered_back', 'short_split', 'broke_word', 'lied_to', 'insulted', 'called_out', 'stole_credit', 'whispered', 'blamed_him', 'set_at_odds', 'stirred_it', 'fudged_the_count', 'welshed', 'ducked_a_debt', 'came_up_short', 'fumbled_errand', 'made_excuses', 'seen_with_rivals', 'left_early', 'cheap', 'mocked', 'careless', 'overreached', 'refused_favour', 'refused_carry', 'refused_orders', 'would_not_stand', 'was_one_of_them', 'scuffled', 'cold_shoulder', 'botched_job', 'did_nothing', 'left_him_to_it', 'turned_down', 'went_over_head', 'complained']);
+
+const one = <T>(c: Ctx, xs: readonly T[]): T | undefined => (xs.length ? c.rng.pick(xs) : undefined);
+const isAbout = (w: World, p: Person | undefined): p is Person => isAlive(p) && !isInside(w, p);
+const child = (w: World, p: Person, lo: number, hi: number) => p.children.map((id) => P(w, id)).find((k): k is Person => isAlive(k) && age(w, k) >= lo && age(w, k) <= hi);
+
+/** What the money is for, where it is true of him, of the sum and of the year: who it is about, or which place. The words go by the name of it (cards/outfit/petitions.ts). */
+type For = Record<string, (w: World, p: Person, sum: number, year: number) => { b?: number; venue?: number } | undefined | false>;
+/** How many months of rent that would be, for a flat like his. */
+export const monthsOfRent = (sum: number, year: number) => Math.round(sum / (year < 1945 ? 40 : year < 1965 ? 70 : year < 1980 ? 170 : year < 1995 ? 500 : 900));
+const kin = (q: Person | undefined) => q && { b: q.id };
+const jailed = (w: World, p: Person) => kin([P(w, p.father), ...siblings(w, p), ...p.children.map((id) => P(w, id))].find((q) => isAlive(q) && isJailed(w, q)));
+const LOAN_FOR: For = {
+  eyes: (w, p) => { const m = P(w, p.mother); return isAbout(w, m) && age(w, m) >= 50 && kin(m); },
+  doctor: (_w, p) => p.health < 65 && {},
+  baby: (w, p) => kin(child(w, p, 0, 1)),
+  flat: (w, p) => isAlive(P(w, p.spouse)) && p.wedOn !== undefined && w.day - p.wedOn < 540 && kin(P(w, p.spouse)),
+  undertaker: (w, p) => kin([P(w, p.father), P(w, p.mother), P(w, p.spouse), ...siblings(w, p)].find((q) => q?.died !== undefined && w.day - q.died >= 25 && w.day - q.died < 240)),
+  lawyer: jailed,
+  horse: (_w, p) => has(p, 'gambler') && {},
+  game: (_w, p) => has(p, 'gambler') && {},
+  curtains: (_w, p) => has(p, 'philanderer') && {},
+  tailor: (_w, p, sum, y) => (has(p, 'spendthrift') || has(p, 'handsome')) && (sum <= 500 || y >= 1970) && {},
+  slate: (_w, p, sum, y) => has(p, 'drinker') && (sum <= 500 || y >= 1960) && {},
+  roof: (w, p) => { const v = w.venues.find((x) => x.manager === p.id && !((x.closedUntil ?? 0) > w.day)); return v && { venue: v.id }; },
+  padlock: (w, p) => { const v = w.venues.find((x) => x.manager === p.id && (x.closedUntil ?? 0) > w.day); return v && { venue: v.id }; },
+  school: (w, p) => kin(child(w, p, 11, 17)),
+  communion: (w, p, sum, y) => (p.heritage === 'italian' || p.heritage === 'irish') && (sum <= 1000 || y >= 1955) && kin(child(w, p, 7, 9)),
+  bell: (_w, p) => has(p, 'offtheboat') && {},
+  rent: (_w, p, sum, y) => p.wealth < 120 && monthsOfRent(sum, y) >= 2 && monthsOfRent(sum, y) <= 14 && {},
+  teeth: (w, p, sum, y) => age(w, p) >= 30 && (sum <= 500 || y >= 1955) && {},
+  suit: (w, p, sum, y) => age(w, p) < 32 && sum <= 500 && y >= 1965 && {},
+  ice: (_w, _p, _sum, y) => y < 1936 && {},
+  truck: (_w, _p, _sum, y) => y < 1985 && {},
+  phones: (_w, _p, _sum, y) => y >= 1993 && y < 2007 && {},
+  website: (w, p, _sum, y) => y >= 1998 && y < 2013 && age(w, p) < 50 && {},
+  boat: () => ({}), nothing: () => ({}),
+};
+/** The same on the step, out of the box. Nobody needs twenty dollars for a hat in 1925. */
+const small = (sum: number, year: number, most: number) => sum <= most * (year < 1945 ? 1 : year < 1965 ? 2 : year < 1980 ? 4 : year < 1995 ? 9 : 14);
+const BOX_FOR: For = {
+  shoes: (w, p, sum, y) => small(sum, y, 12) && kin(siblings(w, p).find((q) => isAbout(w, q) && age(w, q) >= 5 && age(w, q) <= 13)),
+  mother: (w, p) => isAbout(w, P(w, p.mother)) && kin(P(w, p.mother)),
+  inside: (w, p, sum, y) => small(sum, y, 10) && jailed(w, p),
+  picture: (w, p, sum, y) => small(sum, y, 8) && p.sex === 'm' && !isAlive(P(w, p.spouse)) && age(w, p) >= 15 && age(w, p) < 25 && {},
+  window: (w, p) => age(w, p) < 20 && (kin([P(w, p.father), P(w, p.mother)].find((q) => isAbout(w, q))) ?? {}),
+  hat: (_w, _p, sum, y) => small(sum, y, 12) && {},
+  tooth: (_w, _p, sum, y) => small(sum, y, 12) && {},
+  dog: (_w, _p, sum, y) => small(sum, y, 25) && {},
+  coat: (w, _p, sum) => sum >= 6 && [10, 11, 0, 1, 2].includes(dateOf(w.day).m) && {},
+  accordion: (_w, _p, sum) => sum >= 9 && {}, bicycle: (_w, _p, sum) => sum >= 9 && {},
+  dice: () => ({}), fine: () => ({}), keys: () => ({}),
+  photograph: (_w, _p, _sum, y) => y < 1965 && {}, pigeon: (_w, _p, _sum, y) => y < 1975 && {},
+};
+/** Whoever is the player's own isn't talked about to him as if he had never met them. */
+const ours = (w: World, id: number | undefined) => id !== undefined && (id === w.player.charId || P(w, id)?.houseId === w.player.houseId);
+/** Of the ones that are so, the one that the player has waited longest for. */
+function forWhat(c: Ctx, o: Outfit, p: Person, sum: number): Partial<Petition> {
+  const { w, rng } = c, all = Object.entries(o.small ? BOX_FOR : LOAN_FOR).flatMap(([why, is]) => { const x = is(w, p, sum, yearOf(w.day)); return x && !ours(w, x.b) ? [{ why, ...x }] : []; });
+  const x = rng.shuffle(all).sort((a, b) => since(w, `why:${b.why}`) - since(w, `why:${a.why}`))[0];
+  if (x) note(w, `why:${x.why}`);
+  return x ?? {};
+}
+
+/** Whoever would come with each of them. `fresh`: he, or the place, hasn't been heard on it for long enough. */
+type Finder = (c: Ctx, o: Outfit, m: Person[], fresh: (who: number | string) => boolean) => Petition | undefined;
+const COMES: Record<PetitionKind, Finder> = {
+  dispute: (c, o, m, fresh) => {
+    const { w } = c, holder = (v: Venue) => P(w, v.manager), v = one(c, venuesOf(w, o).filter((x) => x.racket && isAbout(w, holder(x)) && holder(x)!.id !== o.boss && fresh(`v${x.id}`))), h = v && holder(v);
+    const p = h && one(c, m.filter((x) => x.id !== h.id && x.capo !== h.capo && x.rank !== 'associate' && fresh(x.id)));
+    return p && { kind: 'dispute', a: p.id, b: h.id, venue: v.id };
+  },
+  sanction: (c, o, m, fresh) => {
+    const { w } = c, target = (x: Person) => { const t = P(w, x.vendetta?.target ?? (x.ambition.kind === 'avenge' ? x.ambition.target : undefined)); return isAlive(t) && t.outfitId !== o.id ? t : undefined; };
+    const p = one(c, m.filter((x) => fresh(x.id) && target(x)));
+    return p && { kind: 'sanction', a: p.id, b: target(p)!.id };
+  },
+  marry_out: (c, _o, m, fresh) => {
+    const { w } = c, p = one(c, m.filter((x) => x.sex === 'm' && !isAlive(P(w, x.spouse)) && age(w, x) >= 20 && age(w, x) <= 40 && !w.matches?.some((y) => y.mine === x.id || y.other === x.id) && fresh(x.id)));
+    return p && { kind: 'marry_out', a: p.id };
+  },
+  widow: (c, o, _m, fresh) => {
+    const { w } = c, x = one(c, widowsOf(w, o.id).filter((q) => isAbout(w, q) && q.houseId !== w.player.houseId && since(w, `paid:${q.id}`) > 5 * 365 && fresh(q.id)));
+    return x && { kind: 'widow', a: x.id, b: x.spouse };
+  },
+  made: (c, o, m, fresh) => {
+    const { w } = c, told = (x: Person) => (w.words ?? []).some((y) => y.done === undefined && y.by === o.boss && y.to === x.id && y.want === 'button');
+    const p = one(c, m.filter((x) => x.rank === 'associate' && x.standing >= 12 && age(w, x) >= 21 && !told(x) && fresh(x.id)));
+    return p && { kind: 'made', a: p.id };
+  },
+  loan: (c, o, m, fresh) => {
+    const { w, rng } = c, p = one(c, m.filter((x) => x.wealth < 300 && fresh(x.id)));
+    // the box under a step can lend some of what is in it
+    const amount = o.small ? Math.round(o.cash * rng.pick([0.3, 0.45, 0.6])) : rng.pick([500, 1000, 2000]);
+    return p && amount >= 2 ? { kind: 'loan', a: p.id, amount, ...forWhat(c, o, p, amount) } : undefined;
+  },
+  complaint: (c, o, m, fresh) => {
+    const { w } = c, p = one(c, m.filter((x) => { const k = P(w, x.capo); return x.rank === 'soldier' && isAbout(w, k) && k.id !== o.boss && fresh(x.id) && (loyalty(w, x.id, k.id) <= 10 || !!worstOf(w, x.id, k.id, 5)); }));
+    return p && { kind: 'complaint', a: p.id, b: p.capo };
+  },
+  retire: (c, _o, m, fresh) => {
+    const { w } = c, p = one(c, m.filter((x) => (x.rank === 'soldier' || x.rank === 'associate') && age(w, x) >= 58 && fresh(x.id) && !w.factions.some((f) => !f.ended && f.leader === x.id)));
+    return p && { kind: 'retire', a: p.id, venue: w.venues.find((v) => v.manager === p.id)?.id };
+  },
+  boy: (c, o, m, fresh) => {
+    const { w } = c, young = (q: Person | undefined): q is Person => isAbout(w, q) && q.outfitId === null && q.houseId !== w.player.houseId && !q.legit && q.role !== 'priest' && !isLawman(w, q) && age(w, q) >= 16 && age(w, q) <= 25 && (q.sex === 'm' || yearOf(w.day) >= 1975) && fresh(q.id);
+    const his = (x: Person) => [...x.children.map((id) => P(w, id)), ...siblings(w, x).flatMap((s) => [s, ...s.children.map((id) => P(w, id))])].filter((q): q is Person => young(q) && q.id !== x.id && age(w, q) < age(w, x));
+    // on a step it may be a friend from the same street, while there's room for him
+    const friends = o.small && m.length < 4 ? (streetYouth(w).get(P(w, o.boss)?.hood ?? -1) ?? []).filter((q) => age(w, q) <= 20 && q.heritage === o.heritage && young(q)) : [];
+    const p = one(c, m.filter((x) => fresh(x.id) && (his(x).length || friends.length))), b = p && one(c, his(p).length ? his(p) : friends);
+    // what a school asks, in the money of the year
+    return p && b && { kind: 'boy', a: p.id, b: b.id, amount: Math.round((300 * (1 + Math.max(0, yearOf(w.day) - 1945) / 12)) / 50) * 50 };
+  },
+  apart: (c, o, m, fresh) => {
+    const { w } = c, low = m.filter((x) => (x.rank === 'soldier' || x.rank === 'associate') && x.capo !== undefined && x.capo !== o.boss && fresh(x.id));
+    const p = one(c, low.flatMap((x) => (elsewhere(w, o, x) ? low.filter((y) => y.id !== x.id && y.capo === x.capo && y.houseId !== x.houseId && !x.friends?.includes(y.id) && !!worstOf(w, x.id, y.id, 4)).map((y) => [x, y] as const) : [])));
+    return p && { kind: 'apart', a: p[0].id, b: p[1].id };
+  },
+  ease: (c, o, _m, fresh) => {
+    const { w } = c, v = one(c, venuesOf(w, o).filter((x) => { const k = P(w, x.proprietor); return x.racket && x.pace !== 'quiet' && !((x.closedUntil ?? 0) > w.day) && isAbout(w, k) && k.outfitId === null && fresh(k.id); }));
+    return v && { kind: 'ease', a: v.proprietor!, venue: v.id };
+  },
+  sorry: (c, o, m, fresh) => {
+    const p = one(c, m.filter((x) => fresh(x.id) && !!worstOf(c.w, o.boss!, x.id, 5, WRONGS)));
+    return p && { kind: 'sorry', a: p.id };
+  },
+  out: (c, _o, m, fresh) => {
+    const { w } = c, parent = (x: Person) => [P(w, x.mother), P(w, x.father)].find((q): q is Person => isAbout(w, q) && q.outfitId === null && q.houseId !== w.player.houseId && fresh(q.id));
+    const b = one(c, m.filter((x) => x.rank === 'associate' && x.sex === 'm' && age(w, x) <= 28 && fresh(x.id) && parent(x)));
+    return b && { kind: 'out', a: parent(b)!.id, b: b.id };
+  },
+};
+const atHand = (w: World, o: Outfit) => members(w, o).filter((p) => p.id !== o.boss && !isInside(w, p));
+/** One of this kind, if there is anybody to bring it. Two people with the same name would only be a riddle. */
+function comes(c: Ctx, o: Outfit, kind: PetitionKind, m: Person[], fresh: (who: number | string) => boolean): Petition | undefined {
+  const pet = COMES[kind](c, o, m, fresh);
+  return pet && pet.b !== undefined && P(c.w, pet.a)?.first === P(c.w, pet.b)?.first ? undefined : pet;
+}
+/** The same whether it is time for it or not (for the checks). */
+export const petitionOf = (c: Ctx, o: Outfit, kind: PetitionKind) => comes(c, o, kind, atHand(c.w, o), () => true);
+
+/** What is brought to the player's table this month. */
+export function petitionsForYou(c: Ctx, o: Outfit, n: number): Petition[] {
+  const { w, rng } = c, marks = (w.player.marks ??= {}), m = atHand(w, o), out: Petition[] = [], heir = (marks['ptof'] ??= w.player.charId) !== w.player.charId;
+  // what his father told them is not what he told them
+  for (const k in marks) if (k.startsWith('pt:') && (w.day - marks[k] > 6 * 365 || (heir && /^pt:(?:no|less):/.test(k)))) delete marks[k];
+  marks['ptof'] = w.player.charId;
+  const order = (o.small ? ON_THE_STEP : Object.keys(REST) as PetitionKind[]).filter((k) => since(w, k) >= restOf(o, k)[0]).map((k) => ({ k, waited: since(w, k) + rng.int(0, 60) })).sort((x, y) => y.waited - x.waited);
+  for (const { k } of order) {
+    if (out.length >= n) break;
+    const pet = comes(c, o, k, m, (who) => since(w, `${k}:${who}`) >= restOf(o, k)[1] && since(w, `any:${who}`) >= (o.small ? 60 : HAD_HIS_SAY));
+    if (!pet || out.some((x) => [x.a, x.b].includes(pet.a) || (pet.b !== undefined && [x.a, x.b].includes(pet.b)))) continue;
+    if (k === 'loan' && (owes(w, pet.a) || since(w, `back:${pet.a}`) < 5 * 365)) pet.last = owes(w, pet.a) ? 'owes' : 'paid';
+    else if (lastTold(w, pet) < 1e4) pet.last = since(w, `no:${k}:${pet.a}`) < 1e4 ? 'no' : 'less';
+    for (const x of [k, `${k}:${pet.a}`, `any:${pet.a}`, ...(k === 'dispute' ? [`${k}:v${pet.venue}`] : k === 'loan' || k === 'widow' ? [] : pet.b !== undefined ? [`${k}:${pet.b}`] : [])]) note(w, x);
+    out.push(pet);
+  }
+  return out;
+}
+
+/** The player has ruled, and what he said is kept for the next time that the man comes. Says so when it could not be done after all. */
+export function ruleYours(c: Ctx, o: Outfit, boss: Person, pet: Petition, key: string): 'short' | 'moved' | '' {
+  const { w } = c, marks = (w.player.marks ??= {}), of = `${pet.kind}:${pet.a}`, amt = pet.amount ?? 1000, was = P(w, pet.a)?.capo;
+  const short = key === 'yes' && (pet.kind === 'loan' || pet.kind === 'made') && !!petitionBar(w, o, pet);
+  rulePetition(c, o, boss, pet, key !== 'no', key === 'mine' || key === 'less' || key === 'first' ? key : undefined);
+  delete marks[`pt:no:${of}`]; delete marks[`pt:less:${of}`];
+  if (key === 'no' || key === 'less') note(w, `${key}:${of}`);
+  if (pet.kind === 'widow' && key === 'yes') note(w, `paid:${pet.a}`);
+  if (pet.kind === 'loan' && key !== 'no' && !short) {
+    const book = `owes:${key === 'mine' ? 'y' : 'h'}:${pet.a}`; marks[book] = (marks[book] ?? 0) + amt; note(w, `lent:${pet.a}`);
+    if (key === 'mine') (w.ledger ??= []).push({ day: w.day, line: `lent to ${nm(P(w, pet.a)!)}`, amount: -amt });
+  }
+  return short ? 'short' : pet.kind === 'complaint' && P(w, pet.a)?.capo !== was ? 'moved' : '';
+}
+
+/** Monthly: whoever was lent something pays it back, once he has it to spare. Some are slower about it, and after three years the player starts to mind. */
+export function loansBack(c: Ctx, you: Person) {
+  const { w, rng } = c, marks = w.player.marks ?? {}, o = you.outfitId !== null ? w.outfits[you.outfitId] : undefined;
+  for (const key of Object.keys(marks)) {
+    const [book, whose, id] = key.split(':'), p = book === 'owes' ? P(w, Number(id)) : undefined; if (book !== 'owes') continue;
+    if (!o || !isAlive(p) || p.outfitId !== o.id) { delete marks[key]; continue; }
+    const n = marks[key], had = since(w, `lent:${p.id}`), slow = has(p, 'gambler') || has(p, 'spendthrift') || has(p, 'drinker') || has(p, 'addict');
+    if (had >= 3 * 365 && had < 3 * 365 + 31) remember(w, you.id, p.id, { kind: 'slight', act: 'ducked_a_debt', w: 6, stack: 400 });
+    // what came out of a box under a step goes back in, a few dollars at a time, however little he has. Anybody else has to have it to spare
+    if (had < (slow ? 450 : 200) || (!o.small && p.wealth < n * (slow ? 2.5 : 1.6)) || isInside(w, p) || !rng.chance(0.4)) continue;
+    p.wealth -= n; delete marks[key]; note(w, `back:${p.id}`);
+    if (whose === 'y') { you.wealth += n; (w.ledger ??= []).push({ day: w.day, line: `${nm(p)}, paying back what ${he(p)} borrowed`, amount: n }); } else o.cash += n;
+    remember(w, you.id, p.id, { kind: 'esteem', act: 'kept_word', w: 5 });
+    const sum = `$${n.toLocaleString('en-US')}`;
+    chron(w, {
+      kind: 'table', head: `${nm(p)} pays back ${sum}`, people: [p.id, you.id], houses: [p.houseId], weight: 1, public: false,
+      text: anew(c, 'pt:back', [
+        `${nm(p)} paid back the ${sum}. It came in an envelope from an undertaker's, which was the only one that ${he(p)} had in the house.`,
+        `The ${sum} that ${nm(p)} borrowed is back, in small notes, with a rubber band round them. ${He(p)} has asked for the rubber band.`,
+        `${nm(p)} has settled up: ${sum}, to the dollar. ${He(p)} stood there until it had been counted, and then until it had been counted again.`,
+        `${nm(p)} has paid back ${sum}, and has told four people so. The fifth was the one who had lent it.`,
+      ]),
+    });
   }
 }
 
@@ -609,12 +966,13 @@ function demandFor(f: Faction): string {
 }
 
 export function demandText(f: Faction, w?: World): string {
-  switch (f.demand) {
-    case 'books': return w && !booksOpen(w, w.outfits[f.outfit]) ? 'pay the young ones what they earn, since nobody can make them' : 'make more men, and pay the young ones what they earn';
+  const o = w?.outfits[f.outfit];
+  switch (f.demand ?? demandFor(f)) {
+    case 'books': return o?.small ? 'share out more of what is in the box' : o && o.kind !== 'family' ? 'give the young ones a proper place, and pay them what they earn' : o && !booksOpen(w!, o) ? 'pay the young ones what they earn, since nobody can make them' : 'make more men, and pay the young ones what they earn';
     case 'narcotics': return 'let them into the drug trade';
     case 'no_narcotics': return 'get the family out of narcotics';
-    case 'step_aside': return 'step aside for a younger man';
-    case 'fronts': return 'put the family\'s money into honest businesses';
+    case 'step_aside': { const l = w?.people[f.leader], b = w && P(w, o?.boss); return l && b && l.born <= b.born ? 'step aside for somebody with more years at it' : `step aside for a younger ${l?.sex === 'f' ? 'woman' : 'man'}`; }
+    case 'fronts': return o?.small ? 'put what is in the box into something honest' : 'put the family\'s money into honest businesses';
     case 'name_heir': return 'think again about who comes next';
     default: return 'listen to them';
   }
@@ -660,11 +1018,12 @@ export function answerDemand(c: Ctx, o: Outfit, f: Faction, answer: string): str
   if (answer === 'crush') {
     remember(w, leader.id, boss.id, { kind: 'humiliation', act: 'crushed_faction', w: 24 });
     for (const id of f.members) if (id !== leader.id) remember(w, id, boss.id, { kind: 'dread', act: 'crushed_faction', w: 18 });
-    if (leader.rank === 'capo' || leader.rank === 'underboss') { step(w, leader, 'down', `soldier of ${o.name}`, `He led a faction against ${nm(boss)}, and ${he(boss)} crushed it.`, { rank: 'soldier', of: o.id }); leader.rank = 'soldier'; leader.standing = Math.max(0, leader.standing - 20); }
+    const crew = leader.rank === 'capo' || leader.rank === 'underboss';
+    if (crew) { step(w, leader, 'down', `soldier of ${o.name}`, `He led a faction against ${nm(boss)}, and ${he(boss)} crushed it.`, { rank: 'soldier', of: o.id }); leader.rank = 'soldier'; leader.standing = Math.max(0, leader.standing - 20); }
     if (has(boss, 'ruthless') && boss.id !== w.player.charId) startOp(c, o, 'hit', boss, { target: leader.id });
     endFaction(w, f, 'crushed');
-    const broken = `${leader.first} was broken back to soldier in front of the men who had followed ${him(leader)}. Nobody followed ${him(leader)} home.`;
-    talk(w, f, o, broken, 3, true, `${nm(boss)} breaks ${nm(leader)} back to soldier`);
+    const broken = !crew ? `${leader.first} was told what ${he(leader)} was, in front of the men who had followed ${him(leader)}. Nobody followed ${him(leader)} home.` : `${leader.first} was broken back to soldier in front of the men who had followed ${him(leader)}. Nobody followed ${him(leader)} home.`;
+    talk(w, f, o, broken, 3, true, crew ? `${nm(boss)} breaks ${nm(leader)} back to soldier` : `${nm(boss)} shames ${nm(leader)} at the table`);
     return broken;
   }
   remember(w, leader.id, boss.id, { kind: 'slight', act: 'refused_demands', w: 14 });
@@ -908,6 +1267,7 @@ export function dissolveOutfit(c: Ctx, o: Outfit, reason: string, into?: Outfit)
   const { w } = c;
   if (o.dissolved) return;
   o.dissolved = w.day;
+  const his_ = w.people[w.player.charId]?.outfitId === o.id;   // somebody else's outfit is no news of his
   w.metrics.outfitsDissolved++;
   for (const v of venuesOf(w, o)) { if (into) claimVenue(c, v, into, true); else releaseVenue(w, v); }
   for (const id of ensureIndex(w).alive) {
@@ -928,9 +1288,9 @@ export function dissolveOutfit(c: Ctx, o: Outfit, reason: string, into?: Outfit)
     people: [], houses: [], weight: 4, public: true,
   });
   const pl = w.people[w.player.charId];
-  if (pl && isAlive(pl) && pl.outfitId === null && pl.rank === 'none' && pl.houseId === w.player.houseId && !into) {
+  if (his_ && pl && isAlive(pl) && pl.outfitId === null && pl.rank === 'none' && pl.houseId === w.player.houseId && !into) {
     // the player's own outfit is gone: the player is a free man in a dangerous city
-    raise(c, 'notice', { title: 'Nobody to answer to', text: `${cap(o.name)} is gone. You are a man with no family to kick up to, which means a man with no family to protect him.` });
+    raise(c, 'notice', { title: 'Nobody to answer to', text: `${cap(o.name)} is gone. You have no family to kick up to, and no family to protect you either.` });
   }
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

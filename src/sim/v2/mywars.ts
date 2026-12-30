@@ -7,9 +7,9 @@ import { addHeat } from '../law';
 import { director } from '../director';
 import { declareWar, atWar } from '../ops';
 import { scuffle } from '../threads/rivalry';
-import { He, he, his, nm, rankPhrase } from '../text';
+import { He, he, him, his, nm, rankPhrase } from '../text';
 import { remember } from '../world';
-import { BLOWS, OVERS, THEIR_LINES, type Blow } from './data/feuds';
+import { ANSWERED, BLOWS, GRIEVANCE, LUNCH, OVERS, THEIRS, WHO_KNOWS, type Blow } from './data/feuds';
 import { COMMUNITIES, communityOf } from './data/tables';
 import { clash } from './cycle';
 import { contact, gangsOf, strike } from './affiliates';
@@ -28,7 +28,10 @@ const officeMan = (p: Person) => p.rank === 'consigliere';
 export const cent = (w: World, f: Feud) => (f.a === w.player.charId ? 1 : -1);
 export const feudsOf = (w: World, id: number) => v2(w).feuds.filter((f) => !f.done && f.kind !== 'proxy' && (f.a === id || f.b === id));
 const log = (w: World, f: Feud, t: string) => { f.log.push({ d: w.day, t }); if (f.log.length > 24) f.log.shift(); };
-const say = (s: string, p: Person) => s.replace(/\{n\}/g, nm(p));
+/** "He" in what is said about a blow is whoever it was aimed at, and is turned when that is a woman. */
+const say = (s: string, p: Person) => (p.sex === 'f' ? s.replace(/\bHe\b/g, 'She').replace(/\bhe\b/g, 'she').replace(/\bHis\b/g, 'Her').replace(/\bhis\b/g, 'her').replace(/\bhim\b/g, 'her') : s).replace(/\{n\}/g, nm(p));
+/** The same with its own marks, for a line that has other people in it as well. */
+const put = (s: string, p: Person) => s.replace(/\{himself\}/g, p.sex === 'f' ? 'herself' : 'himself').replace(/\{He\}/g, He(p)).replace(/\{he\}/g, he(p)).replace(/\{his\}/g, his(p)).replace(/\{him\}/g, him(p)).replace(/\{l\}/g, p.last).replace(/\{n\}/g, nm(p));
 export function startFeud(c: Ctx, a: Person, b: Person, over?: string, kind?: Feud['kind']): Feud | undefined {
   const { w, rng } = c; if (a.outfitId === null || b.outfitId === null || v2(w).feuds.some((f) => !f.done && f.kind !== 'proxy' && [f.a, f.b].includes(a.id) && [f.a, f.b].includes(b.id))) return undefined;
   const f: Feud = { id: nid(w), a: a.id, b: b.id, ao: a.outfitId, bo: b.outfitId, kind: kind ?? (officeMan(a) ? 'office' : 'street'), since: w.day, round: 0, next: w.day + rng.int(8, 14), score: 0, patience: 100, over: over ?? rng.pick(OVERS), log: [] };
@@ -54,7 +57,9 @@ function land(c: Ctx, f: Feud, by: Person, on: Person, b: Blow): string {
   if (b.key === 'paper' && ok) { const v = w.venues.filter((q) => q.manager === on.id)[0]; if (v) v.closedUntil = w.day + 28; }
   if (b.key === 'witness') addHeat(ok ? on : by, 18);
   if (b.key === 'votes' && ok) on.standing = Math.max(0, on.standing - 2);
-  const t = say(anew(c, `v2:blow:${b.key}:${ok}`, ok ? b.ok : b.bad), on); log(w, f, t); return t;
+  // (what he does to the player is told from the other end, and only if there was something of his there to be hit)
+  const bare = (b.key === 'men' && !y) || (b.key === 'gangs' && !gangsOf(w, on).length) || (['place', 'paper'].includes(b.key) && !w.venues.some((v) => v.manager === on.id || (b.key === 'place' && his1.some((h) => h.id === v.manager)))) || (b.key === 'name' && on.rank === 'boss');
+  const k = bare ? 'idle' : b.key, t = on.id === w.player.charId && !w.player.auto ? put(anew(c, `v2:theirs:${k}:${ok}`, THEIRS[k][ok ? 'ok' : 'bad']), by) : say(anew(c, `v2:blow:${b.key}:${ok}`, ok ? b.ok : b.bad), on); log(w, f, t); return t;
 }
 export function end(c: Ctx, f: Feud, how: string, winner?: Person, loser?: Person) {
   const { w } = c; f.done = { d: w.day, how };
@@ -74,7 +79,7 @@ function weekly(c: Ctx) {
     const by = yours ? other(w, f) : rng.chance(0.5) ? A : B, on = by === A ? B : A;
     if (!free(w, by)) continue;
     const set = BLOWS.filter((b) => b.side === (officeMan(by) ? 'office' : 'street')), b = rng.weighted(set, (x) => (x.key === 'man' ? (has(by, 'hotblooded') || has(by, 'cruel') ? 0.6 : 0.12) : x.key === 'witness' ? 0.4 : 1))!;
-    if (yours) { land(c, f, by, on, b); const l = say(rng.pick(THEIR_LINES), by); f.log[f.log.length - 1].t = l; if (Math.abs(f.score) < 60 && director.clear(w) && rng.chance(0.4)) tell(c, `${by.last} has answered`, `${l} ${f.patience < 40 ? 'Somebody has seen the two bosses having lunch.' : ''}`); }
+    if (yours) { const l = land(c, f, by, on, b); if (Math.abs(f.score) < 60 && director.clear(w) && rng.chance(0.4)) tell(c, put(anew(c, 'v2:answered', ANSWERED), by), `${l}${f.patience < 40 ? ` ${anew(c, 'v2:lunch', LUNCH)}` : ''}`); }
     else land(c, f, by, on, b);
     if (f.patience <= 0) { if (yours) raise(c, 'v2_patience', { f: f.id }); else { const wn = f.score > 0 ? A : B; end(c, f, 'The bosses sat the two of them down like boys.', wn, wn === A ? B : A); } }
     else if (Math.abs(f.score) >= 75) { const wn = f.score > 0 ? A : B, ls = wn === A ? B : A; if (yours) raise(c, 'v2_yield', { f: f.id, won: wn.id === pid ? 1 : 0 }); else end(c, f, `${nm(ls)} gave way.`, wn, ls); }
@@ -86,7 +91,7 @@ function weekly(c: Ctx) {
   if (rng.chance(0.2)) {
     const pool = orgs(w, 1).flatMap((o) => members(w, o).filter((p) => p.rank === 'capo' && free(w, p))); const a = rng.pick(pool);
     const b = a && rng.weighted(pool.filter((p) => p.id !== a.id && !(p.id === pid && w.player.auto)), (p) => Math.max(0.05, -loyalty(w, a.id, p.id) / 30 + (p.outfitId !== a.outfitId ? (w.outfits[a.outfitId!].grudges?.[p.outfitId!] ?? 0) / 20 : 0) + (p.hood === a.hood ? 0.5 : 0)));
-    if (a && b && a.id !== pid && feudsOf(w, a.id).length < 1 && feudsOf(w, b.id).length < 2 && !atWar(w, a.outfitId!, b.outfitId!)) { const f = startFeud(c, a, b); if (f && b.id === pid) { teach(c, 'mywars', 'Your own war', 'This is between you and him. Hit his associates, his gangs and his places, and it stays between you and him. Hurt a made man, and the bosses will want a word. Kill one without asking, and there is a table within days, and your boss has to answer for you. You\'ll find it all under My Wars.'); tell(c, `${b.id === pid ? nm(a) : nm(b)} has a grievance`, `${nm(a)}, ${rankPhrase(w, a)}, says that it's about ${f.over}. ${He(a)} has said so to a good many people, and has not said it to you.`); } }
+    if (a && b && a.id !== pid && feudsOf(w, a.id).length < 1 && feudsOf(w, b.id).length < 2 && !atWar(w, a.outfitId!, b.outfitId!)) { const f = startFeud(c, a, b); if (f && b.id === pid) { teach(c, 'mywars', 'Your own war', 'This is between you and him. Hit his associates, his gangs and his places, and it stays between you and him. Hurt a made man, and the bosses will want a word. Kill one without asking, and there is a table within days, and your boss has to answer for you. You\'ll find it all in The War Room.'); tell(c, `${nm(a)} has a grievance`, put(anew(c, 'v2:grievance', GRIEVANCE), a).replace('{r}', rankPhrase(w, a)).replace('{o}', f.over)); } }
   }
   killings(c);
 }
@@ -100,7 +105,7 @@ function proxy(c: Ctx, f: Feud) {
   const mult = (h: number | undefined) => 1 + (h ?? 0) / 40; const won = rng.chance(0.5 + lim((mult(f.helped) - 1) * 0.3, 0, 0.3)) ? clash(c, a, b, orgOf(w, a).hood) : clash(c, b, a, orgOf(w, b).hood);
   if (won) { f.score = lim(f.score + (won === a ? 18 : -18), -100, 100); log(w, f, `${cap(won.name)} had the better of it this time.`); }
   f.helped = Math.max(0, (f.helped ?? 0) - 6);
-  if ((f.traced ?? 0) > 45 && rng.chance((f.traced ?? 0) / 300)) { const A = P(w, f.a), B = P(w, f.b), oa = A && w.outfits[A.outfitId ?? -1], ob = B && w.outfits[B.outfitId ?? -1]; f.done = { d: w.day, how: 'Everybody knows whose war it was.' }; if (oa && ob && oa !== ob) { (ob.grudges ??= {})[oa.id] = (ob.grudges[oa.id] ?? 0) + 22; if (A!.id === w.player.charId || B!.id === w.player.charId) tell(c, 'They have found out whose war it is', `Somebody left a crate with your grocer's name on it at the scene. ${cap(ob.name)} know now, and they're being very quiet about it.`); } return; }
+  if ((f.traced ?? 0) > 45 && rng.chance((f.traced ?? 0) / 300)) { const A = P(w, f.a), B = P(w, f.b), oa = A && w.outfits[A.outfitId ?? -1], ob = B && w.outfits[B.outfitId ?? -1]; f.done = { d: w.day, how: 'Everybody knows whose war it was.' }; if (oa && ob && oa !== ob) { (ob.grudges ??= {})[oa.id] = (ob.grudges[oa.id] ?? 0) + 22; if (A!.id === w.player.charId || B!.id === w.player.charId) tell(c, 'They have found out whose war it is', `${anew(c, 'v2:traced', ['Somebody left a crate with your grocer\'s name on it at the scene.', 'One of the boys was asked who had bought him the bicycle.', 'There was a car, and it was one of yours, and it had been washed first.'])} ${cap(ob.name)} know now, and they're being very quiet about it.`); } return; }
   if (Math.abs(f.score) >= 70 || monthsSince(w, f.since) > 14) { f.done = { d: w.day, how: Math.abs(f.score) >= 70 ? `${cap((f.score > 0 ? a : b).name)} won it.` : 'It ran out of boys.' }; if (Math.abs(f.score) >= 70) known(w, f.score > 0 ? a : b, 5, 6); }
 }
 
@@ -114,7 +119,7 @@ function killings(c: Ctx) {
     if (d.act !== 'murder' || d.day < from || d.day >= w.day) continue;
     const by = w.people[d.actor], dead = w.people[d.target]; if (!by || !dead || by.outfitId === null || dead.outfitId === null || !madeMan(dead)) continue;
     const oa = w.outfits[by.outfitId], ob = w.outfits[dead.outfitId]; if (!oa || !ob || oa === ob || ob.dissolved || oa.dissolved || ob.small || oa.small || atWar(w, oa.id, ob.id)) continue;
-    const seen = d.public || d.witnesses.length > 0 || rng.chance(0.4); if (!seen) { if (mine(w) === ob) tell(c, 'Nobody knows who', `${nm(dead)} is dead and nobody saw it. Six people have told you that they didn't see it, and named a different man each.`); continue; }
+    const seen = d.public || d.witnesses.length > 0 || rng.chance(0.4); if (!seen) { if (mine(w) === ob) tell(c, anew(c, 'v2:who:title', WHO_KNOWS.titles), put(anew(c, 'v2:who', WHO_KNOWS.lines), dead)); continue; }
     v.killings.push({ by: by.id, dead: dead.id, from: oa.id, to: ob.id, day: w.day, due: w.day + rng.int(3, 6) });
   }
   for (const k of v.killings.filter((x) => !x.answer && x.due <= w.day)) answer(c, k);
@@ -143,11 +148,13 @@ export function apply(c: Ctx, k: Killing, how: 'give' | 'pay' | 'deny' | 'stand'
 
 // ------------------------------------------------------------------ the page
 
+/** "6 men and 1 gang", with whatever there is none of left out. */
+const backing = (men: number, gangs: number) => [men > 0 && `${men} ${men === 1 ? 'man' : 'men'}`, gangs > 0 && `${gangs} ${gangs === 1 ? 'gang' : 'gangs'}`].filter(Boolean).join(' and ') || 'Nobody';
 const F = (z: Z, t: number) => z.v.feuds.find((f) => f.id === t && !f.done);
 const inIt = (z: Z, t: number) => { const f = F(z, t); return f && f.kind !== 'proxy' && (f.a === z.me.id || f.b === z.me.id) ? f : undefined; };
 acts('mw', Object.fromEntries(BLOWS.map((b) => [b.key, { label: b.label, hint: b.hint, hours: b.hours, hard: b.hard, price: b.price ? (z: Z) => era(z.w, b.price!) : undefined, can: (z: Z, t: number) => { const f = inIt(z, t); return !f || (b.side === 'office') !== (officeMan(z.me) || f.kind === 'office') ? '' : (f.struck ?? 0) > z.w.day ? 'Your people need a few days.' : !free(z.w, other(z.w, f)) && b.key === 'man' ? 'He is not to be found.' : undefined; }, odds: (z: Z, t: number) => { const f = inIt(z, t)!; return chanceOf(z.w, z.me, other(z.w, f), b); }, run: (z: Z, t: number) => { const f = inIt(z, t)!; f.struck = z.w.day + 5; const r = land(z.c, f, z.me, other(z.w, f), b); return f.patience < 35 && f.patience > 0 ? `${r} Your boss has stopped asking you to sit near him.` : r; } }])));
 acts('mw', {
-  start: { label: 'Start a war of your own', hint: 'You and one other man. Pick him, and be sure what it is about.', hours: 1, hard: true, can: (z) => (!ownWars(z.w, z.me) ? '' : feudsOf(z.w, z.me.id).length >= 2 ? 'You have two already.' : undefined), subs: (z) => orgs(z.w, 1).flatMap((o) => members(z.w, o).filter((p) => p.id !== z.me.id && (p.rank === 'capo' || (z.me.rank === 'consigliere' && p.rank === 'consigliere')) && !feudsOf(z.w, z.me.id).some((f) => f.a === p.id || f.b === p.id) && !(z.o && atWar(z.w, z.o.id, o.id)))).map((p) => ({ p, n: -loyalty(z.w, z.me.id, p.id) + (p.outfitId === z.me.outfitId ? 0 : 10) + (p.hood === z.me.hood ? 20 : 0) })).sort((a, b) => b.n - a.n).slice(0, 12).map(({ p }) => ({ key: String(p.id), label: nm(p), hint: `${cap(z.w.outfits[p.outfitId!].name)}${p.outfitId === z.me.outfitId ? '. One of your own, which the boss will like even less' : ''}. ${crewMen(z.w, p.id).length} men, ${gangsOf(z.w, p).length} gangs behind him.` })), run: (z, _t, a) => { const p = z.w.people[Number(a)]; startFeud(z.c, z.me, p); remember(z.w, p.id, z.me.id, { kind: 'slight', act: 'fell_out', w: 10 }); return `It is about ${feudsOf(z.w, z.me.id).pop()?.over ?? 'something'}, if anybody asks. He was told at breakfast, and he finished his breakfast.`; } },
+  start: { label: 'Start a war of your own', hint: 'You and one other man. Pick him, and be sure what it is about.', hours: 1, hard: true, can: (z) => (!ownWars(z.w, z.me) ? '' : feudsOf(z.w, z.me.id).length >= 2 ? 'You have two already.' : undefined), subs: (z) => orgs(z.w, 1).flatMap((o) => members(z.w, o).filter((p) => p.id !== z.me.id && (p.rank === 'capo' || (z.me.rank === 'consigliere' && p.rank === 'consigliere')) && !feudsOf(z.w, z.me.id).some((f) => f.a === p.id || f.b === p.id) && !(z.o && atWar(z.w, z.o.id, o.id)))).map((p) => ({ p, n: -loyalty(z.w, z.me.id, p.id) + (p.outfitId === z.me.outfitId ? 0 : 10) + (p.hood === z.me.hood ? 20 : 0) })).sort((a, b) => b.n - a.n).slice(0, 12).map(({ p }) => ({ key: String(p.id), label: nm(p), hint: `${cap(z.w.outfits[p.outfitId!].name)}${p.outfitId === z.me.outfitId ? '. One of your own, which the boss will like even less' : ''}. ${backing(crewMen(z.w, p.id).length, gangsOf(z.w, p).length)} behind ${p.sex === 'f' ? 'her' : 'him'}.` })), run: (z, _t, a) => { const p = z.w.people[Number(a)]; startFeud(z.c, z.me, p); remember(z.w, p.id, z.me.id, { kind: 'slight', act: 'fell_out', w: 10 }); return `It is about ${feudsOf(z.w, z.me.id).pop()?.over ?? 'something'}, if anybody asks. He was told at breakfast, and he finished his breakfast.`; } },
   kill: { label: 'Have him killed', hint: 'Nobody has said that you may. If he is made there will be a table within days, and your boss has to answer for you.', hours: 4, hard: true, can: (z, t) => { const f = inIt(z, t); return !f ? '' : !free(z.w, other(z.w, f)) ? 'He is not to be found.' : undefined; }, odds: (z, t) => lim(0.4 + (skill(z.me, 'nerve') + skill(z.me, 'cunning') - 20) * 0.018, 0.1, 0.85), run: (z, t) => { const f = inIt(z, t)!, p = other(z.w, f); if (z.rng.chance(lim(0.4 + (skill(z.me, 'nerve') + skill(z.me, 'cunning') - 20) * 0.018, 0.1, 0.85))) { murder(z.c, z.me, p, { reason: f.over, place: 'between his car and his door' }); end(z.c, f, `${nm(p)} is dead.`); return `It was a Tuesday, and raining. He said your first name. It'll be known by morning that he is dead, and by the end of the week they will want to know who asked for it.`; } f.patience = 5; remember(z.w, p.id, z.me.id, { kind: 'wound', act: 'tried_to_kill', w: 45 }); addHeat(z.me, 12); return 'The car door was between you. He went under the car, and there was a tram, and people. He knows who it was, because you are the only one it could have been.'; } },
   peace: { label: 'Send somebody to talk to him', hint: 'If he is losing he will listen. If he is winning he will enjoy it.', hours: 1, can: (z, t) => (inIt(z, t) ? undefined : ''), odds: (z, t) => { const f = inIt(z, t)!; return lim(0.35 + f.score * cent(z.w, f) / 130, 0.05, 0.9); }, run: (z, t) => { const f = inIt(z, t)!, q = other(z.w, f); if (z.rng.chance(lim(0.35 + f.score * cent(z.w, f) / 130, 0.05, 0.9))) { end(z.c, f, 'You sat in his cousin\'s kitchen and ended it.'); return 'It took one evening in his cousin\'s kitchen. Neither of you said sorry. Both of you said that it had been the drivers.'; } return `${nm(q)} listened to the message. Then ${he(q)} asked the boy to say it again, more slowly, for ${his(q)} friends.`; } },
   money: { label: 'Send your side some money', hint: 'It helps, and money is hard to follow.', price: (z) => era(z.w, HELP.money.price), can: (z, t) => help(z, t), run: (z, t) => aid(z, t, 'money') },

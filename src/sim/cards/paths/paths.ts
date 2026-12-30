@@ -23,7 +23,7 @@ const noBoss = { when: '!boss', ends: '' };
 const soldier = path('pl_soldier', 'envelope', {
   cast: { father },
   title: `Count twice`,
-  words: `[father? {father.full} put you to work on the numbers this spring. "Count twice," {father.he} told you. "Talk never." Then {father.he} smacked the back of your head so you would remember it.|You run the numbers on the corner.] Tonight the drop is heavy: a longshoreman hit for three hundred dollars, and the bank on Mulberry Wards will not pay out till somebody carries it the money first. [a father living? Your father is at the club, losing at cards. ]The money is in a cigar box under the counter, and every kid on the stoop knows it.`,
+  words: `[father? {father.full} put you to work on the numbers last spring. "Count twice," {father.he} told you. "Talk never." Then {father.he} smacked the back of your head so you would remember it.|You run the numbers on the corner.] Tonight the drop is heavy: a longshoreman hit for three hundred dollars, and the bank on Mulberry Wards will not pay out till somebody carries it the money first. [a father living? Your father is at the club, losing at cards. ]The money is in a cigar box under the counter, and every kid on the stoop knows it.`,
   answers: {
     carry: {
       say: `"Carry it yourself, tonight. Who robs a kid?"`, hint: `Nerve. The streets between here and the bank are dark, and everybody knows what is in the box.`,

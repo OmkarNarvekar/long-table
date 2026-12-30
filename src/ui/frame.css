@@ -1,0 +1,110 @@
+/* The frame round every page: the date and the clock along the top, the dark cloth down the side, and what slides over them. */
+.masthead .date { flex: 1; min-width: 0; text-align: left; font: 500 var(--f6)/1.15 var(--serif); }
+.masthead .date small { font: 500 var(--f2)/1.3 var(--cond); letter-spacing: .05em; color: var(--ink-2); margin: 0; }
+.masthead .stat { font: 500 var(--f4)/1.2 var(--cond); }
+.masthead .stat .age { color: var(--ink-3); }
+.masthead .stat .purse { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.evenings i { width: 9px; height: 9px; border-color: var(--ink-3); }
+.evenings i.on { border-color: var(--ink); }
+
+/* one bar for the clock: it fills as far as he pushes it */
+.speed { gap: 0; padding: 0; background: none; border: 0; }
+.speed button { width: 34px; height: 34px; color: var(--ink); }
+.speed .stop { border: 1px solid var(--rule-2); background: var(--card); }
+.speed .stop svg { width: 12px; height: 12px; fill: currentColor; }
+.speed.stopped .stop { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.speed .stop:hover { border-color: var(--ink); }
+.speed .pace { display: flex; margin-left: var(--s3); }
+.speed .pace button { width: 14px; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 7px; background: none; color: var(--rule-2); }
+.speed .pace button.on { background: none; color: var(--ink); }
+.speed .pace button:hover { color: var(--ink-3); }
+.speed .pace button.on:hover { color: var(--ink); }
+.speed .pace i { display: block; width: 8px; background: currentColor; }
+@media (hover: none) { .speed .stop { width: 44px; height: 44px; } .speed .pace button { width: 26px; height: 44px; padding-bottom: 12px; } .speed .pace i { width: 12px; } }
+
+.toast { left: calc(208px + var(--s7)); right: auto; bottom: var(--s6); transform: none; max-width: 420px; background: var(--card); color: var(--ink); border: 1px solid var(--rule-2); border-left: var(--edge) solid var(--ink); box-shadow: var(--lift); }
+
+@media screen and (min-width: 761px) {
+  .masthead { padding: 0 var(--s6) 0 0; min-height: 74px; gap: var(--s6); }
+  .masthead .title { width: 208px; margin-right: calc(var(--s7) - var(--s6)); }
+  .side-cloth { min-height: 0; display: flex; flex-direction: column; background: var(--spine); }
+  .rail { flex: 1; min-height: 0; background: var(--spine); border-right: 0; padding: var(--s3) 0; gap: 0; }
+  .rail .grp { gap: 0; }
+  .rail .grp + .grp { margin-top: var(--s3); }
+  .rail .grp h4 { padding: 0 var(--s4) 0 var(--s6); color: var(--spine-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .02em; }
+  .rail .grp button { padding: 3px var(--s6) 3px calc(var(--s6) - var(--edge)); font: 500 var(--f4)/1.3 var(--cond); color: var(--spine-ink); align-items: center; }
+  .rail .grp button.on { font-weight: 600; color: var(--ink); }
+  .rail button kbd { opacity: 0; color: var(--spine-ink-2); }
+  .rail button:is(:hover, :focus-visible) kbd { opacity: 1; }
+  .rail button .badge { position: relative; top: -1px; margin-block: -4px; vertical-align: middle; line-height: 1.4; background: var(--spine-ink); color: var(--spine); }
+  .rail button.on .badge { background: var(--ink); color: var(--paper); }
+  .rail button .badge.soon, .rail button.on .badge.soon { background: var(--pic-red); color: var(--pic-white); }
+  .side-foot { flex: none; display: flex; gap: var(--s6); padding: var(--s3) var(--s6) var(--s4); border-top: 1px solid var(--spine-rule); }
+  .side-foot button { border: 0; background: none; padding: var(--s2) 0; font: 500 var(--f3)/1.25 var(--cond); color: var(--spine-ink-2); }
+  .side-foot button:hover { color: var(--spine-ink); }
+  .side-foot button:focus-visible { outline-color: var(--spine-ink); }
+}
+@media screen and (min-width: 761px) and (max-width: 1180px) {
+  .masthead { gap: var(--s4); flex-wrap: nowrap; }
+  .masthead .title { width: 188px; margin-right: calc(var(--s7) - var(--s4)); }
+  .masthead .date { order: 0; flex: 1; font-size: var(--f5); white-space: normal; }
+  .masthead .date small { display: block; margin: 0; }
+  .masthead .date + .stat { order: 0; }
+  .toast { left: calc(188px + var(--s7)); }
+  .masthead .set-btn { display: none; }
+}
+@media screen and (min-width: 761px) and (max-width: 960px) {
+  .masthead .title { flex: none; align-self: stretch; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: 0 var(--s4) 0 var(--s6); font: 500 var(--f5)/1.2 var(--serif); letter-spacing: 0; text-transform: none; background: var(--spine); color: var(--spine-ink); box-shadow: 0 4px 0 var(--spine); }
+  .masthead .title small { margin: 0; color: var(--spine-ink-2); }
+  .masthead { gap: var(--s3); }
+  .masthead .date { flex: 1 0 auto; font-size: var(--f4); white-space: nowrap; } .masthead .date .weekday { display: none; }
+}
+@media screen and (min-width: 761px) and (max-width: 1060px) { .masthead .stat .age, .masthead .stat.who b, .masthead .evenings, .masthead .date small { display: none; } }
+
+@media screen and (min-width: 761px) { :root[data-theme='dark'] .rail .grp button.on { background: var(--paper-3); } }
+
+@media (max-width: 760px) {
+  .masthead .date .weekday { display: none; }
+  .masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--s2) var(--s3); padding: var(--s3) var(--s5); align-items: center; }
+  .masthead .title { display: none; }
+  .masthead .date { grid-column: 1; font-size: var(--f5); text-align: left; }
+  .masthead .paper-btn { grid-column: 2; grid-row: 1; } .masthead .set-btn { grid-column: 3; grid-row: 1; }
+  .masthead .stat.who { grid-column: 1; grid-row: 2; font-size: var(--f3); } .masthead .stat.who :is(b, .age) { display: none; }
+  .masthead .stat.hours { grid-column: 1; grid-row: 2; justify-self: end; font-size: var(--f3); } .masthead .evenings { display: none; }
+  .masthead .speed { grid-column: 2 / -1; grid-row: 2; justify-self: end; }
+  .side-cloth { min-width: 0; position: sticky; top: 0; z-index: calc(var(--z-tab) + 1); }
+  .side-foot { display: none; }
+  .rail { position: relative; background: var(--paper); scrollbar-width: none; scroll-behavior: smooth; }
+  .rail button { min-height: var(--h-touch); align-items: center; }
+  .rail button.on { color: var(--ink); }
+  .toast { left: var(--s5); right: var(--s5); max-width: none; bottom: max(18px, calc(env(safe-area-inset-bottom) + 10px)); }
+}
+
+.set-rows > div { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); padding: var(--s4) 0; border-bottom: 1px dotted var(--rule-2); }
+.set-rows .k { font: 500 var(--f4)/1.25 var(--cond); }
+.set-sheet .sh-foot { justify-content: flex-start; flex-wrap: wrap; }
+/* an open sheet has its words and its buttons at the foot, so the slip comes in at the head */
+body:has(.sh) .toast { top: var(--s5); bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100vw - 2 * var(--s5))); animation: none; }
+
+/* the title page: his own book first, and then another life */
+.start .again { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s5); align-items: center; padding: var(--s6) 0; border-bottom: 1px solid var(--ink-2); text-align: left; }
+.start .again .portrait { border: 1px solid var(--rule-2); }
+.start .again .n { font: 500 var(--f7)/1.1 var(--serif); letter-spacing: -.01em; }
+.start .again .s { margin-top: var(--s2); color: var(--ink-2); }
+.start .others { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s6); align-items: baseline; padding: var(--s6) 0 0; text-align: left; }
+.start .again + .others { padding-top: var(--s3); }
+.start .others .act { width: 100%; }
+.newgame .paths { grid-template-columns: repeat(auto-fill, minmax(min(236px, 100%), 1fr)); }
+.newgame .paths.of3 { grid-template-columns: repeat(auto-fit, minmax(min(236px, 100%), 1fr)); }
+.newgame .pathnote { margin: 0 0 var(--s4); }
+.start .open-book { font-size: var(--f5); min-height: 48px; padding-inline: var(--s6); }
+.newgame .tab-label { margin: var(--s6) 0 var(--s4); }
+.newgame .tab-label .plink { font: 500 var(--f3)/1.2 var(--cond); letter-spacing: 0; text-transform: none; }
+@media (max-width: 760px) { .start .hero .sub { font: italic 400 var(--f5)/1.3 var(--serif); letter-spacing: 0; text-wrap: balance; } .start .again { grid-template-columns: auto minmax(0, 1fr); } .start .again .btn { grid-column: 1 / -1; min-height: 48px; } .start .open-book { width: 100%; } .newgame .who .field:last-child { grid-column: auto; } }
+
+/* A wide screen gives its room to the paper, and the page stops where a line gets too long to read. */
+@media screen and (min-width: 1600px) { main.page p { max-width: 72ch; } }
+@media screen and (min-width: 1840px) { .app { grid-template-columns: 208px minmax(0, 1fr) 420px; } main.page { padding-right: max(var(--s7), calc(100% - 1260px)); } }
+/* a finger on a tablet: the menu's rows open up wherever there is the height for them */
+@media screen and (hover: none) and (min-width: 761px) { .side-foot button { min-height: 44px; } }
+@media screen and (hover: none) and (min-width: 761px) and (min-height: 960px) { .rail .grp button { min-height: 40px; } }

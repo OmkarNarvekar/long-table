@@ -152,7 +152,7 @@ export function talkView(w: World): TalkView | null {
 export function askView(w: World, id: number, key: string, sub?: string, on: string[] = []): AskView | null {
   const x = P(w, id), sh = isAlive(x) ? askSheet(w, id, key, sub, on) : undefined;
   if (!sh || !x) return null;
-  return { who: ref(w, x), key, sub: sh.sub, label: sh.label, notes: sh.notes.map((q) => ({ n: q.n, text: q.text })), hidden: sh.hidden, total: sh.total, known: sh.hidden === 0, sweets: sh.sweets, verdict: sh.verdict, block: sh.block, what: sh.what, hours: sh.hours };
+  return { who: ref(w, x), key, sub: sh.sub, label: sh.label, notes: sh.notes.map((q) => ({ n: q.n, text: q.text })), hidden: sh.hidden, total: sh.total, known: sh.hidden === 0, sweets: sh.sweets, verdict: sh.verdict, tip: sh.tip, block: sh.block, what: sh.what, hours: sh.hours };
 }
 
 /** Who the player ought to see: a promise running out, a man who wants something, one who is sore, one he has not sat with in a year. */

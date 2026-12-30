@@ -114,6 +114,8 @@ function groundWord(w: World, job: Job): string | undefined {
   return owner ? `${owner.name}'s. They will hear about a loud night.` : 'nobody\'s. No one will mind.';
 }
 
+/** Only a job with a file and a plan is a big score. The rest of that shelf is stealing, like any other. */
+const catWord = (def: JobDef, score: boolean) => CAT_LABEL[def.cat === 'heist' && !score ? 'theft' : def.cat];
 function card(w: World, job: Job): JobCard {
   const def = JOB[job.def];
   const pl = me(w);
@@ -136,7 +138,7 @@ function card(w: World, job: Job): JobCard {
   const us = isScore(job) ? undefined : usualPlan(w, job);
   const sp = isScore(job) ? undefined : sendPlan(w, job);
   return {
-    id: job.id, key: def.key, label: def.war ? agree(labelOf(job), mark) : labelOf(job), cat: def.cat, catLabel: CAT_LABEL[def.cat], blurb: fillBlurb(w, job, told), hood: w.hoods[job.hood]?.name ?? '', hoodId: job.hood, ground: groundWord(w, job), mark: groundLine(w, job),
+    id: job.id, key: def.key, label: def.war ? agree(labelOf(job), mark) : labelOf(job), cat: def.cat, catLabel: catWord(def, isScore(job)), blurb: fillBlurb(w, job, told), hood: w.hoods[job.hood]?.name ?? '', hoodId: job.hood, ground: groundWord(w, job), mark: groundLine(w, job),
     venue: def.place.venues || tw?.venues || def.victim === 'rival' || def.victim === 'shop' || told.includes('{place}') ? v?.name : undefined,
     source: job.source, sourceLine: job.note ? 'a loose end from your last job' : ownWords(w, SOURCE_LINE[job.source]), giver: job.giver !== undefined && P(w, job.giver) ? ref(w, P(w, job.giver)!, src) : undefined,
     target: job.target !== undefined && P(w, job.target) ? ref(w, P(w, job.target)!, src) : undefined,
@@ -185,7 +187,7 @@ export function workView(w: World): WorkView | undefined {
     },
     board: boardOf(w).map((j) => card(w, j)),
     trades: tradeRows(w, pl, src), course: pl.course ? `You are learning ${TRADE[pl.course.role].name.toLowerCase()}, until ${fmtMonth(pl.course.until)}.` : undefined,
-    ideas: inside ? [] : ownIdeas(w).map((x) => ({ key: x.def.key, label: x.about?.label ?? x.def.label, cat: CAT_LABEL[x.def.cat], hood: w.hoods[x.hood]?.name ?? '', hoodId: x.hood, blurb: sentences((x.about?.blurb ?? x.def.blurb).replace(/\{[a-z0-9]+\}/g, (m) => (m === '{street}' ? streetOf(w, x.hood) : m === '{hood}' ? w.hoods[x.hood]?.name ?? '' : m === '{place}' ? 'a place' : 'someone'))), fit: leaderFit(pl, x.def) >= 0.05 ? 'Suits you' : '' })),
+    ideas: inside ? [] : ownIdeas(w).filter((x) => !boardOf(w).some((j) => j.def === x.def.key && j.source === 'own')).map((x) => ({ key: x.def.key, label: x.about?.label ?? x.def.label, cat: catWord(x.def, isScore({ def: x.def.key } as Job)), hood: w.hoods[x.hood]?.name ?? '', hoodId: x.hood, blurb: sentences((x.about?.blurb ?? x.def.blurb).replace(/\{[a-z0-9]+\}/g, (m) => (m === '{street}' ? streetOf(w, x.hood) : m === '{hood}' ? w.hoods[x.hood]?.name ?? '' : m === '{place}' ? 'a place' : 'someone'))), fit: leaderFit(pl, x.def) >= 0.05 ? 'Suits you' : '' })),
     hand: running.filter((j) => j.score && j.leader === pl.id && stageOf(j.score) !== 'end').map((j) => ({ id: j.id, label: labelOf(j), hood: w.hoods[j.hood]?.name ?? '', night: j.due !== undefined ? fmtDate(j.due) : '', days: Math.max(0, (j.due ?? w.day) - w.day), way: JOB[j.def].approaches.find((a) => a.key === (j.score!.plan?.approach ?? j.approach))?.label ?? '', out: j.score!.legs.map((l) => (l.by === pl.id ? 'You' : P(w, l.by)?.first ?? '')), crew: (j.score!.plan?.crew ?? j.crew).map((id) => P(w, id)).filter((x): x is Person => !!x).map((x) => ref(w, x, src)), known: Object.keys(j.score!.known).length })),
     running: running.filter((j) => !j.score || j.leader !== pl.id).map((j) => ({ id: j.id, label: labelOf(j), hood: w.hoods[j.hood]?.name ?? '', crew: j.crew.map((id) => P(w, id)).filter((x): x is Person => !!x).map((x) => ref(w, x, src)), approach: JOB[j.def].approaches.find((a) => a.key === j.approach)?.label ?? '', due: j.due !== undefined ? (j.due - w.day <= 7 ? 'any day now' : `by ${fmtMonth(j.due)}`) : '', leader: ref(w, w.people[j.leader], src), mine: j.leader === pl.id })),
     done: (w.jobs ?? []).filter((j) => j.done && j.player && j.result !== 'lapsed').slice(-12).reverse().map((j) => ({ id: j.id, label: labelOf(j), result: j.result ?? '', take: j.take, text: j.text ?? '', date: fmtMonth(j.due ?? j.offered), ...(j.score?.end ? { score: 1 as const } : {}) })),
@@ -262,7 +264,7 @@ export interface SeatsView {
   payroll: number; reach: string; cover: { label: string; value: number; word: string }[]; canApproach: string; elections: { office: string; date: string; candidates: { ref?: PersonRef; share: number; reformer: boolean; backed: boolean }[] }[];
 }
 
-const coverWord = (v: number) => v >= 0.8 ? 'ours' : v >= 0.4 ? 'leaning our way' : v > 0.05 ? 'a friend or two' : v < -0.3 ? 'against us' : 'nobody';
+const coverWord = (v: number) => v >= 0.8 ? 'yours' : v >= 0.4 ? 'leaning your way' : v > 0.05 ? 'a friend or two' : v < -0.3 ? 'against you' : 'nobody';
 
 export function seatReach(pl: Person, s: Seat): string | undefined {
   if (pl.outfitId === null) return 'You need an outfit behind you.';
@@ -440,7 +442,7 @@ function placeView(w: World, pl: Person, src: ReturnType<typeof sources>): Place
   return {
     at: pn.at, atName: pn.atName, blurb: pn.blurb, juice: pn.juice, juiceWord: pn.juiceWord, fear: pn.fear, scrut: pn.scrut, lock: lockWord(pn.lock), tension: pn.tension,
     holeUntil: pn.hole ? fmtMonth(pn.hole) : undefined, schemes: pn.schemes, owes: pn.owes, owed: pn.owed, pipe: pn.pipe, prices: pn.prices, cards: pn.cards, riot: pn.riot, news: pn.news, threats: pn.threats, marks: pn.marks, sections: pn.sections, cars: pn.cars, staff: pn.staff,
-    here: pn.here.sort((a, b) => b.inside!.juice - a.inside!.juice).slice(0, 14).map((x) => ({ ref: ref(w, x, src), crime: x.inside!.crime, juice: Math.round(x.inside!.juice), side: oid !== null && x.outfitId === oid ? 'ours' : x.outfitId !== null ? (w.outfits[x.outfitId]?.name ?? '') : '' })),
+    here: pn.here.sort((a, b) => b.inside!.juice - a.inside!.juice).slice(0, 40).map((x) => ({ ref: ref(w, x, src), crime: x.inside!.crime, juice: Math.round(x.inside!.juice), side: oid !== null && x.outfitId === oid ? 'ours' : x.outfitId !== null ? (w.outfits[x.outfitId]?.name ?? '') : '' })),
   };
 }
 

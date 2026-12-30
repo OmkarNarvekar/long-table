@@ -1,7 +1,7 @@
 // Being a captain: somebody above him has a line, and wants things for it. He can do them, say yes and do nothing, or say no. And he can
 // keep a few of his men to himself, whose work nobody upstairs has been told about.
 import { labelOf } from '../../jobs';
-import { nm } from '../../text';
+import { He, nm } from '../../text';
 import { remember } from '../../world';
 import type { Job, Outfit } from '../../types';
 import { Caller, type Offer } from '../../directors/caller';
@@ -10,7 +10,7 @@ import { ASKS, CAUGHT_SLOW, NO, QC, UNNOTICED } from '../data/high';
 import { rate } from '../regard';
 import { hands } from '../trail';
 import type { AskKind, AskV2 } from '../types';
-import { acts, anew, boss, era, free, has, isAlive, loyalty, me, members, mine, noise, offers, P, raise, tell, venuesOf, $, type Ctx, type Person, type World, type Z } from '../kit';
+import { acts, anew, another, boss, era, free, has, isAlive, loyalty, me, members, mine, noise, offers, P, raise, tell, venuesOf, $, type Ctx, type Person, type World, type Z } from '../kit';
 import { high, isCaptain, jobAgainst, jotHigh, say } from './kit';
 
 export const askOf = (w: World): AskV2 | undefined => { const a = w.v2?.high?.ask; return a && isAlive(P(w, a.by)) ? a : undefined; };
@@ -55,10 +55,10 @@ const kept = (c: Ctx, a: AskV2) => over(c, a, true, say(anew(c, `v2:kept:${a.k}`
 const broke = (c: Ctx, a: AskV2) => over(c, a, false, say(anew(c, `v2:broke:${a.k}`, ASKS[a.k].broke), names(c.w, a)));
 export function daily(c: Ctx) {
   const { w, rng } = c, a = askOf(w); if (!a || a.due > w.day || w.player.auto) return;
-  if (a.k === 'still' && !a.loud) { tell(c, 'Two quiet months', kept(c, a)); return; }
+  if (a.k === 'still' && !a.loud) { tell(c, anew(c, 'v2:still:title', ['Two quiet months', 'It was noticed how quiet it was']), kept(c, a)); return; }
   // he may not have been watching, if he was told yes
-  if (a.slow && rng.chance(0.45)) { high(w).ask = undefined; jotHigh(w, say(UNNOTICED, names(w, a))); return; }
-  const t = broke(c, a); tell(c, 'He was waiting for something', a.slow ? `${say(CAUGHT_SLOW, names(w, a))} ${t}` : t);
+  if (a.slow && rng.chance(0.45)) { high(w).ask = undefined; jotHigh(w, say(anew(c, 'v2:unnoticed', UNNOTICED), names(w, a))); return; }
+  const t = broke(c, a), b = P(w, a.by)!; tell(c, another(c, 'v2:waiting:title', [`${He(b)} was waiting for something`, 'The day has been, and it isn\'t done']), a.slow ? `${say(anew(c, 'v2:slow', CAUGHT_SLOW), names(w, a))} ${t}` : t);
 }
 /** A job is over. It may be the one that he was asked for, or the noise that he was asked not to make. */
 export function wanted(c: Ctx, job: Job, came: boolean, loud: boolean, x?: Outfit): string[] {
@@ -77,7 +77,7 @@ const heardOf = (w: World, a: AskV2) => Object.values(city(w).known[a.m ?? -1] ?
 acts('as', {
   pay: { label: 'Take it to him', hint: 'In an envelope, before the day.', hours: 1, price: (z) => A(z, 'money')?.sum ?? 0, can: (z) => (A(z, 'money') ? undefined : ''), run: (z) => { const a = A(z, 'money')!; z.o!.cash += a.sum ?? 0; return kept(z.c, a); } },
   lend: { label: 'Send him two', hint: 'The two that you can spare.', hours: 1, can: (z) => (!A(z, 'men') ? '' : mineToLend(z.w).length < 2 ? 'You haven\'t got two.' : undefined), tip: 'You\'re without them for two months. He\'ll ask them what you\'re like to work for, and they\'ll tell him.', run: (z) => { const { w } = z, a = A(z, 'men')!, two = mineToLend(w).sort((x, y) => x.standing - y.standing).slice(0, 2); for (const p of two) p.away = { since: w.day, until: w.day + 60, why: 'a loan', where: 'the boss\'s wall' }; const low = two.find((p) => loyalty(w, p.id, z.me.id) < -5); if (low) remember(w, a.by, z.me.id, { kind: 'slight', act: 'v2_heard_from_mine', w: 5 }); return `${kept(z.c, a)}${low ? ` ${nm(low)} has been telling ${P(w, a.by)!.first} things about you, though.` : ''}`; } },
-  tell: { label: 'Go and tell him what you\'ve heard', hint: 'What you know, and how you know it.', hours: 1, can: (z) => { const a = A(z, 'hear'); return !a ? '' : heardOf(z.w, a) ? undefined : 'You haven\'t heard anything new about that man. Ask about him, further down this page.'; }, run: (z) => kept(z.c, A(z, 'hear')!) },
+  tell: { label: 'Go and tell him what you\'ve heard', hint: 'What you know, and how you know it.', hours: 1, can: (z) => { const a = A(z, 'hear'); return !a ? '' : heardOf(z.w, a) ? undefined : 'You haven\'t heard anything new about that man. Ask about him, on Who\'s Who.'; }, run: (z) => kept(z.c, A(z, 'hear')!) },
   no: { label: 'Tell him that you won\'t', hint: 'To his face, before the day.', hours: 1, hard: true, can: (z) => (askOf(z.w) ? undefined : ''), tip: 'He won\'t like it. He\'ll like it better than finding out.', run: (z) => refuse(z.c) },
 });
 export function refuse(c: Ctx): string { const { w } = c, a = askOf(w)!, b = P(w, a.by)!; high(w).ask = undefined; high(w).broke++; remember(w, b.id, me(w).id, { kind: 'slight', act: 'v2_told_him_no', w: has(b, 'proud') ? 10 : 5 }); me(w).standing = Math.max(0, me(w).standing - 2); const t = say(anew(c, 'v2:orderno', NO), names(w, a)); jotHigh(w, t); return t; }

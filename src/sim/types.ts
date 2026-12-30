@@ -460,6 +460,8 @@ export interface War {
   diary?: { day: number; text: string }[];
   skirmishes?: number;
   asked?: number;           // the last day the player's side sent a priest to ask for a table
+  sat?: { n: number; day: number; dead: number };  // the player got up from a table: how many times, the last day, and how many were dead by then
+  at?: string;              // the room that the player made peace in
   book?: WarBook;           // what is written down for the history (warbook.ts); none for wars begun before it was kept
 }
 
@@ -771,6 +773,8 @@ export interface Thread {
   next: number;             // the day the next thing happens
   heat: number;             // 0 to 100: how near it is to breaking
   vars: Record<string, number | string>;
+  /** Which telling of its present turn this is, for the player (threads/kit.ts). */
+  told?: number;
   log: { day: number; text: string }[];
   done?: number;
   outcome?: string;
@@ -1018,6 +1022,8 @@ export interface World {
     manner?: { k: import('./manner').Manner; on?: boolean };
     /** Which of its lines each recurring letter has used lately (again.ts). */
     said?: Record<string, number[]>;
+    /** How many turns of each kind of story he has been told (threads/kit.ts). */
+    turns?: Record<string, number>;
     orders?: import('./data/houses').Orders;   // what every man who minds a place for him has been told (house.ts)
     /** The men who run with the player: peers who agreed to, besides the associates he sponsors. */
     guys?: number[];
@@ -1242,6 +1248,7 @@ export interface InsideMe {
   log: Record<string, { n: number; d: number }>;      // earned-juice acts, recent counts by kind
   hole?: number;                        // day you are out of the Hole
   threats?: Threat[];                   // what has been promised you, and when
+  came?: Record<number, number>;        // who has come out into the yard for you, and the day: he lets it lie for a while
   hurtUntil?: number;                   // day you are out of the infirmary
   warned?: number;                      // day of the newest warning, for Rounds to stop on
   record?: number;                      // fights and contraband on your record, for the board
@@ -1312,7 +1319,7 @@ export interface Office {
 export interface YardMan {
   stint: number;            // the day this stretch began
   need: number;             // 0 to 100: how long he has gone without being looked after
-  want?: { k: string; since: number; due: number; told?: boolean };
+  want?: { k: string; since: number; due: number; told?: boolean; v?: number };   // v: which of the ways he has put it
   gone?: Record<string, number>;   // the day each thing may be asked for, or done, again
   seen?: number;            // the last day the player went to see him
 }

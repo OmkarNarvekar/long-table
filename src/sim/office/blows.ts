@@ -5,6 +5,7 @@ import type { Outfit, Person, Seat, Venue } from '../types';
 import { crackdownOn } from '../crackdown';
 import { has, skill, type Ctx } from '../world';
 import { nm, he, his, He } from '../text';
+import { anew } from '../again';
 import { moveSentiment } from '../street';
 import { addOutfitHeat, addOutrage } from '../law';
 import { under } from '../data/rackets';
@@ -32,22 +33,56 @@ export function blowOf(w: W, s: Seat, o: Outfit): { k: BlowKind; at: Venue[] } |
   return { k, at: [] };
 }
 
-/** It lands. */
+/** One of these, known by its place in the list, because the names in it change. A line that isn't so today is left out. */
+export const told = (c: Ctx, key: string, ...all: (string | false)[]) => all[Number(anew(c, `of:${key}`, all.flatMap((t, i) => (t ? [`${i}`] : []))))] as string;
+/** What an office has done to the player, or was stopped from doing, in the last two years: a blow of this kind that landed, or a week that he was paid to be ill. */
+const mark = (seat: number | string, k: string) => `of:${seat}:${k}`;
+export const seen = (w: W, seat: number | string, k: BlowKind | 'ill') => w.day - (w.player.marks?.[mark(seat, k)] ?? -9999) < 730;
+export const landed = (w: W, seat: number | string, k: BlowKind) => seen(w, seat, k);
+
+/** It lands. The words are only for the player: what happens to somebody else is told in the log. */
 export function land(c: Ctx, s: Seat, o: Outfit, k: BlowKind, at: Venue[]): string {
-  const { w, rng } = c, h = holderOf(w, s), who = h ? called(s, h) : 'He', list = at.map((v) => v.name), names = list.length < 2 ? list[0] ?? '' : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
+  const { w, rng } = c, mineToo = mine(w)?.o.id === o.id, say = (...all: string[]) => (mineToo ? told(c, `land:${k}`, ...all) : all[0]);
+  const h = holderOf(w, s), who = h ? called(s, h) : 'He', list = at.map((v) => v.name), names = list.length < 2 ? list[0] ?? '' : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
   if (k === 'strike' || k === 'inspect') {
     for (const v of at) v.closedUntil = Math.max(v.closedUntil ?? 0, w.day + (k === 'strike' ? rng.int(25, 45) : rng.int(18, 35)));
-    return k === 'strike' ? `The men walked out at ${names} on Monday. It is about the drinking water. Nothing goes in or comes out, and somebody has painted a rat on the door.` : `Four men with clipboards looked at ${names} for a morning and found a drain. ${at.length === 1 ? 'It is' : 'They are'} shut until somebody answers a letter.`;
+    const shut = at.length === 1 ? 'It is shut' : 'They are shut';
+    return k === 'strike' ? say(
+      `The men walked out at ${names} on Monday. Nothing goes in or comes out, and somebody has painted a rat on the door.`,
+      `There are nineteen men going round in a circle outside ${names}, and a dog. They know one song. ${shut} until ${who} gets tired of hearing it.`,
+      `They came out at ${names} on Monday, and were very polite about it, and one of them held the door for the rest. ${shut}. By Wednesday there was nothing left in the icebox that you'd want to look at.`,
+      `At nine o'clock the men at ${names} put down whatever they were holding and went to stand on the other side of the street. They've got a fire going in a barrel, and somebody has brought chairs.`,
+    ) : say(
+      `Four men with clipboards looked at ${names} for a morning and found a drain. ${shut} until somebody answers a letter.`,
+      `They were at ${names} by nine, and by ten there was a red notice on the door. One of them told you that he had always liked the place. ${shut} for as long as the notice is up.`,
+      `They measured everything at ${names}, and then they measured it again, and wrote down what was different. There are eleven things on the list. ${shut} until it has been read by somebody at the Department who is away.`,
+      `It was the stairs at ${names} in the end. There was nothing the matter with them that a man could see, and one of the inspectors went up and down them all morning, shaking his head. ${shut} until there's a certificate.`,
+    );
   }
   if (k === 'sermon') {
     const hs = (s.hoods.length ? s.hoods : o.turf).filter((x) => w.hoodState[x]);
     for (const x of hs) { moveSentiment(w, x, o.id, s.kind === 'bishop' ? -8 : -13, 0); w.hoodState[x].heat = Math.min(150, w.hoodState[x].heat + 10); }
-    return `${who} preached on thirty pieces of silver, and gave the address. Women have started crossing the street, and one of them crossed it twice, to be sure that you had seen.`;
+    return say(
+      `${who} preached on thirty pieces of silver, and gave the address. Women have started crossing the street, and one of them crossed it twice, to be sure that you had seen.`,
+      `It lasted fifty minutes, and you were in it from the start. ${who} didn't use your name. ${h ? He(h) : 'He'} only looked at the place where you'd be sitting if you came. The grocer has started putting your change down on the counter.`,
+      `They could hear ${who} from the street. People went home early to their dinners and didn't say why. On Monday a woman three doors down sent back a dish that she'd had of yours since the spring, and she'd washed it twice.`,
+      `There was a second collection afterwards for the victims of cards and drink, and ${who} read out the streets that they live on. It took some time. They were all yours.`,
+    );
   }
-  if (k === 'series') { addOutfitHeat(o, s.kind === 'editor' ? 9 : 5); addOutrage(w, 5, o.id); return `It ran for five days, with a map. On the fifth day there was a photograph of your front door, and the number was quite clear. People have been writing in to say that they always knew.`; }
+  if (k === 'series') { addOutfitHeat(o, s.kind === 'editor' ? 9 : 5); addOutrage(w, 5, o.id); return say(
+      `It ran for five days, with a map. On the fifth day there was a photograph of your front door, and the number was quite clear. People have been writing in to say that they always knew.`,
+      `On Monday it was your childhood. By Thursday they'd got as far as last week, and had most of it right. There's a man in a parked car who has been writing down the number of every other car in your street.`,
+      `You were on the front for five days, next to the weather, and the weather was better. Somebody has pinned up Wednesday at the precinct. Somebody else there has given you a moustache.`,
+      `They ran all of it, and on the sixth day they ran a letter from a reader who thought that they'd been too kind. The police have had to say that they're looking into you. Now they'll have to look into you.`,
+    ); }
   addOutfitHeat(o, 7);
   const n = Math.min(Math.max(0, o.clean), cost(w, 500)); o.clean -= n;
-  return `There was a hearing, with a jug of water and nine microphones. Your bookkeeper was asked what he did for a living and took forty minutes to say that he didn't remember. The lawyers cost ${money(n)}.`;
+  return say(
+    `There was a hearing, with a jug of water and a full gallery. Your bookkeeper was asked what he did for a living and took forty minutes to say that he didn't remember. The lawyers cost ${money(n)}.`,
+    `It went on for three days. ${who} asked your bookkeeper the same thing eleven ways, and on the second afternoon he was sick into the jug, and it was taken down as an answer. The lawyers cost ${money(n)}.`,
+    `Your bookkeeper said that he'd have to look it up. He said it a hundred and four times, and by the end there was somebody in the gallery counting out loud. The lawyers cost ${money(n)}, and they'd like it known that he did well.`,
+    `They wheeled your books in on a trolley, and ${who} asked what “sundries” were. They never got past sundries. It'll be in the paper as sundries for a month. The lawyers cost ${money(n)}.`,
+  );
 }
 
 export interface Threat { s: Seat; h: Person; by?: Outfit; k: BlowKind; at: Venue[] }
@@ -65,7 +100,9 @@ export function threatNow(c: Ctx): Threat | undefined {
     if (r && sr >= 18) out.push({ t: { s, h, by: r, ...b }, p: Math.min(0.2, 0.05 + sr / 500) });
     else if (own) out.push({ t: { s, h, ...b }, p: 0.12 });
   }
-  for (const x of rng.shuffle(out)) if (rng.chance(x.p)) return x.t;
+  // the one that he hasn't had from them lately first
+  const last = (t: Threat) => w.player.marks?.[mark(t.s.id, t.k)] ?? -9999;
+  for (const x of rng.shuffle(out).sort((a, b) => last(a.t) - last(b.t))) if (rng.chance(x.p)) return x.t;
   return undefined;
 }
 
@@ -99,15 +136,36 @@ export function takeWay(c: Ctx, s: Seat, by: Outfit | undefined, k: BlowKind, id
   const { w, rng } = c, m = mine(w), h = holderOf(w, s);
   if (!m || !h) return 'It came to nothing. There is a different man in the office.';
   const at = ids.map((i) => w.venues.find((v) => v.id === i)).filter((v): v is Venue => !!v && v.owner === m.o.id && open(w, v));
-  const hit = (more = 0) => { if ((k === 'strike' || k === 'inspect') && !at.length) return 'They came for places that weren\'t open, and went away again.'; if (at.length) struck(w); const t = land(c, s, m.o, k, at); if (more) for (const v of at) v.closedUntil = v.closedUntil! + more; log(w, `${called(s, h)} came at you${by ? `, for ${by.name}` : ''}.`, s.id); return t; };
-  if (key === 'friend') { const f = friendFor(w, m, s); if (!f) return hit(); warm(w, f.s, -10); log(w, `${called(f.s, f.h)} stopped ${called(s, h)} for you.`, f.s.id); return `${called(f.s, f.h)} had a word. It was four words, and ${he(f.h)} told you what they were. Nothing is going to happen${by ? `, and ${by.name} have paid for it` : ''}.`; }
-  if (key === 'pay') { const n = offP(w, s); if (short(w, n)) return hit(); spend(w, n, `${nm(h)}, to be ill for a week`); warm(w, s, 5); return `${called(s, h)} has a chill, and has gone to bed with ${money(n)} and a hot brick.${by ? ` ${cap(by.name)} have sent grapes.` : ''}`; }
+  const hit = (more = 0) => { if ((k === 'strike' || k === 'inspect') && !at.length) return 'They came for places that weren\'t open, and went away again.'; if (at.length) struck(w); const t = land(c, s, m.o, k, at); (w.player.marks ??= {})[mark(s.id, k)] = w.day; if (more) for (const v of at) v.closedUntil = v.closedUntil! + more; log(w, `${called(s, h)} came at you${by ? `, for ${by.name}` : ''}.`, s.id); return t; };
+  if (key === 'friend') { const f = friendFor(w, m, s); if (!f) return hit(); warm(w, f.s, -10); log(w, `${called(f.s, f.h)} stopped ${called(s, h)} for you.`, f.s.id); return told(c, 'friend',
+    `${called(f.s, f.h)} had a word. It was four words, and ${he(f.h)} told you what they were. Nothing is going to happen${by ? `, and ${by.name} have paid for it` : ''}.`,
+    `${called(f.s, f.h)} took ${called(s, h)} to lunch, and let ${h.sex === 'f' ? 'her' : 'him'} order, and then talked about you. It has been called off.${by ? ` ${cap(by.name)} haven't had their money back.` : ''}`,
+    `${called(f.s, f.h)} made one telephone call with you in the room. ${He(f.h)} said your name, and then ${he(f.h)} said “I know,” and then ${he(f.h)} listened for a time. It's off.${by ? ` ${cap(by.name)} will hear about it from somebody.` : ''}`,
+  ); }
+  if (key === 'pay') { const n = offP(w, s); if (short(w, n)) return hit(); spend(w, n, `${nm(h)}, to be ill for a week`); warm(w, s, 5); (w.player.marks ??= {})[mark(s.id, 'ill')] = w.day; return told(c, 'pay',
+    `${called(s, h)} has a chill, and has gone to bed with ${money(n)} and a hot brick.${by ? ` ${cap(by.name)} have sent grapes.` : ''}`,
+    `It's ${his(h)} back, says ${called(s, h)}. ${He(h)} can't sit and ${he(h)} can't stand, and nothing can be done about anything until ${he(h)} can. ${money(n)} turns out to be very good for a back.${by ? ` ${cap(by.name)} have offered to send a man round to look at it.` : ''}`,
+    `${called(s, h)} took the ${money(n)} and went to the country for a week, to stay with a cousin. The cousin was surprised.${by ? ` ${cap(by.name)} have been asking which cousin.` : ''}`,
+    `“I can feel it coming on,” said ${called(s, h)}, and put the ${money(n)} away. By Monday ${he(h)} had lost ${his(h)} voice altogether.${by ? ` ${cap(by.name)} had paid for the voice.` : ''}`,
+  ); }
   if (key === 'lean') {
-    if (rng.chance(leanP(m, h))) { warm(w, s, -4); return fill(h, `You found {him} at breakfast. You asked after the family, by name, and helped yourself to toast. {He} thinks now that it was all a misunderstanding.`); }
+    if (rng.chance(leanP(m, h))) { warm(w, s, -4); return fill(h, told(c, 'lean',
+      `You found {him} at breakfast. You asked after the family, by name, and helped yourself to toast. {He} thinks now that it was all a misunderstanding.`,
+      `You waited for {him} at the bottom of {his} stairs and walked up with {him}, and didn't say a thing until the third floor. {He} had thought of all of it by then. It's been called off.`,
+      `You admired the photograph on {his} desk, and asked which school it was. {He} turned it face down. There has been some mistake about the date, {he} says, and it won't be this year.`,
+      `{He} talked for ten minutes about the public, and you let {him}. Then you asked {him} to come to the window. There were two men leaning on {his} car, and they waved. {He} says that it can wait.`,
+    )); }
     warm(w, s, -10); addOutfitHeat(m.o, 3);
-    return `${He(h)} didn't frighten. ${He(h)} asked you to repeat it for the stenographer. ${hit(12)}`;
+    return `${fill(h, told(c, 'unmoved',
+      `{He} didn't frighten. {He} asked you to repeat it for the stenographer.`,
+      `{He} laughed, and called somebody in from the next room, and asked you to say it again just as you'd said it.`,
+      `{He} heard you to the end, and wrote it all down, and had you look it over for the spelling.`,
+    ))} ${hit(12)}`;
   }
-  if (key === 'back' && by) { const t = answer(w, m, by); const mineOut = hit(); if (t) { land(c, t.s, by, t.k, t.at); warm(w, t.s, -6); (by.grudges ??= {})[m.o.id] = (by.grudges[m.o.id] ?? 0) + 8; return `${mineOut} And ${called(t.s, t.h)} did the same for them, the next morning. ${cap(by.name)} thought that you wouldn't.`; } return mineOut; }
+  if (key === 'back' && by) { const t = answer(w, m, by); const mineOut = hit(); if (t) { land(c, t.s, by, t.k, t.at); warm(w, t.s, -6); (by.grudges ??= {})[m.o.id] = (by.grudges[m.o.id] ?? 0) + 8; return `${mineOut} ${told(c, 'back',
+    `And ${called(t.s, t.h)} did the same for them, the next morning. ${cap(by.name)} thought that you wouldn't.`,
+    `${cap(by.name)} had theirs on the Thursday, from ${called(t.s, t.h)}. They'd been having a party.`,
+  )}`; } return mineOut; }
   return hit();
 }
 

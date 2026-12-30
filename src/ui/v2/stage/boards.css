@@ -1,0 +1,48 @@
+/* What is played on in the set of a job (Plays.tsx): the rooms, the road, the lorry, the doors. */
+.stb-set { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.stb-view { position: relative; flex: 1; min-height: 0; }
+.stb-dials { flex: none; display: grid; gap: var(--s3); padding: var(--s4) var(--s6); background: var(--pic-soot); border-top: 1px solid var(--rule); font: 500 var(--f3)/1.2 var(--cond); color: var(--ink-2); }
+.stb-dials .stg-bar { max-width: none; flex: none; display: grid; grid-template-columns: 130px minmax(0, 1fr) 190px; }
+.stb-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* the rooms of a place, and whoever is in them */
+.stb-rooms { position: absolute; inset: 5% 5%; display: grid; grid-template: repeat(var(--rows), minmax(0, 1fr)) / repeat(var(--cols), minmax(0, 1fr)); }
+.stb-room { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); margin: 0 -3px -3px 0; padding: var(--s4); border: 3px solid var(--pic-stone); background: var(--pic-coal); color: var(--ink-2); font: 500 var(--f3)/1.15 var(--cond); text-align: left; }
+.stb-room .n { font-size: var(--f5); color: var(--ink); overflow-wrap: anywhere; }
+.stb-room.dark { background: repeating-linear-gradient(135deg, var(--pic-soot) 0 7px, var(--pic-coal) 7px 8px); } .stb-room.dark .n { color: var(--ink-2); font-size: var(--f7); }
+.stb-room.near { background-color: var(--pic-shadow); } .stb-room.near:hover, .stb-room.near:focus-visible { background-color: var(--pic-line); outline: 2px solid var(--brass); outline-offset: -5px; }
+.stb-room.here { background: var(--pic-wood); } .stb-room:disabled { opacity: 1; cursor: default; }
+.stb-room.near .n { text-decoration: underline dotted; text-underline-offset: 4px; }
+.stb-room .want { color: var(--brass); } .stb-room .snag { color: var(--blood); } .stb-room .snag.off { color: var(--ink-3); text-decoration: line-through; } .stb-room.near .snag { color: var(--ink); border-left: var(--edge) solid var(--blood); padding-left: var(--s2); }
+.stb-room .p { color: var(--ink); }
+.stb-room .in { margin-top: auto; display: flex; align-items: flex-end; gap: var(--s1); } .stb-room .hat { width: 19px; height: 40px; fill: var(--pic-cloth); } .stb-room .hat.you { fill: var(--pic-lamp); }
+.stb-room .him { display: flex; align-items: flex-end; gap: var(--s2); margin-left: var(--s4); color: var(--ink); } .stb-room .him .hat { fill: var(--pic-hot); }
+.stb-door { position: absolute; z-index: 1; background: var(--pic-lamp); } .stb-door.r { left: 100%; top: calc(50% - 17px); width: 5px; height: 34px; margin-left: -1px; } .stb-door.d { top: 100%; left: calc(50% - 17px); width: 34px; height: 5px; margin-top: -1px; }
+
+/* the lorry, the road and the boat */
+.stb-art .line { fill: none; stroke: var(--pic-line); stroke-width: 3; } .stb-art .tar { fill: var(--pic-black); } .stb-art .hill { fill: var(--pic-coal); } .stb-art .night { fill: var(--pic-dusk); } .stb-art .moon { fill: var(--pic-cloth); }
+.stb-art .sea { fill: var(--pic-soot); } .stb-art .wave { fill: none; stroke: var(--pic-line); stroke-width: 2; } .stb-art .dash { stroke: var(--pic-shadow); stroke-width: 4; stroke-dasharray: 34 28; }
+.stb-art .body { fill: var(--pic-stone); } .stb-art .green { fill: var(--pic-green); } .stb-art .black { fill: var(--pic-black); stroke: var(--pic-line); stroke-width: 2; } .stb-art .red { fill: var(--pic-red); } .stb-art .grey { fill: var(--pic-stone); }
+.stb-art .unseen { fill: none; stroke: var(--pic-ash); stroke-width: 2.5; stroke-dasharray: 7 6; }
+.stb-art .canvas { fill: var(--pic-sand); } .stb-art .boards { fill: var(--pic-brick); } .stb-art .ink { fill: none; stroke: var(--pic-soot); stroke-width: 2.5; } .stb-art .fill { fill: var(--pic-soot); }
+.stb-art .glass { fill: var(--pic-shadow); } .stb-art .head { fill: var(--pic-cloth); } .stb-art .tyre { fill: var(--pic-black); stroke: var(--pic-stone); stroke-width: 4; }
+.stb-art .lit { fill: var(--pic-white); } .stb-art .amber { fill: var(--pic-lamp); } .stb-art .out { fill: var(--pic-line); } .stb-art .beam { fill: var(--pic-glow); opacity: .13; }
+.stb-art .go { transition: transform .8s var(--ease); } .stb-art .stop { fill: var(--pic-soot); stroke: var(--pic-stone); stroke-width: 3; } .stb-art .stop.gone { fill: var(--pic-stone); } .stb-art .stop.on { fill: var(--pic-lamp); stroke: var(--pic-lamp); }
+
+/* the doors, and who stands at each */
+.stb-posts { position: absolute; inset: 0; background: linear-gradient(var(--pic-coal) 88%, var(--pic-shadow) 88% 88.6%, var(--pic-soot) 88.6%); display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0 var(--s4); padding: 0 var(--s5); }
+.stb-post { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0; border: 0; background: none; color: var(--ink); font: 500 var(--f3)/1.2 var(--cond); text-align: center; }
+.stb-post h4 { margin: var(--s5) 0 0; font: 600 var(--f6)/1.15 var(--serif); } .stb-post .st { min-height: 38px; color: var(--ink-2); } .stb-post.coming .st { color: var(--blood); }
+.stb-post .leaf { flex: 0 1 auto; min-height: 0; width: 100%; max-width: 300px; margin-top: var(--s3); } .stb-post .leaf .frame { fill: var(--pic-line); } .stb-post .leaf .wood { fill: var(--pic-wood); } .stb-post .leaf .in { fill: none; stroke: var(--pic-soot); stroke-width: 2; } .stb-post .leaf .dark { fill: var(--pic-black); }
+.stb-post .leaf .gap { fill: var(--pic-black); } .stb-post.coming .leaf .gap { fill: var(--pic-lamp); }
+.stb-men { position: relative; flex: none; width: 100%; min-height: 196px; margin-top: -90px; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: var(--s2); padding-bottom: var(--s4); }
+.stb-man { width: 112px; padding: 0 0 var(--s2); border: 0; border-bottom: var(--edge) solid transparent; background: none; color: var(--ink); font: 500 var(--f2)/1.15 var(--cond); text-align: center; }
+.stb-man svg.portrait { background: none; } .stb-man svg.portrait > path:nth-of-type(-n + 2) { display: none; } .stb-man svg.portrait { display: block; width: 100%; height: auto; } .stb-man b { display: block; background: var(--pic-soot); font-size: var(--f4); font-weight: 600; } .stb-man .tr { position: relative; display: block; height: var(--bar); margin: var(--s1) 0; background: var(--paper-3); } .stb-man .tr i { position: absolute; inset: 0 auto 0 0; background: var(--ink-2); } .stb-man .tr.low i { background: var(--blood); } .stb-man small { font-size: var(--f2); color: var(--ink-2); }
+.stb-man:hover b { color: var(--brass); } .stb-man.on { border-bottom-color: var(--brass); } .stb-man.on b { color: var(--brass); }
+.stb-send { position: absolute; z-index: 1; left: 50%; bottom: 210px; translate: -50% 0; white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .stb-dials { padding: var(--s2) var(--s4); gap: var(--s2); font-size: var(--f2); } .stb-dials .stg-bar { grid-template-columns: 78px minmax(0, 1fr) 132px; gap: var(--s3); }
+  .stb-rooms { inset: var(--s3); } .stb-room { padding: var(--s2) var(--s2); font-size: var(--f2); line-height: 1.02; gap: 0; } .stb-room .n { font-size: var(--f2); font-weight: 600; } .stb-room .hat { width: 11px; height: 23px; } .stb-room.dark .n { font-size: var(--f5); }
+  .stb-posts { padding: 0 var(--s2); gap: 0 var(--s2); } .stb-post h4 { margin-top: var(--s2); font-size: var(--f4); } .stb-post .st { min-height: 32px; font-size: var(--f2); line-height: 1.1; } .stb-man { width: 56px; } .stb-send { bottom: 122px; white-space: normal; padding: var(--s2); } .stb-men { min-height: 112px; margin-top: -40px; padding-bottom: var(--s1); }
+}

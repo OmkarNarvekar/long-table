@@ -1,93 +1,95 @@
+// The Board: everybody who matters, pinned up, and the strings between them. His friends on one side, his enemies on the other, his house
+// in the middle, and along the bottom the dead, turned to the wall. It is a tab of The Threads, and a page of its own in the first edition.
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { GoneView, ThreadsView } from '../../sim/threads/view';
 import type { BoardView } from '../../sim/viewtypes';
-import { Hover, Loading, Portrait, T, useNav } from '../components';
+import { Loading, T, typo } from '../components';
+import { Nothing, PageHead, Section } from '../kit';
+import { Face, Name } from '../people';
 import { useQuery } from '../hooks';
 
-const W = 1000, H = 720;
-const STYLE: Record<string, { stroke: string; width: number; dash?: string; label: string }> = {
-  nemesis: { stroke: 'var(--blood)', width: 3.4, label: 'Nemesis' },
-  rival: { stroke: 'var(--blood)', width: 2.2, label: 'Rival' },
-  grudge: { stroke: 'var(--blood)', width: 1.2, dash: '5 4', label: 'Grudge' },
-  feud: { stroke: 'var(--blood)', width: 2.4, dash: '1 5', label: 'Blood feud' },
-  bond: { stroke: 'var(--ink-2)', width: 1.4, label: 'Close' },
-  debt: { stroke: 'var(--law)', width: 1.4, dash: '7 4', label: 'Owes a favour' },
-  kin: { stroke: 'var(--rule-2)', width: 1, label: 'Family' },
-};
+type Edge = BoardView['edges'][number];
+type Node = BoardView['nodes'][number];
+interface Line { e: Edge; d: string }
+const TIGHT: Record<Edge['kind'], number> = { nemesis: 6, feud: 8, rival: 14, grudge: 34, bond: 30, debt: 46, kin: 40 };
+const ORDER: Edge['kind'][] = ['nemesis', 'feud', 'rival', 'grudge', 'debt', 'bond', 'kin'];
+/** One string for each pair and kind, whichever of them it was written from. */
+const strings = (edges: Edge[]) => { const seen = new Set<string>(); return edges.filter((e) => { const k = `${Math.min(e.a, e.b)}-${Math.max(e.a, e.b)}-${e.kind}${e.kind === 'debt' ? e.label : ''}`; return !seen.has(k) && !!seen.add(k); }); };
 
-export function BoardScreen({ id }: { id?: number }) {
-  const nav = useNav();
-  const b = useQuery<BoardView>({ q: 'board', id });
+export function Wall({ gone }: { gone: GoneView[] }) {
+  const b = useQuery<BoardView>({ q: 'board' });
+  const box = useRef<HTMLDivElement>(null), [lines, setLines] = useState<Line[]>([]), [size, setSize] = useState({ w: 0, h: 0 });
+  const [picked, setPicked] = useState<number>(), [over, setOver] = useState<number>();
+  const edges = useMemo(() => strings(b?.edges ?? []), [b]);
+  const draw = useCallback(() => {
+    const el = box.current; if (!el) return;
+    const at = el.getBoundingClientRect(), pin = new Map<number, { x: number; y: number }>();
+    el.querySelectorAll<HTMLElement>('[data-who]').forEach((x) => { const r = (x.querySelector('.pic') ?? x).getBoundingClientRect(); pin.set(Number(x.dataset.who), { x: r.left - at.left + r.width / 2, y: r.top - at.top }); });
+    setSize({ w: at.width, h: at.height });
+    setLines(edges.flatMap((e) => { const p = pin.get(e.a), q = pin.get(e.b); if (!p || !q) return []; const long = Math.hypot(p.x - q.x, p.y - q.y); return [{ e, d: `M${p.x} ${p.y} Q${(p.x + q.x) / 2} ${(p.y + q.y) / 2 + TIGHT[e.kind] * Math.min(1.6, long / 240)} ${q.x} ${q.y}` }]; }));
+  }, [edges]);
+  useLayoutEffect(() => { draw(); const el = box.current; if (!el) return; const o = new ResizeObserver(draw); o.observe(el); return () => o.disconnect(); }, [draw]);
   if (!b) return <Loading what="Pinning up the photographs" />;
-  // lay the faces out in rings around the centre
-  const pos = new Map<number, { x: number; y: number }>();
-  const rings = [0, 1, 2].map((r) => b.nodes.filter((n) => n.ring === r));
-  const cx = W / 2, cy = H / 2 + 10;
-  rings.forEach((list, r) => {
-    const rx = r === 0 ? 0 : r === 1 ? 190 : 410;
-    const ry = r === 0 ? 0 : r === 1 ? 140 : 280;
-    list.forEach((n, i) => {
-      const a = (i / Math.max(1, list.length)) * Math.PI * 2 - Math.PI / 2 + (r === 2 ? Math.PI / list.length : 0);
-      pos.set(n.ref.id, { x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry });
-    });
-  });
-  const curve = (a: { x: number; y: number }, c: { x: number; y: number }, bend: number) => {
-    const mx = (a.x + c.x) / 2, my = (a.y + c.y) / 2 + bend;
-    return `M ${a.x} ${a.y} Q ${mx} ${my} ${c.x} ${c.y}`;
-  };
-  const seen = new Set<string>();
-  return (
-    <div>
-      <h1>The Board</h1>
-      <p className="ink2">The investigator's wall, seen from the other side: your family, the people who matter to it, and the threads between them, as far as your sources can see. Hover a thread to read it; click a face to open the file.</p>
-      <div className="board-wrap">
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Relationship board">
-          <rect width={W} height={H} fill="url(#ht-ground)" opacity=".5" />
-          {b.edges.map((e, i) => {
-            const a = pos.get(e.a), c = pos.get(e.b);
-            if (!a || !c) return null;
-            const key = `${Math.min(e.a, e.b)}-${Math.max(e.a, e.b)}-${e.kind}`;
-            if (seen.has(key) && e.kind !== 'debt') return null;
-            seen.add(key);
-            const st = STYLE[e.kind];
-            return (
-              <Hover as="g" key={i} tip={<><h5>{st.label}</h5><div className="small">{label(b, e)}</div></>}>
-                <path d={curve(a, c, e.kind === 'debt' ? 30 : 14)} fill="none" stroke={st.stroke} strokeWidth={st.width} strokeDasharray={st.dash} opacity={e.kind === 'kin' ? 0.7 : 0.9} />
-                <path d={curve(a, c, e.kind === 'debt' ? 30 : 14)} fill="none" stroke="transparent" strokeWidth={12} />
-              </Hover>
-            );
-          })}
-          {b.nodes.map((n) => {
-            const p = pos.get(n.ref.id)!;
-            const s = n.ring === 0 ? 92 : n.ring === 1 ? 62 : 56;
-            const h = s * 1.2;
-            return (
-              <g key={n.ref.id} style={{ cursor: 'pointer' }} onClick={() => nav.go('dossier', n.ref.id)}>
-                <rect x={p.x - s / 2 - 4} y={p.y - h / 2 - 4} width={s + 8} height={h + 30} fill="var(--card)" stroke="var(--rule-2)" />
-                <Portrait p={n.ref} size={s} x={p.x - s / 2} y={p.y - h / 2} />
-                <circle cx={p.x} cy={p.y - h / 2 - 4} r={4} fill={n.group === 'enemy' ? 'var(--blood)' : n.group === 'you' ? 'var(--ink)' : 'var(--ink-3)'} />
-                <text x={p.x} y={p.y + h / 2 + 13} textAnchor="middle" fontFamily="var(--cond)" fontSize={n.ring === 0 ? 15 : 12.5} fontWeight={600} fill="var(--ink)">{n.ref.first} {n.ref.last}</text>
-                <text x={p.x} y={p.y + h / 2 + 24} textAnchor="middle" fontFamily="var(--serif)" fontStyle="italic" fontSize={10.5} fill="var(--ink-3)">{n.ref.kin ?? n.ref.house}</text>
-              </g>
-            );
-          })}
-        </svg>
-      </div>
-      <div className="board-legend">
-        {Object.entries(STYLE).map(([k, s]) => <span key={k}><i style={{ borderTopColor: s.stroke, borderTopStyle: s.dash ? 'dashed' : 'solid', borderTopWidth: Math.max(1, s.width) }} />{k === 'nemesis' ? <T k="nemesis">{s.label}</T> : k === 'feud' ? <T k="feud">{s.label}</T> : s.label}</span>)}
-      </div>
+  const me = b.nodes.find((n) => n.ref.id === b.centre), one = (g: string) => b.nodes.filter((n) => n.group === g);
+  const focus = picked ?? b.centre, lit = over ?? picked, who = (id: number) => b.nodes.find((n) => n.ref.id === id)?.ref;
+  const said = edges.filter((e) => (e.a === focus || e.b === focus) && (e.kind !== 'kin' || focus !== b.centre)).sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
+  const pinned = (n: Node) => (
+    <div key={n.ref.id} data-who={n.ref.id} className="pin" onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOver(n.ref.id); }} onPointerLeave={() => setOver(undefined)}>
+      <Face p={n.ref} name={n.ref.id === b.centre ? 'You' : 'first'} note={n.ref.id === b.centre ? undefined : n.ref.kin ?? (n.group === 'family' ? undefined : n.ref.last)} size={n.ref.id === b.centre ? 'l' : 'm'} on={focus === n.ref.id} onPick={() => setPicked(picked === n.ref.id ? undefined : n.ref.id)} />
     </div>
+  );
+  const f = who(focus);
+  return (
+    <>
+      <div className="pe-wall" ref={box}>
+        <svg className="strings" width={size.w} height={size.h} aria-hidden="true">
+          {lines.map(({ e, d }, i) => <path key={i} d={d} className={`${e.kind}${lit !== undefined ? (e.a === lit || e.b === lit ? ' lit-up' : ' back') : ''}`} />)}
+        </svg>
+        <div className="with" role="group" aria-label="With you">{one('friend').map(pinned)}</div>
+        <div className="own" role="group" aria-label="Your house">{me && pinned(me)}{one('family').map(pinned)}</div>
+        <div className="against" role="group" aria-label="Against you">{one('enemy').map(pinned)}</div>
+      </div>
+      {f && (
+        <div className="pe-said" aria-live="polite">
+          <h3>{focus === b.centre ? 'You' : <Name p={f} quiet />}</h3>
+          <div>
+            {said.length === 0 && <Nothing>{focus === b.centre ? 'Nobody has a string on you that you know of.' : `No string on ${f.sex === 'f' ? 'her' : 'him'} that you know of.`}</Nothing>}
+            {said.map((e, i) => <p key={i}><Say e={e} me={b.centre} who={who} /></p>)}
+          </div>
+        </div>
+      )}
+      {gone.length > 0 && (
+        <Section title="Turned to the wall">
+          <div className="pe-gone">{gone.map((g) => (
+            <div key={g.who.id} className={g.as}>
+              <svg viewBox="0 0 20 34" aria-hidden="true"><path d={g.who.id % 2 ? 'M10 34 Q12 20 5 4' : 'M10 34 Q7 18 14 9'} /></svg>
+              <Face p={g.who} turned name note={g.who.kin ?? (g.as === 'enemy' ? 'an enemy' : 'a friend')} />
+            </div>
+          ))}</div>
+        </Section>
+      )}
+    </>
   );
 }
 
-function label(b: BoardView, e: BoardView['edges'][number]) {
-  const a = b.nodes.find((n) => n.ref.id === e.a)?.ref, c = b.nodes.find((n) => n.ref.id === e.b)?.ref;
-  const an = a ? `${a.first} ${a.last}` : 'Someone', cn = c ? `${c.first} ${c.last}` : 'someone';
+/** A string, read out. */
+function Say({ e, me, who }: { e: Edge; me: number; who: (id: number) => Node['ref'] | undefined }) {
+  const a = who(e.a), c = who(e.b); if (!a || !c) return null;
+  const mine = e.a === me, yours = e.b === me, A = mine ? 'You' : <Name p={a} quiet />, C = yours ? 'you' : <Name p={c} quiet />;
+  const s = (you: string, he: string) => (mine ? you : he);
   switch (e.kind) {
-    case 'nemesis': return `${an} has sworn vengeance on ${cn}.`;
-    case 'rival': return `${an} counts ${cn} a rival. Hatred ${Math.round(e.weight)}.`;
-    case 'grudge': return `${an} holds a grudge against ${cn}.`;
-    case 'feud': return `Blood between the houses, ${e.label}.`;
-    case 'bond': return `${an} and ${cn} are close.`;
-    case 'debt': return `${an} owes ${cn}: ${e.label}.`;
-    case 'kin': return `${cn} is your ${e.label ?? 'kin'}.`;
+    case 'nemesis': return <>{A} {s('have', 'has')} <T k="nemesis">sworn</T> to finish {C}.</>;
+    case 'rival': return <>{A} {s('hate', 'hates')} {C}, and people know it.</>;
+    case 'grudge': return <>{A} {s('hold', 'holds')} something against {C}.</>;
+    case 'feud': return <>There’s <T k="feud">{typo(e.label ?? 'blood')}</T> between {mine || yours ? 'your house and the house of ' : 'the houses of '}{mine ? C : A}{!mine && !yours && <> and {C}</>}.</>;
+    case 'bond': return yours ? <>You and {A} are close.</> : <>{A} and {C} are close.</>;
+    case 'debt': return <>{A} {s('owe', 'owes')} {C}: {typo(e.label ?? '')}.</>;
+    case 'kin': return <>{yours ? A : <Name p={c} quiet />} is your {e.label ?? 'own blood'}.</>;
   }
+}
+
+/** The page of its own that the first edition has. */
+export function BoardScreen(_: { id?: number }) {
+  const v = useQuery<ThreadsView>({ q: 'threads' });
+  return <><PageHead line="Everybody who matters to you, and who’d be glad if you didn’t." /><Wall gone={v?.gone ?? []} /></>;
 }

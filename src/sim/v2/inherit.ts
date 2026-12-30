@@ -8,6 +8,7 @@ import { Live, type LiveDef } from '../cards/live';
 import type { Stage } from '../cards/stage';
 import { heirsOpen, heirState, namedHeir, readiness } from '../heirs';
 import { splitOutfit } from '../family';
+import { playerHeir } from '../life';
 import { jail } from '../prison';
 import { seatsOf } from '../seats';
 import { He, he, him, his, nm } from '../text';
@@ -97,7 +98,7 @@ function weekly(c: Ctx) {
   if (isAlive(p)) snap(w);
   const d = v2(w).days; if (!d || d.done || !isAlive(p) || age(w, p) < 14 || !director.clear(w)) return;
   if (d.next <= w.day && d.stage < STAGES.length) { cast(c, d); const st = STAGES[d.stage++], n = Math.floor(rng.next() * st.scenes.length); d.next = STAGES[d.stage] ? Math.max(w.day + 9, d.since + STAGES[d.stage].day) : d.until; raise(c, 'v2_days', { st: d.stage - 1, n }); return; }
-  if (d.stage >= STAGES.length && w.day >= d.until) { if (d.signs >= 3 || w.day - d.since > 700) { d.done = true; const o = mine(w); known(w, o, 8 + (100 - d.lost) / 8, 6); note(w, `People have stopped saying whose child ${nm(p)} is.`, [p], 2, true, `${nm(p)} has a name of ${his(p)} own`); storyLine(w, 'They use your own name now.'); tell(c, 'Your own name', words(w, rng.pick(NAMED), d)); } else { d.until = w.day + 90; d.signs++; tell(c, 'A hundred days', words(w, NOT_YET, d)); } }
+  if (d.stage >= STAGES.length && w.day >= d.until) { if (d.signs >= 3 || w.day - d.since > 700) { d.done = true; const o = mine(w); known(w, o, 8 + (100 - d.lost) / 8, 6); note(w, `People have stopped saying whose child ${nm(p)} is.`, [p], 2, true, `${nm(p)} has a name of ${his(p)} own`); storyLine(w, 'They use your own name now.'); tell(c, 'Your own name', words(w, rng.pick(NAMED), d)); } else { const n = w.day - d.since; d.until = w.day + 90; d.signs++; const [head, text] = NOT_YET[n < 170 ? 0 : n < 260 ? 1 : 2]; tell(c, words(w, head, d), words(w, text, d)); } }
 }
 /** The one who handed it on, and who still looks in. */
 export const OLD_MAN_CALLS = new Caller('the old man, who still looks in', {
@@ -138,7 +139,9 @@ function wire() {
 
 /** The one who comes after: the named heir, or in a small outfit the second. */
 const next = (z: Z): Person | undefined => namedHeir(z.w) ?? ((v2(z.w).was?.tier ?? 4) >= 3 ? P(z.w, v2(z.w).small?.second) : undefined);
-const need = (z: Z) => { const h = next(z); return !h || !isAlive(h) ? 'You have not said who comes after you.' : isInside(z.w, h) ? `${He(h)} is locked up.` : undefined; };
+/** Who it would be tonight: whoever has been named, or whoever the rules would choose. The House says the same (kinview.ts). */
+const tonight = (z: Z): Person | undefined => namedHeir(z.w) ?? playerHeir(z.w, z.me);
+const need = (z: Z) => { const h = next(z); return !h || !isAlive(h) ? 'Say who comes after you first.' : isInside(z.w, h) ? `${He(h)} is locked up.` : undefined; };
 const untold = (z: Z) => z.w.favours.filter((f) => f.status === 'open' && f.creditor === z.me.id && !owed(z.w).told.includes(f.id) && isAlive(z.w.people[f.debtor]));
 /** Hand it over without a funeral. */
 function handOver(z: Z, how: 'down' | 'gone'): string {
@@ -160,12 +163,12 @@ acts('ih', {
 const deedOdds = (z: Z) => { const h = next(z); return h ? lim(0.28 + (skill(h, 'nerve') + skill(h, 'cunning')) / 60 + readiness(z.w, h) / 400, 0.1, 0.92) : 0; };
 
 export function heirsView(z: Z) {
-  const { w } = z, h = next(z), od = owed(w), d = z.v.days, o = z.o, k = o && KINDS[orgOf(w, o).kind], st = heirState(w);
+  const { w } = z, h = tonight(z), od = owed(w), d = z.v.days, o = z.o, k = o && KINDS[orgOf(w, o).kind], st = heirState(w);
   return {
     who: h?.id, named: !!st.id, ready: h ? readiness(w, h) : 0, open: heirsOpen(w).slice(0, 8).map((p) => p.id), next: nextOnes(w, z.me).map((p) => p.id),
     piles: [
       { label: 'Yours', line: 'The cash, the house, the clean businesses.', how: 'It goes straight to them.', n: $(z.me.wealth) },
-      { label: 'Owed to you', line: 'Favours and debts.', how: 'Only what you have told them about.', n: `${od.told.length} told, ${untold(z).length} not` },
+      { label: 'Owed to you', line: 'Favours and debts.', how: 'Only what you have told them about.', n: od.told.length + untold(z).length ? `${od.told.length} told, ${untold(z).length} not` : 'Nothing yet' },
       { label: 'Lent to you', line: o ? `${cap(o.name)}: ${members(w, o).length} people and ${venuesOf(w, o).length} doors.` : 'Your corner, and your name.', how: 'Everybody decides again.', n: k?.passes.how ?? 'Whoever was there' } ],
     kind: k ? { label: k.label, how: k.passes.how, line: k.passes.line } : undefined, prep: { told: od.told.length, met: od.met.length, deeds: od.deeds },
     acts: offers(z, 0, 'ih.tell', 'ih.intro', 'ih.deed', 'ih.down', 'ih.cell', 'ih.vanish'),

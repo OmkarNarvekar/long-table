@@ -132,6 +132,7 @@ export function commissionYearly(c: Ctx) {
   const outside = liveOutfits(w).filter((o) => !cm.seats.includes(o.id) && (o.kind === 'family' || o.kind === 'syndicate')).sort((a, b) => outfitStrength(w, b) - outfitStrength(w, a))[0];
   const weakest = cm.seats.map((id) => w.outfits[id]).sort((a, b) => outfitStrength(w, a) - outfitStrength(w, b))[0];
   if (outside && (cm.seats.length < 5 || (weakest && outfitStrength(w, outside) > outfitStrength(w, weakest) * 1.3))) motions.push({ kind: 'seat', text: `give ${outside.name} a chair`, about: outside.boss, outfit: outside.id });
+  let nth = 0;
   for (const m of motions.slice(0, 3)) {
     const ayes: number[] = [], nays: number[] = [];
     let playerSeat = false;
@@ -142,7 +143,7 @@ export function commissionYearly(c: Ctx) {
       if (boss.id === w.player.charId && !w.player.auto) { playerSeat = true; continue; }
       (prefer(c, m, o, boss) + rules.sway(w, m, o) > 0 ? ayes : nays).push(id);
     }
-    if (playerSeat) raise(c, 'commission_vote', { motion: JSON.stringify(m), ayes: JSON.stringify(ayes), nays: JSON.stringify(nays) });
+    if (playerSeat) raise(c, 'commission_vote', { motion: JSON.stringify(m), ayes: JSON.stringify(ayes), nays: JSON.stringify(nays), nth: nth++ });
     else settle(c, m, { day: w.day, motion: m.text, ayes, nays, passed: ayes.length > nays.length, about: m.about });
   }
   if (cm.votes.length > 60) cm.votes.splice(0, cm.votes.length - 60);

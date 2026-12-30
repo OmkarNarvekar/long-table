@@ -1,10 +1,11 @@
 // The Morning Paper: the column down the right of the screen, and on a small one the sheet behind the button in the masthead. What
 // goes on it, and in how many words, is decided in sim/paper/. This sets it in type and holds it still while it is being read.
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as Key, type PointerEvent as Pointer, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Cap, numberWord } from '../sim/text';
 import type { PaperItem, PaperMore, PaperPage, PaperPart, PaperRun, PaperView, Summary } from '../sim/viewtypes';
 import { sim } from './client';
-import { Fold, Hover, Named, Sheet, typo, useNav, Worded, type Screen } from './components';
+import { Fold, Hover, Named, typo, useNav, Worded, type Screen } from './components';
 
 /** Under this many pixels there is no column for it, and it goes behind a button. The same number is in styles.css. */
 const NARROW = '(max-width: 1180px)';
@@ -232,14 +233,13 @@ export function PaperSheet({ children, shut, covered }: { children: ReactNode; s
     window.addEventListener('keydown', esc, true);
     return () => { window.removeEventListener('keydown', esc, true); document.body.classList.remove('paper-open'); was?.focus?.({ preventScroll: true }); };
   }, [shut]);
-  return (
-    <Sheet>
+  return createPortal(
       <div className="paper-veil" inert={covered || undefined} onClick={(e) => { if (e.target === e.currentTarget) shut(); }}>
         <aside className="paper" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label="The Morning Paper">
           <div className="paper-bar"><button type="button" className="btn" onClick={shut}>Close</button></div>
           {children}
         </aside>
-      </div>
-    </Sheet>
+      </div>,
+    document.getElementById('sheets') ?? document.body,
   );
 }

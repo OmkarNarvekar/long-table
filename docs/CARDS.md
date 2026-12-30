@@ -36,6 +36,17 @@ const letter = brought({ stamp: 'THE FAMILY', art: 'table' });      // raised by
 - The card's odd points are said on the card: `settled: (s) => ({ said })` when it may be over before he answers, `dated: false` for one with no date in front, and `art` can be a function of the stage.
 - For a letter with one odd step, extend `SceneCard` in your file and override that step (`answers(s)`, `title`, `text`, `decide`).
 
+## Not saying it twice
+
+A letter that can come more than once needs more than one way of being told, and so do its endings. `npm run check:repeats` (20 seconds) plays six lives of the second edition and fails when more than 3 letters in 100, or 8 endings in 100, come back in words he had read in the two years before, or when one kind keeps doing it. `npx tsx src/headless/repeats.ts <seed> <years> <path> show:<kind>` prints every letter of a kind, with what he had read before in ‹brackets›.
+
+- **Words and endings.** Give `words` and `ends` a list, with a condition on any line that is only sometimes true. The card takes the one he has waited longest for (`anew`, `src/sim/again.ts`), and remembers a line by what it says, so lines can be added or moved.
+- **Anything else that is said** uses `anew(c, key, list)`. If the names are already in the lines, every one looks new: choose by its place instead (`another` in `src/sim/v2/kit.ts`).
+- **A turn of a thread** uses `vary(t, salt, list)` (`threads/kit.ts`), which goes round the list each time a turn of that kind comes to him.
+- **How it is brought** can be a part of its own, when what comes afterwards depends on it: `peace_offered` (`cards/blood/quarrels.ts`) has a list of bearers, each with the words, when it can be so and who carries the answer back.
+- **Rest it.** Something that has just been asked should not be asked again next month by somebody else. `rested` and `rest` (`src/sim/v2/kit.ts`) keep the day that a kind was last brought. A letter with six tellings and a year between them is better than one with thirty that comes monthly.
+- **Say what has changed.** The best second letter is not the first one in other words. It says what has happened since.
+
 ## Told cards
 
 `cards/told.ts`. `new Told(id, { ...a card, title, words })`, where `title` and `words` are functions of the stage. `faces` says what an answer reads when its label has to be worked out too. Use one when the words go by more than a bracket can ask: a list of who came, the state of a war. Everything else about it, the endings included, is written down as on any card.
@@ -62,4 +73,5 @@ Its letters are in `src/sim/v2/letters/`, a file for each mechanic and a line in
 ## Checks
 
 - `npx tsc -p .` and `npx tsx src/headless/cards.ts 4242 8 st_a,st_b` for your own (names, or the starts of names, with commas). It is about a minute. Every FAIL is a fault in the card. "Never found anybody to happen to" means the cast is too narrow, unless it needs something rare. Lines under "not read this time" are worth a look.
+- `npm run check:repeats` if it can come more than once.
 - `npm run check:letters` once at the end, in the background.

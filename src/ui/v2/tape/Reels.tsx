@@ -1,142 +1,156 @@
 // The room behind the microphone: a table on a Thursday, the evenings that are put on for whoever is listening, the reel played in court, and
 // the pages that somebody gives him on a bench. The wall is the same one all the way through, and so is the picture on it.
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { tapeView } from '../../../sim/v2/tape/view';
 import type { Page } from '../../../sim/v2/named';
-import { sim } from '../../client';
-import { Hover, Portrait, typo, useNav } from '../../components';
+import { typo } from '../../components';
 import { W } from '../bits';
-import { Top } from '../books/Desk';
-import { room } from '../court/sound';
-import '../court/court.css';
-import '../books/books.css';
-import '../bigday/bigday.css';
+import { room } from '../../stage/room';
+import { StAnswer, StAnswers, StCame, StCard, StPaper, StPips, StSaid, StSeats, StStamp, StTold, Stage, usePlay, Waiting, type Playing } from '../../stage/Stage';
+import { Jury } from '../court/Court';
 import './tape.css';
 
 type V = Page<NonNullable<ReturnType<typeof tapeView>>>;
 type On<K extends V['on']> = Extract<V, { on: K }>;
-const get = () => sim.query<V | null>({ q: 'ext', page: 'tape' });
+type Has<K extends V['on']> = Omit<Playing<V>, 'v' | 'fresh'> & { v: On<K> };
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-type Go = (arg: Record<string, unknown>, noise?: string) => Promise<void>;
-interface Has<K extends V['on']> { v: On<K>; go: Go; busy: boolean; snd: ReactNode }
 
 /** The wall of the room. Once he knows what's behind the picture, so does whoever is looking. */
-const Wall = ({ wire, men }: { wire?: boolean; men: number }) => (
-  <svg className="tp-wall" viewBox="0 0 390 96" preserveAspectRatio="xMidYMax slice" aria-hidden>
-    <path d="M0 0H390V96H0Z" className="w" />{Array.from({ length: 20 }, (_, i) => <path key={i} d={`M${i * 20 + 8} 0V96`} className="p" />)}
-    <path d="M0 78H390" className="r" /><path d="M178 14H212V58H178Z" className="f" /><path d="M182 18H208V54H182Z" className="g" /><path d="M187 54C187 42 191 40 195 40S203 42 203 54ZM195 39C190 39 190 28 195 28S200 39 195 39ZM190 28C191 20 199 20 200 28Z" className="i" />
-    <path d="M195 14V6" className="r" /><path d="M58 0V26M40 40L50 26H66L76 40Z" className="l" /><path d="M322 0V26M304 40L314 26H330L340 40Z" className="l" />
-    {wire && <path d="M212 50C236 60 230 78 262 78S352 70 392 82" className="y" />}
-    <path d={`M${120 - men * 6} 96C${130 - men * 6} 86 ${260 + men * 6} 86 ${270 + men * 6} 96Z`} className="t" />
+const Wall = ({ wire }: { wire?: boolean }) => (
+  <svg className={`tp-wall${wire ? ' known' : ''}`} viewBox="0 0 900 700" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <path d="M0 0H900V700H0Z" className="w" />
+    {Array.from({ length: 11 }, (_, i) => <path key={i} d={`M${i * 90 - 34} 0V420`} className="p" />)}
+    <path d="M0 420H900V700H0Z" className="d" /><path d="M0 420H900M0 432H900" className="r" />
+    {Array.from({ length: 6 }, (_, i) => <path key={i} d={`M${i * 160 - 20} 458H${i * 160 + 110}V690H${i * 160 - 20}Z`} className="n" />)}
+    {[170, 730].map((x) => <g key={x}><path d={`M${x - 150} 420L${x - 26} 92H${x + 26}L${x + 150} 420Z`} className="beam" /><path d={`M${x} 0V52M${x - 44} 92L${x - 20} 52H${x + 20}L${x + 44} 92Z`} className="l" /><ellipse cx={x} cy="93" rx="24" ry="6" className="bulb" /></g>)}
+    <path d="M450 22L388 66M450 22L512 66" className="cord" /><circle cx="450" cy="21" r="4" className="nail" />
+    {wire && <><rect x="543" y="196" width="24" height="42" rx="3" className="mike" /><path d="M548 206H562M548 213H562M548 220H562" className="grille" /><path d="M555 238C560 300 604 292 612 340S700 392 736 366S860 372 910 344" className="y" /></>}
+    <path d="M362 66H538V286H362Z" className="f" /><path d="M374 78H526V274H374Z" className="f2" /><path d="M384 88H516V264H384Z" className="g" />
+    <path d="M396 264C396 218 420 208 450 208S504 218 504 264Z" className="i" /><path d="M437 190H463V214L450 224L437 214Z" className="skin" /><path d="M450 118C424 118 420 144 422 162C424 184 436 200 450 200S476 184 478 162C480 144 476 118 450 118Z" className="skin" />
+    <path d="M420 146C414 108 440 104 454 106C480 108 486 128 479 148C474 132 462 128 448 129C432 129 424 134 420 146Z" className="i" /><path d="M428 176C438 168 446 172 450 175C454 172 462 168 472 176C464 184 456 180 450 179C444 180 436 184 428 176Z" className="i" />
+    <path d="M430 152H443M457 152H470" className="eye" /><path d="M437 214L450 226L463 214L456 244H444Z" className="shirt" />
   </svg>);
-/** Two reels, and the tape that goes from one to the other. */
-const Reel = ({ on, full = 0.5 }: { on: boolean; full?: number }) => (
-  <svg className={`tp-reel${on ? ' on' : ''}`} viewBox="0 0 260 104" aria-hidden>
-    <path d="M58 93L112 93M148 93L202 93M112 93H148" className="tape" />
-    {[[58, 1 - full], [202, full]].map(([x, n]) => <g key={x} transform={`translate(${x} 48)`}><circle r="45" className="rim" /><circle r={16 + n * 25} className="wound" /><g className="turn"><path d="M0 -42V-12M36.4 21L10.4 6M-36.4 21L-10.4 6" className="spoke" /><circle r="11" className="hub" /><circle r="3" className="pin" /></g></g>)}
-    <path d="M118 84H142V100H118Z" className="head" />
-  </svg>);
+/** Two reels, and the tape that goes from one to the other, standing on the table. */
+const Machine = ({ on, full = 0.5, bare }: { on: boolean; full?: number; bare?: boolean }) => (<>
+  {!bare && <svg className="tp-court" viewBox="0 0 900 700" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path className="w" d="M0 0H900V700H0Z" />{Array.from({ length: 6 }, (_, i) => <path key={i} className="n" d={`M${i * 160 - 20} 40H${i * 160 + 110}V300H${i * 160 - 20}ZM${i * 160 - 20} 336H${i * 160 + 110}V680H${i * 160 - 20}Z`} />)}<path className="n" d="M0 14H900M0 318H900" /></svg>}
+  <svg className={`tp-reel${on ? ' on' : ''}`} viewBox="0 0 900 640" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <path d="M96 60H804Q826 60 826 82V640H74V82Q74 60 96 60Z" className="case" /><path d="M104 88H796V468H104Z" className="deck" />
+    <path d="M286 446L400 446M500 446L614 446M400 446H500" className="tape" />
+    {[[286, 1 - full], [614, full]].map(([x, n]) => <g key={x} transform={`translate(${x} 270)`}><circle r="168" className="rim" /><circle r={64 + n * 88} className="wound" /><g className="turn"><path d="M0 -158V-46M137 79L40 23M-137 79L-40 23" className="spoke" /><circle r="42" className="hub" /><circle r="11" className="pin" /></g></g>)}
+    <path d="M404 408H496V464H404Z" className="head" />
+    {[150, 230, 310, 390, 470].map((x, i) => <rect key={x} x={x} y="504" width="62" height="38" rx="3" className={`key${i === 1 && on ? ' down' : ''}`} />)}
+    <rect x="600" y="492" width="170" height="66" className="dial" /><path d={on ? 'M685 554L728 504' : 'M685 554L624 512'} className="hand" /><circle cx="792" cy="526" r="8" className={on ? 'light' : 'pin'} />
+  </svg></>);
 /** Words that arrive the way that somebody typed them. */
 function Typed({ t, onDone }: { t: string; onDone?: () => void }) {
   const [n, setN] = useState(still() ? t.length : 0), done = useRef(onDone); done.current = onDone;
-  useEffect(() => { if (still()) { setN(t.length); done.current?.(); return; } setN(0); let i = 0; const id = setInterval(() => { i += 1; setN(i); if (i % 3 === 0) room.play('blip'); if (i >= t.length) { clearInterval(id); done.current?.(); } }, 26); return () => clearInterval(id); }, [t]);
-  return <span onClick={() => setN(t.length)}><span className="sr">{t}</span><span aria-hidden>{typo(t.slice(0, n))}<span className="tp-rest">{typo(t.slice(n))}</span></span></span>;
+  useEffect(() => { if (still()) { setN(t.length); done.current?.(); return undefined; } setN(0); let i = 0; const id = setInterval(() => { i += 1; setN(i); if (i % 3 === 0) room.play('blip'); if (i >= t.length) { clearInterval(id); done.current?.(); } }, 26); return () => clearInterval(id); }, [t]);
+  return <span onClick={() => { setN(t.length); done.current?.(); }}><span className="sr">{t}</span><span aria-hidden="true">{typo(t.slice(0, n))}<span className="tp-rest">{typo(t.slice(n))}</span></span></span>;
 }
 
 export function TapeOverlay() {
-  const nav = useNav(), [v, setV] = useState<V | null>(), [busy, setBusy] = useState(false), [sound, setSound] = useState(room.on), root = useRef<HTMLElement>(null), live = useRef(true);
-  const fresh = async () => { const x = await get(); if (live.current) setV(x); if (!x) nav.refresh(); root.current?.querySelector('.bk-scroll')?.scrollTo({ top: 0 }); return x; };
-  useEffect(() => { live.current = true; void fresh().then(() => root.current?.focus({ preventScroll: true })); return () => { live.current = false; }; }, []);
-  useEffect(() => { const key = (e: KeyboardEvent) => { if (!e.metaKey && !e.ctrlKey && !e.altKey) e.stopImmediatePropagation(); }; window.addEventListener('keydown', key, true); return () => window.removeEventListener('keydown', key, true); }, []);
-  if (v === undefined) return <div className="veil ct-veil" />;
+  const { v, fresh: _fresh, ...s } = usePlay<V>({ page: 'tape', act: 'tape' });
+  if (v === undefined) return <Waiting />;
   if (!v) return null;
-  const go: Go = async (arg, noise = 'ask') => { if (busy) return; setBusy(true); try { room.play(noise as 'ask'); await sim.command<string>({ c: 'ext', act: 'tape', arg }); await fresh(); } finally { setBusy(false); } };
-  const snd = <button className="ct-snd" aria-pressed={sound} onClick={() => setSound(room.toggle())}>{sound ? 'Sound on' : 'Sound off'}</button>, all = { go, busy, snd };
-  return <div className="veil ct-veil"><section ref={root} tabIndex={-1} className={`ct bk bd tp is-${v.on}`} role="dialog" aria-modal="true" aria-label={v.on === 'court' ? 'The recording' : v.on === 'pages' ? 'The pages' : 'Thursday'}><div className="bk-floor">
-    {v.on === 'meeting' ? <Meeting v={v} {...all} /> : v.on === 'thursday' ? <Thursday v={v} {...all} /> : v.on === 'court' ? <Played v={v} {...all} /> : <Pages v={v} {...all} />}
-  </div></section></div>;
+  return v.on === 'meeting' ? <Meeting v={v} {...s} /> : v.on === 'thursday' ? <Thursday v={v} {...s} /> : v.on === 'court' ? <Played v={v} {...s} /> : <Pages v={v} {...s} />;
 }
 
-function Meeting({ v, go, busy, snd }: Has<'meeting'>) {
-  const r = v.refs, it = v.item, last = v.said[v.said.length - 1], man = it && r[it.man];
-  return <>
-    <Top title="Thursday" sub={`${v.room}, ${v.year}. ${v.over ? 'The coffee' : `${v.n} of ${v.of}`}`} snd={snd} /><Wall men={v.men.length} />
-    <div className="tp-men">{v.men.map((m) => r[m.id] && <figure key={m.id} className={it?.man === m.id ? 'on' : ''}><Portrait p={r[m.id]} size={46} /><figcaption>{r[m.id].first}</figcaption></figure>)}</div>
-    <div className="bk-scroll">
-      {v.over ? <><h2 className="tp-h">That's everything</h2><p className="tp-p">The coffee has come, and somebody has started on the story about the priest and the goat. Everybody at this table has heard it, and they all want to hear it again.</p></>
+const QUIET = new Set(['hand', 'wait']);
+function Meeting({ v, go, busy }: Has<'meeting'>) {
+  const r = v.refs, it = v.item, last = v.said[v.said.length - 1], next = () => void go({ do: 'on' }, 'page');
+  const auto = v.over ? undefined : { on: () => void go({ do: 'auto' }), tip: 'You’ll say it all the way that you usually do, and whatever you say, you’ve said.', label: 'Get through it' };
+  return (
+    <Stage title="Thursday" sub={`${v.room}, ${v.year}`} view={`${v.n}${v.over ? 'c' : v.again ? 'a' : v.heard ? 'h' : ''}`} busy={busy} className="tp"
+      strip={<StPips label="Still to be said" n={v.over ? 0 : v.of - v.n + (v.heard ? 0 : 1)} of={v.of} />} end={v.over ? 'The coffee' : undefined}
+      set={<><Wall /><StSeats label="Who is at the table" on={it && !v.over ? it.man : undefined} list={v.men.map((m) => ({ p: r[m.id] }))} /></>}
+      table={v.over ? <StCard>Seven coffees</StCard> : it ? <StCard>{typo(it.name)}</StCard> : ''}
+      foot={{ go: v.over ? { label: 'Say goodnight', on: () => void go({ do: 'home' }, 'shut') } : v.heard && !v.again ? { label: v.n >= v.of ? 'Have the coffee' : 'The next thing', on: next } : undefined, leave: auto }}>
+      {v.over ? <StTold>{'That’s everything.\n\nThe coffee has come, and somebody has started on the story about the priest and the goat. Everybody at this table has heard it, and they all want to hear it again.'}</StTold>
       : v.heard ? <>
-        {last && <blockquote className={`tp-said${last.hand ? ' hand' : ''}`}>{typo(last.hand ? last.t : `"${last.t}"`)}</blockquote>}
-        {v.again ? <p className="tp-p">{typo(v.again.t)}</p> : <p className={`tp-came${v.heard.ok ? '' : ' no'}`}><b>{v.heard.ok ? 'By the end of the week' : 'What came of it'}</b>{typo(v.heard.t)}</p>}
+        {last && <StSaid own who={last.hand ? undefined : 'You'}>{last.hand ? <i>{typo(last.t)}</i> : `"${last.t}"`}</StSaid>}
+        {v.again ? <><StTold>{v.again.t}</StTold><StAnswers>
+          <StAnswer say="Say it again, plainly." hint="Then everybody will know what you meant." busy={busy} onPick={() => void go({ do: 'again', key: 'plain' })} />
+          <StAnswer say="“It doesn’t matter.”" hint="Go on to the next thing." busy={busy} onPick={() => void go({ do: 'again', key: 'no' })} />
+          <StAnswer say="Say nothing, and look at who asked." hint="It’s probably nothing." busy={busy} onPick={() => void go({ do: 'again', key: 'look' }, 'heart')} />
+        </StAnswers></> : <StCame good={v.heard.ok} label={v.heard.ok ? 'By the end of the week' : 'What came of it'}>{v.heard.t}</StCame>}
       </> : it && <>
-        <h2 className="tp-h">{typo(it.name)}</h2><p className="tp-p">{typo(it.about)}</p>
-        <p className="tp-k"><W k="tpways">How do you put it?</W></p>
-        {it.ways.map((w) => <button key={w.key} className={`ct-opt tp-way is-${w.key}`} disabled={busy || ('off' in w && w.off)} onClick={() => void go({ do: 'say', key: w.key }, w.key === 'hand' ? 'page' : 'ask')}><i>{w.word}</i><b>{typo(w.key === 'hand' || w.key === 'wait' ? w.t : `"${w.t}"`)}</b><small>{typo(w.hint)}</small></button>)}
+        <StTold>{`${it.name}\n\n${it.about}`}</StTold>
+        <div className="tab-label"><span><W k="tpways">HOW YOU PUT IT</W></span><span>to {r[it.man]?.first}</span></div>
+        <StAnswers label="How you put it">{it.ways.map((w) => <StAnswer key={w.key} say={QUIET.has(w.key) ? <i>{typo(w.t)}</i> : `"${w.t}"`} hint={`${w.word}. ${w.hint}`} off={'off' in w && w.off ? w.hint : undefined} busy={busy} onPick={() => void go({ do: 'say', key: w.key }, w.key === 'hand' ? 'page' : 'ask')} />)}</StAnswers>
       </>}
-    </div>
-    <div className="bk-foot bd-foot">
-      {v.over ? <button className="ct-go" disabled={busy} onClick={() => void go({ do: 'home' }, 'shut')}>Say goodnight</button>
-      : v.again ? <><button className="ct-opt" disabled={busy} onClick={() => void go({ do: 'again', key: 'plain' })}><b>Say it again, plainly.</b><small>Then everybody will know what you meant.</small></button><button className="ct-opt" disabled={busy} onClick={() => void go({ do: 'again', key: 'no' })}><b>"It doesn't matter."</b><small>Go on to the next thing.</small></button><button className="ct-opt" disabled={busy} onClick={() => void go({ do: 'again', key: 'look' }, 'heart')}><b>Say nothing, and look at who asked.</b><small>It's probably nothing.</small></button></>
-      : v.heard ? <button className="ct-go" disabled={busy} onClick={() => void go({ do: 'on' }, 'page')}>{v.n >= v.of ? 'Have the coffee' : 'The next thing'}</button>
-      : <button className="bd-auto" disabled={busy} onClick={() => void go({ do: 'auto' })}><Hover tip="You'll say it all the way that you usually do, and whatever you say, you've said.">Get through it</Hover></button>}
-      {man && !v.heard && !v.over && <span className="sr">You're talking to {man.first}.</span>}
-    </div>
-  </>;
+    </Stage>
+  );
 }
 
-const BADGE: Record<string, string> = { true: 'tptrue', dead: 'tpdead', lie: 'tplie', small: 'tpsmall' };
-function Thursday({ v, go, busy, snd }: Has<'thursday'>) {
-  const [on, setOn] = useState<number>(), r = v.refs, cast = [v.you, ...v.told], name = (id: number) => (id === v.you ? 'You' : r[id]?.first ?? 'Somebody'), chosen = v.hand.find((h) => h.key === on);
-  const head = <><Top title={v.stage === 'after' ? 'A fortnight later' : 'Thursday'} sub={`${v.room}, ${v.year}. ${v.stage === 'who' ? 'Before they come' : v.stage === 'guess' ? 'The last one' : `${Math.min(v.n - (v.stage === 'after' ? 1 : 0), v.of)} of ${v.of}`}`} snd={snd} /><Wall wire men={v.men.length} /></>;
-  if (v.stage === 'who') return <>{head}<div className="bk-scroll">
-    <h2 className="tp-h">Who are you going to tell?</h2><p className="tp-p">They all sit here on a Thursday. Whoever knows can be given a line to say. Whoever doesn't will go on talking about whatever they like, and it'll sound real, because it is.</p>
-    <p className="tp-k"><W k="tptold">Press the ones who are to know</W></p>
-    <div className="tp-cast">{v.men.map((m) => r[m.id] && <button key={m.id} className={v.told.includes(m.id) ? 'on' : ''} aria-pressed={v.told.includes(m.id)} disabled={busy} onClick={() => void go({ do: 'tell', id: m.id })}><Portrait p={r[m.id]} size={76} /><b>{r[m.id].first}</b><small>{v.told.includes(m.id) ? 'Knows' : 'Doesn\'t know'}</small></button>)}</div>
-  </div><div className="bk-foot bd-foot"><button className="ct-go" disabled={busy} onClick={() => void go({ do: 'start' }, 'shut')}>{v.told.length ? 'Lay the table' : 'Tell nobody, and say it all yourself'}</button></div></>;
-  if (v.stage === 'after') return <>{head}<div className="bk-scroll">
-    <h2 className="tp-h">What came of it</h2><p className="tp-k"><W k="tpsigns">Nobody will tell you how it went. This is what you've seen.</W></p>
-    {v.signs.map((s, i) => <p key={i} className={`tp-sign is-${s.k}`} style={{ '--n': i } as CSSProperties}>{typo(s.t)}</p>)}
-  </div><div className="bk-foot bd-foot"><button className="ct-go" disabled={busy} onClick={() => void go({ do: 'next' }, 'page')}>Go on</button></div></>;
-  if (v.stage === 'guess') return <>{head}<div className="bk-scroll">
-    <h2 className="tp-h">Who's been listening?</h2><p className="tp-p">It's nearly midnight, and everybody else has gone. You could just put the lamp out. Or you could say goodnight, to whoever it is.</p>
-    {v.past.filter((p) => p.kind === 'small').length > 0 && <><p className="tp-k"><W k="tpmind">What they couldn't leave alone</W></p>{v.past.filter((p) => p.kind === 'small').map((p, i) => <p key={i} className="tp-sign">{typo(`"${p.t}"`)}</p>)}</>}
-    {v.guesses?.map((g) => <button key={g.key} className="ct-opt" disabled={busy} onClick={() => void go({ do: 'guess', key: g.key }, 'heart')}><b>{typo(g.t)}</b></button>)}
-  </div><div className="bk-foot bd-foot"><button className="ct-go" disabled={busy} onClick={() => void go({ do: 'guess', key: '' }, 'shut')}>Put the lamp out</button></div></>;
-  return <>{head}<div className="bk-scroll">
-    <p className="tp-p">{typo(v.n === 1 ? `Choose ${v.say} things to be heard tonight, and who says each of them.` : 'What do they hear tonight?')}</p>
-    {v.hand.map((h) => <div key={h.key} className={`tp-card is-${h.kind}${h.at ? ' put' : ''}${on === h.key ? ' open' : ''}`}>
-      <button className="tp-line" disabled={busy || (v.full && !h.at)} aria-pressed={!!h.at} onClick={() => { if (h.at) { setOn(undefined); void go({ do: 'give', id: h.key, by: 0 }, 'page'); } else setOn(on === h.key ? undefined : h.key); }}><span className="tp-n" aria-hidden>{h.at ?? ''}</span><b>{typo(`"${h.t}"`)}</b></button>
-      <div className="tp-tag"><W k={BADGE[h.kind] as 'tptrue'}>{h.label}</W>{h.by !== undefined && <span>{h.by === v.you ? 'You\'ll say it' : `${name(h.by)} will say it`}</span>}</div>
-      {chosen?.key === h.key && !h.at && <div className="tp-by"><span>Who says it?</span>{cast.map((id) => r[id] && <button key={id} disabled={busy} onClick={() => { setOn(undefined); void go({ do: 'give', id: h.key, by: id }); }}><Portrait p={r[id]} size={48} /><small>{name(id)}</small></button>)}</div>}
-    </div>)}
-  </div><div className="bk-foot bd-foot"><button className="ct-go" disabled={busy || !v.full} onClick={() => void go({ do: 'perform' }, 'shut')}>{v.full ? 'Let them hear it' : `${v.say - v.hand.filter((h) => h.at).length} more to choose`}</button><button className="bd-auto" disabled={busy} onClick={() => void go({ do: 'auto' }, 'shut')}><Hover tip="Something true, something small, and a lie if it might be believed. It'll go about as well as it does on most evenings.">Leave it to them</Hover></button></div></>;
+const BADGE = { true: 'tptrue', dead: 'tpdead', lie: 'tplie', small: 'tpsmall' } as const;
+function Thursday({ v, go, busy }: Has<'thursday'>) {
+  const [on, setOn] = useState<number>(), r = v.refs, line = v.stage === 'who' || v.stage === 'guess' || v.stage === 'after' ? undefined : v.hand.find((h) => h.key === on && !h.at), says = (id: number) => (id === v.you ? 'You’ll say it' : `${r[id]?.first ?? 'Somebody'} will say it`), left = v.say - v.hand.filter((h) => h.at).length;
+  const heard = Math.min(v.n - (v.stage === 'after' ? 0 : 1), v.of), who = [{ id: v.you }, ...v.men.filter((m) => m.id !== v.you)].filter((m) => r[m.id]);
+  const base = { sub: `${v.room}, ${v.year}`, view: `${v.stage}${v.n}`, busy, className: 'tp', strip: <StPips label="Evenings to come" n={Math.max(0, v.of - heard)} of={v.of} /> };
+  if (v.stage === 'who') return (
+    <Stage {...base} title="Thursday" end="Before they come" table=""
+      set={<><Wall wire /><StSeats label="Who is to know" on={v.told} onPick={(id) => void go({ do: 'tell', id }, 'ask')} list={v.men.map((m) => ({ p: r[m.id], note: v.told.includes(m.id) ? 'Knows' : 'Doesn’t know' }))} /></>}
+      foot={{ go: { label: v.told.length ? 'Lay the table' : 'Tell nobody', hint: v.told.length ? undefined : 'You’d say it all yourself.', on: () => void go({ do: 'start' }, 'shut') } }}>
+      <StTold>{'Who are you going to tell?\n\nThey all sit here on a Thursday. Whoever knows can be given a line to say. Whoever doesn’t will go on talking about whatever they like, and it’ll sound real, because it is.'}</StTold>
+      <div className="tab-label"><span><W k="tptold">WHO KNOWS</W></span><span>{v.told.length} of {v.men.length}</span></div>
+      {v.told.length ? <p>{v.told.map((id) => r[id]?.first).filter(Boolean).join(', ')}, and you.</p> : <p className="nothing">Only you.</p>}
+    </Stage>);
+  if (v.stage === 'after') return (
+    <Stage {...base} title="A fortnight later" set={<><Wall wire /><StSeats label="Who was there" list={v.men.map((m) => ({ p: r[m.id] }))} /></>} table="" foot={{ go: { label: 'Go on', on: () => void go({ do: 'next' }, 'page') } }}>
+      <StTold>What came of it</StTold><p className="small muted"><W k="tpsigns">Nobody will tell you how it went. This is what you’ve seen.</W></p>
+      {v.signs.map((s, i) => <div key={i} className="tp-sign" style={{ '--n': i } as CSSProperties}><StCame good={s.k === 'came' || s.k === 'true' ? true : s.k === 'none' || s.k === 'odd' || s.k === 'stiff' ? false : undefined}>{s.t}</StCame></div>)}
+    </Stage>);
+  if (v.stage === 'guess') { const small = v.past.filter((p) => p.kind === 'small'); return (
+    <Stage {...base} title="Thursday" end="Nearly midnight" set={<Wall wire />} table="" foot={{ go: { label: 'Put the lamp out', hint: 'And say nothing to anybody.', on: () => void go({ do: 'guess', key: '' }, 'shut') } }}>
+      <StTold>{'Who’s been listening?\n\nEverybody else has gone. You could say goodnight, to whoever it is.'}</StTold>
+      {small.length > 0 && <><div className="tab-label"><span><W k="tpmind">WHAT THEY COULDN’T LEAVE ALONE</W></span></div>{small.map((p, i) => <StCame key={i}>{`"${p.t}"`}</StCame>)}</>}
+      <StAnswers label="Who you say goodnight to">{v.guesses?.map((g) => <StAnswer key={g.key} say={g.t} busy={busy} onPick={() => void go({ do: 'guess', key: g.key }, 'heart')} />)}</StAnswers>
+    </Stage>); }
+  const give = (by: number) => { if (!line) return; setOn(undefined); void go({ do: 'give', id: line.key, by }); };
+  return (
+    <Stage {...base} title="Thursday" end={line ? <b>Who says it?</b> : <>{v.say - left} of {v.say} lines given</>} table=""
+      set={<><Wall wire /><StSeats label="Who says it" onPick={line ? give : undefined} on={line ? who.map((m) => m.id).filter((id) => id === v.you || v.told.includes(id)) : undefined}
+        list={who.map((m) => { const at = v.hand.filter((h) => h.by === m.id).map((h) => h.at), knows = m.id === v.you || v.told.includes(m.id); return { p: r[m.id], name: m.id === v.you ? 'You' : undefined, note: at.length ? `Line ${at.join(' and ')}` : knows ? 'Knows' : 'Doesn’t know', off: line && !knows ? 'Doesn’t know' : false }; })} /></>}
+      foot={{ go: { label: 'Let them hear it', off: !v.full && `${left} more ${left === 1 ? 'line' : 'lines'} to give`, on: () => void go({ do: 'perform' }, 'shut') }, leave: { on: () => void go({ do: 'auto' }, 'shut'), tip: 'Something true, something small, and a lie if it might be believed. It’ll go about as well as it does on most evenings.' } }} onEscape={() => setOn(undefined)}>
+      <StTold>{v.n === 1 ? `Give out ${v.say} lines to be heard tonight, and somebody to say each of them.` : 'What do they hear tonight?'}</StTold>
+      <StAnswers label="The lines">{v.hand.map((h) => <StAnswer key={h.key} say={`"${h.t}"`} off={v.full && !h.at ? 'That’s all they’ll hear tonight.' : undefined} busy={busy} onPick={() => { if (h.at) { setOn(undefined); void go({ do: 'give', id: h.key, by: 0 }, 'page'); } else { room.play('blip'); setOn(on === h.key ? undefined : h.key); } }}>
+        <span className={`tp-tag is-${h.kind}${h.at ? ' put' : ''}${line?.key === h.key ? ' open' : ''}`}><W k={BADGE[h.kind as keyof typeof BADGE]}>{h.label}</W><b>{h.at && h.by !== undefined ? `${h.at}. ${says(h.by)}` : line?.key === h.key ? 'Who says it?' : ''}</b></span></StAnswer>)}</StAnswers>
+    </Stage>
+  );
 }
 
-const END: Record<string, [string, string]> = { won: ['NOT GUILTY', 'They were out for forty minutes, and one of them was laughing when they came back'], hung: ['NO VERDICT', 'They couldn\'t agree, and nobody wants to hear it all again'], lost: ['GUILTY', 'It was your voice'] };
-const Twelve = ({ n, of }: { n: number; of: number }) => <div className="ct-jury tp-jury"><span aria-hidden>{Array.from({ length: of }, (_, i) => <svg key={i} viewBox="0 0 17 27" className={i < n ? 'on' : ''}><path d="M8.5 1.5a4.5 4.5 0 0 1 0 10a4.5 4.5 0 0 1 0-10zM1.5 25.500c0-7 2-11 7-11s7 4 7 11z" /></svg>)}</span><span><W k="tpjury">{n} of {of} believe you</W></span></div>;
-function Played({ v, go, busy, snd }: Has<'court'>) {
-  const [heard, setHeard] = useState(-1), now = v.now, went = v.i > 0 ? v.lines[v.i - 1].went : undefined;
-  if (!v.ready) return <><Top title="The pages" sub="The night before" snd={snd} /><div className="bk-scroll tp-paper">
-    <p className="tp-p">This is what they'll play. Whatever you say that you were talking about, <W k="tpaccount">you'll have to go on saying it</W> all day.</p>
-    <ol className="tp-script">{v.lines.map((l, i) => <li key={i} className={l.plain ? 'straight' : ''}><b>{typo(l.t)}</b><small>{typo(l.asked)}{l.way ? ` You'd put it as if it were about ${l.way}.` : ''}</small></li>)}</ol>
-  </div><div className="bk-foot bd-foot"><button className="ct-go" disabled={busy} onClick={() => void go({ do: 'ready' }, 'gavel')}>Go in</button></div></>;
-  if (v.end) return <><Top title="The recording" sub="The verdict" snd={snd} /><div className="bk-scroll"><div className={`bd-end ${v.end === 'lost' ? 'is-bad' : v.end === 'hung' ? 'is-rough' : 'is-good'}`}>
-    <div className="bd-stamp">{END[v.end][0]}</div><h2>{typo(END[v.end][1])}</h2>{v.end === 'lost' && <p className="bd-sum">{v.years} years</p>}
-    <ul>{v.lines.map((l, i) => <li key={i} style={{ '--n': i } as CSSProperties}>{typo(l.went?.t ?? '')}</li>)}</ul></div>
-  </div><div className="bk-foot bd-foot"><button className="ct-go" disabled={busy} onClick={() => void go({ do: 'rise' }, v.end === 'lost' ? 'slam' : 'shut')}>{v.end === 'lost' ? 'Give somebody your watch' : 'Go down the steps'}</button></div></>;
-  const said = heard >= v.i || !now?.t;
-  return <><header className="ct-top bk-top"><Twelve n={v.believe} of={v.of} />{snd}</header>
-    <div className="tp-stage"><Reel on={!said} full={v.i / Math.max(1, v.lines.length)} />{now && <blockquote className="tp-tape">{now.t ? <Typed key={v.i} t={now.t} onDone={() => setHeard(v.i)} /> : <i>Nobody says anything. Somebody is drawing on a tablecloth.</i>}</blockquote>}</div>
-    <div className="bk-scroll">
-      {went && !said && <p className={`tp-came${went.n > 0 ? '' : ' no'}`}>{typo(went.t)}</p>}
-      {v.accounts.length > 0 && <p className="tp-sworn"><W k="tpaccount">You've sworn</W>: {typo(v.accounts.map((a) => a.t).join(' '))}</p>}
-      {said && now && <><h2 className="tp-h">{typo(`"${now.asked}"`)}</h2>{now.answers.map((a) => <button key={a.key} className="ct-opt" disabled={busy} onClick={() => void go({ do: 'answer', key: a.key }, 'ask')}><b>{typo(a.label)}</b><small>{typo(a.hint)}</small></button>)}</>}
-    </div>
-    <div className="bk-foot bd-foot"><p className="bd-say">{v.i + 1} of {v.lines.length}. You need {v.need} of the twelve.</p></div></>;
+const END: Record<string, [string, string]> = { won: ['Not guilty', 'They were out for forty minutes, and one of them was laughing when they came back.'], hung: ['No verdict', 'They couldn’t agree, and nobody wants to hear it all again.'], lost: ['Guilty', 'It was your voice.'] };
+function Played({ v, go, busy }: Has<'court'>) {
+  const [heard, setHeard] = useState(-1), now = v.now, went = v.i > 0 ? v.lines[v.i - 1].went : undefined, said = heard >= v.i || !now?.t;
+  const twelve = <Jury k="tpjury" n={v.believe} need={v.need} />;
+  if (!v.ready) return (
+    <Stage title="The pages" sub={`The night before, ${v.year}`} view="night" busy={busy} className="tp" strip={twelve} set={<Machine on={false} full={0} />} table={<StCard>Exhibit 1</StCard>} foot={{ go: { label: 'Go in', on: () => void go({ do: 'ready' }, 'gavel') } }}>
+      <StTold><p>This is what they’ll play.</p><p>Whatever you say that you were talking about, <W k="tpaccount">you’ll have to go on saying it</W> all day.</p></StTold>
+      <ol className="tp-script">{v.lines.map((l, i) => <li key={i} className={l.plain ? 'straight' : ''}><b>{typo(l.t)}</b><small>{typo(l.asked)}{l.way ? ` You’d put it as if it were about ${l.way}.` : ''}</small></li>)}</ol>
+    </Stage>);
+  if (v.end) return (
+    <Stage title="The recording" sub={`The verdict, ${v.year}`} view="end" busy={busy} className="tp" strip={twelve} set={<><Machine on={false} full={1} /><div className="tp-verdict"><StStamp good={v.end === 'won'}>{END[v.end][0]}</StStamp></div></>} table={<StCard>Exhibit 1</StCard>}
+      foot={{ go: { label: v.end === 'lost' ? 'Give somebody your watch' : 'Go down the steps', on: () => void go({ do: 'rise' }, v.end === 'lost' ? 'slam' : 'shut') } }}>
+      <StTold>{`${END[v.end][1]}${v.end === 'lost' ? `\n\n${v.years} years.` : ''}`}</StTold>
+      {v.lines.map((l, i) => l.went && <div key={i} className="tp-sign" style={{ '--n': i } as CSSProperties}><StCame good={l.went.n > 0}>{l.went.t}</StCame></div>)}
+    </Stage>);
+  return (
+    <Stage title="The recording" sub={`On the stand, ${v.year}`} view={v.i} busy={busy} className="tp" strip={twelve} set={<Machine on={!said} full={v.i / Math.max(1, v.lines.length)} />} table={<StCard>Exhibit 1</StCard>}
+      foot={{ leave: { on: () => void go({ do: 'auto' }), label: 'Leave it to your lawyer', sure: 'He’ll answer for the rest of the day. Let him?', tip: 'He gets up and does it for you, one line after another. He’s read the pages, and he goes by them.' } }}>
+      {now && <StPaper title={`Line ${v.i + 1} of ${v.lines.length}`}>{now.t ? <Typed key={v.i} t={now.t} onDone={() => setHeard(v.i)} /> : <i>Nobody says anything. Somebody is drawing on a tablecloth.</i>}</StPaper>}
+      {said && now && <><StSaid who="The prosecutor">{`"${now.asked}"`}</StSaid>
+        <StAnswers>{now.answers.map((a) => <StAnswer key={a.key} say={a.label} hint={a.hint} busy={busy} onPick={() => void go({ do: 'answer', key: a.key }, 'ask')} />)}</StAnswers></>}
+      {went && <StCame good={went.n > 0} label="The last one">{went.t}</StCame>}
+      {v.accounts.length > 0 && <p className="tp-sworn"><b><W k="tpaccount">You’ve sworn</W></b> {typo(v.accounts.map((a) => a.t).join(' '))}</p>}
+    </Stage>
+  );
 }
 
-function Pages({ v, go, busy, snd }: Has<'pages'>) {
+function Pages({ v, go, busy }: Has<'pages'>) {
   const nights = [...new Set(v.lines.map((l) => l.n))];
-  return <><Top title="One copy" sub={`${v.name}'s. There isn't another`} snd={snd} /><div className="bk-scroll tp-paper">
-    {nights.map((n) => <section key={n} className="tp-night"><h3>REEL {n + 1}</h3>{v.lines.filter((l) => l.n === n).map((l, i) => <div key={i}><p>{l.by === v.you ? 'VOICE 1' : `VOICE ${2 + (l.by % 7)}`}: {typo(l.t)}</p><em style={{ '--t': `${((l.by + i * 5 + n) % 5) - 2}deg` } as CSSProperties}>{typo(l.note)}</em></div>)}</section>)}
-  </div><div className="bk-foot bd-foot"><button className="ct-go" disabled={busy} onClick={() => void go({ do: 'close' }, 'page')}>Put it somewhere safe</button></div></>;
+  return (
+    <Stage title="One copy" sub={`${v.name}’s. There isn’t another`} busy={busy} className="tp" strip={<StPips label="Reels" n={nights.length} of={nights.length} />} set={<><Wall wire /><Machine bare on={false} full={1} /></>} table={<StCard>Not to be copied</StCard>} foot={{ go: { label: 'Put it somewhere safe', on: () => void go({ do: 'close' }, 'page') } }}>
+      {nights.map((n) => <section key={n} className="tp-night"><div className="tab-label"><span>REEL {n + 1}</span></div>{v.lines.filter((l) => l.n === n).map((l, i) => <div key={i}><p>{l.by === v.you ? 'VOICE 1' : `VOICE ${2 + (l.by % 7)}`}: {typo(l.t)}</p><em style={{ '--t': `${((l.by + i * 5 + n) % 5) - 2}deg` } as CSSProperties}>{typo(l.note)}</em></div>)}</section>)}
+    </Stage>
+  );
 }

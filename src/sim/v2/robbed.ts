@@ -1,17 +1,18 @@
 // The other way about: somebody has robbed the player's own street, and he is the one with the list. He asks, and people tell him
 // things. Most of what they say is true.
-import { He, he, nm } from '../text';
+import { He, he, his, nm } from '../text';
 import { moveSentiment } from '../street';
 import { pickVictim } from '../jobs';
 import { Caller } from '../directors/caller';
 import { director } from '../director';
-import { CLUES, TAKEN } from './data/hunt';
+import { CLUES, ROBBED, TAKEN } from './data/hunt';
+import { heard, unheard } from '../again';
 import { put } from './hunt';
 import { bestAt } from './trail';
 import { work } from './heard';
 import { tellsYou } from './day/block';
 import type { Robbed } from './types';
-import { acts, cap, era, free, isAlive, known, leads, lim, me, members, mine, nid, offers, orgs, P, pay, skill, tell, v2, $, type Ctx, type Outfit, type Part, type World, type Z } from './kit';
+import { acts, cap, era, free, isAlive, known, leads, lim, me, members, mine, nid, offers, orgs, P, pay, skill, tell, v2, yearOf, $, type Ctx, type Outfit, type Part, type World, type Z } from './kit';
 
 const at = (z: Z): Robbed | undefined => v2(z.w).work?.robbed;
 const ear = (w: World, hood: number) => lim(0.55 + tellsYou(w, hood) + bestAt(w, 'eyes').n * 0.07 + (skill(me(w), 'cunning') - 8) * 0.02, 0.35, 0.9);
@@ -20,9 +21,16 @@ const ear = (w: World, hood: number) => lim(0.55 + tellsYou(w, hood) + bestAt(w,
 function robbery(c: Ctx, by?: Outfit): { title: string; text: string; done: () => void } | undefined {
   const { w, rng } = c, o = mine(w); if (!o?.turf.length) return undefined;
   const hood = rng.pick(o.turf), near = orgs(w, 2, 3, 4).filter((q) => q !== o && isAlive(P(w, q.boss))), who = by ?? rng.weighted(near, (q) => 1 + (q.turf.includes(hood) ? 5 : 0) + (q.grudges?.[o.id] ?? 0) / 4); if (!who) return undefined;
-  const rest = rng.shuffle(near.filter((q) => q !== who)).slice(0, 3), take = era(w, rng.int(60, 260)), what = rng.int(0, TAKEN.length - 1), p = pickVictim(c, hood, 'civilian');
-  const done = () => { who.cash += take; work(w).robbed = { id: nid(w), by: who.id, hood, take, what, day: w.day, due: w.day + 50, names: rng.shuffle([who, ...rest]).map((q) => ({ org: q.id, n: 0, clues: [] })) }; moveSentiment(w, hood, o.id, -3, -2); };
-  return { done, title: 'Somebody has robbed your street', text: `They took ${TAKEN[what]}. It was in ${w.hoods[hood].name}, while you were having your dinner. ${p ? `${nm(p)} came to tell you, still in ${p.sex === 'f' ? 'her' : 'his'} slippers. ${He(p)} didn't say that this is what ${he(p)} pays you for. ${He(p)} said that it was a cold night.` : 'Nobody has said that this is what they pay you for.'} Everybody is waiting to see what you do. You can ask about it, on The Work page.` };
+  const rest = rng.shuffle(near.filter((q) => q !== who)).slice(0, 3), take = era(w, rng.int(60, 260)), p = pickVictim(c, hood, 'civilian');
+  // (nobody had a radio to be mended before there were radios)
+  const what = unheard(c, 'v2:robbed:what', TAKEN.filter((t) => yearOf(w.day) >= 1928 || !t.includes('radio')));
+  const lines = p ? ROBBED.told : ROBBED.alone, key = p ? 'v2:robbed' : 'v2:robbed:alone', title = unheard(c, 'v2:robbed:title', ROBBED.titles), line = unheard(c, key, lines), last = unheard(c, 'v2:robbed:last', ROBBED.last);
+  const done = () => {
+    who.cash += take; work(w).robbed = { id: nid(w), by: who.id, hood, take, what: TAKEN.indexOf(what), day: w.day, due: w.day + 50, names: rng.shuffle([who, ...rest]).map((q) => ({ org: q.id, n: 0, clues: [] })) }; moveSentiment(w, hood, o.id, -3, -2);
+    heard(w, 'v2:robbed:what', TAKEN, what); heard(w, 'v2:robbed:title', ROBBED.titles, title); heard(w, key, lines, line); heard(w, 'v2:robbed:last', ROBBED.last, last);
+  };
+  const text = line.replace(/\{t\}/g, what).replace(/\{h\}/g, w.hoods[hood].name).replace(/\{p\}/g, p ? nm(p) : '').replace(/\{He\}/g, p ? He(p) : '').replace(/\{he\}/g, p ? he(p) : '').replace(/\{his\}/g, p ? his(p) : '');
+  return { done, title, text: `${text} ${last}` };
 }
 export function robbedBy(c: Ctx, by?: Outfit) { const x = robbery(c, by); if (x) { x.done(); tell(c, x.title, x.text); } }
 /** A bad night on the player's own street. */

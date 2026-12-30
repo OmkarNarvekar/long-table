@@ -6,7 +6,7 @@ import { fmtMonth, yearOf } from './calendar';
 import type { Crackdown, CrackStance, Outfit, Person, War, WarPosture, World } from './types';
 import type { BizView, DeadRow, PersonRef } from './viewtypes';
 import { warKillings } from './deaths';
-import { has, isAlive, isAway, isInside, P, remember, skill, spendHours, type Ctx } from './world';
+import { age, has, isAlive, isAway, isInside, P, remember, skill, spendHours, type Ctx } from './world';
 import { deadRow, ref, sources } from './view';
 import { members } from './outfits';
 import { first, He, his, him, nm, notYourCapo, rankPhrase } from './text';
@@ -74,7 +74,7 @@ function act(w: World, key: string, label: string, hint: string, hours: number, 
 }
 
 const enemyOf = (w: World, war: War, oid: number) => w.outfits[war.a === oid ? war.b : war.a];
-const kindWord = (o: Outfit) => ({ family: 'a family', crew: 'an Irish crew', syndicate: 'a combination', gang: 'a street gang' } as Record<string, string>)[o.kind] ?? 'an outfit';
+const kindWord = (o: Outfit) => ({ family: 'a family', crew: o.heritage === 'irish' ? 'an Irish crew' : 'a crew', syndicate: 'a combination', gang: 'a street gang' } as Record<string, string>)[o.kind] ?? 'an outfit';
 
 // ---------------------------------------------------------------- the view
 
@@ -107,7 +107,7 @@ export function warRoomView(w: World): WarRoomView | undefined {
   const city = {
     wars: w.wars.filter((x) => !x.ended && !(o && (x.a === o.id || x.b === o.id))).map((x) => ({
       a: w.outfits[x.a]?.name ?? '', b: w.outfits[x.b]?.name ?? '', since: fmtMonth(x.started), dead: x.losses.a + x.losses.b,
-      word: `${cap(w.outfits[x.a]?.name ?? '')} ${POSTURE_WORD[postureOf(x, x.a)]}; ${w.outfits[x.b]?.name ?? ''} ${POSTURE_WORD[postureOf(x, x.b)]}.`,
+      word: `${cap(w.outfits[x.a]?.name ?? '')} is ${POSTURE_WORD[postureOf(x, x.a)]}, and ${w.outfits[x.b]?.name ?? ''} is ${POSTURE_WORD[postureOf(x, x.b)]}.`,
     })),
     crackdowns: activeCrackdowns(w).filter((x) => x !== cd).map((x) => ({ name: cap(x.name), target: w.outfits[x.target]?.name ?? '', level: x.level === 'federal' ? 'federal' : 'city', will: willWord(x.will), since: fmtMonth(x.started) })),
   };
@@ -204,7 +204,8 @@ function crackCard(w: World, cd: Crackdown, o: Outfit, pl: Person, src: Set<numb
   }
   const witnesses = witnessesOf(w, cd).slice(0, 5).map((x) => ({
     ref: ref(w, x, src),
-    actions: [
+    // a child can be seen in the window, and that is all
+    actions: age(w, x) < 16 ? [] : [
       ...(senior ? [
         act(w, 'pay', 'Pay him to forget ($1,500)'.replace('him', x.sex === 'm' ? 'him' : 'her'), 'A house in Florida, a sister who needs looking after. Honest people take it to the task force.', 2, x.id, o.cash < 1500 ? 'The outfit cannot spare it.' : undefined, cd.id),
         act(w, 'scare', 'Have him frightened'.replace('him', x.sex === 'm' ? 'him' : 'her'), 'A visit, a word about the children. It works, or it is one more thing to testify about.', 2, x.id, undefined, cd.id, true),
@@ -227,7 +228,7 @@ function crackCard(w: World, cd: Crackdown, o: Outfit, pl: Person, src: Set<numb
   const stances: WarAct[] = boss ? stanceKeys.map((s) => ({ ...act(w, `stance_${s}`, stanceLabel[s][0], stanceLabel[s][1], 1, cd.id, s === cur ? 'This is the word now.' : undefined), current: s === cur })) : [];
 
   const actions: WarAct[] = [];
-  actions.push(act(w, 'lowkey', 'Keep your head down', 'A month of Sunday dinners and early nights. Your own heat comes down.', 1, cd.id, cooling(w, 'lowkey') ? 'You are already keeping your head down.' : (pl.heat ?? 0) < 8 ? 'Nobody is looking at you.' : undefined));
+  actions.push(act(w, 'lowkey', 'Keep your head down', 'A month of Sunday dinners and early nights. Your own heat comes down.', 1, cd.id, cooling(w, 'lowkey') ? 'You are already keeping your head down.' : (pl.heat ?? 0) < 8 ? 'You have no heat of your own to lose.' : undefined));
   if (!knows) actions.push(act(w, 'dig', 'Find out who is on the task force', 'A desk sergeant, a stenographer, a cousin in the building.', 2, cd.id, cooling(w, `dig:${cd.id}`) ? 'You asked around this week.' : undefined));
   const managed = w.venues.filter((v) => v.manager === pl.id && v.owner === o.id && v.racket);
   if (managed.length) actions.push(act(w, 'books', 'Clean out your places', `Move the ledgers and the stash out of ${managed.length === 1 ? managed[0].name : `your ${managed.length} places`} for six weeks.`, 1, cd.id, cooling(w, 'books') ? 'Your places are already clean.' : undefined));

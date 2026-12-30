@@ -5,11 +5,13 @@ import type { DecisionOption, Person, Talk, Word, World } from '../types';
 import { fmtMonth, YEAR, yearOf } from '../calendar';
 import { age, chron, has, hatred, hoursLeft, isAlive, isAway, isJailed, isLawman, loyalty, P, remember, skill, spendHours, type Ctx } from '../world';
 import { evOpt as opt, raise } from '../events';
+import { anew } from '../again';
 import { director } from '../director';
 import { NotePart } from '../directors/parts';
 import { EVENT } from '../cards/formula';
 import { Slight } from '../cards/results';
 import type { Stage } from '../cards/stage';
+import type { Line } from '../cards/say';
 import { Told } from '../cards/told';
 import { Dead, Named, TheirWord, wordOf } from './card';
 import { prisonShort } from '../prison';
@@ -80,45 +82,102 @@ function somebodyCalls(c: Ctx, me: Person) {
   raise(c, 'talk_call', { who: best.x.id, k: best.k }, best.k === 'warn');
 }
 
+/** One of these, known by its place in the list, because the names in it change: he doesn't get the same one until he has had nearly
+ *  all of the others. A line that isn't true today is left out. */
+const told = (c: Ctx, key: string, ...all: (string | false)[]) => all[Number(anew(c, `talk:${key}`, all.flatMap((t, i) => (t ? [`${i}`] : []))))] as string;
+/** The day on which the player told him that it would have to wait. */
+const putOffKey = (x: Person) => `talk:off${x.id}`;
+
 /** How word of it gets to the player. */
-function howItCame(c: Ctx, me: Person, x: Person): string {
-  const { w, rng } = c, yr = yearOf(w.day), f = first(x), n = nm(x);
-  if (isJailed(w, x)) return rng.pick([
+function howItCame(c: Ctx, me: Person, x: Person, k: string): string {
+  const { w } = c, yr = yearOf(w.day), f = first(x), n = nm(x), hE = He(x), h = he(x);
+  if (isJailed(w, x) && isJailed(w, me)) return told(c, 'yard',
+    `${n} stood next to you at the sinks this morning and talked to the tap. ${hE} wants an hour of your time. You have both got one.`,
+    `A trusty with a mop stopped at your door and mopped the same yard of floor for five minutes. ${n} would like to see you, he said, when you had a moment.`,
+    `There was a cigarette on your bunk with something pencilled round it in very small letters. It said ${f}, and it said Sunday.`,
+  );
+  if (isJailed(w, x)) return told(c, 'inside',
     `A note from ${x.inside ? prisonShort(x.inside.prison) : 'the county jail'}, in pencil, folded until it was the size of a stamp. ${n} would like to see you, if you can stand the bus.`,
     `A man who got out on Tuesday came to your door with nothing in his hands and one sentence he had learned by heart. ${n} is asking for you.`,
-  ]);
-  if (isJailed(w, me)) return `There is a name on the visiting list for Sunday that you did not put there. It is ${n}'s.`;
-  if (x.id === me.spouse) return rng.pick([
-    `${f} turned the ${yr >= 1955 ? 'television' : 'wireless'} off. That made you look up, and it was meant to. “Have you got a minute,” ${he(x)} said, and sat down before you had answered.`,
+    `A postcard of ${x.inside ? prisonShort(x.inside.prison) : 'the county jail'} came. You had not known that they sold them. “Weather fine,” ${n} had written on the back, and a date, and a line under the date.`,
+    `${n}'s lawyer crossed the street to tell you that it is a pleasant ride up there on a Sunday. He has never taken it. ${f} would be glad of the company, he said, and he would be billing ${him(x)} for saying so.`,
+    `The same message came twice in one day, from the man who drives the prison laundry and from a priest. ${n} would like to see you. The priest had it word for word. The driver had put something in.`,
+  );
+  if (isJailed(w, me)) return told(c, 'visit',
+    `There is a name on the visiting list for Sunday that you did not put there. It is ${n}'s.`,
+    `The guard read the Sunday list out at breakfast. “${n},” he said, and looked at you. You had not asked for anybody.`,
+    `A letter came with nothing in it but the times of the buses, in ${n}'s hand. One of the Sunday ones has a ring round it.`,
+    `${n} has sent you a pair of socks, and there was a note pinned to the socks to say that ${h} would be up on Sunday. The guard had been through the socks.`,
+  );
+  if (x.id === me.spouse) return told(c, 'spouse',
+    yr >= 1925 && `${f} turned the ${yr >= 1955 ? 'television' : 'wireless'} off. That made you look up, and it was meant to. “Have you got a minute,” ${h} said, and sat down before you had answered.`,
     `There were two cups out when you came in, and it was past eleven. ${f} had been sitting there long enough to have finished ${theirs(x)}.`,
-  ]);
-  if (x.houseId === me.houseId) return rng.pick([
+    small(w, me).length > 0 && `The children had been put to bed at half past six, and were as surprised as you were. ${f} dried ${his(x)} hands for longer than they were wet. “Now,” ${h} said.`,
+    `Dinner was the one that takes four hours, and it was a Tuesday. ${f} let you eat all of it before ${h} asked if you had a minute.`,
+    `${f} asked if you were asleep. You had been. ${hE} had been lying there working out how to begin, and had decided on that.`,
+    `There was a note leaning on the salt, from ${f}, who lives with you. ${hE} would like a word tonight, it said, if you were in. The last four words were underlined.`,
+  );
+  if (x.houseId === me.houseId) return told(c, 'house',
     `“Sit down a minute,” ${f} said, and shut the kitchen door, which sticks, and has to be meant.`,
-    `${f} was waiting on the stairs. ${He(x)} asked if you had ten minutes, and asked it looking at the banister.`,
-    `${f} offered to walk down to the corner with you. There was nothing you needed at the corner. ${He(x)} knew that.`,
-  ]);
-  if (above(me, x)) return rng.pick([
+    `${f} was waiting on the stairs. ${hE} asked if you had ten minutes, and asked it looking at the banister.`,
+    `${f} offered to walk down to the corner with you. There was nothing you needed at the corner. ${hE} knew that.`,
+    `You found ${f} washing the dishes, all of them, alone. Nobody had told ${him(x)} to. ${hE} asked if you would dry.`,
+    `${f} knocked on your door, which nobody does in this house, and waited to be told to come in.`,
+    `The others went up to bed one at a time, and ${f} did not. ${hE} wound the clock. ${hE} had wound it already.`,
+    `${f} had made your coffee just as you like it. In all this time ${h} had never let on that ${h} knew how that was. “Have you got a minute?” ${h} said.`,
+  );
+  if (above(me, x)) return told(c, 'above',
     `${n}'s car was outside when you came down. The driver did not look up from the paper. The back door was already open.`,
     `A boy you had never seen stopped you in the street and said that ${n} would like a word, if you had a minute. He said it like somebody reading out a card.`,
-    `The telephone went at ten to eight, and a voice that was not ${f}'s said that ${f} would be upstairs until nine.`,
-  ].filter((s) => yr >= 1925 || !s.includes('telephone')));
-  if (x.outfitId !== null && x.outfitId !== me.outfitId) return rng.pick([
-    `The waiter brought the bill, and under the bill there was a card with ${n}'s name on it, and an hour. ${He(x)} is with ${outfitFor(w, x)?.name ?? 'other people'}. The waiter knew nothing about a card.`,
-    `Word came round by way of a barber, who had got most of it wrong. But the name was right, and it was ${n}, who is with ${outfitFor(w, x)?.name ?? 'other people'}, and ${he(x)} wants to see you by ${x.sex === 'm' ? 'himself' : 'herself'}.`,
-  ]);
-  if (me.outfitId === x.outfitId && me.outfitId !== null && rankValue(x.rank) < rankValue(me.rank)) return rng.pick([
-    `${n} has been at the end of the bar since four with one beer in front of ${him(x)}. ${He(x)} told the barman it would keep. ${He(x)} told him twice.`,
+    yr >= 1925 && `The telephone went at ten to eight, and a voice that was not ${f}'s said that ${f} would be upstairs until nine.`,
+    `You were eating when two men you know came in and sat down at your table and did not order. There was no hurry, they said. ${n} wanted a word. One of them moved your plate, so that you could get up.`,
+    `There was a cigar for you with the man on the door of the club. It was a good one. ${f}'s name was on the band, and an hour.`,
+    me.sex === 'm' && `The barber said that somebody upstairs had been asking if you were keeping well. He meant ${n}. Then he took the cloth off you, and you were only half done.`,
+    `The man on the door of the club told you that you were wanted upstairs. The man on the landing told you again. Then ${n} told you, who had come out to see what was keeping you.`,
+  );
+  // he asked before, and was told that it would have to wait
+  if (w.day - (w.player.marks?.[putOffKey(x)] ?? -9999) < 730) return told(c, 'again',
+    `You told ${n} that it would have to wait, and it has waited. ${hE} is back, and so is it.`,
+    `“Is now any better?” ${n} said. ${hE} had asked you once before, and ${h} had the date of it.`,
+    `${n} has asked for you again. The last time it was not convenient. ${hE} would like you to know that it has not got any smaller.`,
+  );
+  if (k === 'warn') return told(c, 'warn',
+    `${n} came up your stairs two at a time, and stood on the landing until ${h} could say it quietly. ${hE} has to see you, and ${h} means today.`,
+    `${n} rang your bell at seven in the morning and stepped in out of the light before ${h} said hello. ${hE} would not take ${his(x)} coat off.`,
+    `Three people who do not know each other had told you by lunch that ${n} was looking for you.`,
+    `${n} fell into step beside you on the avenue and did not look at you. “Keep walking,” ${h} said. “I need an hour. Make it soon.”`,
+  );
+  const with_ = `with ${outfitFor(w, x)?.name ?? 'other people'}`;
+  if (x.outfitId !== null && x.outfitId !== me.outfitId) return told(c, 'other',
+    `The waiter brought the bill, and under the bill there was a card with ${n}'s name on it, and an hour. ${hE} is ${with_}. The waiter knew nothing about a card.`,
+    `Word came round by way of a barber, who had got most of it wrong. But the name was right, and it was ${n}, who is ${with_}, and ${h} wants to see you by ${x.sex === 'm' ? 'himself' : 'herself'}.`,
+    `${n}, who is ${with_}, sat down behind you at the pictures, and watched ${yr < 1980 ? 'a whole reel' : 'half the film'} before ${h} leaned forward. ${hE} named a place that neither of you goes to.`,
+    `There was an umbrella in your hall that nobody owned to. It had ${n}'s card tied to the handle. ${hE} is ${with_}. ${hE} could come by for it, the card said, or you could bring it.`,
+    `${n} held the door of the bank for you, and you had said thank you before you saw who it was. ${hE} is ${with_}. “An hour,” ${h} said. “You say where.”`,
+    `A box of pears was left for you with the woman downstairs. They were very good pears. Under the tissue it said where ${n} would be on Thursday. ${hE} is ${with_}, and it said nothing about that.`,
+  );
+  if (me.outfitId === x.outfitId && me.outfitId !== null && rankValue(x.rank) < rankValue(me.rank)) return told(c, 'below',
+    `${n} has been at the end of the bar since four with one beer in front of ${him(x)}. ${hE} told the barman it would keep. ${hE} told him twice.`,
     `Somebody had been standing across from your door with ${his(x)} collar up. You sent a man over. It was ${n}, who had not liked to knock.`,
-    `${n} walked you to your car, which ${he(x)} has never done, and then stood there with a hand on the roof of it.`,
+    yr >= 1925 && `${n} walked you to your car, which ${h} has never done, and then stood there with a hand on the roof of it.`,
     `You were told at the club that ${f} had been asking what sort of mood you were in.`,
-  ].filter((s) => yr >= 1925 || !s.includes('your car')));
-  return rng.pick([
-    `${n} caught your sleeve on the way out. Not here, ${he(x)} said, and named a place, and an hour, and neither of them was usual.`,
-    ...(yr >= 1930 ? [`The telephone rang in the middle of dinner. ${n} said it was nothing, and then asked when you could come.`] : []),
-    ...(yr >= 2004 ? [`Two words from ${n} on the telephone: “u around”. A minute later your name, spelled right. ${He(x)} does not do that for nothing.`] : []),
-    `${n} was on your step when you came home, reading your newspaper. ${He(x)} had folded it back the way it was.`,
+    `${n} brought your newspaper in, which is the boy's job, and stood there while you looked at the front page. You looked at it for some time.`,
+    `The others went off to eat, and ${n} said that ${h} was not hungry. Nobody had heard ${him(x)} say it before. ${hE} waited until the door had shut.`,
+    x.sex === 'm' && `${n} had put on a tie to come and see you, and it was somebody else's tie. He asked if it was a bad time. He sat on the edge of the chair until you said that it was not.`,
+    `You could hear somebody outside your door walking up and down, and stopping, and walking. It was ${n}. The boards creak out there, and ${h} had been trying to miss them.`,
+    `${n} paid for your coffee, and said that it was only a coffee. ${hE} was still there when you had drunk it.`,
+  );
+  return told(c, 'call',
+    `${n} caught your sleeve on the way out. Not here, ${h} said, and named a place, and an hour, and neither of them was usual.`,
+    yr >= 1930 && `The telephone rang in the middle of dinner. ${n} said it was nothing, and then asked when you could come.`,
+    yr >= 2004 && `Two words from ${n} on the telephone: “u around”. A minute later your name, spelled right. ${hE} does not do that for nothing.`,
+    `${n} was on your step when you came home, reading your newspaper. ${hE} had folded it back the way it was.`,
     `A boy came with a message from ${n} and waited for the answer, which meant that he had been told to.`,
-  ]);
+    `You ran into ${n} in the street, for the third time since Monday. ${hE} laughed about it. Then ${h} asked if you could spare an hour, and was not laughing.`,
+    `${n} was ahead of you at the baker's, and let four people go before ${him(x)}, until it was you. ${hE} would like to talk, ${h} said. It was not about bread.`,
+    `There was a plate on your step with a cloth over it. The plate was ${n}'s. Under the cloth there was half a pie, and a note asking when you would be in.`,
+    `${n} carried your parcels up for you, and got as far as the door with them, and did not put them down. ${hE} wanted to know when would be a good time.`,
+  );
 }
 
 // ---------------------------------------------------------------- the letters
@@ -175,21 +234,49 @@ const athome = (s: Stage) => s.p('who')!.houseId === s.you.houseId;
 const shut = (s: Stage) => isJailed(s.w, s.p('who')!) || isJailed(s.w, s.you);
 /** He goes to him, or has him come. What stopped it, if anything did, is kept for the ending. */
 const sitDown = (s: Stage, place?: string) => openTalk(s.c, s.p('who')!.id, { came: true, free: true, ...(place ? { place } : {}) });
+const heardOut = (s: Stage) => { delete s.w.player.marks?.[putOffKey(s.p('who')!)]; };
 const CAME_TO_NOTHING = [{ when: 'why', ends: 'It came to nothing. {why}' }, { ends: '' }];
 const putOff = (weight: number) => new Slight('who', 'put_him_off', weight);
-const SAID_TWICE = '{who.He} said it was nothing, it would keep. {who.He} said it twice.';
+const inThere = (s: Stage) => isJailed(s.w, s.p('who')!), inHere = (s: Stage) => isJailed(s.w, s.you) && !inThere(s), about = (s: Stage) => !shut(s);
+/** How he takes it. */
+const NOT_NOW: Line[] = [
+  '{who.He} said it was nothing, it would keep. {who.He} said it twice.',
+  '“Some other time,” {who} said, and you both nodded, and neither of you said which.',
+  [about, '“Of course,” {who} said. “You\'re busy.” {who.He} looked at what you were doing, and it was nothing.'],
+  [about, '{who} said that there was no rush. {who.He} had something with {who.him} wrapped in brown paper, and took it away again.'],
+  [about, '{who.He} was on the stairs before you had finished the sentence.'],
+  [inThere, 'It will reach {who.him} on Thursday, with the post. There is not much else to do on a Thursday where {who.he} is.'],
+  [inHere, 'The guard crossed {who} off the list for Sunday, and asked if you were sure.'],
+];
+const PROUD_NOT_NOW: Line[] = [
+  '{who.He} said it was nothing, it would keep. {who.He} said it twice.',
+  [about, '“No, no,” {who} said. “I can see how it is.” {who.He} looked round the room at how it was.'],
+  [about, '{who} did up {who.his} coat, and did up all of the buttons, and wished you a good evening by your surname.'],
+  [shut, 'You had an answer by return. It said that {who.he} quite understood, and it was signed with {who.his} whole name.'],
+];
+const NOT_WELL: Line[] = [
+  'The answer came back by the same road. It was “Is that so.”',
+  '{who} sent a doctor round. He was a real doctor. He looked at your tongue for some time, and said that he would let {who.him} know.',
+  'Soup came from {who}\'s own kitchen, in a can with a lid, with a man who waited until you had finished it.',
+  'Nothing was said. On Friday {who} looked across the club at you and asked, so that people could hear, if you were feeling better.',
+];
 
 const CALL = new Told('talk_call', {
   formula: EVENT, stamp: 'A WORD WITH YOU', art: 'telephone', waits: 40,
   cast: { who: new Named(), why: new NotePart(() => '', true) },
-  title: (s) => { const { o, me } = two(s); return above(me, o) ? `${first(o)} has sent for you` : o.houseId === me.houseId ? `${first(o)} wants a minute` : `${first(o)} wants to see you`; },
-  words: (s) => { const { o, me } = two(s); return howItCame(s.c, me, o); },
+  title: (s) => {
+    const { o, me } = two(s), f = first(o);
+    if (above(me, o)) return told(s.c, 't:above', `${f} has sent for you`, 'You are wanted upstairs', `${f} would like a word`);
+    if (o.houseId === me.houseId) return told(s.c, 't:house', `${f} wants a minute`, 'Have you got a minute?', `Something is on ${f}'s mind`);
+    return told(s.c, 't:call', `${f} wants to see you`, `${f} has something to say`, `${f} has been asking for you`, `A word with ${f}`);
+  },
+  words: (s) => { const { o, me } = two(s); return howItCame(s.c, me, o, String(s.x.k)); },
   faces: (s): Record<string, Partial<DecisionOption>> => { const no = unwelcome(s); return no ? { go: { req: no, off: true }, here: { req: no, off: true } } : {}; },
   answers: {
     go: {
       say: [[athome, 'Sit down'], [upstairs, 'Go now'], [(s) => isJailed(s.w, s.you), 'See {who.him} on Sunday'], [shut, 'Take the bus up'], 'Go and see {who.him}'],
       hint: [[(s) => !upstairs(s) && !athome(s), '{who.He} has something to say, and a place to say it.']],
-      does: [(s) => { const no = sitDown(s); if (no) s.x.why = no; }],
+      does: [(s) => { const no = sitDown(s); if (no) s.x.why = no; else heardOut(s); }],
       goes: CAME_TO_NOTHING,
     },
     here: {
@@ -198,18 +285,20 @@ const CALL = new Told('talk_call', {
       hint: [[(s) => has(s.p('who')!, 'proud'), '{who.He} asked, so {who.he} will come. {who.He} will notice which of you did the walking.'], '{who.He} asked, so {who.he} will come. It will be your chair.'],
       does: [(s) => {
         const { o, me } = two(s), no = sitDown(s, over(me, o) ? 'office' : 'kitchen');
-        if (no) s.x.why = no;
-        else if (has(o, 'proud') && s.w.player.talk) s.w.player.talk.guard = Math.min(100, s.w.player.talk.guard + 6);
+        if (no) { s.x.why = no; return; }
+        heardOut(s);
+        if (has(o, 'proud') && s.w.player.talk) s.w.player.talk.guard = Math.min(100, s.w.player.talk.guard + 6);
       }],
       goes: CAME_TO_NOTHING,
     },
     wait: {
       say: [[upstairs, 'Send word that you are not well'], 'Say it will have to wait'],
       hint: [[upstairs, 'It is a bold thing to tell {who.him}.'], '{who.He} asked once. {who.He} may not ask again.'],
+      does: [(s) => { (s.w.player.marks ??= {})[putOffKey(s.p('who')!)] = s.w.day; }],
       goes: [
-        { when: upstairs, does: [putOff(9)], ends: 'The answer came back by the same road. It was “Is that so.”' },
-        { when: (s) => has(s.p('who')!, 'proud'), does: [putOff(6)], ends: SAID_TWICE },
-        { does: [putOff(3)], ends: SAID_TWICE },
+        { when: upstairs, does: [putOff(9)], ends: NOT_WELL },
+        { when: (s) => has(s.p('who')!, 'proud'), does: [putOff(6)], ends: PROUD_NOT_NOW },
+        { does: [putOff(3)], ends: NOT_NOW },
       ],
     },
   },
@@ -362,7 +451,10 @@ function debtors(c: Ctx, me: Person) {
     if (luck(w, by, `owes:${x.id}`, 1e7) > good) continue;
     by.wealth -= n; me.wealth += n; (w.ledger ??= []).push({ day: w.day, line: `${nm(by)}, paid back`, amount: n });
     endWord(c, x, 'kept');
-    chron(w, { kind: 'action', text: `${nm(by)} paid you the ${cash(n)} ${he(by)} had of you. ${He(by)} had it in an envelope, and had written the amount on the envelope.`, people: [by.id, me.id], houses: [me.houseId], weight: 1, public: false });
+    chron(w, { kind: 'action', text: told(c, 'paid',
+      `${nm(by)} paid you the ${cash(n)} ${he(by)} had of you. ${He(by)} had it in an envelope, and had written the amount on the envelope.`,
+      `${nm(by)} came by with the ${cash(n)} ${he(by)} had of you, and stood there until you had counted it.`,
+      `The ${cash(n)} that ${nm(by)} had of you came back, in more small notes than you would have thought there were.`), people: [by.id, me.id], houses: [me.houseId], weight: 1, public: false });
   }
 }
 /** The player goes to him before the day and says that it can't be done. It costs less than letting the day go by; for a thing that was never his to promise, it costs next to nothing. */

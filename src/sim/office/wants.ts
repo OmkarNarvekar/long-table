@@ -4,6 +4,7 @@ import type { Outfit, Person, Seat, SeatKind, Venue } from '../types';
 import { fmtMonth } from '../calendar';
 import { has, remember, skill, type Ctx } from '../world';
 import { nm } from '../text';
+import { anew } from '../again';
 import { venuesOf, moveSentiment } from '../street';
 import { addOutfitHeat } from '../law';
 import { touchHolds, payFor } from '../seats';
@@ -125,7 +126,7 @@ export function seeTo(c: Ctx, s: Seat, key: string): string {
   else if (y.k === 'story' && r) { addOutfitHeat(r, 9); if (rng.chance(0.3)) { (r.grudges ??= {})[m.o.id] = (r.grudges[m.o.id] ?? 0) + 14; log(w, `${r.name} have worked out who gave ${called(s, h)} their name.`, s.id); } }
   else if (y.k === 'lean') {
     if (d.key === 'leaned' && r) (r.grudges ??= {})[m.o.id] = (r.grudges[m.o.id] ?? 0) + 8;
-    if (!rng.chance(leanP(w, m))) { x.due = Math.min(x.due, w.day + 45); m.p.heat = Math.min(100, (m.p.heat ?? 0) + 4); return rng.pick(['You went to see to it, and it went badly. There was shouting, and a neighbour with a telephone. It still wants doing.', 'He laughed at you, in front of his wife. It isn\'t done, and now it is harder.']); }
+    if (!rng.chance(leanP(w, m))) { x.due = Math.min(x.due, w.day + 45); m.p.heat = Math.min(100, (m.p.heat ?? 0) + 4); return anew(c, 'of:badly', ['You went to see to it, and it went badly. There was shouting, and a neighbour with a telephone. It still wants doing.', 'He laughed at you, in front of his wife. It isn\'t done, and now it is harder.', 'You were shown out, and given your hat, and the hat had been sat on. It still wants doing.', 'It might have gone well if his brothers hadn\'t come in. There are five of them. It isn\'t done, and they know your name.']); }
   }
   o.want = undefined;
   o.need = 0;
@@ -176,10 +177,11 @@ export function wantsMonthly(c: Ctx, tell: (s: Seat) => void, lost: (s: Seat, h:
     const pool = WANTS.filter((d) => d.kinds.includes(s.kind) && (!d.when || d.when(w, m, s, h)) && coolOn(w, `ow:${s.id}:${d.key}`) <= w.day);
     if (!pool.length) continue;
     if (Object.values(st.d).filter((q) => q.want).length >= 6) continue;
-    const d = rng.pick(pool);
+    // something that nobody else has asked him for lately, if there is anything
+    const other = pool.filter((d) => coolOn(w, `ow:${d.key}`) <= w.day), d = rng.pick(other.length ? other : pool);
     const arg = d.key === 'corner' ? loud(w, m, s)?.id : ['leaned', 'copy', 'convict'].includes(d.key) ? rivals(w, m)[0]?.id : undefined;
     x.want = { k: d.key, since: w.day, due: w.day + rng.int(75, 110), arg };
-    cool(w, `ow:${s.id}:${d.key}`, 900);
+    cool(w, `ow:${s.id}:${d.key}`, 900); cool(w, `ow:${d.key}`, 730);
     if ((on || owing) && w.day - (st.asked ?? -999) >= 50) { st.asked = w.day; x.want.told = true; tell(s); }
   }
 }

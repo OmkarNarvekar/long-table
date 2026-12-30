@@ -18,6 +18,7 @@ const WAITING: Partial<Record<string, (w: World) => Line[]>> = {
     const f = officeOf(w, o), runs = mayOffice(zOf(ctxOf(w)));
     return [
       ...f.matters.filter((m) => runs || f.up[p.id]?.desk === m.desk).map((m) => ({ who: who(w, m.who), text: `about something for ${DESKS[m.desk].label}`, days: m.due - w.day })),
+      ...waitingHigh.ask(w),
       ...(f.vote && f.vote.back === undefined && mayVote(w, o, p) ? [{ who: 'The Pencil', text: 'the men are voting, and you haven\'t', days: f.vote.day - w.day }] : []),
     ];
   },

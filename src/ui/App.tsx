@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { CallCount, Summary } from '../sim/viewtypes';
+import type { Summary } from '../sim/viewtypes';
 import { sim } from './client';
-import { EngravingDefs, HalftoneDefs, money, NavCtx, type Nav, type Screen, type StoryLetter, TipProvider, Hover, PlacesCtx, type PlaceRow } from './components';
+import { EngravingDefs, HalftoneDefs, money, NavCtx, type Nav, type PageName, type Screen, type StoryLetter, TipProvider, Hover, PlacesCtx, typo, type PlaceRow } from './components';
 import { DossierScreen } from './screens/Dossier';
 import { HouseScreen } from './screens/House';
 import { BoardScreen } from './screens/Board';
@@ -30,6 +30,9 @@ import { play, setSoundEnabled, soundEnabled } from './sound';
 import { exportWorld, saveWorld } from './save';
 import type { World } from '../sim/types';
 import { edition, type MenuGroup } from '../edition/ui';
+import { Badge, hoursWord, setTabsNow, tabsNow } from './kit';
+import { Settings, type Look } from './Settings';
+import './frame.css';
 
 const NAV_GROUPS: { title: string; keys: Screen[] }[] = [
   { title: 'Your house', keys: ['house', 'dossier', 'threads', 'board'] },
@@ -57,6 +60,9 @@ const NAV_ALL: Partial<Record<Screen, { label: string; kbd: string }>> = {
 };
 const MENU: MenuGroup[] = NAV_GROUPS.map((g) => ({ title: g.title, items: g.keys.map((key) => ({ key, ...NAV_ALL[key]! })) }));
 const menuOf = (s?: Summary): MenuGroup[] => (s && edition.menu ? edition.menu(s) : MENU);
+const labelOf = (s: Summary | undefined, key: Screen) => menuOf(s).flatMap((g) => g.items).find((i) => i.key === key)?.label ?? NAV_ALL[key]?.label ?? edition.names?.find((n) => n.key === key)?.name ?? '';
+/** A page as it was left: what was on it, which tabs were open everywhere, and how far down he had read. */
+interface Left { screen: Screen; person?: number; houseId?: number; tabs: Record<string, string>; y: number; back?: string }
 const open = (s?: Summary) => !!s && !!edition.holding?.(s);
 
 /** The engraving at the head of a page. The dossier has a portrait there already, the chronicle a title page and the department its figures. */
@@ -130,16 +136,35 @@ export function App() {
   // and so does the next one after it, or the menu would lead back to where the link had been
   const [spot, setSpot] = useState<string[]>();
   const [visit, setVisit] = useState(0), linked = useRef(false);
-  const go = useCallback((s: Screen, id?: number, at?: string[]) => {
+  // every page he has been on, so the browser's own Back leads to the last one as he left it. The first of them is the title page
+  const trail = useRef<Left[]>([]), at_ = useRef(0), here = useRef<Left>({ screen, tabs: {}, y: 0 });
+  const [came, setCame] = useState<string>();
+  here.current = { screen, person, houseId, tabs: tabsNow(), y: 0, back: came };
+  const leaving = () => { trail.current[at_.current] = { ...here.current, tabs: tabsNow(), y: Math.max(mainRef.current?.scrollTop ?? 0, window.scrollY) }; };
+  const show = (s: Screen, id?: number) => {
     setScreen(s);
-    if (at || linked.current) setVisit((n) => n + 1);
-    linked.current = !!at;
-    setSpot(at && [...at]);
     if (s === 'dossier') { setPerson(id); if (waitingRef.current) setAside(true); }
     if (s === 'house') setHouseId(id);
     setPaperOpen(false);
-    mainRef.current?.scrollTo({ top: 0 });
+  };
+  const turn = useCallback((to: Screen, id: number | undefined, at: string[] | undefined, link: boolean) => {
+    const m = edition.moved?.(to, at), s = m?.key ?? to, spots = m?.at ?? at, was = here.current;
+    const same = s === was.screen && (s !== 'dossier' || id === was.person) && (s !== 'house' || id === was.houseId);
+    if (!same) {
+      leaving();
+      setCame(link ? (was.screen === 'dossier' && document.querySelector('main.page h1')?.textContent) || labelOf(sim.latest, was.screen) || undefined : undefined);
+      trail.current.length = ++at_.current;
+      try { history.pushState({ lt: at_.current }, ''); } catch { /* a page inside another page may not be let */ }
+    }
+    if (spots || linked.current) setVisit((n) => n + 1);
+    linked.current = !!spots;
+    setSpot(spots && [...spots]);
+    show(s, id);
+    mainRef.current?.scrollTo({ top: 0, behavior: 'instant' }); if (window.scrollY) window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
+  const go = useCallback((s: Screen, id?: number, at?: string[]) => turn(s, id, at, true), [turn]);
+  const goBack = useCallback(() => history.back(), []);
+  const beginTrail = () => { trail.current = []; at_.current = 1; setTabsNow({}); setCame(undefined); try { history.replaceState({ lt: 0 }, ''); history.pushState({ lt: 1 }, ''); } catch { /* as above */ } };
   // a reply is said once, here, and the paper won't say it again: a long one stays up long enough to be read
   const toastOff = useRef(0);
   const showToast = useCallback((m: string) => {
@@ -150,13 +175,15 @@ export function App() {
   const letter = useCallback((l: StoryLetter) => setStory(l), []);
   const closeStory = useCallback(() => { setStory(undefined); setTick((t) => t + 1); }, []);
   const openEpilogue = useCallback(() => setEpiOpen(true), []);
+  const names = summary && menuOf(summary).flatMap((g) => g.items).map((i) => `${i.label}|${i.key}`).join('\n');
+  const pages = useMemo<PageName[]>(() => [...(names ?? '').split('\n').filter(Boolean).map((x) => { const [name, key] = x.split('|'); return { name, key: key as Screen }; }), ...(edition.names ?? [])], [names]);
   const [mapTo, setMapTo] = useState<Nav['mapTo']>();
   const toMap = useCallback((hood: number, venue?: number) => { setMapTo((m) => ({ hood, venue, n: (m?.n ?? 0) + 1 })); go('city'); if (pendingNow) setAside(true); }, [go, pendingNow]);
   useEffect(() => { setAside(false); }, [summary?.pending[0]?.id]);
   const [places, setPlaces] = useState<PlaceRow[]>([]);
   useEffect(() => { if (started) sim.query<PlaceRow[]>({ q: 'placenames' }).then((r) => { if (r) setPlaces(r); }); }, [started, tick]);
   const placesCtx = useMemo(() => ({ rows: places }), [places]);
-  const nav: Nav = useMemo(() => ({ screen, person, go, spot, toast: showToast, refresh, tick, letter, epilogue: openEpilogue, score: setScoreId, map: toMap, mapTo }), [screen, person, go, spot, showToast, refresh, tick, letter, openEpilogue, toMap, mapTo]);
+  const nav: Nav = useMemo(() => ({ screen, person, go, spot, toast: showToast, refresh, tick, letter, epilogue: openEpilogue, score: setScoreId, map: toMap, mapTo, title: labelOf(summary, screen), back: came ? { label: came, go: goBack } : undefined, pages }), [screen, person, go, spot, showToast, refresh, tick, letter, openEpilogue, toMap, mapTo, names, came, goBack, pages]);
 
   // the book is full, or the house is finished: put the last chapter in front of the player, once
   const ending = summary?.ending;
@@ -184,27 +211,68 @@ export function App() {
     if (sim.latest?.ending && !sim.latest.ending.shown) sim.command({ c: 'epilogue_seen' });
     if (a === 'run') sim.command({ c: 'speed', speed: 1 });
     if (a === 'chronicle') go('chronicle');
-    if (a === 'title') { setStarted(false); sim.command({ c: 'pause', paused: true }); }
+    if (a === 'title') toTitle();
   };
 
   const save = async (slot = 'manual') => {
     const w = await sim.query<World>({ q: 'save' });
     const s = sim.latest;
     if (!w || !s) return;
-    const ok = await saveWorld(s.ironman ? 'ironman' : slot, w, { house: s.houseName, name: s.player ? `${s.player.first} ${s.player.last}` : '', date: s.dateLong, day: s.day });
+    const ok = await saveWorld(s.ironman ? 'ironman' : slot, w, { house: s.houseName, name: s.player ? `${s.player.first} ${s.player.last}` : '', date: s.dateLong, day: s.day, who: s.player });
     showToast(ok ? 'The book is saved.' : 'This browser would not keep the save. Use Export instead.');
   };
   async function autosave() {
     const w = await sim.query<World>({ q: 'save' });
     const s = sim.latest;
-    if (w && s) await saveWorld('autosave', w, { house: s.houseName, name: s.player ? `${s.player.first} ${s.player.last}` : '', date: s.dateLong, day: s.day });
+    if (w && s) await saveWorld(s.ironman ? 'ironman' : 'autosave', w, { house: s.houseName, name: s.player ? `${s.player.first} ${s.player.last}` : '', date: s.dateLong, day: s.day, who: s.player });
   }
+  /** The book is put away as it stands, and the title page comes up with it at the top. */
+  const toTitle = async () => { setSettings(false); await sim.command({ c: 'pause', paused: true }); if (!sim.latest?.gameOver) await autosave(); setStarted(false); };
   const exportSave = async () => {
     const w = await sim.query<World>({ q: 'save' });
     if (!w) return;
     const r = await exportWorld(w, `${sim.latest?.houseName ?? 'house'}-${sim.latest?.day ?? 0}`);
     showToast(r === 'download' ? 'Save exported.' : r === 'copied' ? 'Save copied to the clipboard.' : r === 'declined' ? 'Export cancelled.' : 'Export was blocked by the browser.');
   };
+
+  const [settings, setSettings] = useState(false), shutSettings = useCallback(() => setSettings(false), []);
+  const settingsOpen = useRef(false);
+  settingsOpen.current = settings;
+  const setLook = (l: Partial<Look>) => {
+    if (l.theme) setTheme(l.theme);
+    if (l.contrast) setContrast(l.contrast);
+    if (l.scale) setScale(l.scale);
+    if (l.sound !== undefined) { setSoundEnabled(l.sound); setSound(l.sound); }
+  };
+
+  // the browser's Back and Forward
+  const title_ = useRef(toTitle);
+  title_.current = toTitle;
+  useEffect(() => {
+    if (!started) return;
+    const on = (e: PopStateEvent) => {
+      const n = (e.state as { lt?: number } | null)?.lt;
+      if (n === undefined) return;
+      if (n === 0) { void title_.current(); return; }
+      leaving();
+      const p = trail.current[n];
+      if (!p) return;
+      at_.current = n;
+      setTabsNow(p.tabs); setCame(p.back); setSpot(undefined); linked.current = true; setVisit((v) => v + 1); show(p.screen, p.screen === 'house' ? p.houseId : p.person);
+      // the page comes in a moment after it is asked for, and grows
+      const until = performance.now() + 1500, main = mainRef.current, stop = () => { over = true; };
+      let over = false;
+      const put = () => { const box = main && main.scrollHeight > main.clientHeight + 1 && getComputedStyle(main).overflowY !== 'visible' ? main : document.scrollingElement; if (box) box.scrollTo({ top: p.y, behavior: 'instant' }); if (!over && performance.now() < until && (!box || Math.abs(box.scrollTop - p.y) > 1)) requestAnimationFrame(put); };
+      for (const m of ['wheel', 'touchmove', 'keydown', 'pointerdown']) window.addEventListener(m, stop, { once: true, passive: true });
+      requestAnimationFrame(put);
+    };
+    window.addEventListener('popstate', on);
+    return () => window.removeEventListener('popstate', on);
+  }, [started]);
+
+  // on a phone the menu is one long line, and the open page's name is brought into it
+  const railRef = useRef<HTMLElement>(null);
+  useEffect(() => { const r = railRef.current, b = r?.querySelector<HTMLElement>('button.on'); if (r && b && r.scrollWidth > r.clientWidth) r.scrollTo({ left: b.offsetLeft - (r.clientWidth - b.offsetWidth) / 2 }); }, [screen, started, narrow]);
 
   // keyboard: space pauses, 1–5 sets speed, letters open screens
   useEffect(() => {
@@ -216,26 +284,27 @@ export function App() {
       if (e.key === 'Tab') tabbing = true;
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (sim.latest?.pending.length || sim.latest?.talk || sim.latest?.room || sim.latest?.hour || open(sim.latest) || scoreOpen.current || storyOpen.current || answeredOpen.current || epiRef.current) return;
+      if (sim.latest?.pending.length || sim.latest?.talk || sim.latest?.room || sim.latest?.hour || open(sim.latest) || scoreOpen.current || storyOpen.current || answeredOpen.current || epiRef.current || settingsOpen.current) return;
       // somebody going through the paper with the Tab key is pressing what he has come to, and not stopping the clock
       if (e.key === ' ' && tabbing && (e.target as HTMLElement)?.closest?.('.morning')) return;
       if (e.key === ' ') { e.preventDefault(); sim.command({ c: 'pause', paused: !sim.latest?.paused }); return; }
       if (/^[1-5]$/.test(e.key)) { sim.command({ c: 'speed', speed: Number(e.key) }); return; }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key.toLowerCase() === 'p') { tabbing = true; if (narrow) setPaperOpen((o) => !o); else document.querySelector<HTMLElement>('aside.paper button')?.focus(); return; }
       const item = menuOf(sim.latest).flatMap((g) => g.items).find((n) => n.kbd.toLowerCase() === e.key.toLowerCase());
-      if (e.metaKey || e.ctrlKey) return;
-      if (item) go(item.key);
-      else if (e.key.toLowerCase() === 'p') { tabbing = true; if (narrow) setPaperOpen((o) => !o); else document.querySelector<HTMLElement>('aside.paper button')?.focus(); }
+      if (item) turn(item.key, undefined, undefined, false);
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('pointerdown', onPointer, true);
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onPointer, true); };
-  }, [started, go, narrow]);
+  }, [started, turn, narrow]);
 
   if (!ready) return <div className="loading">Setting the table…</div>;
-  if (!started) return <><HalftoneDefs /><EngravingDefs /><TipProvider><Start onStarted={() => { setStarted(true); setPaperSeen(-1); go(edition.home ?? 'house'); }} /></TipProvider></>;
+  if (!started) return <><HalftoneDefs /><EngravingDefs /><TipProvider><Start onStarted={() => { setStarted(true); setPaperSeen(-1); beginTrail(); setSpot(undefined); setVisit((n) => n + 1); show(edition.home ?? 'house'); }} /></TipProvider></>;
 
   const s = summary;
   const Own = edition.screens?.[screen];
+  const calls = s && (edition.calls?.(s) ?? s.calls);
   const decision = s?.pending[0];
   // whatever has come in over the page has come in over the paper too
   const covered = !!story || !!s?.talk || !!s?.room || !!s?.hour || held || score !== undefined || !!answered || (!!decision && !aside);
@@ -248,31 +317,25 @@ export function App() {
         <div className="app" inert={(epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && !s?.hour && !held) || (narrow && paperOpen) ? true : undefined}>
           <header className="masthead">
             <div className="title">{edition.title}<small>the {s?.houseName} house</small></div>
-            <div className="date" title={s?.era?.line}>{s?.dateLong}{s?.era && <small>{s.era.name}</small>}</div>
-            {s?.player && <div className="stat"><span><b>{s.player.first} {s.player.last}</b>, {s.player.age} · {money(s.player.wealth)}</span></div>}
-            {s?.player && <Hover as="div" className="stat" tip="Hours left today for dealing with people and planning work. Six every morning, and a seventh if you keep a man to drive you."><span className="evenings">{Array.from({ length: s.player.apMax }, (_, i) => <i key={i} className={i < s.player!.ap ? 'on' : ''} />)}</span><span>{s.player.ap}h today</span></Hover>}
+            <div className="date"><span className="weekday">{s?.dateLong.replace(/, .*/, ', ')}</span>{s?.dateLong.replace(/^\w+, /, '')}{s?.era && <small><Hover tip={<><h5>{s.era.name}</h5><div>{s.era.line}</div></>}>{s.era.name}</Hover></small>}</div>
+            {s?.player && <div className="stat who"><b>{s.player.first} {s.player.last}</b><span className="age">{s.player.age}</span><span className="purse">{money(s.player.wealth)}</span></div>}
+            {s?.player && (s.away ? <div className="stat hours"><Hover tip={<><h5>In uniform</h5><div>You have been away since {s.away.since}. Your people answer your letters and keep your chair warm. There are no hours in the day for anything here until you are home.</div></>}>{s.away.where ? s.away.where.charAt(0).toUpperCase() + s.away.where.slice(1) : 'Overseas'} until {s.away.until}</Hover></div>
+              : <div className="stat hours"><span className="evenings" aria-hidden="true">{Array.from({ length: s.player.apMax }, (_, i) => <i key={i} className={i < s.player!.ap ? 'on' : ''} />)}</span><Hover tip={<><h5>Hours left today</h5><div>For dealing with people and planning work. You get six every morning, and a seventh if you keep a man to drive you.</div></>}>{hoursWord(s.player.ap)} left</Hover></div>)}
             <Speed s={s} />
             {narrow && <PaperButton page={s?.paper} seen={paperSeen} open={() => setPaperOpen(true)} />}
+            {narrow && <button type="button" className="btn set-btn" onClick={() => setSettings(true)}>Settings</button>}
           </header>
-          <nav className="rail" aria-label="Screens">
-            {menuOf(s).map((g) => <div className="grp" key={g.title} role="group" aria-label={g.title}>
-              <h4>{g.title}</h4>
-              {g.items.map(({ key, label, kbd }) => <button key={key} className={screen === key ? 'on' : ''} onClick={() => go(key)}><span>{label}{s?.calls?.[key] && <Waiting c={s.calls[key]!} />}</span><kbd>{kbd}</kbd></button>)}
-            </div>)}
-            <div className="spacer" />
-            <div className="foot">
-              <button onClick={() => save()}>Save</button>
-              <button onClick={exportSave}>Export save</button>
-              <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? 'Day paper' : 'Night paper'}</button>
-              <button onClick={() => setContrast(contrast === 'high' ? 'normal' : 'high')}>{contrast === 'high' ? 'Normal contrast' : 'High contrast'}</button>
-              <button onClick={() => { setSoundEnabled(!sound); setSound(!sound); }} aria-pressed={sound} title="A paper sliding, a pen scratching, a bell somewhere down the avenue. Off unless you turn it on.">{sound ? 'Sound on' : 'Sound off'}</button>
-              <button onClick={() => setScale(scale >= 1.2 ? 0.9 : Math.round((scale + 0.1) * 10) / 10)}>Text size {Math.round(scale * 100)}%</button>
-              <button onClick={() => { setStarted(false); sim.command({ c: 'pause', paused: true }); }}>Title page</button>
-            </div>
-          </nav>
+          <div className="side-cloth">
+            <nav className="rail" aria-label="Pages" ref={railRef}>
+              {menuOf(s).map((g) => <div className="grp" key={g.items[0].key} role="group" aria-label={g.title}>
+                <h4>{g.title}</h4>
+                {g.items.map(({ key, label, kbd }) => { const c = calls?.[key]; return <button key={key} className={screen === key ? 'on' : ''} aria-current={screen === key ? 'page' : undefined} aria-keyshortcuts={kbd} onClick={() => turn(key, undefined, undefined, false)}><span>{typo(label)}{c && <Badge n={c.n} soon={c.soon} tip={<><h5>Waiting on you</h5>{c.lines.map((x, i) => <div key={i}><b>{x.who}</b>{x.tie ? ` (${x.tie})` : ''}: {typo(x.text)}</div>)}{c.n > c.lines.length && <div>and {c.n - c.lines.length} more</div>}</>} />}</span><kbd>{kbd}</kbd></button>; })}
+              </div>)}
+            </nav>
+            <div className="side-foot"><button type="button" onClick={() => save()}>Save</button><button type="button" onClick={() => setSettings(true)}>Settings</button></div>
+          </div>
           <main className="page" ref={mainRef}>
-            {s?.away && <div className="away-banner" role="status"><b>OVERSEAS.</b> You have been in uniform since {s.away.since}{s.away.where ? `, ${s.away.where}` : ''}. Your people answer your letters and keep your chair warm; there are no hours in the day for anything here until you come home, around {s.away.until}.</div>}
-            {!Own && PAGE_ART[screen] && !s?.away && <Vignette key={`art-${screen}`} k={PAGE_ART[screen]} className="page-art" />}
+            {!Own && PAGE_ART[screen] && <Vignette key={`art-${screen}`} k={PAGE_ART[screen]} className="page-art" />}
             <Fragment key={visit}>{Own ? <Own /> : <>
             {screen === 'house' && <HouseScreen id={houseId} />}
             {screen === 'dossier' && <DossierScreen id={person} />}
@@ -299,32 +362,22 @@ export function App() {
         {narrow && paperOpen && <PaperSheet shut={shutPaper} covered={covered}>{paper}</PaperSheet>}
         {story ? <StoryCard l={story} onClose={closeStory} /> : s?.talk ? <TalkCard /> : s?.room ? <RoomCard /> : s?.hour ? <HourCard /> : held && edition.Overlay ? <edition.Overlay /> : score !== undefined ? <ScoreOverlay key={score} id={score} note={due === score && first?.kind === 'score_tonight' ? first.text : undefined} onClose={closeScore} /> : (decision || answered) && (aside && !answered ? <div className="letter-aside" role="region" aria-label="A letter is waiting"><span>A letter is waiting for your answer: <i>{decision!.title}</i></span><button type="button" className="btn primary" onClick={() => setAside(false)}>Back to the letter</button></div> : <DecisionCard d={(decision ?? answered?.d)!} done={answered} setDone={setAnswered} />)}
         {epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && !s?.hour && !held && <EpilogueBook onAct={endEpilogue} />}
-        {toast && <div className="toast" role="status" title="Press to put it away" onClick={() => setToast(undefined)}>{toast}</div>}
+        {settings && <Settings look={{ theme, contrast, scale, sound }} set={setLook} save={() => save()} exporting={exportSave} title={() => void toTitle()} shut={shutSettings} />}
+        {toast && <div className="toast" role="status" onClick={() => setToast(undefined)}>{toast}</div>}
       </TipProvider>
       </PlacesCtx.Provider>
     </NavCtx.Provider>
   );
 }
 
-/** The number beside a page's name: how many people on it are waiting on the player, and who. */
-function Waiting({ c }: { c: CallCount }) {
-  return (
-    <Hover className={`waiting${c.soon ? ' soon' : ''}`} tip={<><h5>Waiting on you</h5>{c.lines.map((x, i) => <div key={i}><b>{x.who}</b>{x.tie ? ` (${x.tie})` : ''}: {x.text}</div>)}{c.n > c.lines.length && <div>and {c.n - c.lines.length} more</div>}</>}>
-      {c.n}<span className="sr"> waiting on you</span>
-    </Hover>
-  );
-}
-
+const RATE = ['', 'A day a second', 'Three days a second', 'A week a second', 'Three weeks a second', 'Two months a second'];
+/** The clock: stand still, or one bar that fills as far as he has pushed it. */
 function Speed({ s }: { s?: Summary }) {
-  const paused = !s || s.paused;
+  const paused = !s || s.paused, now = paused ? 0 : s.speed;
   return (
-    <div className="speed" role="group" aria-label="Game speed">
-      <button className={paused ? 'on' : ''} onClick={() => sim.command({ c: 'pause', paused: !paused })} title="Pause (space)" aria-label="Pause">❚❚</button>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} className={!paused && s?.speed === n ? 'on' : ''} onClick={() => sim.command({ c: 'speed', speed: n })} title={`Speed ${n} (${n})`} aria-label={`Speed ${n}`}>
-          <span className="bars">{Array.from({ length: n }, (_, i) => <span key={i} style={{ height: 4 + i * 2 }} />)}</span>
-        </button>
-      ))}
+    <div className={`speed${paused ? ' stopped' : ''}`} role="group" aria-label="The clock">
+      <Hover className="plain-tip" tip={<div>{paused ? 'Let the days go on.' : 'Stop the clock.'} <span className="muted">Space bar</span></div>}><button type="button" className="stop" aria-pressed={paused} aria-label={paused ? 'Go on' : 'Stop the clock'} onClick={() => sim.command({ c: 'pause', paused: !paused })}>{paused ? <svg viewBox="0 0 12 12"><path d="M3 1.5v9l7-4.5z" /></svg> : <svg viewBox="0 0 12 12"><path d="M2.5 1.5h2.6v9H2.5zM6.9 1.5h2.6v9H6.9z" /></svg>}</button></Hover>
+      <div className="pace">{[1, 2, 3, 4, 5].map((n) => <Hover key={n} className="plain-tip" tip={<div>{RATE[n]}. <span className="muted">{n}</span></div>}><button type="button" className={n <= now ? 'on' : ''} aria-pressed={now === n} aria-label={RATE[n]} onClick={() => sim.command({ c: 'speed', speed: n })}><i style={{ height: 5 + n * 3 }} /></button></Hover>)}</div>
     </div>
   );
 }

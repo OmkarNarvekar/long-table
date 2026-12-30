@@ -18,7 +18,7 @@ export const soup = (w: World, x: WorksV2) => heads(x) * era(w, 100) * 0.0024;
 export const weeksOf = (n: number) => { const k = Math.floor(n); return k < 1 ? 'less than a week' : k === 1 ? 'one week' : `${k} weeks`; };
 class Hall extends Life<'hall'> {
   readonly key = 'hall'; readonly label = 'The Hall'; readonly path = 'hall'; readonly role = 'unionman';
-  readonly day = 'You\'ve got a room over a barber\'s, a stove and a tin. It\'s all on the page called The Hall.';
+  readonly day = 'You\'ve got a room over a barber\'s, a stove and a tin. It\'s all in The Hall.';
   readonly rungs = [
     { at: 0, label: 'A room over a barber\'s', line: 'There are forty chairs, and none of them match. You put them out yourself.' }, { at: 22, label: 'The one who got them a fifth', line: 'Somebody has started putting the chairs out for you.' },
     { at: 46, label: 'The one the owners send for', line: 'They ask you to sit down now. They\'ve found out how you take your coffee.' }, { at: 70, label: 'Half of the city, if you asked', line: 'You could stop the trams with a telephone call. You\'ve never said so. You\'ve never had to.' },

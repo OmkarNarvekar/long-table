@@ -23,8 +23,8 @@ export function voiceOf(w: World, hood?: number): number {
 export const near = (w: World, hood?: number) => hood === undefined || isHome(w, hood) || knows(w, hood) >= 35;
 
 export interface Names { a?: Outfit; b?: Outfit; n?: Person; m?: Person; h?: number; s?: string; v?: string; sum?: number }
-/** Puts the names in. "He" is always {n}, and is turned when {n} is a woman. */
-export function say(s: string, w: World, x: Names, he: Person | undefined = x.n): string {
+/** Puts the names in. "He" is always {n}, and is turned when {n} is a woman. With null it's somebody else, and stays as it is. */
+export function say(s: string, w: World, x: Names, he: Person | null | undefined = x.n): string {
   const turn = he && he.sex === 'f' ? s.replace(/\bhimself\b/g, 'herself').replace(/\bHe\b/g, 'She').replace(/\bhe\b/g, 'she').replace(/\bHis\b/g, 'Her').replace(/\bhis\b/g, 'her').replace(/\bhim\b/g, 'her') : s;
   const t = turn.replace(/\{a\}/g, x.a?.name ?? 'somebody').replace(/\{b\}/g, x.b?.name ?? 'somebody else').replace(/\{n\}/g, x.n ? nm(x.n) : 'somebody').replace(/\{m\}/g, x.m ? nm(x.m) : 'the other one')
     .replace(/\{h\}/g, x.h === undefined ? 'the city' : w.hoods[x.h].name).replace(/\{s\}/g, x.s ?? 'the chair').replace(/\{v\}/g, x.v ?? 'the place').replace(/\{sum\}/g, $(x.sum ?? 0));

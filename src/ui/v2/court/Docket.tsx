@@ -1,15 +1,19 @@
-// What is on the court's list, on the page about the law: what is coming up, how the last few went, and what the prosecutor makes of you.
+// What is on the court's list, on The Department: what is coming up, how the last few went, and what the prosecutor makes of you.
 import type { docketView } from '../../../sim/v2/court/view';
-import type { PersonRef } from '../../../sim/viewtypes';
-import { PersonLink, typo } from '../../components';
-import { cap, Card, count, W } from '../bits';
+import { typo } from '../../components';
+import { Section, Sub } from '../../kit';
+import { Name, PersonCard, PersonRow } from '../../people';
+import { Acts, cap, count, Nothing, W, type Refs } from '../bits';
 
-export function Docket({ v, refs }: { v: NonNullable<ReturnType<typeof docketView>>; refs: Record<number, PersonRef> }) {
-  const link = (id: number) => (refs[id] ? <PersonLink p={refs[id]} /> : 'Somebody');
-  return <><div className="tab-label"><span><W k="docket">IN COURT</W></span></div>
-    <div className="columns"><div>
-      {v.due.map((d, i) => <div key={i} className="mem"><span><b>{typo(d.what)}</b>, on {d.on}<div className="small muted">{link(d.who)}, about {typo(d.crime)}. {d.by === 'You' ? 'You do the talking' : `${typo(cap(d.by))} does the talking`}.</div></span></div>)}
-      {!v.due.length && <p className="ink2">Nothing is waiting to be heard.</p>}
-      {v.past.length > 0 && <><p className="small">You've won {v.won} of {count(v.of, 'case')}.</p>{v.past.map((p, i) => <div key={i} className="mem"><span>{p.year}. {link(p.who)} {p.won ? 'walked' : 'went down'}<div className="small muted">The witness was {link(p.by)}.</div></span></div>)}</>}
-    </div><div>{v.da && <Card p={refs[v.da.who]} refs={refs} top="The prosecutor" line={`You've met in court ${v.da.faced === 1 ? 'once' : count(v.da.faced, 'time')}`} rows={[{ k: <W k="daknows">What they've noticed</W>, v: v.da.line }]} />}</div></div></>;
+export function Docket({ v, refs, acts }: { v: NonNullable<ReturnType<typeof docketView>>; refs: Refs; acts?: Parameters<typeof Acts>[0]['list'] }) {
+  if (!v.due.length && !v.past.length && !v.da && !acts?.length) return null;
+  return (
+    <Section title={<W k="docket">In court</W>} id="law.court">
+      <div className="dp-two"><div>
+        {v.due.map((d, i) => { const line = `${typo(cap(d.what))}, about ${typo(d.crime)}. ${d.by === 'You' ? 'You do' : `${typo(cap(d.by))} does`} the talking.`; return refs[d.who] ? <PersonRow key={i} p={refs[d.who]} line={line} end={d.on} /> : <p key={i} className="dp-say">{line} {d.on}.</p>; })}
+        {!v.due.length && <Nothing>Nothing is waiting to be heard.</Nothing>}
+        {v.past.length > 0 && <><Sub aside={`${v.won} won of ${v.of}`}>What’s been heard</Sub>{v.past.map((p, i) => refs[p.who] && <PersonRow key={i} p={refs[p.who]} face={false} line={refs[p.by] && <>The witness was <Name p={refs[p.by]} />.</>} end={`${p.won ? 'walked' : 'went down'}, ${p.year}`} tone={p.won ? undefined : 'blood'} />)}</>}
+      </div><div>{v.da && <PersonCard p={refs[v.da.who]} top="The prosecutor" line={`You’ve met in court ${v.da.faced === 1 ? 'once' : count(v.da.faced, 'time')}`} rows={[{ k: <W k="daknows">Noticed</W>, v: v.da.line }]} />}<Acts list={acts} refs={refs} art="court" /></div></div>
+    </Section>
+  );
 }

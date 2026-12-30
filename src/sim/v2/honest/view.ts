@@ -10,7 +10,7 @@ import { GOODS, LIKES, PRICE, SIDES, WAGE } from './data/words';
 import { envelopeView } from './envelope';
 import { has, ladder } from './grow';
 import { farWord, markOf } from './known';
-import { ears, mainOf, marketOf, priceNow, shockOf } from './market';
+import { ears, mainOf, marketOf, priceNow, shockOf, storyOf } from './market';
 import { orderView } from './orders';
 import { doorway } from './owner';
 import { posted, suits, wordFor } from './posts';
@@ -56,7 +56,7 @@ function market(w: World) {
   const h = honestOf(w)!, m = marketOf(w), mine = GOODS_KEYS.filter((g) => h.shops.some((s) => tradeOf(s).buys[g]));
   return {
     rows: mine.map((g) => ({ key: g, label: MARKET[g].label, one: MARKET[g].one, main: h.shops.filter((s) => mainOf(s) === g).map((s) => cap(s.name)), now: Math.round(priceNow(w, g) * 100), word: priceWord(priceNow(w, g)), row: m.p[g] ?? [] })),
-    news: m.news.filter((n) => mine.includes(n.g) && (n.on || (n.who !== undefined && isAlive(P(w, n.who))))).map((n) => { const x = shockOf(n); return n.on ? { g: MARKET[n.g].label, t: x.comes, when: `It has been like this since ${fmtMonth(n.from)}` } : { g: MARKET[n.g].label, who: n.who, t: `It'll be ${x.to > 1 ? 'dearer' : 'cheaper'}, if it's true`, when: `${cap(fmtMonth(n.from))}, or about then`, record: record(w, n.who!) }; }),
+    news: m.news.filter((n) => mine.includes(n.g) && (n.on || (n.who !== undefined && isAlive(P(w, n.who))))).map((n) => { const x = shockOf(n); return n.on ? { g: MARKET[n.g].label, t: storyOf(n)[1], when: `It has been like this since ${fmtMonth(n.from)}` } : { g: MARKET[n.g].label, who: n.who, t: `It'll be ${x.to > 1 ? 'dearer' : 'cheaper'}, if it's true`, when: `${cap(fmtMonth(n.from))}, or about then`, record: record(w, n.who!) }; }),
     ears: Object.keys(m.ears).map(Number).filter((id) => isAlive(P(w, id))).map((id) => ({ id, yes: ears(w, id)[0], no: ears(w, id)[1] })).sort((a, b) => b.yes - b.no - (a.yes - a.no)).slice(0, 8),
   };
 }
@@ -75,7 +75,7 @@ function shopView(z: Z, s: ShopV2) {
 export function honestView(z: Z) {
   const { w } = z, h = honestOf(w); if (!h || (h.owner && !h.shops.length)) return doorway(z); const y = weather(w);
   return {
-    on: isHonest(w), owner: !!h.owner, since: yearOf(h.since), weather: y[2], supply: h.supply > 1.2 ? 'Dear, and getting talked about' : h.supply > 1.07 ? 'A little dear' : h.supply < 0.93 ? 'Cheap' : 'What it should be',
+    on: isHonest(w), year: yearOf(w.day), owner: !!h.owner, since: yearOf(h.since), weather: y[2], supply: h.supply > 1.2 ? 'Dear, and getting talked about' : h.supply > 1.07 ? 'A little dear' : h.supply < 0.93 ? 'Cheap' : 'What it should be',
     sides: (['city', 'trade', 'street'] as Side[]).map((k) => ({ key: k, label: SIDES[k].label, n: Math.round(h.sides[k]), word: h.sides[k] > 62 ? SIDES[k].high : h.sides[k] < 20 ? SIDES[k].low : SIDES[k].mid })),
     bank: { owed: h.loan ? Math.round(h.loan.owed) : 0, pays: h.loan?.pays ?? 0, credit: Math.round(h.credit), word: WORDY(h.credit, ['They look at your shoes', 'They know your name', 'They\'d lend to you', 'They\'d lend to you over lunch', 'He stands up when you come in']), limit: Math.round(era(w, limit(w))), rate: (rate(w) * 100).toFixed(1), acts: offers(z, 0, 'hs.borrow', 'hs.repay') }, open: offers(z, 0, 'hs.open'), all: offers(z, 0, 'ho.all'),
     shops: h.shops.map((s) => shopView(z, s)), market: market(w),

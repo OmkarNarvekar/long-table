@@ -1,10 +1,10 @@
-// The favour book and word of trouble, as rows: used by the Ledger and the House page.
+// The favour book and word of trouble, as rows of The Ledger.
 import { useState } from 'react';
 import type { ActionOpt, ActionView, DebtView, TroubleView } from '../../sim/viewtypes';
-import { PersonLink, useNav } from '../components';
+import { cap1, Hover, T, useNav } from '../components';
 import { sim } from '../client';
-
-const SIZE: Record<string, string> = { small: 'small', large: 'large', life: 'a life' };
+import { PersonRow } from '../people';
+import { Answer, Answers } from '../sheet';
 
 /** The choices of one action, laid out like the answers to a letter. */
 function Ways({ a, target }: { a: ActionView; target: number }) {
@@ -14,52 +14,32 @@ function Ways({ a, target }: { a: ActionView; target: number }) {
     if (r?.ok && r.text) nav.letter({ title: o.label, text: r.text, art: 'envelope', stamp: a.key === 'callin' ? 'A DEBT CALLED IN' : 'A GOOD TURN' });
     else { if (r?.text) nav.toast(r.text); nav.refresh(); }
   };
-  return (
-    <span className="debt-ways">
-      {(a.opts ?? []).map((o) => (
-        <button key={o.key} className="act" disabled={!o.enabled} onClick={() => run(o)}>
-          <span className="l">{o.label}</span>
-          <span className="h">{o.enabled ? o.hint : o.reason}</span>
-          {o.enabled && <span className="h debt-stat">{[o.stat, o.odds].filter(Boolean).join(' · ')}</span>}
-        </button>
-      ))}
-    </span>
-  );
+  return <Answers keys={false}>{(a.opts ?? []).map((o) => <Answer key={o.key} say={o.label} hint={o.hint} off={o.enabled ? undefined : o.reason ?? true} price={{ odds: o.odds, more: o.stat }} onPick={() => void run(o)} />)}</Answers>;
 }
 
-/** One line of the book: when, who, what was done, and what it is good for. */
+const SIZE: Record<string, string> = { small: 'Small', large: 'Large', life: 'A life' };
+/** One line of the book: who, what was done, and what it is good for. */
 export function DebtRow({ d }: { d: DebtView }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="ledger-row debt">
-      <span className="yr">{d.year}</span>
-      <span>
-        {d.who ? <PersonLink p={d.who} /> : 'Somebody'}. <span className="ink2">{d.line}</span>
-        {d.does && !open && <span className="small muted debt-does">{d.does}</span>}
-        {d.act && d.who && <span className="debt-does"><button className="plink" onClick={() => setOpen(!open)}>{open ? 'Leave it in the book' : 'Call it in'}</button></span>}
-        {open && d.act && d.who && <Ways a={d.act} target={d.who.id} />}
-      </span>
-      <span className={`sz ${d.size}`}>{SIZE[d.size] ?? d.size}{d.until ? <><br /><span className="debt-until">to {d.until}</span></> : null}</span>
-    </div>
-  );
+  const [open, setOpen] = useState(false), by = `${d.year}${d.until ? `. It’s good until ${d.until}` : ''}.`;
+  const row = <>
+    {open && d.act && d.who && <Ways a={d.act} target={d.who.id} />}
+    {d.act && d.who && <button type="button" className="plink" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Leave it in the book' : 'Call it in'}</button>}
+  </>;
+  const size = <T k="favour">{SIZE[d.size] ?? cap1(d.size)}</T>;
+  return d.who
+    ? <PersonRow p={d.who} note={by} line={d.line} end={size} tone={d.size === 'small' ? undefined : 'blood'}>{d.does && !open && <p className="lg-hint">{d.does}</p>}{row}</PersonRow>
+    : <p className="lg-line">{d.line} {by} {size}</p>;
 }
 
-const left = (days: number) => (days <= 3 ? 'Days left' : days <= 10 ? 'About a week left' : days <= 24 ? 'Two or three weeks left' : 'A month or more left');
-
+const left = (days: number) => (days <= 3 ? 'Days left' : days <= 10 ? 'A week left' : days <= 24 ? 'Two or three weeks left' : 'A month or more');
 /** Somebody's bad week, as it reached the player, and what he could do about it. */
 export function TroubleRow({ t }: { t: TroubleView }) {
-  const [open, setOpen] = useState(false);
-  const can = t.act?.opts?.filter((o) => o.enabled).length ?? 0;
+  const [open, setOpen] = useState(false), all = t.act?.opts ?? [], can = all.filter((o) => o.enabled).length;
   return (
-    <div className="ledger-row word">
-      <span>
-        <PersonLink p={t.who} />. <span className="ink2">{t.line}</span>
-        <span className="small muted debt-does">{left(t.days)}.</span>
-        {open && t.act && <Ways a={t.act} target={t.who.id} />}
-      </span>
-      {t.act?.opts?.length
-        ? <button className="plink" onClick={() => setOpen(!open)}>{open ? 'Leave it' : can ? `${can} ${can === 1 ? 'way' : 'ways'} to help` : 'What it would take'}</button>
-        : <span className="sz">{t.mine ? 'yours' : 'out of your reach'}</span>}
-    </div>
+    <PersonRow p={t.who} line={t.line} end={left(t.days)} tone={t.days <= 10 ? 'blood' : undefined}>
+      {open && t.act && <Ways a={t.act} target={t.who.id} />}
+      {all.length ? <button type="button" className="plink" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Leave it' : can ? `${can} ${can === 1 ? 'way' : 'ways'} to help` : 'What it would take'}</button>
+        : !t.mine && <Hover tip="You’d have to know somebody who could do something about it.">Out of your reach</Hover>}
+    </PersonRow>
   );
 }

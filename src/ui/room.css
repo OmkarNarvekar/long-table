@@ -1,0 +1,73 @@
+/* An evening (screens/Room.tsx): the room as a caterer would draw it, with the people standing in it, and the list before the doors open. */
+.sh.room .sh-body, .sh.guests .sh-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--s6); }
+.sh.room .sh-body { grid-template-rows: minmax(0, 1fr); padding-top: var(--s4); padding-bottom: var(--s4); overflow: hidden; }
+.sh.room .sh-foot { border-top-color: var(--rule); }
+
+.rm-floor { display: grid; grid-auto-rows: minmax(min-content, 1fr); min-height: 0; overflow-y: auto; border: 1px solid var(--ink-2); background: var(--paper); }
+.rm-spot { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 104px; margin: -.5px; padding: var(--s2) var(--s3) var(--s3); border: 1px solid var(--rule); }
+.rm-spot .furn { position: absolute; inset: 24px 6px 6px; z-index: -1; width: calc(100% - 12px); height: calc(100% - 30px); fill: none; stroke: var(--rule-2); opacity: .5; }
+.rm-spot h4 { display: flex; justify-content: space-between; gap: var(--s3); margin: 0; font: 500 var(--f2)/1.25 var(--cond); color: var(--ink-2); }
+.rm-spot.here h4 > span { color: var(--ink); font-weight: 600; }
+.rm-spot h4 .plink { position: relative; font: inherit; }
+.rm-spot h4 .plink::after { content: ''; position: absolute; inset: -8px; }
+.rm-spot > p { align-self: center; margin: var(--s1) 0 0; padding: 0 var(--s2); background: var(--paper); font-size: var(--f3); line-height: 1.25; font-style: italic; color: var(--ink-2); text-align: center; }
+.rm-plates { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: var(--s2); padding: var(--s2) 0; }
+.rm-plate { display: grid; justify-items: center; width: 70px; padding: var(--s2) var(--s1) var(--s1); border: 1px solid transparent; background: none; color: var(--ink); text-align: center; }
+.rm-plate .pic { position: relative; display: block; line-height: 0; margin-bottom: var(--s2); outline: 1px solid var(--rule-2); }
+.rm-plate .pic i { position: absolute; top: -4px; right: -4px; box-shadow: 0 0 0 2px var(--paper); }
+.rm-plate .pic i.rm-want { right: auto; left: -4px; }
+.rm-plate :is(b, small) { max-width: 68px; padding: 0 var(--s1); background: var(--paper); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--f2)/1.1 var(--cond); }
+.rm-plate small { font-weight: 400; color: var(--ink-2); }
+button.rm-plate:hover, .rm-plate.on, :is(button.rm-plate:hover, .rm-plate.on) :is(b, small) { background: var(--card); }
+button.rm-plate:hover { border-color: var(--rule-2); }
+.rm-plate.on { border-color: var(--ink); }
+.rm-plate.sore :is(b, small) { color: var(--blood); }
+.rm-plate.been .pic svg { opacity: .5; }
+.rm-plate.dim { opacity: .4; }
+.rm-plate.me .pic { outline: 2px solid var(--brass); }
+.rm-floor:is(.held, .over) button.rm-plate { cursor: default; }
+.rm-floor.over .rm-plates { opacity: .5; }
+.rm-due, .rm-want { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--blood); background: var(--blood); }
+.rm-want { border-color: var(--ink); background: var(--card); }
+.rm-key { display: flex; gap: var(--s3); align-items: center; }
+
+.rm-side { display: flex; flex-direction: column; min-height: 0; }
+.rm-side .tk-said p { font-size: var(--f4); grid-template-columns: 56px minmax(0, 1fr); gap: var(--s3); }
+.rm-side .tk-said p.room { padding-left: 0; }
+.rm-who { flex: none; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: var(--s4); margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--rule); }
+.rm-who h3 { font-size: var(--f5); line-height: 1.2; }
+.rm-who h3 small { margin-left: var(--s3); font-size: var(--f3); font-weight: 400; color: var(--ink-2); }
+.rm-who p { margin: var(--s2) 0 0; font-size: var(--f3); line-height: 1.32; color: var(--ink-2); }
+.rm-side .answers { flex: 0 1 auto; margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--rule); max-height: 60%; overflow-y: auto; align-content: start; gap: var(--s2); }
+.rm-side :is(.rm-who, .talk-ask) + .answers { margin-top: var(--s3); padding-top: 0; border-top: 0; }
+.rm-got { flex: none; max-height: 50%; overflow-y: auto; }
+.rm-got ul { margin: 0; padding-left: var(--s5); font-size: var(--f4); line-height: var(--lh-ui); }
+
+/* who is asked, and who sits next to him */
+.guest-list { min-width: 0; }
+.sh.guests .sh-body { align-items: start; }
+.guest-list > .guest { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s4); border-bottom: 1px dotted var(--rule-2); }
+.guest-list .plink { position: relative; font: 500 var(--f3)/1.25 var(--cond); }
+.guest-list .plink::after { content: ''; position: absolute; inset: -12px -8px; }
+.guest-list .ask { display: grid; border: 0; background: none; grid-template-columns: 18px 40px minmax(0, 1fr); gap: var(--s4); align-items: center; padding: var(--s3) 0; text-align: left; font-size: var(--f5); line-height: 1.2; }
+.guest-list .ask b { font-weight: 400; }
+.guest-list > .asked .ask b { font-weight: 600; }
+.guest-list .ask i { margin-left: var(--s3); font-style: normal; font-size: var(--f3); color: var(--ink-2); }
+.guest-list .ask small { display: block; font-size: var(--f3); line-height: 1.32; color: var(--ink-2); }
+.guest-list .ask small.blood { color: var(--blood); }
+.guest-list .box { width: 18px; height: 18px; border: 1px solid var(--ink-2); display: grid; place-items: center; font: 600 var(--f3)/1 var(--type); }
+.guest-list > .asked .box { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.guests .sh-body > div:last-child { position: sticky; top: 0; }
+.head-table { display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; justify-items: center; gap: var(--s3); padding: var(--s1) 0 var(--s4); border-bottom: 3px double var(--ink-2); }
+.head-table .empty b { font-weight: 400; color: var(--ink-2); }
+.rm-chairs { margin: var(--s4) 0 var(--s2); font-size: var(--f4); }
+.rm-chairs b { font: 600 var(--f8)/1 var(--cond); margin-right: var(--s2); }
+
+@media (max-width: 760px) {
+  .sh.room .sh-body, .sh.guests .sh-body { display: flex; flex-direction: column; gap: var(--s5); overflow-y: auto; }
+  .rm-floor { flex: none; overflow: visible; }
+  .rm-spot { min-height: 0; padding-inline: var(--s2); }
+  .rm-side { flex: none; }
+  .rm-side .tk-said { max-height: 40dvh; } .rm-side .answers { max-height: none; }
+  .guests .sh-body > div:last-child { position: static; order: -1; width: 100%; }
+}
