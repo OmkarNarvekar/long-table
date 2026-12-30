@@ -58,7 +58,7 @@ const grown: SimHost[] = [];
     const h = start(seed + i * 77, true), w = h.w!, t0 = w.day, seen = new Set<number>(), needs = new Set<number>(), tales = new Set<number>(), done = new Set<unknown>();
     while (w.day < t0 + years * 365) {
       const a = performance.now(); h.step(30); ms += performance.now() - a; turns++; const t = town(w); most = Math.max(most, t.questions.length);
-      for (const q of t.questions) { if (!seen.has(q.id)) seen.add(q.id); if (q.ps.some((p) => p.two)) n.two++; } for (const d of t.done) if (!done.has(d)) { done.add(d); n.q[d.k] = (n.q[d.k] ?? 0) + 1; if (d.yes) n.yes++; else n.no++; read('settled', d.t); if (/ has it now| went with /.test(d.t)) n.fell++; }
+      for (const q of t.questions) { if (!seen.has(q.id)) seen.add(q.id); if (q.ps.some((p) => p.two)) n.two++; } for (const d of t.done) if (!done.has(d)) { done.add(d); n.q[d.k] = (n.q[d.k] ?? 0) + 1; if (d.yes) n.yes++; else n.no++; read('settled', d.t); if (/ has the (?:ward|precinct|union) now| went with /.test(d.t)) n.fell++; }
       for (const x of t.needs) { if (!needs.has(x.id)) { needs.add(x.id); n.needs[x.k] = (n.needs[x.k] ?? 0) + 1; } } for (const x of t.tales) { if (!tales.has(x.id)) { tales.add(x.id); n.tales++; } }
     }
     const t = town(w); n.far += t.tales.filter((x) => x.at.length > 2).length; n.falseOnes += t.tales.filter((x) => x.false).length; n.taken += t.gone.length; view(h); grown.push(h);
