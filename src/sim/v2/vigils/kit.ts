@@ -6,7 +6,7 @@
 // vigil's key: [tram:soup? ...]. The page (ui/v2/vigils) draws whichever is on. Read "A night by the hour" in docs/STORIES.md before writing one.
 import type { Answer, Outcome } from '../../cards/card';
 import { Result, type Does } from '../../cards/results';
-import { addWords, openLines, speak, type Say } from '../../cards/say';
+import { addWords, speak, toldLines, type Say } from '../../cards/say';
 import { Stage, type When } from '../../cards/stage';
 import { director, type Cast, type Part } from '../../director';
 import { dollars, Later } from '../../directors/parts';
@@ -186,7 +186,7 @@ function withOne<T>(s: Play, one: number | undefined, f: () => T): T { if (one =
 const costs = (s: Stage, a: Answer) => (a.cost === undefined ? 0 : typeof a.cost === 'string' ? s.n(a.cost) : s.n(a.cost[0]) / a.cost[1]);
 export const oddsOf = (s: Play, a: VigilAnswer): number | undefined => withOne(s, a.of, () => { const o = (a.goes ?? []).find((q) => q.odds !== undefined && s.holds(q.when)); return o === undefined ? undefined : typeof o.odds === 'function' ? o.odds(s) : o.odds; });
 /** One of the lines that are true. Which one was settled when the beat came up, so that it doesn't change between two looks. */
-const line = (s: Play, say: Say | undefined, one?: number) => (say === undefined ? undefined : withOne(s, one, () => { const all = openLines(s, say); return all.length ? speak(s, all[s.v.dice % all.length]) : undefined; }));
+const line = (s: Play, say: Say | undefined, one?: number) => (say === undefined ? undefined : withOne(s, one, () => { const all = toldLines(s, say); return all.length ? speak(s, all[s.v.dice % all.length]) : undefined; }));
 
 /** Whatever comes up by itself at this hour, if there's anything that he hasn't been through. */
 function due(s: Play): string | undefined {
