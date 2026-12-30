@@ -10,7 +10,7 @@ import { Close, RING } from '../../../../directors/close';
 import { NotePart, PersonPart, ReasonPart } from '../../../../directors/parts';
 import { addHeat } from '../../../../law';
 import { secretPhrase } from '../../../../player';
-import { numberWord } from '../../../../text';
+import { nm, numberWord } from '../../../../text';
 import { befell, makeThing } from '../../../../things';
 import { closeKin, isAlive, P, type Ctx } from '../../../../world';
 import { free, me, type Person, type World } from '../../../kit';
@@ -127,7 +127,7 @@ export const DOG = new Story('v2_s_dog', {
       words: `The dog has got fat, and sleeps on whatever you've just taken off. But people haven't forgotten that it knows things, and it has a way of sitting down in front of somebody who's come to see you, and looking up. They start to explain. One of them has told you about a crate of lamps that you'd never missed.\n\n[guest? {guest.name}, who works with you, is coming to supper tonight, and has sent to ask if the dog will be there.|There's somebody coming to supper tonight who has sent to ask if the dog will be there.] [calls:yes? {man.first}, whose step it used to sit on, has been round as well, for the fourth Thursday running. {man.He} says that it's about work. There isn't any work. {man.He} sits there for an hour, and asks how it's sleeping.|]`,
       answers: {
         sit: { say: `Give {guest.him} the chair next to it.`, if: 'guest', hint: `{guest.He}'d think that it knew something. There might be something to know.`, goes: [
-          { when: (s) => !!hidden(s), does: [new Dread('guest', 'v2_dog_looked', 14), new Name('cunning', 3)], tells: (s) => { const g = s.p('guest')!, q = hidden(s)!; q.knownBy.push(s.you.id); return `There's veal on ${g.sex === 'm' ? 'his' : 'her'} cuff, and the dog looks at ${g.sex === 'm' ? 'him' : 'her'} right through the soup. ${g.first} lasts until the fruit, and then it all comes out, to the dog more than to you. ${secretPhrase(s.w, g, q.kind, q.about)}. You hadn't asked.`; } },
+          { when: (s) => !!hidden(s), does: [new Dread('guest', 'v2_dog_looked', 14), new Name('cunning', 3)], tells: (s) => { const g = s.p('guest')!, q = hidden(s)!; q.knownBy.push(s.you.id); return `There's veal on ${g.sex === 'm' ? 'his' : 'her'} cuff, and the dog looks at ${g.sex === 'm' ? 'him' : 'her'} right through the soup. ${g.first} lasts until the fruit, and then it all comes out, to the dog more than to you. ${secretPhrase(s.w, g, q.kind, q.about).replace(nm(s.you), 'you')}. You hadn't asked.`; } },
           { does: [new Dread('guest', 'v2_dog_looked', 10), new Slight('man', 'v2_dog_letter', 12, 'guest'), new Learns('you', 'cunning', 0.4)], ends: `There's veal on {guest.his} cuff, and the dog looks at {guest.him} right through the soup. {guest.He} lasts until the fruit. Then {guest.he} says that {guest.he} wrote two of those nine letters to the police, about {man.first}, and that {guest.he}'d had a reason at the time. You hadn't asked.` },
         ] },
         yard: { say: `Shut it in the yard, and let people eat.`, hint: `They'd be easier. You'd never hear what they'd have told you.`, does: [new Bond('guest', 'v2_dog_yard', 9), new Name('generosity', 3), new Talk(1, 1)], ends: `It howls until the coffee, and everybody's very kind about it. [guest? {guest.first} stays until one in the morning, and sings.|They stay until one in the morning, and somebody sings.] When you let it in again it goes round all the chairs, one at a time.` },
