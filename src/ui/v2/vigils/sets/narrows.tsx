@@ -14,7 +14,7 @@ const Cases = ({ n }: { n: number }) => <g className="cases">{Array.from({ lengt
 export const narrows: Drawing | undefined = ({ v, d, met, spot }) => {
   const n = Number(d.load ?? 0), hour = Number(d.hour ?? 0), sea = Number(d.boat ?? 0), lamp = Number(d.lamp ?? 0), place = String(d.place ?? 'harbour'), sink = n * 0.16 + sea * 0.18, home = hour >= 6, who = v.beat?.who?.id;
   const at = (k: string) => v.refs[Number(d[k])], here = (k: string) => (d[k] !== undefined && Number(d[k]) !== who ? at(k) : undefined), bow = d.bow === 'pilot' ? 'pilot' : 'hand';
-  return <div className={`nw at-${place}${d.lit ? ' lit' : ''}${home ? ' home' : ''}`}>
+  return <div className={`nw-set at-${place}${d.lit ? ' lit' : ''}${home ? ' home' : ''}`}>
     <svg className="vg-set nw-back" viewBox="0 0 900 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <rect className="sky" width="900" height="340" />
       {home ? <City dawn={Math.max(0, Math.min(1, (hour - 7) / 5))} /> : <g className="stars">{Array.from({ length: 16 }, (_, i) => <circle key={i} cx={40 + ((i * 163) % 830)} cy={60 + ((i * 71) % 190)} r="1.6" />)}</g>}
