@@ -142,7 +142,7 @@ export const SAUCE = new Story('v2_s_sauce', {
     v2_sauce_please: '{who} said please to {you} in {yr}, or it may have been sorry.',
     v2_sauce_messages: '{who} lay on the edge of a roof in {yr}, saying please to one of us for the other.',
     v2_sauce_roof: '{who} wouldn\'t say a word to {you} on a roof in {yr}, and it cost everybody the night.',
-    v2_sauce_carrot: '{who} stopped outside {your} window at midnight in {yr}, and listened to what {you} had to say.',
+    v2_sauce_carrot: '{who} stopped outside {your} window at midnight in {yr}, on a rope, and took advice.',
     v2_sauce_bell: '{who} came to {your} door at midnight in {yr}, about a man, and stayed for two cups.',
     v2_sauce_carried: '{who} called it a night in {yr}, and got everybody home.',
     v2_sauce_told: '{who} told {you} in {yr} what the last thing was.',
