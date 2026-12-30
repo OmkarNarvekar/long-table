@@ -12,5 +12,6 @@ import { oneroom } from './oneroom';
 import { lift } from './lift';
 import { tram } from './tram';
 import { snow } from './snow';
+import { memoir } from './memoir';
 
-export const SETS: Record<string, Drawing | undefined> = { narrows, supper, woods, cameras, ninedays, blackout, eight, diner, oneroom, lift, tram, snow };
+export const SETS: Record<string, Drawing | undefined> = { narrows, supper, woods, cameras, ninedays, blackout, eight, diner, oneroom, lift, tram, snow, memoir };

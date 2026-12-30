@@ -1430,7 +1430,7 @@ ui/v2/vigils/sets/blackout.tsx [4] The drawing for the vigil `blackout` (sim/v2/
 ui/v2/vigils/sets/cameras.tsx [4] The drawing for the vigil `cameras` (sim/v2/vigils/data/cameras.ts).
 ui/v2/vigils/sets/diner.tsx [4] The drawing for the vigil `diner` (sim/v2/vigils/data/diner.ts).
 ui/v2/vigils/sets/eight.tsx [4] The drawing for the vigil `eight` (sim/v2/vigils/data/eight.ts).
-ui/v2/vigils/sets/index.ts [16] The drawings, by the key of the vigil that they belong to. One that hasn't got one is played in front of the street.
+ui/v2/vigils/sets/index.ts [17] The drawings, by the key of the vigil that they belong to. One that hasn't got one is played in front of the street.
 ui/v2/vigils/sets/lift.tsx [4] The drawing for the vigil `lift` (sim/v2/vigils/data/lift.ts).
 ui/v2/vigils/sets/narrows.tsx [4] The drawing for the vigil `narrows` (sim/v2/vigils/data/narrows.ts).
 ui/v2/vigils/sets/ninedays.tsx [4] The drawing for the vigil `ninedays` (sim/v2/vigils/data/ninedays.ts).
