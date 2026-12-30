@@ -16,5 +16,6 @@
 .sp-set .bench { fill: var(--pic-wood); stroke: var(--pic-black); stroke-width: 4; } .sp-set .benchleg { fill: var(--pic-wood-2); stroke: var(--pic-black); stroke-width: 3; } .sp-set .tray { fill: var(--pic-sand); stroke: var(--pic-black); stroke-width: 3; }
 .sp-set .rail { fill: var(--pic-gold); } .sp-set .coat { fill: var(--pic-coal); stroke: var(--pic-black); stroke-width: 3; } .sp-set .coat.long { fill: var(--pic-black); stroke: var(--pic-stone); stroke-width: 2; } .sp-set .hat { fill: var(--pic-soot); stroke: var(--pic-stone); stroke-width: 1.5; } .sp-set .pane { fill: var(--pic-dusk); stroke: var(--pic-black); stroke-width: 3; }
 .sp-set.dark .sp-front, .sp-set.dark .sp-back { opacity: .35; } .sp-set.over .cone { opacity: .12; }
+.sp-set .glowpane { fill: var(--pic-lamp); } .sp-set .blind { fill: var(--pic-wood); stroke: var(--pic-black); stroke-width: 3; } .sp-set .motor { fill: var(--pic-coal); stroke: var(--pic-stone); stroke-width: 3; } .sp-set .wheel { fill: var(--pic-black); stroke: var(--pic-stone); stroke-width: 6; }
 @keyframes sp-by { 0%, 40% { transform: translateX(-52px); } 60%, 100% { transform: translateX(52px); } } @keyframes sp-fire { from { transform: scaleY(.8); } to { transform: scaleY(1.05); } }
 @media (prefers-reduced-motion: reduce) { .sp-set .who, .sp-set .fire { animation: none; } }
