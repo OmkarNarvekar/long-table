@@ -1248,6 +1248,7 @@ export interface InsideMe {
   log: Record<string, { n: number; d: number }>;      // earned-juice acts, recent counts by kind
   hole?: number;                        // day you are out of the Hole
   threats?: Threat[];                   // what has been promised you, and when
+  came?: Record<number, number>;        // who has come out into the yard for you, and the day: he lets it lie for a while
   hurtUntil?: number;                   // day you are out of the infirmary
   warned?: number;                      // day of the newest warning, for Rounds to stop on
   record?: number;                      // fights and contraband on your record, for the board
@@ -1318,7 +1319,7 @@ export interface Office {
 export interface YardMan {
   stint: number;            // the day this stretch began
   need: number;             // 0 to 100: how long he has gone without being looked after
-  want?: { k: string; since: number; due: number; told?: boolean };
+  want?: { k: string; since: number; due: number; told?: boolean; v?: number };   // v: which of the ways he has put it
   gone?: Record<string, number>;   // the day each thing may be asked for, or done, again
   seen?: number;            // the last day the player went to see him
 }

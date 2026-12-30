@@ -15,14 +15,17 @@ const merchantLoan = scene('merchant_loan', {
   cast: { man: new Neighbour({ age: [30, 60], roles: ['shopkeeper', 'baker', 'clerk', 'seamstress'] }), cost: costsAbout(800, 2000),
     does: new NotePart(({ w }, x) => { const { role } = w.people[Number(x.man)]; return role === 'baker' ? 'has the bakery' : role === 'shopkeeper' ? 'has the shop' : 'works'; }),
   },
-  title: `{man.name} needs money`,
-  words: `{man.name} {does} on {street}. The bank downtown won't lend to {man.him}, on account of where {man.he} lives, and how {man.he} talks, and what {man.his} name ends in. {man.He} needs {cost} for a new oven, or a lease, or a sister's dowry. It doesn't matter which, they all cost the same. {man.He} knows what borrowing from your sort of people costs. {man.He} came anyway, and left {man.his} hat on the stairs so you wouldn't see it shaking.`,
+  title: [`{man.name} needs money`, `The bank said no`, `A loan for {man.name}`],
+  words: [`{man.name} {does} on {street}. The bank downtown won't lend to {man.him}, on account of where {man.he} lives, and how {man.he} talks, and what {man.his} name ends in. {man.He} needs {cost} for a new oven, or a lease, or a sister's dowry. It doesn't matter which, they all cost the same. {man.He} knows what borrowing from your sort of people costs. {man.He} came anyway, and left {man.his} hat on the stairs so you wouldn't see it shaking.`,
+    `The bank gave {man.name} a chair, a glass of water and no money. It has taken {man.him} a week to come to you instead. {man.He} {does} on {street}, and {man.he} needs {cost}, and {man.he} has brought you the same papers that {man.he} took to the bank, in the same envelope. {man.He} asked if you'd like to see them. You're the first one who has said yes.`,
+    `{man.name}, who {does} on {street}, wanted to know how your knee was. There's nothing wrong with your knee. Then it was the weather, and then it was {cost}. The bank won't lend it to anybody with an address on {street}. {man.He} knows what it costs here. “I'd sooner owe somebody who says good morning,” {man.he} said.`,
+  ],
   answers: {
     vig: {
       is: 'squeeze', say: `"The usual terms. A point a week. Don't be late."`, cost: 'cost', hint: `{cost} out. A great deal more back, if {man} can pay.`,
       goes: [
-        { odds: 0.65, does: [new Gain('cost', 1 / 1.6)], ends: `{man} paid, every week, on Friday, for two years: the vig first and then the principal. It came out to a great deal more than the oven. {man.He} is very polite to you on the street.` },
-        { does: [new Gain('cost', 2), new Wound('man', 'greedy', 10), new Name('menace', 2)], ends: `{man} paid for six months and then couldn't. Your collector was patient once and less patient twice. In the end {man.he} signed the business over, and now you own half a bakery on {street} and a family that crosses the street when they see you coming. The bread's not as good.` },
+        { odds: 0.65, does: [new Gain('cost', 1 / 1.6)], ends: `{man} paid, every week, on Friday, for two years: the vig first and then the principal. It came out to a great deal more than {man.he}'d borrowed. {man.He} is very polite to you on the street.` },
+        { does: [new Gain('cost', 2), new Wound('man', 'greedy', 10), new Name('menace', 2)], ends: `{man} paid for six months and then couldn't. Your collector was patient once and less patient twice. In the end {man.he} signed over everything that {man.he} had which was worth signing. You got your money back, and a sideboard. {man.His} family crosses the street when they see you coming.` },
       ],
     },
     friend: {
@@ -30,7 +33,7 @@ const merchantLoan = scene('merchant_loan', {
       does: [new Marker('man', 'large', 'lent him money without interest when the bank would not')],
       goes: [
         { odds: 0.8, does: [new Gain('cost')], ends: `{man} paid it back in three years, a little at a time, with a card every Christmas and a tin of cookies. {man.His} family owes yours a great deal, and they know it, and one day you'll ask.` },
-        { ends: `{man}'s business failed anyway. {man.He} came to tell you in person and held out {man.his} watch with both hands. You told {man.him} to put it back in {man.his} pocket. {man.His} family owes yours more than ever, and {man.he} knows it, and {man.he} cried.` },
+        { ends: `It all went wrong anyway. {man} came to tell you in person and held out {man.his} watch with both hands. You told {man.him} to put it back in {man.his} pocket. {man.His} family owes yours more than ever, and {man.he} knows it, and {man.he} cried.` },
       ],
     },
     no: { is: 'refuse', say: `"I'm not a bank. Go see a bank."`, hint: `Free. True.`, ends: `{man} thanked you for your time and went to the shylock on the avenue instead, the one who works for nobody and wears a bowler. You'll hear how that went.` },

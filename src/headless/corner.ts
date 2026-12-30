@@ -7,8 +7,8 @@ import { cornerAct, cornerView, type CornerView } from '../sim/corner/view';
 import { cornerMonthly } from '../sim/corner';
 import { cornerOf, oldMan } from '../sim/corner/kit';
 import { CASES, QUARRELS } from '../sim/corner/cases';
-import { CATCHES, NEEDS } from '../sim/corner/asks';
-import { courtAct, options, story, tell, sexFor } from '../sim/corner/court';
+import { AGAIN, CATCHES, LATER, LEFT, LEFT_IT, LET_GO, NEEDS, NEITHER, REFUSED, RETURNS, ROOM, SEATED, type Room } from '../sim/corner/asks';
+import { about, courtAct, options, story, tell, sexFor } from '../sim/corner/court';
 import { formulaOf, FORMULAS } from '../sim/corner/formulas';
 import { kinOf } from '../sim/corner/court';
 import { castRows } from '../sim/view';
@@ -27,6 +27,8 @@ import { houseAct } from '../sim/house';
 import { members } from '../sim/outfits';
 import { claimVenue } from '../sim/street';
 import { raise, resolveDecision } from '../sim/events';
+import { director } from '../sim/director';
+import { Letter } from '../sim/directors/letter';
 import { isAlive, type Ctx } from '../sim/world';
 import type { Choice, DeskView } from '../sim/force/view';
 import { lint, report, type Slips } from './slips';
@@ -69,6 +71,7 @@ console.log('A. Everybody who could sit down');
     const wt = { id: 9000 + n, k: key, who: p.id, about: b.id, v: n % 6, kin: kin?.id, since: x.day, until: x.day + 60, ...(back ? { back: { k: key, o: back, day: x.day - 2000 } } : {}) };
     const s = story(x, wt), K = kinOf(x, wt); read('case', s.title); read('case', s.text);
     for (const o of options(x, wt)) { read('answer', tell(o.label, p, b, '', K)); read('answer', tell(o.hint, p, b, '', K)); for (const t of o.out.split('||')) read('outcome', tell(t, p, b, '', K)); }
+    read('about', `It's about ${about(x, wt) ?? 'something that nobody has said'}.`);
     if (d) read('gone', tell(d.gone, p, b, '', K)); n++; told++;
     if (kin) { const row = castRows(x, [p, b, kin]).find((r) => r.ref.id === kin.id); read('who', row?.line); const l = who.get(key) ?? new Set(); if (l.size < 3) l.add(`${p.first} ${p.last}, ${K.kin} (${row?.line})`); who.set(key, l); }
   } if (!told) untold.push(key); }
@@ -90,7 +93,33 @@ console.log('A. Everybody who could sit down');
   for (const l of [...ALL.flatMap((r) => r.ladder), ...Object.values(SPECIAL)]) { read('work', l.won); read('work', l.lost); read('work', l.desc); read('work', l.act); }
   for (const d of DREAMS) { read('dream', d.done); read('dream', d.line); }
   for (const t of TYPE_KEYS) { const d = TYPES[t]; for (const q of [d.line, d.end, d.tip, d.opens, d.shuts, ...d.becomes, d.fall.text, d.epitaph, d.heir, ...d.fall.opts.flatMap((o) => [o.label, o.hint, o.out]), d.answer.won('Joe Rizzo', 'the Copper Kettle'), d.answer.lost('Joe Rizzo', 'the Copper Kettle')]) read('type', q); }
+  // what is dealt out to everybody, to a man and to a woman
+  for (const q of [p, f]) for (const t of [...REFUSED, ...RETURNS, ...LEFT, ...LEFT_IT, ...NEITHER, ...Object.values(AGAIN).flat()]) read('dealt', tell(t, q, men[7], '', { q: 'the goat' }));
+  for (const q of [p, f]) for (const [, t] of [...SEATED, ...LATER, ...LET_GO]) read('one of them', tell(t, q, men[7], '', { a: 'the goat', age: 'seventy-one', then: 'March 1921' }));
   k.waiting = [];
+}
+
+console.log('A2. The evening, on every kind of night');
+{
+  const x = w(), k = cornerOf(x), letter = director.scene('cn_waiting') as Letter, day = x.day, stand = k.stand, own = ownPlaces(x).find((v) => v.hood === k.hood), kind = own?.kind, folk = Object.values(x.people).filter((p) => isAlive(p) && p.outfitId === null && x.day - p.born > 9000);
+  const KINDS = ['bar', 'restaurant', 'nightclub', 'social_club', 'candy_store', 'bakery', 'pier', 'warehouse', 'garage', 'laundromat', 'union_hall', 'yard', 'storefront', 'track'] as const;
+  // every line about the room is so on some night, and on any night there are enough of them for two years of letters
+  const ever = new Set<string>(); let least = 999;
+  for (let y = 1920; y < 2020; y += 3) for (let m = 0; m < 12; m++) for (const d of [2, 7, 16, 22, 27]) for (const place of ['stool', ...KINDS]) for (const n of [1, 2, 4, 6]) { const r: Room = { m, d, y, n, at: place, mass: d !== 16 }, l = ROOM.filter(([so]) => !so || so(r)); l.forEach(([, t]) => ever.add(t)); if (n === 4) least = Math.min(least, l.length); }
+  const never = ROOM.filter(([, t]) => !ever.has(t)); never.forEach(([, t]) => console.log(`       never so: ${t}`));
+  say(!never.length && least >= 20, 'every way for an evening to begin is so on some night', `${ROOM.length} of them, and never fewer than ${least}`);
+  // and the letter, read on many of them. Whoever is waiting is new, or was here last month, or can't come again, or is back after years
+  const starts = new Map<string, number>(); let n = 0;
+  for (let i = 0; i < 260; i++) {
+    x.day = day + i * 11; k.stand = x.day + 12; if (own) own.kind = KINDS[i % KINDS.length];
+    const keys = ['trombone', 'rent', 'husband', 'councilman', 'q:3', 'q:6', 'n:plot:none', 'n:shop_sign:none', 'n:fine:proud'];
+    k.waiting = Array.from({ length: 1 + (i % 6) }, (_, j) => { const q = folk[(i * 7 + j * 3) % folk.length], key = keys[(i + j) % keys.length], old = (i + j) % 3 !== 0; return { id: 7000 + j, k: key, who: q.id, about: folk[(i * 7 + j * 3 + 1) % folk.length].id, v: j, since: x.day - (old ? 48 : 18), until: x.day + 20 + j * 9, ...(old && j % 2 ? { warned: true } : {}), ...(j === 2 && i % 4 === 0 ? { was: x.day - 900 } : {}), ...(j === 3 && i % 5 === 0 ? { back: { k: 'trombone', o: 'well', day: x.day - 1500 } } : {}) }; });
+    read('the evening', letter.title(c(), {})); const t = read('the evening', letter.text(c(), {})), first = t.split(/(?<=[.!?])\s/)[0]; starts.set(first, (starts.get(first) ?? 0) + 1); n++;
+    if (t.split(' ').length > 85) say(false, 'an evening is short', t);
+    read('the evening', String(letter.resolve(c(), {}, 'later') ?? '')); if (k.waiting.some((q) => q.warned)) { const u = director.scene('cn_urgent') as Letter; read('the evening', u.title(c(), {})); read('the evening', u.text(c(), {})); read('the evening', String(u.resolve(c(), {}, 'let') ?? '')); }
+  }
+  const most = Math.max(...starts.values()); say(starts.size > n * 0.6, 'and it seldom begins as it did before', `${starts.size} beginnings in ${n} letters, ${most} times the same at the most`);
+  x.day = day; k.stand = stand; if (own && kind) own.kind = kind; k.waiting = []; x.player.said = {};
 }
 
 console.log('B. Some years of it, pressing what is there');
