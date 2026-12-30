@@ -21,6 +21,9 @@ const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1), up = (s: stri
 
 export const linesOf = (say: Say): readonly Line[] => (typeof say === 'string' ? [say] : say);
 /** The ones that are true. */
+/** How a list of lines goes in a story, where it's read once: the first that has a condition and is so, and if none is, any of those without
+ *  one. (On a letter that comes again and again, one is drawn from all that are true.) */
+export const toldLines = (s: Stage, say: Say): string[] => { const all = linesOf(say), one = all.find((l) => typeof l !== 'string' && s.holds(l[0])); return one ? [one[1]] : all.filter((l): l is string => typeof l === 'string'); };
 export const openLines = (s: Stage, say: Say): string[] => linesOf(say).filter((l) => typeof l === 'string' || s.holds(l[0])).map((l) => (typeof l === 'string' ? l : l[1]));
 
 /** Does a sentence begin here, after what has been said so far? (Not at the "he" of: "Did they?" he said.) */
