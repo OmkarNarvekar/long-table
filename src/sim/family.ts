@@ -972,7 +972,7 @@ export function demandText(f: Faction, w?: World): string {
     case 'narcotics': return 'let them into the drug trade';
     case 'no_narcotics': return 'get the family out of narcotics';
     case 'step_aside': { const l = w?.people[f.leader], b = w && P(w, o?.boss); return l && b && l.born <= b.born ? 'step aside for somebody with more years at it' : `step aside for a younger ${l?.sex === 'f' ? 'woman' : 'man'}`; }
-    case 'fronts': return 'put the family\'s money into honest businesses';
+    case 'fronts': return o?.small ? 'put what is in the box into something honest' : 'put the family\'s money into honest businesses';
     case 'name_heir': return 'think again about who comes next';
     default: return 'listen to them';
   }
