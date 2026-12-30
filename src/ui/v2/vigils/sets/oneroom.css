@@ -1,0 +1,11 @@
+.or .or-wall { fill: var(--pic-soot); } .or .or-glow { fill: var(--pic-wood-2); transition: rx .8s, ry .8s; } .or .or-glow.b { fill: var(--pic-wood); }
+.or .or-frame { fill: var(--pic-wood-2); stroke: var(--pic-black); stroke-width: 6; } .or .or-shut { fill: var(--pic-coal); stroke: var(--pic-black); stroke-width: 3; } .or .or-gap { fill: var(--pic-dusk); } .or.dawn .or-gap { fill: var(--pic-sky); }
+.or .or-hole { fill: var(--pic-lamp); stroke: var(--pic-black); stroke-width: 3; } .or .or-ray { fill: var(--pic-glow); opacity: .16; }
+.or .or-door { fill: var(--pic-shadow); stroke: var(--pic-black); stroke-width: 5; } .or .or-knob { fill: var(--pic-gold); } .or .or-stove { fill: var(--pic-coal); stroke: var(--pic-black); stroke-width: 4; } .or .or-fire { fill: var(--pic-hot); animation: or-fire 3s ease-in-out infinite alternate; } .or .or-pipe { stroke: var(--pic-coal); stroke-width: 26; }
+.or .or-pic { fill: var(--pic-sand); stroke: var(--pic-gold); stroke-width: 7; } .or .or-cal { fill: var(--pic-cloth); stroke: var(--pic-stone); } .or .or-ink { stroke: var(--pic-stone); stroke-width: 4; }
+.or .or-table { fill: var(--pic-green); stroke: var(--pic-black); stroke-width: 4; } .or .or-rail { stroke: var(--pic-wood-2); stroke-width: 14; } .or .or-lamp path { fill: var(--pic-lamp); stroke: var(--pic-black); stroke-width: 3; } .or .or-lamp .or-flame { fill: var(--pic-white); stroke: none; transform-origin: 450px 552px; animation: or-flame 1.6s ease-in-out infinite alternate; } .or .or-lamp .or-wire { fill: none; }
+.or .or-bread { fill: var(--pic-straw); stroke: var(--pic-black); stroke-width: 3; } .or .or-white { fill: var(--pic-white); stroke: var(--pic-soot); stroke-width: 2; }
+.or .or-name { font: 600 22px var(--cond); fill: var(--pic-cloth); stroke: var(--pic-black); stroke-width: 5; paint-order: stroke; text-anchor: middle; }
+.or-out .or-night { fill: var(--pic-dusk); } .or-out .or-house { fill: var(--pic-coal); } .or-out .or-lit { fill: var(--pic-lamp); } .or-out .or-road { fill: var(--pic-roof); } .or-out .or-pool { fill: var(--pic-stone); opacity: .5; } .or-out .or-box { fill: var(--pic-red); stroke: var(--pic-black); stroke-width: 3; } .or-out .or-post { stroke: var(--pic-black); stroke-width: 8; }
+@keyframes or-fire { to { opacity: .7; } }
+@keyframes or-flame { to { transform: scale(.86, 1.08); } }
