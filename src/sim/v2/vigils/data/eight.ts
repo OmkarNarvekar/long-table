@@ -74,12 +74,14 @@ const EVENING = [
 ];
 const lawful = (n: number) => (q: Stage) => { const s = q as Play; s.add('jury', n); s.x.wool = `${s.x.wool ?? ''}${n > 0 ? 'r' : 'g'}`; };
 
+/** What somebody in the box says, who isn't {wit} to the rest of the room until he has asked them something. */
+const inBox = (s: Play, n: number, t: string) => { const had = s.x.wit; s.x.wit = s.n(`w${n}`); try { return s.say(t); } finally { if (had === undefined) delete s.x.wit; else s.x.wit = had; } };
 /** He has put his finger on it. Now it has to get to the other end of the room. */
 const box = (s: Play, n: number): Answers => {
   const t = TESTIMONY[String(s.x[`t${n}`])];
   return Object.fromEntries([...Object.entries(t.says).map(([k, q]) => [k, t.right.includes(k)
     ? { say: `"${q}"`, does: [new Keeps('case', String(s.x[`t${n}`])), new Keeps('wit', s.n(`w${n}`)), new To('carry')], ends: `That's it. That can't be so, if the rest of it is. You write it on the paper off a sandwich, and fold it twice.` }
-    : { say: `"${q}"`, does: [lawful(-4)], ends: t.replies[k] }] as const), ['pass', { say: `Let it go by.`, hint: `You're tired, and it's only one witness.`, does: [new Moves('nerve', 6), lawful(-2)], ends: `{counsel} has no questions. Number six counts her stitches.` }] as const]);
+    : { say: `"${q}"`, does: [lawful(-4)], ends: inBox(s, n, t.replies[k]) }] as const), ['pass', { say: `Let it go by.`, hint: `You're tired, and it's only one witness.`, does: [new Moves('nerve', 6), lawful(-2)], ends: `{counsel} has no questions. Number six counts her stitches.` }] as const]);
 };
 const HANDS = [`By the window. It'd have to go the long way.`, `{one.He} holds out a hand for it under the cloth, without looking.`, `{one.He}'d want to know what it said.`, `Straight across from you.`, `{one.He} has carried worse.`, `{one.He} has got the right sort of face for it.`, `By the door. {one.He} could reach from there.`];
 const carry = (s: Play): Answers => {
