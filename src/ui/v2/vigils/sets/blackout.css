@@ -1,0 +1,44 @@
+/* The night that the lights went out. Flat shapes, and the dark on top of them in three steps. */
+.bo { background: var(--pic-black); }
+.bo .bo-dark path { fill: var(--pic-black); } .bo .bo-dark .d0 { opacity: .5; } .bo .bo-dark .d1 { opacity: .62; } .bo .bo-dark .d2 { opacity: .8; } .bo .bo-dark .d2.deep { opacity: .97; }
+.bo-stars circle { fill: var(--pic-white); } .bo-stars .milk { fill: var(--pic-ash); opacity: .55; } .bo-stars .tw { animation: bo-tw 5s ease-in-out infinite; }
+.bo-city .b { fill: var(--pic-coal); } .bo-city .c { fill: var(--pic-soot); } .bo-city .win { fill: var(--pic-lamp); animation: bo-out .05s linear both; } .bo-city .one { fill: var(--pic-gold); }
+.roof .bo-stars { animation: bo-come 2.4s 2.6s both; }
+.bo-over path { fill: var(--pic-soot); } .bo-over rect { fill: var(--pic-lamp); } .bo-over .riv { fill: var(--pic-shadow); }
+.bo .ledge { fill: var(--pic-soot); } .bo .lip { stroke: var(--pic-line); stroke-width: 6; }
+.bo-fires .glow { fill: var(--pic-brick); opacity: .55; } .bo-fires .f { fill: var(--pic-red); transform-box: fill-box; transform-origin: 50% 100%; animation: bo-burn 1.9s ease-in-out infinite; } .bo-fires .f1 { fill: var(--pic-hot); animation-delay: -.7s; } .bo-fires .f2 { animation-delay: -1.3s; }
+.bo .bo-wax { fill: var(--pic-cloth); stroke: var(--pic-black); stroke-width: 1.5; } .bo .bo-wick { stroke: var(--pic-black); stroke-width: 2.4; } .bo .bo-flame { fill: var(--pic-lamp); stroke: var(--pic-gold); stroke-width: 2; transform-box: fill-box; transform-origin: 50% 100%; animation: bo-lean 2.6s ease-in-out infinite; }
+.bo .bo-man { fill: var(--pic-black); stroke: var(--pic-stone); stroke-width: 1.4; } .bo .bo-chair { fill: none; stroke: var(--pic-wood-2); stroke-width: 6; stroke-linejoin: round; }
+
+.bo.map .water { fill: var(--pic-black); } .bo.map .main { fill: var(--pic-soot); } .bo.map .lit { fill: var(--pic-lamp); } .bo.map .land { fill: var(--pic-roof); stroke: var(--pic-stone); stroke-width: 1.4; } .bo.map .cell { fill: none; stroke: var(--pic-line); stroke-width: 1; } .bo.map .cell.here { fill: var(--pic-wood); stroke: var(--pic-gold); stroke-width: 1.6; }
+.bo.map .bo-dark .d0 { opacity: .22; } .bo.map .bo-dark .d1 { opacity: .3; } .bo.map .bo-dark .d2 { opacity: .4; }
+.bo.map .way { stroke: var(--pic-line); stroke-width: 3; } .bo.map .way.on { stroke: var(--pic-straw); stroke-width: 1.6; stroke-dasharray: 3 7; animation: bo-walk 3s linear infinite; }
+.bo.map .pin circle { fill: var(--pic-black); stroke: var(--pic-cloth); stroke-width: 2; } .bo.map .pin.on circle { fill: var(--pic-gold); } .bo.map .pin text { fill: var(--pic-cloth); font: 600 17px var(--serif); paint-order: stroke; stroke: var(--pic-black); stroke-width: 4; } .bo.map .you { fill: var(--pic-lamp); stroke: var(--pic-black); stroke-width: 2; animation: bo-tw 2.4s ease-in-out infinite; }
+
+.bo .night { fill: var(--pic-shadow); } .bo .brick { fill: var(--pic-brick); } .bo .course { stroke: var(--pic-black); stroke-width: 2; opacity: .35; } .bo .ink { fill: var(--pic-black); } .bo .road { fill: var(--pic-coal); } .bo .walk { fill: var(--pic-stone); }
+.bo .sign { fill: var(--pic-green); stroke: var(--pic-black); stroke-width: 4; } .bo .word { stroke: var(--pic-straw); stroke-width: 16; stroke-dasharray: 34 9 22 9 48 14; } .bo .slat { fill: var(--pic-ash); stroke: var(--pic-black); stroke-width: 1.5; } .bo .gapp { fill: var(--pic-soot); } .bo .shelf { stroke: var(--pic-wood-2); stroke-width: 8; } .bo .shut2 { fill: var(--pic-ash); stroke: var(--pic-black); stroke-width: 3; }
+.bo .truck { fill: var(--pic-blue); stroke: var(--pic-black); stroke-width: 4; } .bo .chn { fill: none; stroke: var(--pic-sand); stroke-width: 7; stroke-dasharray: 9 5; } .bo .loot { fill: var(--pic-red); stroke: var(--pic-black); stroke-width: 4; }
+.bo.van .body { fill: var(--pic-cloth); stroke: var(--pic-black); stroke-width: 5; } .bo.van .hatch { fill: var(--pic-glow); } .bo.van .count { fill: var(--pic-white); stroke: var(--pic-black); stroke-width: 2; } .bo.van .aw { fill: var(--pic-red); } .bo.van .aw.b { fill: var(--pic-white); } .bo.van .cone { fill: var(--pic-hot); stroke: var(--pic-black); stroke-width: 3; } .bo.van .wheel { fill: var(--pic-black); stroke: var(--pic-stone); stroke-width: 5; }
+.bo-bulb path { stroke: var(--pic-black); stroke-width: 3; } .bo-bulb circle { fill: var(--pic-lamp); stroke: var(--pic-gold); stroke-width: 3; animation: bo-tw 3.4s ease-in-out infinite; }
+.bo.corner .marq { fill: var(--pic-roof); stroke: var(--pic-black); stroke-width: 4; } .bo.corner .bulb { fill: var(--pic-line); } .bo.corner .box { fill: var(--pic-wood); stroke: var(--pic-black); stroke-width: 3; }
+.bo.train .iron, .bo.train .car { fill: var(--pic-soot); stroke: var(--pic-line); stroke-width: 3; } .bo.train .leg, .bo.train .ladder { fill: none; stroke: var(--pic-line); stroke-width: 7; } .bo.train .ladder { stroke: var(--pic-stone); stroke-width: 5; } .bo.train .pane { fill: var(--pic-black); } .bo.train .mat { fill: var(--pic-lamp); animation: bo-strike 6s linear infinite; }
+.bo.cross .roofs { fill: var(--pic-soot); } .bo.cross .bus { fill: var(--pic-coal); stroke: var(--pic-line); stroke-width: 3; } .bo.cross .ray { fill: var(--pic-lamp); opacity: .2; } .bo.cross .lens { fill: var(--pic-lamp); }
+.bo.stairs .step { fill: var(--pic-wood); stroke: var(--pic-black); stroke-width: 4; } .bo.stairs .rail { fill: none; stroke: var(--pic-wood-2); stroke-width: 9; }
+.bo.cellar .wall { fill: var(--pic-stone); } .bo.cellar .win { fill: var(--pic-dusk); stroke: var(--pic-black); stroke-width: 6; } .bo.cellar .win.red { fill: var(--pic-red); } .bo.cellar .bar { stroke: var(--pic-black); stroke-width: 5; } .bo.cellar .feet, .bo.cellar .set { fill: var(--pic-black); stroke: var(--pic-ash); stroke-width: 2; } .bo.cellar .tally { fill: none; stroke: var(--pic-white); stroke-width: 4; stroke-linecap: round; } .bo.cellar .floor { fill: var(--pic-coal); } .bo.cellar .cot { fill: var(--pic-cloth); stroke: var(--pic-black); stroke-width: 3; } .bo.cellar .legs { stroke: var(--pic-black); stroke-width: 9; }
+.bo.bridge .cliff { fill: var(--pic-soot); } .bo.bridge .lit { fill: var(--pic-lamp); } .bo.bridge .river { fill: var(--pic-shadow); } .bo.bridge .glint { stroke: var(--pic-gold); stroke-width: 2; opacity: .6; } .bo.bridge .tower { fill: var(--pic-coal); stroke: var(--pic-line); stroke-width: 3; } .bo.bridge .cable { fill: none; stroke: var(--pic-line); stroke-width: 4; } .bo.bridge .deck { fill: var(--pic-coal); }
+.bo.bridge.grey { background: var(--pic-stone); } .bo.bridge.grey .bo-stars { opacity: .12; } .bo.bridge.grey .river { fill: var(--pic-ash); } .bo.bridge.grey .cliff { fill: var(--pic-line); }
+.bo.pitch rect { fill: var(--pic-black); } .bo.pitch .eyes { fill: var(--pic-stone); opacity: .5; animation: bo-blink 5s linear infinite; }
+.bo.dawn .gsky { fill: var(--pic-ash); } .bo.dawn .gb { fill: var(--pic-stone); } .bo.dawn .gc { fill: var(--pic-line); } .bo.dawn .smk { fill: var(--pic-line); opacity: .7; } .bo.dawn .gshop { fill: var(--pic-brick); stroke: var(--pic-soot); stroke-width: 4; } .bo.dawn .gslat { fill: var(--pic-sand); stroke: var(--pic-soot); stroke-width: 1.5; } .bo.dawn .groad { fill: var(--pic-line); } .bo.dawn .shoe { fill: var(--pic-black); }
+
+/* a face with a light under it, and one with none */
+.bo-face { display: contents; } .bo-face .stg-met { --pt-paper: var(--pic-straw); --pt-ink: var(--pic-black); } .bo-face.low .stg-met { --pt-paper: var(--pic-ash); } .bo-face.none .stg-met { --pt-paper: var(--pic-stone); }
+.bo.front { background: none; pointer-events: none; } .bo.front .brow { fill: var(--pic-black); opacity: .5; } .bo.front .brow.b { opacity: .55; } .bo.front .hand { fill: var(--pic-straw); stroke: var(--pic-black); stroke-width: 3; }
+
+@keyframes bo-tw { 50% { opacity: .45; } }
+@keyframes bo-out { to { opacity: 0; } }
+@keyframes bo-come { from { opacity: 0; } }
+@keyframes bo-burn { 50% { transform: scaleY(1.16) skewX(3deg); } }
+@keyframes bo-lean { 50% { transform: scaleY(.92) skewX(-5deg); } }
+@keyframes bo-walk { to { stroke-dashoffset: -20; } }
+@keyframes bo-strike { 0%, 58% { opacity: 0; } 62%, 88% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes bo-blink { 0%, 92% { transform: none; } 95% { opacity: 0; } }
