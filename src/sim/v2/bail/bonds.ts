@@ -1,5 +1,7 @@
 // The bonds that come out of a night: whose money it was, the day that it's due, and what happens if he isn't there. A bond is a piece of
 // paper, and paper can be sold.
+import { director } from '../../director';
+import { Caller } from '../../directors/caller';
 import { newHouseFor } from '../../family';
 import { makePerson } from '../../gen';
 import { jail } from '../../prison';
@@ -45,17 +47,25 @@ export function weekly(c: Ctx) {
     if (b.due > w.day || isInside(w, p)) continue;
     if (b.theirs !== undefined) { drop(w, b); continue; }
     if (p.id === w.player.charId || w.player.auto || !rng.chance(mayRun(w, b))) { settle(c, b); if (b.why === 'raid' && !w.player.auto && rng.chance(0.2)) pay(w, -Math.min(me(w).wealth, era(w, 12)), `a fine for ${p.first}`); continue; }
-    if (w.pending.length > 3) { b.due = w.day + 7; continue; }
+    if (director.full(w)) { b.due = w.day + 7; continue; }
     b.ran = w.day; p.hiding = w.day + 90; raise(c, 'v2_bond_ran', { b: b.id, who: p.id }, true);
   }
 }
 /** Somebody who'd like to have a hand on one of yours, and could buy it. */
 const buyer = (w: World, b: BondV2): Outfit | undefined => { const o = mine(w); return o && Object.values(w.outfits).filter((q) => !q.dissolved && q.id !== o.id && free(w, boss(w, q)) && boss(w, q)!.houseId !== me(w).houseId && ((q.grudges?.[o.id] ?? 0) > 8 || hatred(w, q.boss!, me(w).id) > 8)).sort((a, z) => (z.grudges?.[o.id] ?? 0) - (a.grudges?.[o.id] ?? 0))[0]; };
 export function monthly(c: Ctx) {
-  const { w, rng } = c, x = w.v2?.bail; if (!x) return; for (const l of x.lenders) l.like = lim(l.like - 0.4);
-  if (w.player.auto || !free(w, me(w)) || w.pending.length > 2) return;
-  for (const b of x.bonds) { const l = lender(w, b.by); if (!l || b.held !== undefined || b.theirs !== undefined || b.ran !== undefined || !free(w, w.people[b.who]) || b.who === me(w).id || b.due - w.day < 15) continue; if (!rng.chance(LENDERS.get(l.kind).sells * 0.55)) continue; const o = buyer(w, b); if (!o) continue; b.held = o.id; raise(c, 'v2_bond_sold', { b: b.id, who: b.who, by: b.by, o: o.id }); return; }
+  const x = c.w.v2?.bail; if (x) for (const l of x.lenders) l.like = lim(l.like - 0.4);
 }
+/** The bonds on his men that a lender would let go of this month, and whoever has bought them, for the Director to choose from. */
+export const PAPER_CALLS = new Caller('the paper on his men', {
+  offers: (c) => {
+    const { w, rng } = c, x = w.v2?.bail; if (!x || !free(w, me(w))) return [];
+    return x.bonds.flatMap((b) => {
+      const l = lender(w, b.by); if (!l || b.held !== undefined || b.theirs !== undefined || b.ran !== undefined || !free(w, w.people[b.who]) || b.who === me(w).id || b.due - w.day < 15 || !rng.chance(LENDERS.get(l.kind).sells * 0.6)) return [];
+      const o = buyer(w, b); return o ? [{ kind: 'v2_bond_sold', with: { b: b.id, who: b.who, by: b.by, o: o.id }, matters: 0.7, taken: () => { b.held = o.id; } }] : [];
+    });
+  },
+});
 
 /** How likely it is that he can be fetched back. */
 export const findOdds = (w: World) => { const o = mine(w); return lim(0.45 + (skill(me(w), 'cunning') - 9) * 0.03 + (o && holder(w, o, 'road') ? 0.25 : 0), 0.2, 0.92); };

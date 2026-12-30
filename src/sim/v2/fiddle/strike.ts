@@ -3,7 +3,7 @@
 import { evOpt as opt } from '../../events';
 import { He, he, him, his, nm } from '../../text';
 import { remember } from '../../world';
-import { acts, cap, era, free, isAlive, lim, me, P, pay, raise, skill, $, type Ctx, type Person, type World, type Z } from '../kit';
+import { acts, cap, era, free, isAlive, lim, me, P, pay, skill, $, type Ctx, type Person, type World, type Z } from '../kit';
 import { did, glad, honestOf, jotShop, shopAt, side } from '../honest/state';
 import type { ShopV2 } from '../honest/types';
 import { cheated, fiddleNow, fiddleOf, neighbour, OfAFiddle, type Fiddle } from './kit';
@@ -59,6 +59,7 @@ acts('fs', {
 export const STRIKE: Fiddle = {
   key: 'strike', label: 'Pay for a strike at somebody else\'s', gets: 'They shut for a month, and you don\'t', pays: 'The people who come out, who don\'t know why. And you, whenever whoever arranged it is short of money.', acts: ['fs.call'],
   draw: (w) => (on(w) ? { t: `${on(w)!.who} is shut`, n: 0.09 } : undefined), now: (z) => { const x = on(z.w); return x ? `They're still out, at ${x.who.replace(/^The /, 'the ')}` : undefined; },
-  month: (c: Ctx) => { const { w, rng } = c, x = strikeOf(w); if (!x) return ''; const p = P(w, x.delegate); if (!isAlive(p)) { fiddleNow(w).strike = undefined; return; } const last = fiddleNow(w).past.delegate ?? x.until; if (x.until <= w.day && x.until > w.day - 31) jotShop(w, `They've gone back, at ${x.who.replace(/^The /, 'the ')}. They got four cents.`); if (!w.player.auto && w.day - last > 250 && rng.chance(0.12)) raise(c, 'v2_f_delegate', { who: p.id }); },
+  month: ({ w }) => { const x = strikeOf(w); if (!x) return; if (!isAlive(P(w, x.delegate))) { fiddleNow(w).strike = undefined; return; } if (x.until <= w.day && x.until > w.day - 31) jotShop(w, `They've gone back, at ${x.who.replace(/^The /, 'the ')}. They got four cents.`); },
+  calls: ({ w, rng }) => { const x = strikeOf(w); return x && isAlive(P(w, x.delegate)) && w.day - (fiddleNow(w).past.delegate ?? x.until) > 250 && rng.chance(0.13) ? [{ kind: 'v2_f_delegate', with: { who: x.delegate } }] : []; },
   keep: (w) => { const x = strikeOf(w); return x ? [x.delegate, ...x.workers] : []; },
 };

@@ -3,7 +3,7 @@
 import { evOpt as opt } from '../../events';
 import { He, he, his, nm } from '../../text';
 import { remember } from '../../world';
-import { acts, cap, isAlive, lim, me, P, pay, raise, skill, $, type Person, type World } from '../kit';
+import { acts, cap, isAlive, lim, me, P, pay, skill, $, type Person, type World } from '../kit';
 import { monthOf, putBy, roomFor } from '../honest/stores';
 import { did, named, shopAt, side } from '../honest/state';
 import type { ShopV2 } from '../honest/types';
@@ -43,5 +43,6 @@ acts('fh', {
 export const HOT: Fiddle = {
   key: 'hot', label: 'Buy what somebody else has lost', gets: 'Three months of stock, at half price', pays: 'Whoever it was stolen from. The boxes have numbers on.', acts: ['fh.buy', 'fh.scrub'],
   now: (z, s) => { const h = hotOf(z.w); return h?.shop === s.id ? 'There are numbers on the boxes in your store room' : undefined; }, keep: (w) => { const h = hotOf(w); return h ? [h.from, h.owner] : []; },
-  month: ({ w, rng, ...c }) => { const h = hotOf(w); if (!h) return; const s = shopAt(w, h.shop); if (!s?.stock || h.until < w.day || !isAlive(P(w, h.owner))) { done(w); return; } if (!h.seen && !w.player.auto && rng.chance(0.24)) raise({ ...c, w, rng }, 'v2_f_numbers', { shop: s.id, who: h.owner }); },
+  month: ({ w }) => { const h = hotOf(w); if (!h) return; const s = shopAt(w, h.shop); if (!s?.stock || h.until < w.day || !isAlive(P(w, h.owner))) done(w); },
+  calls: ({ w, rng }) => { const h = hotOf(w); return h && !h.seen && shopAt(w, h.shop)?.stock && isAlive(P(w, h.owner)) && rng.chance(0.26) ? [{ kind: 'v2_f_numbers', with: { shop: h.shop, who: h.owner }, matters: 0.8 }] : []; },
 };
