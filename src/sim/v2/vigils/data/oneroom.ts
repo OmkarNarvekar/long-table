@@ -184,6 +184,7 @@ export const ONENIGHT = new Vigil('oneroom', {
   },
   later: {
     ...Object.fromEntries(['told', 'quiet', 'liar', 'loud', 'tooth', 'throat', 'arm', 'whom', 'wanted', 'win', 'sta', 'near', 'far', 'acc', 'dad', 'mum', 'baby', 'hurt', 'stay', 'over', 'lost', 'speaker', 'giver'].map((k) => [k, new Later()])),
+    why: new NotePart(() => 'talk'), you_: new NotePart(() => 'yes'), book: new NotePart(() => 'letters'),
     sign: new NotePart(() => 'scarf'), list: new NotePart(() => ''), read: new NotePart(() => ''), wet: new NotePart(() => ''), deed: new NotePart(() => ''), yr: new NotePart(() => ''), turns: new NotePart(({ w }, so) => Math.floor(age(w, w.people[Number(so.lad)]) + 0.02) + (birthdayIn(w, w.people[Number(so.lad)]) === 1 ? 1 : 0)),
     cart: new NotePart(({ w }) => (yearOf(w.day) < 1934 ? 'milk cart' : yearOf(w.day) < 1966 ? 'milk truck' : 'bread van')), price: new SumPart(({ w }) => askedOf(w, me(w), 400)), pot: new SumPart(({ w }) => Math.max(10, askedOf(w, me(w), 60))),
   },
@@ -461,7 +462,7 @@ export const ONENIGHT = new Vigil('oneroom', {
       },
     },
     runs: {
-      at: [1, 9], now: true, if: (s) => pl(s).g('nerve') <= 18, title: `Somebody runs`, noise: 'slam',
+      at: [1, 9], now: true, if: (s) => pl(s).g('nerve') <= 24, title: `Somebody runs`, noise: 'slam',
       words: `{far} has stood up. {far.He} doesn't say anything. {far.He} goes past you, and past the lantern, and {far.he}'s on the stair before anybody has got a hand out. You can hear {far.him} going down, two at a time, talking to {far.self}.`,
       answers: {
         grab: { say: `Go after {far.him}.`, hint: `You'd both be on the stair, with the lamp behind you.`, why: 'Your nerve.', noise: 'shot', goes: [{ odds: by('nerve', 0.5), does: [new Moves('nerve', 34), new Bond('far', 'v2_or_belt', 18)], ends: `You get {far.him} by the belt, on the fourth step from the bottom, with one foot already in the light from the street. You go back up together, backwards. {far} says that {far.he} was only going to see.` }, { does: [new Moves('nerve', 26), new Health('far', -32), new Health('you', -8), new Keeps('hurt', (s) => s.n('far')), new Bond('far', 'v2_or_belt', 12)], ends: `You're two steps short. It's only the once, and it isn't loud. You get {far.him} back up between you, and {host} ties a cloth round it, and {far} apologises to everybody in turn for the trouble.` }] },
@@ -531,7 +532,7 @@ export const ONENIGHT = new Vigil('oneroom', {
       case 'watch': return take(...off.filter((k) => how(k) === undefined), ...SEATS.filter((k) => how(k) === undefined), 'me');
       case 'hub': return take('white', 'send', ...(sure ? ['lend'] : []), ...(s.g('light') < 30 && s.x.low !== 'yes' ? ['lamp'] : []), 'tuesday', 'sit_own', 'sit_kin', 'sit_mate', 'sit_host', 'sit_lad', 'wait');
       case 'lend': return take(`l_${sure}`, 'no'); case 'tuesday': return take(...SEATS.filter((k) => s.n(k) === s.n('liar')).map((k) => `t_${k}`), 'leave');
-      default: return take('white', 'who', 'no', 'thanks', 'name', 'sit', 'send', 'kind', 'read', 'nor', 'sign', 'knew', 'deal', 'balls', 'hold', 'cues', 'grab', 'on', 'sorry', 'home');
+      default: return take(...(s.v.beat === 'why' && s.v.dice % 3 === 0 ? ['send'] : []), 'white', 'who', 'no', 'thanks', 'name', 'sit', 'send', 'kind', 'read', 'nor', 'sign', 'knew', 'deal', 'balls', 'hold', 'cues', 'grab', 'on', 'sorry', 'home');
     }
   },
   leave: 'Somebody sensible sits the night out for you: watches who gets fired at, listens to the list, and does the safe thing about it.',
