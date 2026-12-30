@@ -39,9 +39,11 @@ function chairs(c: Ctx, x: Cast): Cast {
   const [det] = sits('detectives'), [vice] = sits('vice'), here = sits('captain'), prec = here.length ? rng.weighted(here, (p) => (honest(p) ? 1 : 6)) : undefined, [chief] = sits('commissioner');
   if (!det || !vice || !prec) return {};
   const three: [Key, Person][] = [['det', det], ['vice', vice], ['prec', prec]], [who, thief] = rng.weighted(three, ([, p]) => (honest(p) ? 1 : 5)) ?? three[0], rest = rng.shuffle(three.filter(([k]) => k !== who));
-  return { det: det.id, vice: vice.id, prec: prec.id, who, thief: thief.id, knife: rest[0][1].id, asleep: rest[1][1].id, ...(chief ? { chief: chief.id } : {}) };
+  return { det: det.id, vice: vice.id, prec: prec.id, who, desk: deskOf(w, who, prec.id), thief: thief.id, knife: rest[0][1].id, asleep: rest[1][1].id, ...(chief ? { chief: chief.id } : {}) };
 }
 const nth = (w: World, id: unknown) => /\d+\w+/.exec(seatOfPerson(w, Number(id))?.title ?? '')?.[0] ?? 'next';
+/** The thief's chair, in words. Settled with the chairs: an arrest says it in chapters whose own words don't. */
+const deskOf = (w: World, who: unknown, prec: unknown) => (who === 'det' ? 'the chief of detectives' : who === 'vice' ? 'the head of the Morals squad' : `the captain of the ${nth(w, prec)} precinct`);
 
 // ---------------------------------------------------------------- how much danger there is, and what comes of it
 
@@ -88,7 +90,7 @@ export const FLOUR = new Story('v2_flour', {
     leads: new NotePart(({ w }) => (mine(w)?.boss === me(w).id ? 'yes' : 'no')),
     gone: new NotePart(({ w }, so) => NUMBERS[Math.min(15, Math.max(2, Math.floor((w.day - (w.people[Number(so.ghost)]?.died ?? 0)) / 365)))]),
     nth: new NotePart(({ w }, so) => nth(w, so.prec)),
-    desk: new NotePart(({ w }, so) => (so.who === 'det' ? 'the chief of detectives' : so.who === 'vice' ? 'the head of the Morals squad' : `the captain of the ${nth(w, so.prec)} precinct`)),
+    desk: new NotePart(({ w }, so) => deskOf(w, so.who, so.prec)),
     straight: new NotePart(({ w }, so) => { const p = w.people[Number(so.chief ?? -1)]; return !p ? 'none' : honest(p) ? 'yes' : 'no'; }),
   },
   doors: {
@@ -136,7 +138,7 @@ export const FLOUR = new Story('v2_flour', {
       title: 'There\'s a beetle in the Herald',
       words: `It's on page one, four inches long, with its legs out. The biggest load of heroin that this city ever took off anybody has been locked up in the police store for years, and the beetles found out before the police did. They'd been eating it. It's flour.\n\nBy noon everybody has worked out where the rest went. [leads:yes? A good half of it was sold by your own people, on your own corners.|A good half of it was sold by {you.outfit}, and you know which corners.] At four {cop.name} rings your front bell, in uniform, in daylight, with the whole street looking. {cop.He} works in that store. It was {cop.his} beetle. "I'm not here about you," {cop.he} says. "I'd sleep better if I were."`,
       answers: {
-        sit: { say: `"Come in. What have you got?"`, hint: `The street would think one thing of it, and the people you work with another.`, does: [new Slight(boss, 'v2_flour_bell', 5), new Then('table', [1, 3])], ends: `{cop.He} wipes those shoes for a long time. What {cop.he}'s got is at home, under a mattress, and {cop.he}'ll have to come back with it. Across the road they've brought the chairs out.` },
+        sit: { say: `"Come in. What have you got?"`, hint: `The street would think one thing of it, and the people you work with another.`, does: [new Slight(boss, 'v2_flour_bell', 5), new Then('table', [1, 3])], ends: `{cop.He} wipes [gift:shoes? those|{cop.his}] shoes for a long time. What {cop.he}'s got is at home, under a mattress, and {cop.he}'ll have to come back with it. Across the road they've brought the chairs out.` },
         park: { say: `Find out who your people bought it from.`, if: 'an outfit', hint: `Somebody in the outfit has met him, or her. It goes by your cunning.`, goes: [
           { odds: by('cunning', 0.35), does: [new Learns('you', 'cunning', 1), new Bond('cop', 'v2_flour_read', 8), new Then('up', [2, 4])], ends: `Nobody ever got a name. It was done in a car, at night, and always very politely. But one of them had once followed the car home, for something to do, and it went into a yard, and parked in front of a sign. The sign says that nobody is to park there except {desk}.` },
           { does: [asked, new Then('table', [2, 4])], ends: `You ask four people, and three of them ask you why. By the evening somebody whom you've never met has telephoned to say that it was a long time ago, and how are you? {cop} says that there are some papers you'd better see.` },
@@ -163,7 +165,7 @@ export const FLOUR = new Story('v2_flour', {
     up: {
       stamp: 'A PARKED CAR', art: 'car', mood: 'dark', size: 0.7, with: ['cop', 'thief'], meets: ['press'],
       title: 'It goes up as far as the window does',
-      words: `It was {thief.name}, {desk}. [leak:yes? By now {thief} has asked {cop} twice how everybody is at home, and which street that was.|]\n\nA police officer who finds something like that is supposed to tell the one above. {cop} has drawn it for you in the steam on the windscreen, one box on top of another, and every time it gets to {thief} and stops. [straight:yes? On top of them all is {chief.name}, the commissioner, who sends back every ham that {chief.he}'s given at Christmas.|][straight:no? On top of them all is {chief.name}, the commissioner, who has a house on a lake, and says that it was an aunt's.|] Half of the stuff is still in there, and somebody's going to want paying for it. {cop} rubs out the boxes with {cop.his} sleeve. "What would you do?" {cop.he} says.`,
+      words: `It was {thief.name}, {desk}. [leak:yes? By now {thief} has asked {cop} twice how everybody is at home, and which street that was.|]\n\nA police officer who finds a thing like that is supposed to tell the one above. {cop} has drawn it for you in the steam on the windscreen, one box on top of another, and every time it gets to {thief} and stops. [straight:yes? On top of them all is {chief.name}, the commissioner, who sends back every ham that {chief.he}'s given at Christmas.|][straight:no? On top of them all is {chief.name}, the commissioner, who has a house on a lake, and says that it was an aunt's.|] Half of the stuff is still in there, and somebody's going to want paying for it. {cop} rubs out the boxes with {cop.his} sleeve. "What would you do?" {cop.he} says.`,
       answers: {
         drop: { say: `"Forget it. Put in your papers, and grow tomatoes."`, hint: `{cop.He}'d be alive. {cop.He}'d have to go on knowing it, and so would you.`, does: [new Marks('fate', 'gone'), new Slight('cop', 'v2_flour_tomatoes', 6), new Secret('thief', { kind: 'skim', severity: 3 }), out, new Then('jars', [260, 380])], ends: `"I thought that you'd say that," says {cop}. "I thought you'd say it better." {cop.He} gets out at the lights. There's one corner of a box left on the windscreen, up where {cop.he} couldn't reach.` },
         chief: { say: `Go to {chief.name} yourself, by the front door.`, if: 'chief', hint: `[straight:yes? In daylight, with your hat in your hand. {chief.He} may be honest. The house that {chief.he} lives in isn't.|In daylight, with your hat in your hand. You'd be betting on an aunt.]`, does: [told('chief'), new Then('hat', [2, 4])], ends: `"They'll think that you've come to give yourself up," says {cop}. {cop.He} brushes your collar for you, with two fingers, and leaves flour on it.` },
@@ -269,7 +271,8 @@ export const FLOUR = new Story('v2_flour', {
     sacks: {
       stamp: 'THE HERALD', art: 'paper', mood: 'plain', size: 0.4, brings: chairs, opens: [arrest],
       title: 'Fifty-seven bags',
-      words: `They've opened every bag in the police store. Fifty-seven of them are flour. The other three are sugar, and nobody can explain that at all.\n\n[thief? {thief.name} has been taken out of a garage, between two officers whom {thief.he}'d trained, and will have a long time to think of something to say.|{thief.name} won't be asked about it now, and there's a lawyer who says how sad that is.] The Herald has had a letter from a bakery, which would like it known that the last twelve sacks were never paid for.`,
+      words: [['who:det,vice,prec', `They've opened every bag in the police store. Fifty-seven of them are flour. The other three are sugar, and nobody can explain that at all.\n\n[thief? {thief.name} has been taken out of a garage, between two officers whom {thief.he}'d trained, and will have a long time to think of something to say.|{thief.name} won't be asked about it now, and there's a lawyer who says how sad that is.] The Herald has had a letter from a bakery, which would like it known that the last twelve sacks were never paid for.`],
+        `They've opened every bag in the police store. Fifty-seven of them are flour. The other three are sugar, and nobody can explain that at all.\n\nThe Herald has had a letter from a bakery, which would like it known that the last twelve sacks were never paid for.`],
       answers: {
         cut: { say: `Cut it out, and keep it.`, does: [new Then('later', [500, 800])], ends: `You put it in the drawer with the jam jar. There's still one beetle that's quite lively.` },
         baker: { say: `Pay the baker.`, cost: 'lunch', booked: 'twelve sacks of flour', hint: `Nobody else is going to.`, does: [new Name('honour', 4), new Name('generosity', 4), new Then('later', [500, 800])], ends: `It goes round in a plain envelope. On Sunday there's a cake on your step in the shape of a badge, and somebody has taken a good deal of trouble over the lettering.` },
