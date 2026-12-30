@@ -45,8 +45,8 @@ addWords({
   ck_named: (s) => {
     const p = s.p('named')!, a = inWords(age(s.w, p)), at = s.w.hoods[p.hood]?.name ?? 'the next street';
     if (s.x.truth === 'early') return `${p.first} is ${a}, and lives in ${at}, and isn't dead. Somebody here saw ${him(p)} at the window this morning, shouting at a dog.`;
-    const whose = p.id === s.you.capo ? `the one that you answer to` : p.outfitId === s.you.outfitId && p.outfitId !== null ? (p.rank === 'capo' ? 'one of your capos' : 'one of yours') : p.outfitId === null ? '' : `with ${s.w.outfits[p.outfitId].name}`;
-    return `${p.first} is ${a}${whose ? `, and ${whose}` : ''}. ${He(p)} isn't dead. There's nothing the matter with ${him(p)} at all, that you've heard of.`;
+    const whose = p.id === s.you.capo ? `the one that you answer to` : p.outfitId === s.you.outfitId && p.outfitId !== null ? (p.rank === 'capo' ? 'one of your capos' : 'one of yours') : p.outfitId === null ? `lives in ${at}` : `with ${s.w.outfits[p.outfitId].name}`;
+    return `${p.first} is ${a}, and ${whose}. ${He(p)} isn't dead. There's nothing the matter with ${him(p)} at all, that you've heard of.`;
   },
   /** Who the one with the grudge is to the player. */
   ck_who: (s) => { const p = s.p('buyer')!; return p.id === s.you.capo ? 'the one that you answer to' : p.outfitId === null ? 'a neighbour' : p.outfitId === s.you.outfitId ? (p.rank === 'capo' ? 'one of your capos' : 'one of yours') : `with ${s.w.outfits[p.outfitId].name}`; },
@@ -89,7 +89,7 @@ export const CAKE = new Story('v2_s_cake', {
       stamp: 'YOUR PARTY', art: 'table', mood: 'light', size: 0.4, with: ['named', 'buyer', 'baker'], broken: 'nobody', title: ['It has a date on it', 'There were two boxes'],
       words: [
         `{ck_party}, and the house is full. The cake has come from {baker.name}'s, in a white box. Somebody has cut the string and lifted the lid, and has come to find you, and won't say why.\n\nIt's a beautiful cake. It has white sugar lilies all round the edge. It says "{named.name}, at rest", and under that there's a date, and it's next Thursday's.\n\n{ck_named} {baker} must have sent out two cakes this morning, and the boy has mixed them up. So somewhere in the city there's a table of people who have opened the other box, and are looking at yours.`,
-        `"Don't let the children see it," somebody says in your ear. {ck_party}, and there are forty people in the house, and the cake is on the sideboard with the lid off.\n\nIt came from {baker.name}'s this morning, in a white box. It's got sugar lilies on it. "{named.name}, at rest", it says, and then there's a date, which is next Thursday's.\n\n{ck_named} The boy from the baker's must have had two boxes this morning, and mixed them up. So yours has gone to the other table, wherever that is, and they've lifted the lid by now as well.`,
+        `"Don't let the children see it," somebody says in your ear. {ck_party}, and they're standing three deep in the front room, and the cake is on the sideboard with the lid off.\n\nIt came from {baker.name}'s this morning, in a white box. It's got sugar lilies on it. "{named.name}, at rest", it says, and then there's a date, which is next Thursday's.\n\n{ck_named} The boy from the baker's must have had two boxes this morning, and mixed them up. So yours has gone to the other table, wherever that is, and they've lifted the lid by now as well.`,
       ],
       answers: {
         cut: { say: `Cut it up, before anybody else can read it.`, hint: `Nobody here would ever know. Whoever ordered it will come and ask for it.`, does: [did('cut'), new Then('back', [0, 0])], ends: `You begin with the name, and have that piece yourself. It's marzipan underneath. Everybody says how good it is, and somebody asks why it had lilies.` },
