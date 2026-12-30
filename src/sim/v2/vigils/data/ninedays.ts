@@ -74,7 +74,7 @@ export const NINEDAYS = new Vigil('ninedays', {
   clock: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue'], clockTip: 'The days that they\'ve been out. Somebody comes in the morning, and then there\'s an evening, which is long enough to do one thing.',
   gauges: {
     hall: { label: 'City Hall', tip: 'What City Hall would pay the men tonight, for every hour, on top of what they get. They want a dollar, and boots. It goes up while nobody collects, and faster if you make it.', start: 13, words: PRICES, red: ['above', 101] },
-    kitchens: { label: 'The kitchens', tip: 'Four thousand families with nothing coming in. When there\'s nothing left in the kitchens they\'ll go back by themselves, whatever you say.', start: (s) => (s.x.tin === 'yes' ? 82 : 56), words: [[12, 'one more day'], [30, 'soup'], [52, 'bread and dripping'], [76, 'getting by'], [100, 'plenty']], red: ['below', 30] },
+    kitchens: { label: 'The kitchens', tip: 'Four thousand families with nothing coming in. When there\'s nothing left in the kitchens they\'ll go back by themselves, whatever you say.', start: (s) => (s.x.tinned === 'yes' ? 82 : 56), words: [[12, 'one more day'], [30, 'soup'], [52, 'bread and dripping'], [76, 'getting by'], [100, 'plenty']], red: ['below', 30] },
     street: { label: 'Your street', tip: 'What the people under your window say about you. When they\'ve had enough of you, they know where you live.', start: 78, words: [[12, 'they know where you live'], [32, 'nobody says good morning'], [54, 'they cross over'], [78, 'they make jokes'], [100, 'proud of you']], red: ['below', 30] },
   },
   things: {
@@ -320,7 +320,7 @@ export const NINEDAYS = new Vigil('ninedays', {
       title: 'Six hundred rolls',
       words: [
         [(s) => (s as Play).has('slip'), `{steward} reads the slip twice, and turns it over in case there's any more on the back. He's been in strikes before. He knows who has their breakfast at five in the morning, and how many of them it takes to eat six hundred rolls. It's a policeman for every bag, he says. It'd be on your street first, with somebody there to film it.`],
-        [(s) => !(s as Play).has('slip'), `{steward} listens to it standing up. You've got it from {child}, who's {child.age}, and sells pegs. He doesn't laugh. He's got {kid? a child of his own|a child in the next house} who knew that he'd be out of work before the yard did. It'd be on your street first, he says, with somebody there to film it.`],
+        [(s) => !(s as Play).has('slip'), `{steward} listens to it standing up. You've got it from {child}, who's {child.age}, and sells pegs. He doesn't laugh. He's got [kid? a child of his own|a child in the next house] who knew that he'd be out of work before the yard did. It'd be on your street first, he says, with somebody there to film it.`],
       ],
       says: { who: 'steward', t: `So that's {ninebreak}. What do we do?` }, who: 'steward', mood: 'wary',
       answers: {
