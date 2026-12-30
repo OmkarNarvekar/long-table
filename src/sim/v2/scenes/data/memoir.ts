@@ -84,7 +84,8 @@ export const MEMOIR = new Story('v2_memoir', {
   doors: {
     start: (s) => (near(s.w, s.n('captain')) ? 'friend' : 'street'),
     after: (s) => ((s.x.his_ === 'put' || s.x.wrote === 'there') && free(s.w, s.p('out')) ? 'shaved' : s.x.jury_ === 'red' && s.there('da') ? 'lawyer' : 'thanks'),
-    nine: (s) => (isAlive(s.p('captain')) && (near(s.w, s.n('captain')) || Number(s.x.calls ?? 0) > 0 || ['put', 'kept'].includes(String(s.x.his_))) ? 'last' : grave(s)),
+    // the nine pages are for somebody whom he has told, or for whoever left him most of his book. If there's hardly any of him left in it, they're for nobody
+    nine: (s) => (isAlive(s.p('captain')) && (['put', 'kept'].includes(String(s.x.his_)) || s.x.left_ === 'most' || (s.x.left_ !== 'little' && near(s.w, s.n('captain')))) ? 'last' : grave(s)),
     grave, years: (s) => (s.x.book === undefined ? '' : 'young'),
   },
   deeds: { dies: (s) => { const p = s.p('captain'); if (isAlive(p)) die(s.c, p, 'a bad chest'); } },

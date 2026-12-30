@@ -11,13 +11,13 @@ import { addWords } from '../../../cards/say';
 import type { Stage } from '../../../cards/stage';
 import { nm } from '../../../text';
 import type { Person, World } from '../../../types';
-import { age, feel, isAlive, kinWord, remember, skill } from '../../../world';
+import { feel, isAlive, kinWord, remember, skill } from '../../../world';
 import { atOdds, Close, RING } from '../../../directors/close';
 import { Later, NotePart, PersonPart, SumPart } from '../../../directors/parts';
 import { era, me, yearOf } from '../../kit';
 import { by, DeadPart } from '../../scenes/cast';
 import { Ends, Keeps, Moves, Notices, Passes, Tally, To, Vigil, type Play, type VigilAnswer } from '../kit';
-import { is, kindOf, list, SLANTS, turnTo, undone, writes, type SlantKey } from './memoirpages';
+import { entry, is, kindOf, list, SLANTS, turnTo, undone, writes, type SlantKey } from './memoirpages';
 
 // ---------------------------------------------------------------- who's in it
 
@@ -44,7 +44,7 @@ export const notes = {
 };
 const woman = (s: Stage) => s.p('captain')?.sex === 'f';
 addWords({
-  mm_telling: (s) => String(s.x.telling ?? ''),
+  mm_telling: (s) => String(s.x.telling ?? ''), mm_stood: (s) => String(s.x.stood ?? ''), mm_see: (s) => String(s.x[`n${s.x.see ?? 0}`] ?? 12), mm_door: (s) => String(s.x.doorn ?? 12),
   mm_barber: (s) => (woman(s) ? 'hairdresser' : 'barber'), mm_chair: (s) => (woman(s) ? 'hairdresser\'s' : 'barber\'s'), mm_shave: (s) => (woman(s) ? 'having my hair set' : 'getting a shave'),
   mm_whoage: (s) => { const p = s.p('who'); return p ? String(Math.floor(((p.died ?? s.w.day) - p.born) / 365.25)) : 'young'; },
   /** What's left when all the pages that he has done something to are taken out. */
@@ -60,23 +60,32 @@ const slants = Object.entries(SLANTS) as [SlantKey, (typeof SLANTS)[SlantKey]][]
 const page = (s: Play) => Number(s.x[`n${s.x.cur}`]);
 /** He has made up his mind about this one. */
 const settle = (how: 'left' | 'struck' | 'mine') => (s: Play) => {
-  const i = Number(s.x.cur), k = kindOf(s, i), knew = s.x.rung === i, d = how === 'left' && knew ? SLANTS[k].knowing : SLANTS[k][how];
-  s.add('jury', d.jury); s.add('his', d.his); s.x[`d${i}`] = how; s.x[`as_${k}`] = how; if (knew) s.x[`knew_${k}`] = 'yes';
+  const i = Number(s.x.cur), k = kindOf(s, i), knew = s.x.heardof === i, d = how === 'left' && knew ? SLANTS[k].knowing : SLANTS[k][how];
+  s.add('jury', d.jury); s.add('his', d.his); s.x[`d${i}`] = how; s.x[`as_${k}`] = how; if (knew) s.x[`knew_${k}`] = 'yes'; if (s.x.rung === i) s.x[`q${i}`] = 'yes';
   if (how === 'mine') s.x[`m${i}`] = s.say(SLANTS[k].mine.margin);
-  s.pass();
+  s.x.order = `${s.x.order ?? ''}${s.x.order ? ',' : ''}${i}`; s.pass();
   if (read(s) === 3) s.note(`You've read three of them, and {captain}'s in all three, standing next to somebody. So far {captain.he} has never once been late.`);
 };
+/** What a call takes out of him, and how many of them he's got in him. */
+const CALL = 34, tired = (s: Play) => Number(s.x.calls ?? 0);
+const PRICE = [`It'd take you an hour, and it'd take a third of {captain.his} breath.`, `{captain.He} was coughing at the end of the last one. {captain.He} wouldn't be as clear.`, `It'd be the last thing that anybody got out of {captain.him} tonight.`];
 const answers = (s: Play): Record<string, VigilAnswer> => {
-  const k = String(s.x.slant) as SlantKey, l = SLANTS[k], left = s.x.rung === s.x.cur ? l.knowing : l.left, calls = Number(s.x.calls ?? 0);
+  const k = String(s.x.slant) as SlantKey, l = SLANTS[k], left = s.x.heardof === s.x.cur ? l.knowing : l.left, calls = tired(s);
   return {
     left: { say: left.say, hint: left.hint, ends: left.ends, spot: 'pile', does: [(q) => settle('left')(q as Play)] },
     struck: { say: l.struck.say, hint: l.struck.hint, ends: l.struck.ends, spot: 'line', noise: 'page', does: [(q) => settle('struck')(q as Play)] },
     mine: { say: l.mine.say, hint: l.mine.hint, ends: l.mine.ends, spot: 'margin', noise: 'page', does: [(q) => settle('mine')(q as Play)] },
-    ...(s.x.rung === s.x.cur ? {} : { ask: { say: `Ring {captain.him} up, and ask.`, hint: `{captain.He} doesn't sleep. It'd take you an hour, and it'd take more than that out of {captain.him}.`, spot: 'phone', noise: 'phone', shut: () => (calls > 2 ? s.say('It\'s off the hook. Somebody has made {captain.him} lie down.') : s.left < 1 ? 'It\'s nearly morning.' : undefined), does: [new Passes(), new Keeps('calls', calls + 1), new Keeps('rung', Number(s.x.cur)), new To('rung')] } satisfies VigilAnswer }),
+    ...(s.x.rung === s.x.cur ? {} : { ask: { say: `Ring {captain.him} up, and ask.`, hint: `${l.ring} ${PRICE[Math.min(2, calls)]}`, spot: 'phone', noise: 'phone', shut: () => (s.g('breath') < 15 ? s.say('It\'s off the hook. Somebody has made {captain.him} lie down.') : s.left < 1 ? 'It\'s nearly morning.' : undefined),
+      does: [(q) => { const p = q as Play, first = !tired(p); p.pass(); p.add('breath', -CALL); p.x.calls = tired(p) + 1; p.x.rung = Number(p.x.cur); if (first) { p.x.heardof = Number(p.x.cur); p.add('jury', l.adds ?? 0); } p.to(first ? 'rung' : tired(p) === 2 ? 'tired' : 'sleepy'); }] } satisfies VigilAnswer }),
     // somebody who has sat across a table from an accountant knows that it's never the crime, it's the date
     ...(['hadit', 'named', 'money', 'there'].includes(k) && skill(s.you, 'acumen') >= 10 && s.x.own === 'yes' && !s.x.dated ? { date: { say: `Change the year.`, hint: `You were in another state that year. You've still got the hotel bill, because you've still got all of them.`, spot: 'line', does: [(q) => { const p = q as Play; settle('left')(p); p.x.dated = 'yes'; p.x[`d${p.x.cur}`] = 'dated'; p.add('jury', -22); }], ends: `It's one stroke of the pencil, and a three will do for an eight. Everybody in it is a year older now, and you were four hundred miles away, eating a club sandwich.` } satisfies VigilAnswer } : {}),
   };
 };
+/** What he can do between two pages, wherever he is. */
+const stops = (s: Play): Record<string, VigilAnswer> => ({
+  ...(s.at >= 5 && s.left > 0 ? { sleep: s.x.nap ? { say: `Put your head down again.`, hint: `You know what'd happen.`, does: [new Ends('slept')] } : { say: `Put your head down, only for a minute.`, hint: [[(q) => (q as Play).g('breath') < 70, `Two hours would go. {captain.He} might get some sleep as well, and some of {captain.his} breath back.`], `Two hours would go. You'd be sharper for it. You've told other people that.`], does: [new Passes(2), new Moves('breath', 30), new Keeps('nap', 'yes')], ends: `When you lift it up it's {now}, and there's a paper clip stuck to your forehead. You've been dreaming about somebody's coat.` } } : {}),
+  ...(read(s) >= 3 ? { enough: { say: `Put the pencil down.`, hint: undone(s).length ? `Whatever you haven't looked at would stay as it is.` : `You've done what you can to it.`, spot: 'pencil', does: [new Passes(9), new To('dawn')] } satisfies VigilAnswer } : {}),
+});
 const knows = (s: Stage) => s.x.driver === 'yes' || s.x.photo_ === 'yes';
 
 export const MANUSCRIPT = new Vigil('memoir', {
@@ -89,8 +98,9 @@ export const MANUSCRIPT = new Vigil('memoir', {
   title: `The manuscript`, where: `{now}, at the kitchen table`,
   clock: ['nine o\'clock', 'ten', 'eleven', 'midnight', 'one', 'two', 'three', 'four', 'five', 'six'], clockTip: 'It has to go back in the morning. A page takes you an hour, and so does the telephone. You won\'t get through all of it, so choose what you turn to.',
   gauges: {
-    jury: { label: 'What a jury could do with it', tip: 'It\'s a book, and anybody can read it aloud in a courtroom. What\'s left in about money and living people puts this up, and so does your own handwriting. What you cross out brings it down.', start: 36, words: [[20, 'use it to prop a door'], [44, 'enjoy it'], [64, 'send out for sandwiches'], [84, 'have a few questions'], [100, 'be home for lunch']], red: ['above', 69] },
-    his: { label: 'What\'s left of the old captain', tip: 'It\'s somebody\'s life, and somebody typed it with two fingers. Every line that you cross out is one of theirs. What you write in the margin takes less out of it. If you ring up and listen, it goes the other way.', start: 100, words: [[24, 'a name on the front'], [49, 'about half'], [74, 'a good part'], [92, 'nearly all'], [100, 'every word']], red: ['below', 40] },
+    jury: { label: 'What a jury could do with it', tip: 'Anybody can read a book aloud in a courtroom. Money puts this up, and people who are still alive, and anything in your own writing. A black line brings it down. If it\'s in the red when the string goes on, somebody who reads for a living will be at your door before it\'s in the shops.', start: 40, words: [[20, 'use it to prop a door'], [44, 'enjoy it'], [64, 'send out for sandwiches'], [84, 'have a few questions'], [100, 'be home for lunch']], red: ['above', 69] },
+    his: { label: 'What\'s left of the old captain', tip: 'It\'s somebody\'s life. A black line takes a lot out of it, and a note in the margin takes less. If there\'s most of it left in the morning, there are nine other pages, and you might be shown them one day. If it goes into the red, the book isn\'t about anybody any more, and you\'ll be told so.', start: 100, words: [[24, 'a name on the front'], [49, 'about half'], [74, 'a good part'], [92, 'nearly all'], [100, 'every word']], red: ['below', 40] },
+    breath: { label: 'The captain\'s breath', tip: 'A telephone call takes about a third of it. The first is as good as it gets, and by the third somebody else might have to answer. There\'s one thing in this book that\'s worth more of it than all the others, so don\'t spend it on suitcases.', start: 100, words: [[14, 'gone to bed'], [40, 'enough to say yes'], [70, 'getting short'], [100, 'enough for a long story']], red: ['below', 30] },
   },
   things: {
     pencil: { label: 'A pencil', tip: 'It came with the pages, tied on with string. It has been sharpened for you, with a kitchen knife.' },
@@ -98,10 +108,11 @@ export const MANUSCRIPT = new Vigil('memoir', {
     photos: { label: 'Four photographs', tip: 'They were in the envelope that was left with you. There are a car, and a street, and people in hats.' },
   },
   sets: (s) => {
-    writes(s.c, s.x, ['captain', 'lost', 'out', 'carer', 'house'].map((k) => s.p(k)?.id ?? -1)); s.x.calls = 0; s.gets('pencil'); s.gets('note');
+    writes(s.c, s.x, ['captain', 'lost', 'out', 'carer', 'house'].map((k) => s.p(k)?.id ?? -1)); s.x.calls = 0; s.x.temper = s.v.dice % 4; s.gets('pencil'); s.gets('note');
     s.x.lost_n = [3, 11, 19, 40, 58, 77, 90].slice(0, 5).concat(Number(s.x.of) - 6).join(', ');
   },
-  first: 'start', hub: (s) => (s.left < 1 ? 'dawn' : 'index'),
+  // the book has its own way of being read: every other time it isn't the index that he comes back to, it's wherever the last page sends him
+  first: 'start', hub: (s) => { const open = undone(s); if (s.left < 1) return 'dawn'; if (!open.length || read(s) % 2 === 0 || s.seen(`foot${read(s)}`)) return 'index'; s.v.seen.push(`foot${read(s)}`); s.x.see = open[(Number(s.x.cur ?? 0) + s.v.dice) % open.length]; return 'foot'; },
   beats: {
     start: {
       words: [
@@ -118,35 +129,57 @@ export const MANUSCRIPT = new Vigil('memoir', {
       words: [
         [(s) => read(s as Play) === 0, `"{you.last}, {you.first}." You've got more entries than the police department. Above you there's somebody who once sold {captain.him} a dog.`],
         [(s) => undone(s as Play).length === 0, `You've been to every page that has you in it. There's a pencil mark against each of them in the index now, and you don't remember making those. It's {now}.`],
-        [(s) => read(s as Play) % 4 === 1, `It's gone {now}. The pile on the left has something in it. You're under the lamp with the index again, and the refrigerator has stopped, and you can hear the clock in the next room.`],
-        [(s) => read(s as Play) % 4 === 2, `It's gone {now}. You've licked your thumb so often that it tastes of carbon. There's more of you to look up, and {captain} has put some of it under other people.`],
-        [(s) => read(s as Play) % 4 === 3, `It's gone {now}. There are crumbs on the index, and you don't remember having had anything. Somebody goes home along the street, singing one line of something.`],
-        `It's gone {now}. The coffee has a skin on it. You find that you're reading other people's entries too. "{out.last}," you look for, and there's nobody between the two names where it ought to be.`,
+        [(s) => (s as Play).times('index') === 2, `It's gone {now}. The pile on the left has something in it. The index falls open by itself, where somebody has had a thumb, and it isn't always at the same place.`],
+        [(s) => (s as Play).times('index') === 3, `It's gone {now}. You've licked your thumb so often that it tastes of carbon. You find that you're reading other people's entries too. "{out.last}," you look for, and there's nobody between the two names where it ought to be.`],
+        [(s) => (s as Play).times('index') === 4, `It's gone {now}. There are crumbs on the index, and you don't remember having had anything. Somebody goes home along the street, singing one line of something.`],
+        `It's gone {now}. The coffee has a skin on it. The refrigerator has stopped, and you can hear the clock in the next room.`,
       ],
       answers: (s) => {
-        const open = undone(s), show = open.filter((_, n) => n < 6), last = s.p('lost')!, out_: Record<string, VigilAnswer> = {};
+        // it falls open at four of them, in the order of the alphabet, and not always at the same four
+        const open = undone(s), from = open.length > 4 ? s.v.dice % open.length : 0, show = [...open.slice(from), ...open.slice(0, from)].slice(0, 4).sort((a, b) => entry(s, a).localeCompare(entry(s, b))), last = s.p('lost')!, out_: Record<string, VigilAnswer> = {};
         for (const i of show) {
-          const l = SLANTS[kindOf(s, i)], mineToo = s.x[`o${i}`] === 'yes', h = s.person(Number(s.x[`h${i}`]))!;
-          const w = s.x[`w${i}`] === undefined ? undefined : Number(s.x[`w${i}`]), t = (q: string) => q.replace(/\{who/g, '{one').replace(/\[own:yes\? ([^|]*)\|([^\]]*)\]/, mineToo ? '$1' : '$2');
-          out_[`p${i}`] = { say: `"${mineToo ? '' : `${h.first}, `}${t(l.index)}, ${s.x[`n${i}`]}"`, hint: t(mineToo ? l.tempts : l.tempts.startsWith('[') || w !== undefined ? l.tempts : `That's from before you had the house.`), of: w, noise: 'page', does: [(q) => { turnTo(q as Play, i); (q as Play).to('page'); }] };
+          const l = SLANTS[kindOf(s, i)], w = s.x[`w${i}`] === undefined ? undefined : Number(s.x[`w${i}`]), t = l.tempts.replace(/\{who/g, '{one').replace(/\[own:yes\? ([^|]*)\|([^\]]*)\]/, s.x[`o${i}`] === 'yes' ? '$1' : '$2');
+          out_[`p${i}`] = { say: `"${entry(s, i)}"`, hint: s.x[`o${i}`] === 'yes' ? t : `${t} It's from before you had the house.`, of: w, noise: 'page', spot: `p${show.indexOf(i)}`, does: [(q) => { turnTo(q as Play, i); (q as Play).to('page'); }] };
         }
         return {
           ...out_,
-          ...(s.seen('lostpage') ? {} : { lost: { say: `"${last.last}, ${last.first}, ${s.x.lost_n}"`, hint: `Nobody has more pages than that. Under it there's a line that says "${woman(s) ? 'Hairdressers' : 'Barbers'}, see ${last.last}."`, noise: 'page', spot: 'index', does: [new To('lostpage')] } satisfies VigilAnswer }),
-          ...(s.at >= 5 ? { sleep: { say: `Put your head down, only for a minute.`, hint: `You know what'd happen.`, does: [new Ends('slept')] } satisfies VigilAnswer } : {}),
-          ...(read(s) >= 3 ? { enough: { say: `Put the pencil down.`, hint: undone(s).length ? `Whatever you haven't looked at would stay as it is.` : `You've done what you can to it.`, spot: 'pencil', does: [new To('dawn')] } satisfies VigilAnswer } : {}),
+          // nobody looks up a dead stranger until he has read enough to wonder about whoever is doing the talking
+          ...(s.seen('lostpage') || read(s) < 1 ? {} : { lost: { say: `"${last.last}, ${last.first}, ${s.x.lost_n}"`, hint: `Nobody has more pages than that. Under it there's a line that says "${woman(s) ? 'Hairdressers' : 'Barbers'}, see ${last.last}."`, noise: 'page', spot: 'index', does: [new To('lostpage')] } satisfies VigilAnswer }),
+          ...stops(s),
         };
       },
     },
+    foot: {
+      title: [[(s) => (s as Play).v.dice % 4 === 1, 'A soup spoon'], [(s) => (s as Play).v.dice % 4 === 2, 'Two pages that won\'t come apart'], [(s) => (s as Play).v.dice % 4 === 3, 'All over the floor'], 'The foot of page {mm_page}'],
+      words: [
+        `It's gone {now}. At the foot of page {mm_page} {captain.he} has typed, "See also page {mm_see}." {captain.He} can't leave anybody standing in one place for long.`,
+        `It's gone {now}. There's a soup spoon in it, further on, keeping somebody's place. It's a good spoon, and it's at page {mm_see}. The page has taken the shape of it.`,
+        `It's gone {now}. The next one won't come. It's stuck to the page behind it with barley, or somebody has stuck it. When you've got a knife in, and eased them, the one behind is page {mm_see}.`,
+        `It's gone {now}. You reach for the coffee, and the whole of it goes on the floor. They're numbered, thank God. You get them back in order on your hands and knees, and the one that's left over, under the refrigerator, is page {mm_see}.`,
+      ],
+      answers: (s) => ({
+        go: { say: ['Go where it says.', 'See what {captain.he} was keeping.', 'Read the one that was behind.', 'Read it, now that you\'re down there.'][s.v.dice % 4], hint: [`You'd be doing what {captain.he} wants. {captain.He} always wants something.`, `Somebody has been back to it, with soup.`, `It was barley, or it was on purpose. You'd know when you'd read it.`, `It's as good a way as any. Nobody writes an index for the ones that get away.`][s.v.dice % 4], noise: 'page', does: [(q) => { turnTo(q as Play, Number(q.x.see)); (q as Play).to('page'); }] },
+        idx: { say: `Go back to the index.`, hint: `At least you'd know what you were turning to.`, noise: 'page', does: [new To('index')] },
+        ...stops(s),
+      }),
+    },
     page: { title: [...slants.map(([k]) => [is(k), `Page {mm_page}`] as const), 'A page'], words: [...slants.flatMap(([k, l]) => [0, 1].map((v) => [(s: Stage) => s.x.slant === k && s.x[`v${s.x.cur}`] === v, `${l.typed[v]}\n\n${l.truth}`] as const)), 'It\'s blank.'], answers },
     rung: {
-      title: [...slants.map(([k]) => [is(k), `Page {mm_page}`] as const), 'A page'], who: 'captain', mood: (s) => (s.x.calls === 1 ? 'warm' : s.x.calls === 2 ? 'easy' : 'uneasy'),
+      title: 'Page {mm_page}', who: 'captain', mood: 'warm',
       says: { who: 'captain', t: [...slants.map(([k, l]) => [is(k), l.asked] as const), 'Who is this?'] },
-      words: slants.flatMap(([k, l]) => [
-        [(s: Stage) => s.x.slant === k && s.x.calls === 1, `{captain.He} picks it up before it has rung once. {captain.He} knows who it is, and what page you've got to.\n\n${l.hears}`] as const,
-        [(s: Stage) => s.x.slant === k && s.x.calls === 2, `It rings for some time. {captain.He} has to put the thing down to cough, and find it again.\n\n${l.hears}`] as const,
-        [(s: Stage) => s.x.slant === k && Number(s.x.calls) > 2, `[carer? It's {carer.first} who answers, and you can hear {captain} telling {carer.him} to give it here.|Somebody picks it up and doesn't speak. You wait. You can hear {captain.him} getting {captain.his} breath.]\n\n${l.hears}`] as const,
-      ]),
+      words: slants.map(([k, l]) => [is(k), `{captain.He} picks it up before it has rung once. {captain.He} knows who it is, and what page you've got to.\n\n${l.hears}`] as const),
+      answers,
+    },
+    tired: {
+      title: 'Page {mm_page}', who: 'captain', mood: 'uneasy',
+      says: { who: 'captain', t: [...slants.map(([k, l]) => [is(k), l.tired] as const), 'Who is this?'] },
+      words: [`It rings for some time. {captain.He} has to put the thing down to cough, and find it again. You read {captain.him} the page, and there's a long wait, and {captain.he} asks you to start from the top.`, `It rings eleven times. {captain.He} was in the chair, {captain.he} says, and it's a long way from the chair. You read {captain.him} the page. {captain.He} says "yes" in one or two places, and they aren't the right ones.`],
+      answers,
+    },
+    sleepy: {
+      title: 'Page {mm_page}', who: (s) => (s.there('carer') ? s.n('carer') : undefined), mood: 'wary',
+      says: { who: 'carer', t: `{captain.He} says yes. I don't know what to.` },
+      words: [[(s) => s.there('carer'), `It's {carer.first} who answers. {carer.He} listens to all of it, and then you can hear {carer.him} telling it to somebody in the next room, in a loud voice, a line at a time, and getting most of it wrong.`], `Somebody picks it up, and doesn't speak. You read the page out anyway. You can hear {captain.him} getting {captain.his} breath. "Yes," {captain.he} says. You don't know what to.`],
       answers,
     },
 
@@ -155,7 +188,7 @@ export const MANUSCRIPT = new Vigil('memoir', {
       title: `The last thing that {captain.he} typed`,
       words: `"I was with {lost.name} at the end. I had hold of {lost.his} hand. {lost.He} asked me what time it was, and I told {lost.him}."\n\n[lost_how:killed? {lost.first} was {captain}'s {lost_kin}, and was killed {lost_place}, in {lost_year}. The way that it's always been told, there was nobody there.|{lost.first} was {captain}'s {lost_kin}, and died in {lost_year}. The way that it's always been told, there was nobody with {lost.him}.] It isn't like the others. There isn't a joke on it, and {captain.he} hasn't said what anybody was wearing.`,
       answers: {
-        ask: { say: `Ring {captain.him} up.`, hint: `You wouldn't have to say which page.`, spot: 'phone', noise: 'phone', shut: (s) => (Number(s.x.calls) > 2 ? 'Nobody\'s answering now.' : undefined), does: [new Passes(), new Keeps('calls', (s) => Number(s.x.calls) + 1), new To('chair')] },
+        ask: { say: `Ring {captain.him} up.`, hint: `You wouldn't have to say which page.`, spot: 'phone', noise: 'phone', shut: (s) => ((s as Play).g('breath') < 15 ? 'Nobody\'s answering now.' : undefined), does: [new Passes(), new Moves('breath', -20), new Keeps('calls', (s) => Number(s.x.calls) + 1), new To('chair')] },
         photos: { say: `Look at the photographs again.`, needs: 'photos', hint: `{out.first} left them. You'd only looked at the hats.`, spot: 'photos', once: true, does: [new Keeps('photo_', 'yes'), new Notices(`In one of them there's a car, outside a {mm_chair}, with {out.first}'s elbow on the window. Somebody's sitting in the chair inside, with a sheet up to the chin. On the back it says {lost_year}.`, 'out'), new To('lostpage')], ends: `You take the last one over to the lamp. It isn't of {out}. {out.He} only happened to be in it.` },
         leave: { say: `Turn it face down.`, hint: `It isn't about you, and nobody has asked you.`, spot: 'pile', does: [new Keeps('his_', 'left'), new Passes()], ends: `You put it on the left, with the others. You square the edges.` },
         nobody: { say: `Write "nobody was" in the margin.`, hint: `{captain.He} asked you to mark what's wrong.`, spot: 'margin', does: [new Keeps('his_', 'mine'), new Moves('his', -26), new Moves('jury', 0), new Passes()], ends: `It's only two words. You sit there with the pencil for the time that it takes somebody to walk the whole length of the street outside.` },
@@ -166,7 +199,7 @@ export const MANUSCRIPT = new Vigil('memoir', {
       words: [[knows, `You say that you know about the car. {captain.He} doesn't say anything for so long that you think {captain.he} has gone.`], `You only say the name. {captain.He} doesn't say anything for so long that you look at the telephone.`],
       answers: {
         put: { say: `"Put that in."`, hint: `It'd be the truth, and there'd be somebody in it who was parked outside.`, does: [new Keeps('his_', 'put'), new Keeps('driver', 'yes'), new Moves('his', 12), new Bond('captain', 'v2_mm_put', 24), new Passes()], ends: `"Who'd want to read that?" {captain.he} says. After a time {captain.he} says, "I'd have to put who drove." Then you hear the paper going into the machine.` },
-        story: { say: `"What was the story?"`, once: true, hint: `{captain.He}'s never been asked. It'd be another hour.`, shut: (s) => ((s as Play).left < 1 ? 'It\'s nearly morning.' : undefined), does: [new Passes(), new Moves('his', 6), new Esteem('captain', 'v2_mm_story', 12), new Keeps('heard', 'yes'), new To('chair2')] },
+        story: { say: `"What was the story?"`, once: true, hint: `{captain.He}'s never been asked. It'd be another hour, and most of what breath {captain.he} has got.`, shut: (s) => ((s as Play).left < 1 ? 'It\'s nearly morning.' : (s as Play).g('breath') < 40 ? s.p('captain')?.sex === 'f' ? 'She hasn\'t the breath for it. She has used it on the others.' : 'He hasn\'t the breath for it. He has used it on the others.' : undefined), does: [new Passes(), new Moves('breath', -40), new Moves('his', 6), new Esteem('captain', 'v2_mm_story', 12), new Keeps('heard', 'yes'), new To('chair2')] },
         keep: { say: `"Leave it the way it is. I'll never say."`, hint: `Two people would know, and one of them hasn't long.`, does: [new Keeps('his_', 'kept'), new Bond('captain', 'v2_mm_kept', 18), new Owes('captain', 'v2_mm_kept', 8), new Passes()], ends: `"You're good company," says {captain.first}. {captain.He} doesn't hang up. You can hear a clock, and it's the wrong time.` },
         cross: { say: `"Then take the page out."`, hint: `There'd be nothing about it at all.`, does: [new Keeps('his_', 'struck'), new Moves('his', -20), new Passes()], ends: `"And put what?" says {captain.first}. You haven't got anything. There's a page missing now, and it's numbered.` },
       },
@@ -191,7 +224,7 @@ export const MANUSCRIPT = new Vigil('memoir', {
           { odds: by('cunning', 0.42), does: [new Keeps('out_', 'read'), new Esteem('out', 'v2_mm_read', 10)], ends: `You give {out.him} a wet night, and a locked gate, and three men who'd have been dead without {out.him}. {out.He} listens to it with {out.his} hat in {out.his} hands. "It was four men," {out.he} says, at the end. Then {out.he} goes home.` },
           { does: [new Keeps('out_', 'no'), new Shame('out', 'v2_mm_caught', 8)], ends: `You give {out.him} a wet night, and a locked gate. "What was I wearing?" says {out.first}. You take too long over it.` },
         ] },
-        line: { say: `Write {out.him} in, holding a door.`, hint: `It's the size of thing that nobody checks.`, does: [new Keeps('out_', 'in'), new Moves('jury', 4), new Moves('his', -4), new Esteem('out', 'v2_mm_line', 14)], ends: `You find a door on page {mm_page}, and put {out.him} on it. {out.He} reads it over your shoulder, twice. "Which hand?" {out.he} says.` },
+        line: { say: `Write {out.him} in, holding a door.`, hint: `It's the size of thing that nobody checks.`, does: [new Keeps('out_', 'in'), new Keeps('doorn', (s) => String(s.x[`n${s.x.cur ?? 0}`] ?? 12)), new Moves('jury', 4), new Moves('his', -4), new Esteem('out', 'v2_mm_line', 14)], ends: `You find a door on page {mm_page}, and put {out.him} on it. {out.He} reads it over your shoulder, twice. "Which hand?" {out.he} says.` },
         no: { say: `"It isn't my book."`, hint: `It's true. {out.He}'d have to go home with it.`, does: [new Keeps('out_', 'no'), new Slight('out', 'v2_mm_no', 7)], ends: `"No," says {out.first}. {out.He} stands there with the envelope, and then {out.he} goes down the steps one at a time, holding on to the rail.` },
       },
     },
@@ -235,7 +268,7 @@ export const MANUSCRIPT = new Vigil('memoir', {
         `The lamp's still on, and you don't need it. The pencil's down to the length of a cigarette. There are two piles, and they've changed places, and somebody will be here for them at eight.`,
       ],
       answers: {
-        send: { say: `Put it back in order, and tie the string.`, hint: `It'd go the way that you've left it.`, noise: 'shut', does: [new Ends((s) => verdict(s))] },
+        send: { say: `Put it back in order, and tie the string.`, hint: [[(s) => (s as Play).g('jury') > 69, `It'd go the way that you've left it, with all of that in it, and somebody would be round.`], [(s) => (s as Play).g('his') < 40, `It'd go the way that you've left it. {captain.He}'d have to look for {captain.self} in it.`], [(s) => (s as Play).g('his') >= 75, `It'd go the way that you've left it. {captain.He}'d hardly know that you'd been there.`], `It'd go the way that you've left it.`], noise: 'shut', does: [new Ends((s) => verdict(s))] },
         write: { say: `Write the last page.`, hint: `There isn't one. {captain.He}'s waiting to see how it comes out.`, does: [new To('write')] },
         burn: { say: `Put the whole of it in the stove.`, hint: `It'd take twenty minutes, and a lot of people would sleep better.`, hard: true, sure: 'All of it, a page at a time?', noise: 'match', does: [new Ends('burnt')] },
       },
@@ -254,13 +287,13 @@ export const MANUSCRIPT = new Vigil('memoir', {
   ends: {
     novel: { word: 'A novel', good: true, words: `You've left nearly all of it where it was. {captain.He} was in every room, and you were better than you are, and everybody had good lines. Somebody comes for it at eight. By ten {captain.he} has rung you up to ask if you're sure.`,
       does: [new Bond('captain', 'v2_mm_novel', 14), new Name('generosity', 3), rest] },
-    truth: { word: 'The truth', good: true, words: `When you take out everything that you've marked, it comes to {mm_thin} pages. Every word of that is so. You read it standing up, while the water boils. It's a good clean piece of work, and there's nobody in it whom you'd cross the road to meet.`,
+    truth: { word: 'The truth', good: true, words: `When you take out everything that you've marked, it comes to {mm_thin} pages. Every word of that is so, as far as you got. It takes as long to read as it takes the water to boil. It's a good clean piece of work, and there's nobody in it whom you'd cross the road to meet.`,
       does: [new Esteem('captain', 'v2_mm_truth', 8), new Name('honour', 5), rest] },
     black: { word: 'A black book', good: false, words: `{captain.He} rings you when {captain.he} has seen it. {captain.He} isn't angry. {captain.He} asks if you'd mind telling {captain.him} which of them {captain.he}'s allowed to remember. There'd been {mm_of} pages, and you could read what's left through a hole in a fence.`,
       does: [new Shame('captain', 'v2_mm_black', 12), new Slight('captain', 'v2_mm_black', 8), new Name('honour', -4), rest] },
     hand: { word: 'In your own hand', good: false, words: `It's all true now, and it's all in pencil, and it's all yours. {captain.He}'s delighted. {captain.He} has rung four people to say that you've written half of it for {captain.him}. "In {you.his} own hand," {captain.he} tells them.`,
       does: [new Bond('captain', 'v2_mm_hand2', 14), new Name('honour', 8), new Heat(5), rest] },
-    guest: { word: 'One more line', good: true, words: `[out_:drove? It says "{out.name} drove," on a page of its own, because it was {captain} who typed it in and {captain.he} didn't know what else to put with it.|There's a door on page {mm_page}, and {out.name} is holding it.] {out.He} has been into the shop where they do the photocopies, and had it done eleven times.`,
+    guest: { word: 'One more line', good: true, words: `[out_:drove? It says "{out.name} drove," on a page of its own, because it was {captain} who typed it in and {captain.he} didn't know what else to put with it.|There's a door on page {mm_door}, and {out.name} is holding it.] {out.He} has been into the shop where they do the photocopies, and had it done eleven times.`,
       does: [new Bond('out', 'v2_mm_in', 16), new Name('generosity', 4), rest] },
     shave: { word: 'Six o\'clock', good: true, words: `{captain.He} typed it before it got light. It's a page and a half. There's a {mm_barber} in it, and a sheet, and [heard:yes? a man with a goose, and |]a car outside with the engine running. It says who drove. {captain.He} has pinned it on the front, where the title was.`,
       does: [new Name('honour', 6), new Bond('out', 'v2_mm_in', 18), new Tally(`{out.name} is in the book after all.`), rest] },
@@ -276,31 +309,50 @@ export const MANUSCRIPT = new Vigil('memoir', {
   },
   seats: (s) => (s.v.beat === 'bell' || s.v.beat === 'bell2' ? [{ id: s.n('out') }] : s.v.beat === 'house' ? [{ id: s.n('house') }] : []),
   drawn: (s) => {
-    const on = ['page', 'rung'].includes(s.v.beat), i = Number(s.x.cur), k = kindOf(s, i), lost_ = ['lostpage', 'chair', 'chair2'].includes(s.v.beat), last = s.x.cur === undefined ? undefined : Number(s.x.cur);
-    const typed = on ? s.say(SLANTS[k].typed[Number(s.x[`v${i}`])]) : lost_ ? s.say(`I was with {lost.name} at the end. I had hold of {lost.his} hand. {lost.He} asked me what time it was, and I told {lost.him}.`) : '';
-    return { at: s.at, page: on ? page(s) : lost_ ? Number(s.x.of) - 6 : s.v.beat === 'write' ? Number(s.x.of) : 0, typed: typed.replace(/^"|"$/g, ''), done: read(s), of: list(s).length, struck: did(s, 'struck'), mine: did(s, 'mine'), last: last === undefined ? '' : String(s.x[`d${last}`] ?? ''), margin: last === undefined ? '' : String(s.x[`m${last}`] ?? ''), ring: s.x.house_ === 'read' || s.x.ring === 'yes', photos: s.has('photos'), phone: ['rung', 'chair', 'chair2', 'rings'].includes(s.v.beat), door: ['bell', 'bell2'].includes(s.v.beat), house: s.v.beat === 'house' ? { id: s.n('house') } : undefined, his: s.x.his_, index: s.v.beat === 'index' ? { you: `${s.you.last}, ${s.you.first}`, list: undone(s).slice(0, 6).map((j) => { const w = s.person(Number(s.x[`w${j}`] ?? -1)); return `${SLANTS[kindOf(s, j)].index.replace('{who.name}', w ? nm(w) : '')}, ${s.x[`n${j}`]}`; }), lost: `${s.p('lost')!.last}, ${s.p('lost')!.first}`, barbers: woman(s) ? 'Hairdressers' : 'Barbers' } : undefined };
+    const { beat } = s.v, lost_ = ['lostpage', 'chair', 'chair2'].includes(beat), cur = s.x.cur === undefined ? undefined : Number(s.x.cur), over = !!s.v.end, order = String(s.x.order ?? '').split(',').filter(Boolean).map(Number);
+    // a page as it lies there: what's typed on it, and whatever he has done to it since
+    const sheet = (i: number) => ({ n: Number(s.x[`n${i}`]), typed: typedOn(s, i), how: String(s.x[`d${i}`] ?? ''), margin: String(s.x[`m${i}`] ?? ''), rung: s.x[`q${i}`] === 'yes' || s.x.rung === i });
+    const lostly = { n: Number(s.x.of) - 6, typed: s.say(`I was with {lost.name} at the end. I had hold of {lost.his} hand. {lost.He} asked me what time it was, and I told {lost.him}.`), how: s.x.his_ === 'mine' ? 'mine' : s.x.his_ === 'struck' ? 'struck' : '', margin: s.x.his_ === 'mine' ? 'Nobody was.' : '', rung: s.seen('chair') };
+    const on = lost_ ? 'lost' : ['page', 'rung', 'tired', 'sleepy'].includes(beat) ? 'page' : beat === 'index' ? 'index' : beat === 'write' ? 'last' : beat === 'dawn' ? 'dawn' : cur === undefined ? 'title' : 'done';
+    return {
+      at: s.at, on: over ? 'over' : on, of: Number(s.x.of), left: undone(s).length, pile: order.map(sheet), sheet: on === 'lost' ? lostly : cur === undefined ? undefined : sheet(cur), lost: s.x.his_ === undefined ? undefined : lostly,
+      foot: beat === 'foot' ? ['see', 'spoon', 'stuck', 'floor'][s.v.dice % 4] : undefined, see: Number(s.x[`n${s.x.see ?? 0}`] ?? 0), ring: s.x.house_ === 'read' || s.x.ring === 'yes',
+      photos: !s.has('photos') ? '' : s.x.photo_ === 'yes' ? 'car' : 'all', call: ['rung', 'chair', 'chair2', 'rings'].includes(beat) ? { id: s.n('captain') } : beat === 'tired' ? { id: s.n('captain'), worse: true } : beat === 'sleepy' ? { id: s.there('carer') ? s.n('carer') : s.n('captain'), worse: true } : undefined, dead: s.g('breath') < 15,
+      door: beat === 'bell' || beat === 'bell2', house: beat === 'house' ? s.n('house') : undefined, wrote: over ? ({ there: s.say('{captain.He} got there at six.'), soup: s.say('{captain.He} died owing for fourteen soups.'), none: s.say('I knew {captain.him}, and none of this is true.'), more: 'To be continued.' } as Record<string, string>)[String(s.x.wrote)] : undefined,
+      index: on === 'index' ? { you: `${s.you.last}, ${s.you.first}`, list: list(s).sort((x, y) => entry(s, x).localeCompare(entry(s, y))).map((i) => ({ t: entry(s, i), done: s.x[`d${i}`] !== undefined })), lost: `${s.p('lost')!.last}, ${s.p('lost')!.first}`, barbers: woman(s) ? 'Hairdressers' : 'Barbers' } : undefined, title: s.say('{captain.name}'),
+    };
   },
   sense: (s, open) => {
-    const take = (...ks: string[]) => ks.find((k) => open.includes(k)) ?? open[open.length - 1], b = s.v.beat;
-    if (b === 'index') return s.at >= 3 && open.includes('lost') ? 'lost' : take(...open.filter((k) => /^p\d/.test(k)), 'lost', 'enough');
-    if (b === 'page' || b === 'rung') { const k = String(s.x.slant); if (k === 'hadit' && !Number(s.x.calls) && open.includes('ask')) return 'ask'; return s.g('jury') > 60 && ['named', 'money', 'there'].includes(k) ? take('date', 'struck') : k === 'named' || k === 'money' ? 'struck' : k === 'hadit' ? 'mine' : 'left'; }
-    return take('index', 'what', 'drove', 'page', 'good', 'ask', 'put', 'send');
+    // four sensible people: one who's careful, one who's honest, one who's kind, and one who wants to know
+    const take = (...ks: string[]) => ks.find((k) => open.includes(k)) ?? open[open.length - 1], b = s.v.beat, how = Number(s.x.temper ?? 3), k = String(s.x.slant), jury = s.g('jury'), his = s.g('his');
+    if (b === 'index' || b === 'foot') return open.includes('lost') && (how === 3 || how === 2) && read(s) >= 1 + how % 2 ? 'lost' : how !== 1 && read(s) >= 5 ? take('enough', 'go') : take('go', ...open.filter((q) => /^p\d/.test(q)), 'lost', 'enough');
+    if (b === 'page' || b === 'rung' || b === 'tired' || b === 'sleepy') {
+      if (how === 0) return ['named', 'money', 'there', 'hadit'].includes(k) && (jury > 34 || his > 70) ? take('date', 'struck') : 'left';
+      if (how === 1) return ['hadit', 'there', 'money', 'line', 'credit'].includes(k) ? 'mine' : 'left';
+      if (how === 2) return k === 'named' ? 'struck' : 'left';
+      return k === 'hadit' ? 'mine' : jury > 60 && ['named', 'money', 'there'].includes(k) ? take('date', 'struck') : 'left';
+    }
+    if (b === 'dawn') return how === 1 && s.v.dice % 2 === 0 ? 'write' : 'send';
+    if (b === 'lostpage') return how === 2 || how === 3 ? take('ask', 'leave') : 'leave';
+    if (b === 'chair' || b === 'chair2') return how === 3 ? take('story', 'put') : 'keep';
+    if (b === 'bell') return how === 0 ? 'read' : how === 2 ? 'line' : 'what';
+    if (b === 'write') return take('there', 'soup');
+    return take('index', 'drove', how === 1 ? 'help' : 'page', 'good', 'send');
   },
   leave: 'Somebody sensible goes through the rest of it: names and money crossed out, the harmless lies left in, and one telephone call.',
   arranges: (c) => {
-    // somebody who has been through nothing yet, or somebody who has been through a good deal
-    const { w, rng } = c, x = (w.v2!.scenes ??= { open: [], told: {} }), you = me(w); if (x.past?.length || rng.chance(0.4)) return;
-    const n = nm(you), him = you.sex === 'm' ? 'him' : 'her', he = you.sex === 'm' ? 'he' : 'she', his = you.sex === 'm' ? 'his' : 'her', some = Object.values(w.people), living = rng.shuffle(some.filter((p) => isAlive(p) && !p.inside && age(w, p) > 30 && p.houseId !== you.houseId)).slice(0, 8), dead = rng.shuffle(some.filter((p) => p.died !== undefined && p.cause === 'murder' && p.died > w.day - 9000 && p.houseId !== you.houseId)).slice(0, 3);
-    const told: [string, string, Person[]][] = [
-      ['v2_s_tram', `Somebody was paid to shoot ${n} on the last tram, and got off it working for ${him}.`, [living[0]]], ['v2_cameras', `${n} told the whole country that ${he} was in cheese.`, [living[1]]],
-      ['v2_dark', `It took somebody four matches to light a candle, on the night that the lights went out, and ${n} was there.`, [living[2], dead[0]]], ['v2_lift', `${n} spent thirteen hours in a lift with the man who was looking for ${him}, and he never found out.`, [living[3]]],
-      ['v2_falls', `${n} walked through a state police road block at Alder Falls in a paper mask, and was given an apple.`, [dead[1], living[4]]], ['v2_rubbish', `A mayor went up ${n}'s back stairs with a handkerchief on, and it was the handkerchief that did it.`, [living[5]]],
-      ['v2_ship', `Two days into a fog ${n} was asked what ${he} wanted for bringing a ship in, and ${he} asked for a bell.`, [living[6]]], ['v2_supper', `${n} once sat down to a supper that ordered three coffees, and saw to it that there were seven.`, [dead[2], living[7]]], ['v2_ledgers', `There was a book with ${his} name in it, and ${n} let somebody else have it.`, []],
-    ];
-    const old = Math.max(you.born + 19 * 365, w.day - 12000), gap = Math.max(20, Math.floor((w.day - 60 - old) / 10));
-    x.past = rng.shuffle(told).slice(0, rng.int(3, 9)).map(([story, line, who], i) => ({ story, day: Math.min(w.day - 40, old + gap * (i + 1)), ending: 'over', said: [], you: you.id, line, cast: Object.fromEntries(who.filter(Boolean).map((p, k) => [`p${k}`, p.id])) }));
+    const { w, rng } = c, x = (w.v2!.scenes ??= { open: [], told: {} }), you = me(w); if (x.past?.length || rng.chance(0.3)) return;
+    const some = Object.values(w.people), house = some.filter((p) => p.houseId === you.houseId), used = new Set<number>();
+    const past = rng.shuffle([...LIVED]).slice(0, 15).flatMap(([story, from, to, line]) => {
+      const last = Math.min(to, yearOf(w.day) - 1), day = Math.round((rng.int(Math.max(from, last - 30), Math.max(from, last)) - 1920) * 365.25) + rng.int(20, 340); if (yearOf(day) > last || day >= w.day) return [];
+      // it was his, if he was grown. If he wasn't, it was whoever had the house
+      const was = (p: Person) => day - p.born > 21 * 365 && (p.died === undefined || p.died > day), hero = was(you) ? you : rng.shuffle(house.filter(was))[0]; if (!hero) return [];
+      const near = rng.shuffle(some.filter((p) => p.houseId !== you.houseId && !used.has(p.id) && was(p))), cast = [near.find((p) => isAlive(p) && !p.inside), near.find((p) => p.cause === 'murder')].flatMap((p) => (p ? [p.id] : [])); cast.forEach((id) => used.add(id));
+      const m = hero.sex === 'm'; return [{ story, day, ending: 'over', said: [], you: hero.id, line: line.replace(/\{you\}/g, nm(hero)).replace(/\{he\}/g, m ? 'he' : 'she').replace(/\{him\}/g, m ? 'him' : 'her'), cast: Object.fromEntries(cast.map((id, i) => [`p${i}`, id])) }];
+    });
+    x.past = past.slice(0, rng.int(4, 10)).sort((p, q) => p.day - q.day);
   },
-  tune: 'hush', gives: ['his_', 'out_', 'driver', 'heard', 'calls', 'house_', 'wrote', 'jury_', 'quip', ...slants.flatMap(([k]) => [`as_${k}`, `who_${k}`, `n_${k}`, `t_${k}`, `own_${k}`]), 'knew_named', 'knew_credit'],
+  tune: 'hush', gives: ['his_', 'left_', 'out_', 'driver', 'heard', 'calls', 'house_', 'wrote', 'jury_', 'quip', ...slants.flatMap(([k]) => [`as_${k}`, `who_${k}`, `n_${k}`, `t_${k}`, `own_${k}`]), 'knew_named', 'knew_credit'],
   memories: {
     v2_mm_put: '{you} told {who} in {yr} where {you} had really been, and {who} said to put it in.', v2_mm_story: '{who} asked {you} in {yr} how the story came out. Nobody ever had.', v2_mm_kept: '{who} knows where {you} really was, since {yr}, and has never said.',
     v2_mm_read: '{who} read {you} a page about {you} in {yr}, and it was four men.', v2_mm_caught: '{who} read {you} a page in {yr} that wasn\'t there.', v2_mm_line: '{who} put {you} on a door in {yr}, on paper.', v2_mm_no: '{you} went to {who} in {yr} with an envelope, and it wasn\'t {your} book.',
@@ -310,23 +362,45 @@ export const MANUSCRIPT = new Vigil('memoir', {
   },
 });
 
-/** What sort of book it is, by what he has done to it. */
+/** For the Back Room and the check: somebody who has been through a few things, each as its own story tells it afterwards (`after`). */
+const LIVED: readonly (readonly [string, number, number, string])[] = [
+  ['v2_ship', 1922, 1932, '{you} had a bell put on the wreck side of the Narrows, with somebody else\'s name on it, so that nobody would have to ask what it was like.'], ['v2_supper', 1926, 1933, '{you} once sat down to a supper that ordered three coffees, and saw to it that there were seven.'],
+  ['v2_soup', 1930, 1938, 'In the worst week of one bad winter nine hundred people stood in the avenue with their bowls and asked for {you}, and {you} went down and walked them home.'], ['v2_ledgers', 1933, 1941, 'A jury looked at a seven, and found that it was a one, and {you} went home.'],
+  ['v2_stamps', 1942, 1944, 'There was a Sunday in the war when six streets had roast beef, all at once, and {you} could say how.'], ['v2_s_tram', 1922, 1955, 'Somebody was paid to shoot {you} on the last tram, and got off it working for {him}.'],
+  ['v2_cameras', 1951, 1964, '{you} told the whole country that {he} was in cheese.'], ['v2_falls', 1956, 1957, '{you} walked through a state police road block at Alder Falls in a paper mask, and was given an apple.'],
+  ['v2_lift', 1963, 1965, '{you} spent thirteen hours in a lift with the man who was looking for {him}, and he never found out.'], ['v2_rubbish', 1968, 1981, 'A mayor went up {you}\'s back stairs with a handkerchief on, and it was the handkerchief that did it.'],
+  ['v2_empty', 1970, 1979, 'One winter there was somebody sitting on every staircase in nine streets of Northmoor, all night, and it was {you} who had asked them to.'], ['v2_flour', 1970, 1977, 'In the year of the flour {you} took a beetle to the Herald, and the commissioner of police went home on a bus.'],
+  ['v2_dark', 1976, 1977, 'It took somebody four matches to light a candle, on the night that the lights went out, and {you} was there.'], ['v2_eight', 1983, 1997, 'There were eight of them at one table for ten months, and {you} knew by the spring what number six was knitting.'],
+  ['v2_goodsuit', 1985, 1993, 'Nobody could make the boss stop waving at the cameras, until {you} thought of a way.'], ['v2_s_piano', 1925, 2010, '{you} once took a piano away from a child, and paid to have a rope brought and a window taken out to give it back.'],
+  ['v2_s_cake', 1925, 2010, 'A funeral cake once came to {you}\'s party by mistake, and the one whose name was on it came and had the first slice.'], ['v2_s_dog', 1925, 2010, 'The police once stood eleven people against a wall to see which of them a dog would choose, and {you} had been to the butcher first.'],
+  ['v2_s_tailor', 1925, 2010, '{you} was going to be shot one Saturday, and went paddling.'], ['v2_s_coat', 1925, 2010, 'Somebody was once told on the telephone that {you} was dead, and it was {you} who rang to say so.'],
+  ['v2_s_lent', 1928, 2010, 'A judge once slept until noon in the boot of {you}\'s car, and the whole court was sent home.'], ['v2_s_santa', 1925, 2010, 'A child asked Santa for a father, one Christmas, and {you} had him home by the Eve, and wouldn\'t take anything for it.'],
+  ['v2_s_window', 1925, 2010, 'For a month there was a picture of {you} in a shop window, and nobody would say why.'],
+];
+/** What a page says, without its marks. */
+const typedOn = (s: Play, i: number): string => {
+  const keep = { ...s.x }; turnTo(s, i); const t = s.say(SLANTS[kindOf(s, i)].typed[Number(s.x[`v${i}`])]).replace(/^"|"$/g, '');
+  for (const k of Object.keys(s.x)) if (!(k in keep)) delete s.x[k]; Object.assign(s.x, keep); return t;
+};
+
+/** What sort of book it is, by what he has done to it. The old man goes first, if he has said where he was. Then it's what's left of him. */
 function verdict(s: Play): string {
-  const struck = did(s, 'struck'), mine = did(s, 'mine');
-  return s.x.his_ === 'put' ? 'shave' : struck >= 4 ? 'black' : mine >= 4 ? 'hand' : struck + mine >= 3 && read(s) >= 5 ? 'truth' : ['in', 'drove'].includes(String(s.x.out_)) ? 'guest' : struck + mine >= 3 ? 'truth' : 'novel';
+  const mine = did(s, 'mine'), marks = did(s, 'struck') + mine;
+  return s.x.his_ === 'put' ? 'shave' : s.g('his') < 40 ? 'black' : mine >= 4 || (mine >= 3 && s.g('jury') > 60) ? 'hand' : ['in', 'drove'].includes(String(s.x.out_)) && marks < 4 ? 'guest' : marks >= 3 ? 'truth' : 'novel';
 }
 /** Of the pages that he never got to, the one that he'd mind most is told him, and that's the last of these. */
 const WORST = ['line', 'there', 'credit', 'saint', 'money', 'cried', 'hadit', 'named'];
 /** Whatever he never got to stays as it was typed, and the story is told what became of each page. */
 function rest(q: Stage) {
-  const s = q as Play, late = undone(s), first = late.sort((a, b) => WORST.indexOf(kindOf(s, b)) - WORST.indexOf(kindOf(s, a)))[0];
+  const s = q as Play, late = undone(s), was = s.x.cur, first = late.sort((a, b) => WORST.indexOf(kindOf(s, b)) - WORST.indexOf(kindOf(s, a)))[0];
   for (const i of list(s)) {
     const k = kindOf(s, i); if (late.includes(i)) { s.add('jury', SLANTS[k].left.jury / 2); s.x[`as_${k}`] = 'left'; }
     s.x[`n_${k}`] = s.x[`n${i}`]; s.x[`t_${k}`] = s.x[`l${i}`]; s.x[`own_${k}`] = s.x[`o${i}`]; if (s.x[`w${i}`] !== undefined) s.x[`who_${k}`] = s.x[`w${i}`];
   }
-  if (first !== undefined) { turnTo(s, first); s.mark(`You never got as far as page ${s.x[`n${first}`]}. ${SLANTS[kindOf(s, first)].unread}`); }
-  const said = list(s).find((i) => kindOf(s, i) === 'line'); if (said !== undefined) s.x.quip = s.x[`v${said}`] === 0 ? 'I only came for my hat.' : 'If I\'d known that it was you, I\'d have brought a cake.';
-  s.x.jury_ = s.g('jury') >= 70 ? 'red' : 'no'; if (s.x.jury_ === 'red') s.mark(`If anybody ever reads it aloud in a courtroom, they won't need long.`);
+  if (first !== undefined) { turnTo(s, first); s.mark(`You never got as far as page ${s.x[`n${first}`]}, which is about ${s.x[`b${first}`]}. ${SLANTS[kindOf(s, first)].unread}`); if (was !== undefined) turnTo(s, Number(was)); }
+  const said = list(s).find((i) => kindOf(s, i) === 'line'); if (said !== undefined) s.x.quip = s.x[`v${said}`] === 0 ? 'I only came for my hat.' : 'Don\'t get up. I counted you from the street.';
+  s.x.left_ = s.g('his') >= 75 ? 'most' : s.g('his') < 40 ? 'little' : 'some'; s.x.jury_ = s.g('jury') >= 70 ? 'red' : 'no'; if (s.x.jury_ === 'red') s.mark(`If anybody ever reads it aloud in a courtroom, they won't need long.`);
+  if (s.x.left_ === 'most' && s.v.end !== 'burnt') s.mark(`{captain.He} says that there are nine other pages. {captain.He} hasn't said who has seen them, and it's nobody.`);
   if (s.x.his_ === 'kept') s.mark(`You know where {captain.name} was at six o'clock, in {lost_year}, and {lost.first}'s people don't.`);
   if (s.x.out_ === 'read') s.mark(`{out.name} is telling people about a wet night and a locked gate. It isn't in there.`); if (s.x.out_ === 'no') s.mark(`{out.name} isn't in it.`);
   const cap = s.p('captain'); if (cap && isAlive(cap) && Number(s.x.calls) >= 3) { cap.health = Math.max(5, cap.health - 12); s.mark(`{captain.He} was on the telephone for half the night, and {captain.he} hasn't the breath for it.`); }
