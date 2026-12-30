@@ -279,7 +279,7 @@ export interface V2 {
   /** Who the player was last week, to know when somebody else has taken over. */
   was?: { id: number; outfit: number | null; rank: string; tier?: Tier };
   /** Who handles what: asked first, told afterwards, or left to get on with it. */
-  runs?: { mode: Partial<Record<string, 'ask' | 'after' | 'handle'>>; seen: number };
+  runs?: { mode: Partial<Record<string, 'ask' | 'after' | 'handle'>>; seen: number; /** What he has been shown on the month's page, without its names and sums. */ told?: string[] };
   /** What the bosses and captains make of each other (chairs/). */
   city?: CityV2;
   /** What the city is arguing about, and what has been promised over it (town/). */
