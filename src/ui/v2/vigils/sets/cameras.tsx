@@ -25,7 +25,7 @@ const Exhibit = ({ d, x, y }: { d: D; x: number; y: number }) => <g className="e
 export const cameras: Drawing | undefined = ({ v, d: given, spot, met }) => {
   const d = given as unknown as D, ref = (k: string) => v.refs[d.seats[k]?.id], last = (k: string) => ref(k)?.last ?? '', bar = d.view === 'bar', kitchen = d.view === 'kitchen', gallery = d.view === 'gallery', stairs = d.view === 'stairs', chart = d.view === 'chart', chair = d.view === 'chair';
   return (
-    <div className={`cm cm-${d.view}`}>
+    <div className={`cm-set cm-${d.view}`}>
       <Pic>
         {bar ? <>
           <rect className="dark" width="900" height="700" /><path className="shelf" d="M0 356 H900 M0 250 H196 M704 250 H900" />{Array.from({ length: 22 }, (_, i) => { const x = i < 11 ? 16 + i * 17 : 712 + (i - 11) * 17, h = 46 + (i * 29) % 34; return <path key={i} className={`bottle b${i % 4}`} d={`M${x} 248 V${248 - h} l4 -8 V${226 - h} h5 V${240 - h} l4 8 V248 Z`} />; })}
