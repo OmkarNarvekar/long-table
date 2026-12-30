@@ -214,7 +214,7 @@ export const TRAM = new Vigil('tram', {
   sense: (s, open) => {
     const bad = s.v.notes.some((n) => /right hand is in there|rubber soles|left hand|cut off/.test(n.t)), take = (...ks: string[]) => ks.find((k) => open.includes(k)) ?? open[open.length - 1];
     if (s.v.beat === 'ride') return take('smoke', 'shoes', 'coat', 'wait');
-    if (s.v.beat === 'known') return bad ? 'cord' : 'still';
+    if (s.v.beat === 'known') return bad && s.left > 0 ? 'cord' : 'still';
     if (s.v.beat === 'last') return bad ? 'lamp' : 'mine';
     return take('who', 'eye', 'father', 'sister', 'fare', 'soup', 'half', 'take');
   },
