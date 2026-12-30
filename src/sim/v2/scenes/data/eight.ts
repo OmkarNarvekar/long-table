@@ -38,7 +38,7 @@ export const EIGHT = new Story('v2_eight', {
   name: 'Eight at one table', about: 'Eight defendants, ten months, and one of them is making a deal.',
   years: [1983, 1997], rests: 99, weight: 1.2, first: 'socks', needs: ['in the life'],
   cast: { ...EIGHT_CAST },
-  later: { thin: new NotePart(({ w }) => (thinCase(w) ? 'yes' : 'no')), how: new Later(), rat: new Later(), double: new Later(), accused: new Later(), told: new Later(), mid: new Later(), hurt: new Later(), spared: new Later(), artist: new Later(), new: new Later(), secret: new Later(), eight: new Later(), fill: new Later(), last: new Later(), mind: new Later(), reds: new Later(), downN: new Later(), fare: new SumPart(({ w }) => era(w, 60)), rents: new SumPart(({ w }) => era(w, 900)) },
+  later: { thin: new NotePart(({ w }) => (thinCase(w) ? 'yes' : 'no')), rat: new Later(), double: new Later(), accused: new Later(), told: new Later(), mid: new Later(), hurt: new Later(), spared: new Later(), artist: new Later(), new: new Later(), downN: new NotePart(() => 'nobody'), fare: new SumPart(({ w }) => era(w, 60)), rents: new SumPart(({ w }) => era(w, 900)) },
   doors: {
     after: (s) => (ended('named')(s) ? 'lake' : ended('safe')(s) ? 'floor' : ended('deal')(s) ? 'shop' : ended('alone')(s) ? 'bench' : s.x.hurt !== undefined || ended('wrong')(s) ? 'letter' : ended('guilty')(s) ? 'carpets' : 'scarf'),
     // she put it round his neck herself, if he was going in by the other door
@@ -141,7 +141,7 @@ export const EIGHT = new Story('v2_eight', {
       },
     },
     bench: {
-      dated: false, stamp: 'THE BACK ROW', art: 'court', mood: 'plain', title: 'A chair that was yours', meets: ['mid'],
+      dated: false, stamp: 'THE BACK ROW', art: 'court', mood: 'plain', title: 'A chair that was yours', with: ['mid'], broken: 'carpets',
       words: `They tried you by yourself, in eleven days, and let you go. The other seven are still in there. You go back once, to look, and sit in the public seats, between a man with a flask and a woman eating an orange.\n\nThere are seven of them at the table, and a chair that was yours. They look smaller from here. Twelve people are looking at them, and there's nobody else in the row to look at. At noon there's a sandwich in front of the chair, in its paper. {mid.name} pours eight cups of coffee, and gets to the last one, and goes on pouring.`,
       answers: {
         stay: { say: `Stay until they've seen you.`, hint: `It could take all day.`, does: [new Esteem('mid', 'v2_eight_back', 6), new Deed('verdict', 100), new Then('without', [103, 110])], ends: `{mid.first} sees you at ten to four. {mid.He} doesn't wave. {mid.He} holds up the cup, to ask if you want it.` },
