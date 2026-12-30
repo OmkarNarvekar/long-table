@@ -9,7 +9,9 @@ import { newHouseFor } from '../../family';
 import type { Heritage, MemoryKind, Person, World } from '../../types';
 import { bumpGen, closeKin, ensureIndex, isAlive, P, remember, skill, type Ctx } from '../../world';
 import { addWords } from '../../cards/say';
-import { me, mine } from '../kit';
+import { annexOf } from '../annex/state';
+import { free, me, mine } from '../kit';
+import { metIn } from './kit';
 
 export const stranger = (w: World, p: Person) => p.houseId !== me(w).houseId;
 /** Nobody has two parts in one story. */
@@ -51,6 +53,28 @@ export function part(w: World, a: Person | undefined, b: Person | undefined) {
   if (a && a.spouse === b?.id) { (a.exSpouses ??= []).push(b!.id); a.spouse = undefined; }
   if (b && b.spouse === a?.id) { (b.exSpouses ??= []).push(a!.id); b.spouse = undefined; }
   bumpGen(w);
+}
+
+// ---------------------------------------------------------------- people he has met before
+
+/** The one who had that part in another story, if they're still about: the clean young man of 1935 is the Senator of 1951. If they aren't, or
+ *  it was never told, whoever the other part would find. `ok` is what they have to be by now (alive and free is always asked). */
+export class Again extends PersonPart {
+  constructor(private readonly story: string, private readonly part: string, private readonly other: PersonPart, private readonly ok: (p: Person, c: Ctx, so: Cast) => boolean = () => true) { super(other.want); }
+  private one(c: Ctx, so: Cast) { const p = P(c.w, metIn(c.w, this.story, this.part)); return p && free(c.w, p) && p.id !== me(c.w).id && !Object.values(so).includes(p.id) && this.ok(p, c, so) ? p : undefined; }
+  fits(c: Ctx, so: Cast): [Ref, number][] { const p = this.one(c, so); return p ? [[p.id, 1]] : this.other.fits(c, so); }
+  holds(c: Ctx, who: Ref, so: Cast) { return isAlive(P(c.w, Number(who))) && (metIn(c.w, this.story, this.part) === Number(who) || this.other.holds(c, who, so)); }
+  given(c: Ctx, who: Ref) { this.other.given(c, who); }
+  say(c: Ctx, who: Ref, form = '', so: Cast = {}) { return (this.other as PersonPart & { say(c: Ctx, who: Ref, form?: string, so?: Cast): string }).say(c, who, form, so); }
+}
+/** 'yes' if whoever has this part is the one from that other story: [knew:yes? You knew him when he had one suit.|] */
+export const knownFrom = (story: string, part: string, here: string) => new NotePart((c, so) => (so[here] !== undefined && metIn(c.w, story, part) === Number(so[here]) ? 'yes' : 'no'));
+/** Whoever comes from the Annex, if it has noticed him, and he hasn't shown it the door (`any`: even then). Nobody, otherwise. */
+export class Contact extends PersonPart {
+  constructor(private readonly how: { optional?: boolean; any?: boolean } = {}) { super({ optional: how.optional ?? true, age: [18, 99] }); }
+  private one({ w }: Ctx) { const a = annexOf(w), p = a && P(w, a.contact); return a && p && isAlive(p) && a.stands !== 'new' && (this.how.any || a.stands !== 'cool') ? p : undefined; }
+  fits(c: Ctx): [Ref, number][] { const p = this.one(c); return p ? [[p.id, 1]] : []; }
+  holds(c: Ctx, who: Ref) { return isAlive(P(c.w, Number(who))); }
 }
 
 // ---------------------------------------------------------------- where they pray, and what's on the wall
