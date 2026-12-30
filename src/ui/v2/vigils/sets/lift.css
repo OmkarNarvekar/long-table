@@ -13,7 +13,6 @@
 .lf-back .over { fill: var(--pic-shadow); stroke: var(--pic-soot); stroke-width: 3; } .lf-back .over.mink { fill: var(--pic-wood-2); }
 .lf-back .cake .box { fill: var(--pic-white); stroke: var(--pic-stone); stroke-width: 2.5; } .lf-back .cake .lid { fill: var(--pic-cloth); stroke: var(--pic-stone); stroke-width: 2.5; } .lf-back .cake .string { fill: none; stroke: var(--pic-red); stroke-width: 2.5; } .lf-back .cake .board { fill: var(--pic-sand); } .lf-back .cake .crumb { stroke: var(--pic-straw); stroke-width: 4; } .lf-back .cake .figure { fill: var(--pic-white); stroke: var(--pic-stone); stroke-width: 1.5; }
 .lf-front { pointer-events: none; }
-.lf-front .soles path { fill: var(--pic-wood-2); stroke: var(--pic-black); stroke-width: 3.5; } .lf-front .soles .hole { fill: var(--pic-coal); stroke-width: 2; }
 .lf-front .d1 { fill: var(--pic-black); opacity: .5; } .lf-front .d2 { fill: var(--pic-black); opacity: .34; } .lf-front .d3 { fill: var(--pic-black); opacity: .5; } .lf.out .lf-front .d1 { opacity: .78; } .lf.out .lf-front .d2 { opacity: .5; }
 .lf-front .slot path { fill: none; stroke: var(--pic-sky); stroke-width: 3; opacity: .55; } .lf-front .slot .warm { stroke: var(--pic-lamp); opacity: 1; }
 .lf-front .saucer { fill: var(--pic-stone); stroke: var(--pic-soot); stroke-width: 2.5; } .lf-front .wax, .lf-front .drip { fill: var(--pic-white); stroke: var(--pic-stone); stroke-width: 2; } .lf-front .wick { stroke: var(--pic-black); stroke-width: 3; }

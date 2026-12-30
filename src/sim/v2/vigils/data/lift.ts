@@ -60,9 +60,9 @@ export const BETWEEN = new Vigil('lift', {
   title: 'Between floors', where: (() => `{now}, between the nineteenth and the twentieth`)(),
   clock: HOURS, clockTip: 'The hours until the morning. Nearly everything that you do takes one of them, and some things take a candle as well.',
   gauges: {
-    story: { label: 'Your story', tip: 'How well what you\'ve said hangs together, as far as you can tell from his face. A lie has to go on being true until the morning. So does everything that you say about yourself which he may have written down already.', start: 100, words: [[24, 'he\'s stopped writing'], [49, 'he\'s asked that twice'], [74, 'he nods, a bit late'], [100, 'he nods at every word']], red: ['below', 35] },
-    trust: { label: 'You and him', tip: 'How much he\'d tell you. Something true from you gets something true from him, and nothing else does.', start: 10, words: [[20, 'strangers'], [44, 'two people in a lift'], [69, 'his feet are against yours'], [89, 'he\'s told you his name twice'], [100, 'old friends']], red: ['below', 0] },
-    light: { label: 'The candle', tip: 'It burns for about five hours, and there are thirteen. With it lit, you can see him and he can see you. People say more in the dark.', start: 100, words: [[0, 'out'], [30, 'a stub'], [65, 'half of one'], [100, 'a whole one']] },
+    story: { label: 'Story', tip: 'How well what you\'ve said hangs together, as far as you can tell from his face. A lie has to go on being true until the morning. So does everything that you say about yourself which he may have written down already.', start: 100, words: [[24, 'he\'s stopped nodding'], [49, 'he asks twice'], [74, 'he nods, late'], [100, 'he nods']], red: ['below', 35] },
+    trust: { label: 'Him', tip: 'How much he\'d tell you. Something true from you gets something true from him, and nothing else does.', start: 10, words: [[20, 'a stranger'], [44, 'civil'], [69, 'warmer'], [89, 'close'], [100, 'a friend']], red: ['below', 0] },
+    light: { label: 'Candle', tip: 'It burns for about five hours, and there are thirteen. With it lit, you can see him and he can see you. People say more in the dark.', start: 100, words: [[0, 'out'], [30, 'a stub'], [65, 'half'], [100, 'whole']] },
   },
   things: {
     hat: { label: 'Your hat', tip: 'It has a name in it in gold letters, which is the name of the shop.' },
