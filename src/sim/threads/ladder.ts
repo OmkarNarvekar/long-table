@@ -348,7 +348,7 @@ const LACK: Record<'name' | 'sponsor' | 'years' | 'none', (c: Ctx, o: Outfit, p:
     `Your standing is ${st}. At 18 nobody asks who you are.`,
   ]; },
   sponsor: (c, _o, _p, v) => { const yes = agreed(c), mine = !!v && yes?.id === v.id, moved = !!v && !!yes && !mine; return v ? [
-    moved && 'You run with {M} now, so it\'s {M} who\'d have to say your name, and {he} hasn\'t made up {his} mind about you.',
+    moved && 'You run with {M} now, so it\'s {m} who\'d have to say your name, and {he} hasn\'t made up {his} mind about you.',
     moved && 'They\'ve put you with {M} since, and a yes from anybody else doesn\'t carry over. {He} hasn\'t said a word either way.',
     mine && '{M} has your name in {his} pocket, and has left it there. {He} isn\'t as sure of you as {he} was.',
     mine && '{M} said that {he}\'d do it, and that was when {he} liked you better.',
@@ -357,15 +357,15 @@ const LACK: Record<'name' | 'sponsor' | 'years' | 'none', (c: Ctx, o: Outfit, p:
     'Somebody has to stand up for you, and {M} would do it for a person that {he} thought more of.',
     '{M} would have to like you better than {he} does. You\'ve tried smiling.',
   ].map((x) => x && put(c.w, v, x)) : ['There isn\'t a made man left who\'d put your name up.', 'Everybody who could have spoken for you is dead, or gone.']; },
-  years: (c, o, p) => { const n = age(c.w, p), left = Math.max(1, monthsLeft(c.w, p)), m = `${numberWord(left)} ${left === 1 ? 'month' : 'months'}`; void o; return n < OATH_AGE ? [
+  years: (c, o, p) => { const n = age(c.w, p), left = Math.max(1, monthsLeft(c.w, p)), m = left > 20 ? left > 24 ? 'more than two years' : 'nearly two years' : `${numberWord(left)} ${left === 1 ? 'month' : 'months'}`; void o; return n < OATH_AGE ? [
     `You're ${numberWord(n)}, and they don't do it under twenty-one.`,
     `You're ${numberWord(n)}. They did it once for somebody under twenty-one, and he asked if his mother could come.`,
     `Nobody is made under twenty-one, and you're ${numberWord(n)}. You've been told that you'll miss it.`,
   ] : [
     `Your years aren't up: ${m} to go.`,
-    `${Cap(m)} more, and you'll have served your time. People get longer for bicycles.`,
+    `${left > 20 ? `${Cap(m)} more` : `Another ${m}`}, and you'll have served your time. People get longer for bicycles.`,
     `They want their years out of you, and you're ${m} short.`,
-    `They count from the day that you came in, and there ${left === 1 ? 'is' : 'are'} ${m} still to run.`,
+    `They count from the day that you came in, and there ${left === 1 || left > 20 ? 'is' : 'are'} ${m} still to run.`,
   ]; },
   none: (c, _o, p) => { const t = live(c.w, 'oath')[0], what = t && feat(p, t); return [
     'You have the name, the deed, the sponsor and the years.',
@@ -401,6 +401,8 @@ function books(c: Ctx, o: Outfit, b: Person): Maybe<string>[] {
     'The books are open, and all that\'s wanted is an evening when {M} isn\'t tired.',
     'The books are open. {M} looks at the calendar, somebody told you, and turns it over to see the picture.',
     'The books are open, and they could do it on any Thursday. Every Thursday you have a bath.',
+    'The books are open. {M} has said "soon", and has also said it about the roof.',
+    'The books are open, and the back room has been swept. It\'s been swept before.',
   ].map((x) => put(w, b, x));
   return ['Nobody keeps a calendar for it here. {M} looks up one day and says who.', 'There isn\'t a date for it. {M} does it when {he} remembers.', '{M} does it when {he}\'s in the mood, and nobody has worked out what the mood goes by.'].map((x) => put(w, b, x));
 }
@@ -438,12 +440,12 @@ function sinceThen(c: Ctx, t: Thread, o: Outfit, p: Person, checks: MadeCheck[],
 /** How things stand when he answers, for the next letter to be measured by. */
 function standNow(c: Ctx, t: Thread, o: Outfit, p: Person, last: string) {
   const { w } = c, sp = agreed(c);
-  t.vars.was = [o.boss ?? -1, sp?.id ?? -1, sp && isJailed(w, sp) ? 1 : 0, booksShut(w, o) ? 1 : 0, p.kills, p.scores ?? 0, aheadOf(c, o, p).slice(0, 3).map((q) => q.id).join(','), madeChecks(w, o, p).filter((k) => !k.ok).map((k) => k.key).join(',')].join('|');
+  t.vars.was = [o.boss ?? -1, sp?.id ?? -1, sp && isJailed(w, sp) ? 1 : 0, booksShut(w, o) ? 1 : 0, p.kills, p.scores ?? 0, aheadOf(c, o, p).filter((q) => !isInside(w, q)).slice(0, 3).map((q) => q.id).join(','), madeChecks(w, o, p).filter((k) => !k.ok).map((k) => k.key).join(',')].join('|');
   t.vars.last = last;
 }
 
 function waitLetter(c: Ctx, t: Thread, o: Outfit, p: Person, b: Person): Told {
-  const { w } = c, checks = madeChecks(w, o, p), ahead = aheadOf(c, o, p), v = voucherFor(w, o, p), bar = barred(w, o, p), n = num(t, 'waits');
+  const { w } = c, checks = madeChecks(w, o, p), ahead = aheadOf(c, o, p).filter((q) => !isInside(w, q)), v = voucherFor(w, o, p), bar = barred(w, o, p), n = num(t, 'waits');
   const say = (q: Person, x: Told | undefined): Told | undefined => x && [put(w, q, x[0]), put(w, q, x[1])];
   const open: Told[] = [], news = n ? sinceThen(c, t, o, p, checks, ahead).slice(0, 2) : [], up = agreed(c);
   if (!n) {
@@ -459,8 +461,8 @@ function waitLetter(c: Ctx, t: Thread, o: Outfit, p: Person, b: Person): Told {
   const lack = checks.filter((k) => !k.ok && k.key !== 'books' && k.key !== 'deed').map((k) => k.key as 'name' | 'sponsor' | 'years');
   const want = lack.length ? lack.map((k) => one(c, t, `lack_${k}`, LACK[k](c, o, p, v))) : [one(c, t, 'none', LACK.none(c, o, p))];
   const first2 = ahead.slice(0, 2), names = list(first2.map((q) => called(w, q))), many = first2.length > 1, free = !lack.length && !booksShut(w, o);
-  const line = news.some((x) => x.slot === 'passed' || x.slot === 'front') ? '' : !ahead.length ? one(c, t, 'clear', ['Nobody who is ready stands ahead of you.', 'There\'s nobody in front of you who\'s ready.', free && 'If they did it tonight it would be you.'])
-    : one(c, t, 'ahead', [`${names} ${many ? 'are' : 'is'} ready too, and stand${many ? '' : 's'} ahead of you.`, `If there's a night it goes to ${names} before it goes to you.`, `${names} ${many ? 'have' : 'has'} everything as well, and rate${many ? '' : 's'} above you.`, `The word is that ${names} ${many ? 'go' : 'goes'} first.`]);
+  const line = news.some((x) => x.slot === 'passed' || x.slot === 'front') ? '' : !ahead.length ? one(c, t, 'clear', ['Nobody who is ready stands ahead of you.', 'There\'s nobody in front of you who\'s ready.', 'You\'ve looked at the others, and none of them has what it takes yet.', free && 'If they did it tonight it would be you.'])
+    : one(c, t, 'ahead', [`${names} ${many ? 'are' : 'is'} ready too, and stand${many ? '' : 's'} ahead of you.`, `If there's a night it goes to ${names} before it goes to you.`, `${names} ${many ? 'have' : 'has'} everything as well, and rate${many ? '' : 's'} above you.`, `The word is that ${names} ${many ? 'go' : 'goes'} first.`, `You aren't the only one: ${names} ${many ? 'have' : 'has'} got everything that it takes, and a better name than yours.`, `Ask anybody who's next and they'll say ${names}.`]);
   const tail = bar ? [one(c, t, 'bar', BAR[bar](yearOf(p.noMakeUntil ?? w.day)))] : [news.some((x) => x.slot === 'opened') ? '' : one(c, t, 'books', books(c, o, b)), line];
   return [open[0]?.[0] ?? (lack.length ? 'The time it takes' : 'Everything but the date'), caps([...open.map((x) => x[1]), ...want, ...tail].filter(Boolean).join(' '))];
 }

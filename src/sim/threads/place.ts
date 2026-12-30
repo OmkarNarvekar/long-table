@@ -66,6 +66,8 @@ const place: Arc = {
     const { w } = c, k = per(w, t.a), o = outfitOf(w, t), p = me(c);
     if (!p || p.outfitId !== t.outfit || !o || o.dissolved) return 'gone';
     if (!isAlive(k) || k.outfitId !== o.id || k.rank !== t.vars.seat || isInside(w, k)) return 'withdrawn';
+    // when it's yours to give and nobody is asking any more, there is nothing to write to you about. It comes round again when somebody asks
+    if (k.id === p.id && t.vars.desk !== t.stage && !names(w, t).length) return 'nobody';
     return placeRoom(w, o, k) < 1 ? 'filled' : undefined;
   },
   // every month, a look at both crews. One place at a time in each
