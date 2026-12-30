@@ -39,7 +39,7 @@ export const MYWAR_LETTERS = [
     answers: {
       give: { is: 'own', if: (s) => s.n('by') !== s.you.id, say: 'Give them {by.full}', hint: 'It ends there. Everybody who ever worked for you will know that you did it.', does: [answered('give')], ends: ['You did not say {by.his} name. You looked at the door that {by.he} was behind. {by.full} came out when {by.he} was called, and asked if {by.he} should bring a coat.', '{by.full} was in the next room, playing cards, and winning. You let {by.him} finish the hand.'] },
       pay: { is: 'pay', say: 'Pay: {price}, and a place of theirs to choose', hint: 'Expensive, and it is over, mostly.', does: [answered('pay')], ends: ['They counted it on the billiard table. The man picked up his hat, and it was heavier.', 'They wanted the money in one pile, and the keys on top of it. They said good night. They hadn\'t said good evening.'] },
-      deny: { is: 'deny', say: `"It wasn't us."`, hint: 'Somebody else may be blamed for it. Or they may find out that you lied, too.', does: [answered('deny')], ends: ['You swore. The man looked at you for a long time, and then he looked round the room at everybody else.', 'You said it with a hand on your heart, and he asked you to say it with the hand on the table. You did that too. He has written down the time.'] },
+      deny: { is: 'deny', say: `"It wasn't us."`, hint: 'Somebody else may be blamed for it. Or they may find out that you lied, too.', does: [answered('deny')], ends: ['You swore. The man looked at you for a long time, and then he looked round the room at everybody else.', 'You said it with a hand on your heart, and were asked to say it again with the hand on the table. You did that too. Somebody has written down the time.'] },
       stand: { is: 'stand', say: `[whose:you?"I'm not going anywhere."|"{by.He}'s ours, and {by.he} stays ours."]`, hint: [['people of his own', 'Your own people will love you. It is a war.'], ['!people of his own', 'It is a war.']], does: [answered('stand')], ends: [`Their man picked up his hat and put it on. "I said that to my wife," he said. "I said, {you.he}'ll say that." [whose:you?Nobody in the room has looked at you since|{by.full} hasn't been able to speak since].`, `"Well," he said, "I was only sent to ask." He finished what was in his glass, and shook hands with everybody, [whose:you?and left you until last|and with {by.full} twice].`] },
     },
   }),
@@ -115,7 +115,7 @@ export const MYWAR_LETTERS = [
         is: 'refuse', say: '[won:1?"Not yet."|Go on]', hint: '[won:1?You could finish {foe.him}. The bosses have stopped smiling.|You have a few men left.]',
         does: [(s) => { const f = feud(s)!; f.score *= 0.7; f.patience = Math.min(f.patience, 22); }],
         goes: [
-          { when: 'won:1', ends: [`The man put his hat on. "{foe.He} said you'd say that," he said, "and I'm to say that {foe.he}'s sorry in advance."`, `You sent him home with it. {foe.full} is said to have put the good plates away.`] },
+          { when: 'won:1', ends: [`The man put his hat on. "{foe.He} said you'd say that," he said, "and I'm to say that {foe.he}'s sorry in advance."`, `You sent the man home with it. {foe.full} is said to have put the good plates away.`] },
           { ends: [`You sent the message back with the corner of it torn off. It's an old way of saying no, and you had to explain it to the boy.`, `At noon you were at home with your feet on a chair. {foe.He} stood on the corner for ten minutes, and people bought things that they didn't need so as to watch.`] },
         ],
       },

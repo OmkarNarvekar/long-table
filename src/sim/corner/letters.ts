@@ -174,7 +174,7 @@ const HELD = new CornerCard('cn_held', {
     quiet: {
       say: 'Say nothing, and mop the floor', hint: 'It goes quiet sooner.',
       does: [(s) => { const v = venueOf(s.w, s.n('venue')); if (v) v.heat *= 0.8; }],
-      ends: ['It was only a broken window. The insurance man was very interested in how it had been broken from the inside.', 'The floor was done by six, and you opened at nine. The first customer in asked if you\'d been painting.', 'You told the policeman that it was the cat, and he took down a description of the cat.'],
+      ends: ['It was only a broken window. The insurance man was very interested in how it had been broken from the inside.', 'The floor was done by six, and you opened at nine. The first customer in asked if you\'d been painting.', 'You said that it was the cat, and the policeman took down a description of the cat.'],
     },
   },
 });

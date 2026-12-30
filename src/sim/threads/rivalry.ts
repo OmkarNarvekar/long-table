@@ -834,7 +834,7 @@ const rivalry: Arc = {
       const how = vary(t, 'how', first1 ? (up ? STAIRS : ROOM) : up ? STAIRS_LATER : ROOM_LATER)(q);
       return {
         stamp: 'THE CREW', art: 'bar', me: true, title: first1 ? sp.title : vary(t, 'title', [`Still about ${q.was}`, 'The same two', `${q.A} or ${q.B}`, 'It has grown', 'Not settled yet']),
-        text: first1 ? `${sp.third(q)}${t.vars.prev ? ` They'd got over ${t.vars.prev} by then, or said they had.` : ''} ${how}` : `${sp.since(q)} ${then} ${how}`,
+        text: first1 ? `${sp.third(q)}${t.vars.prev ? ` They'd got over ${t.vars.prev} by then, or said they had.` : ''} ${how}` : [sp.since(q), then, how].filter(Boolean).join(' '),
         opts: [
           { key: 'a', label: `Stand with ${q.A}`, hint: `${q.A} won't forget it. Neither will ${q.B}.`, w: loyA >= loyB ? 2 : 1, run: (c2) => side(c2, a, b, 'a') },
           { key: 'b', label: `Stand with ${q.B}`, hint: `${q.B} won't forget it. Neither will ${q.A}.`, w: loyB > loyA ? 2 : 1, run: (c2) => side(c2, b, a, 'b') },

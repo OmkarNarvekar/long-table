@@ -121,7 +121,7 @@ export const LAW_LETTERS = [
           { when: ['first', (s) => !!s.x.held], ends: roofs(`{first.full} was not quick enough. {first.He}'ll be six months, and {first.he} has not said a word.`, `{first.full} went back for {first.his} cigarettes. That's six months, and {first.he} hasn't told them whose idea the roof was.`) },
           { when: ['first', 'second'], ends: roofs(`{first.full} and {second.full} weren't quick enough. It's night court tonight, on the ground floor.`, `When you counted heads there were two short. {first.full} and {second.full} are downtown, and it's night court tonight.`) },
           { when: 'first', ends: roofs(`{first.full} wasn't quick enough. It's night court tonight, on the ground floor.`, `{first.full} had stopped to shut the window, out of habit. It's night court tonight.`) },
-          { ends: roofs(`Nobody was missing at the end of it.`, `You counted heads at the bottom, and there was one too many. He'd been up there mending a chimney, and had thought it best to run.`, `They had the place to themselves for an hour. They've left it tidier than you do.`) },
+          { ends: roofs(`Nobody was missing at the end of it.`, `You counted heads at the bottom, and there was one too many. A chimney sweep had been up there, working, and had thought it best to run.`, `They had the place to themselves for an hour. They've left it tidier than you do.`) },
         ],
       },
       go: {
