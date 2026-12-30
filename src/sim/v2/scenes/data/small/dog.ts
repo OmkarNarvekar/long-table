@@ -24,6 +24,8 @@ const hard = (w: World, p: Person | undefined): p is Person => free(w, p) && p.i
 /** The one who really did it, if it's somebody whom he works with. Then it's their door. */
 const killer = (w: World, dead: Person | undefined) => { const k = dead && P(w, dead.killer); return hard(w, k) ? k : undefined; };
 const deadOf = (w: World, so: Cast) => w.people[Number(so.dead)];
+/** Nobody in it has the same name as somebody else in it. */
+const own = (w: World, so: Cast, p: Person) => p.first !== me(w).first && !Object.values(so).some((k) => typeof k === 'number' && w.people[k]?.first === p.first && k !== p.id);
 /** Somebody has a dog now. It's still the same one in twenty years' time, and it has had a past. */
 const goesTo = (who: string, text: string) => (s: Stage) => {
   const p = s.p(who), t = s.w.things?.find((x) => x.kind === 'dog' && x.gone === undefined && x.id === s.n('dog')); if (!p) return;
@@ -44,19 +46,19 @@ export const DOG = new Story('v2_s_dog', {
   cast: {
     dead: new DeadPart((p, { w }) => { const d = w.day - (p.died ?? 0), k = P(w, p.killer); return d >= 14 && d < 130 && CAUSES.includes(p.cause ?? '') && w.day - p.born > 27 * 365 && stranger(w, p) && p.rank !== 'boss' && p.killer !== me(w).id && (!isAlive(k) || free(w, k)); },
       { better: (p, { w }) => (killer(w, p) ? 20 : p.cause === 'accident' && p.killer === undefined ? 12 : 1) * (p.hood === me(w).hood ? 3 : 1) }),
-    man: new Close([RING.men, RING.mates], { age: [22, 68], never: [], also: (p, { w }, so) => { const d = deadOf(w, so), k = killer(w, d); return hard(w, p) && !closeKin(w, d).includes(p) && (!k || k.id === p.id); }, better: (p, { w }, so) => (1 + p.kills * 2 + p.skills.nerve / 4) * (p.hood === deadOf(w, so).hood ? 6 : 1) }),
+    man: new Close([RING.men, RING.mates], { age: [22, 68], never: [], also: (p, { w }, so) => { const d = deadOf(w, so), k = killer(w, d); return hard(w, p) && !closeKin(w, d).includes(p) && (k ? k.id === p.id : own(w, so, p)); }, better: (p, { w }, so) => (1 + p.kills * 2 + p.skills.nerve / 4) * (p.hood === deadOf(w, so).hood ? 6 : 1) }),
     truth: new ReasonPart({
       did: ({ w }, so) => { const d = deadOf(w, so); return d.killer === Number(so.man) ? 10 : d.cause === 'accident' && d.killer === undefined ? 3 : 0; },
       fed: ({ w }, so) => (deadOf(w, so).killer === Number(so.man) ? 0 : 1),
       kind: ({ w }, so) => { const d = deadOf(w, so); return d.killer === Number(so.man) || isAlive(P(w, d.spouse)) ? 0 : 1; },
     }),
-    shop: new PersonPart({ life: false, age: [24, 78], roles: ['shopkeeper'], also: (p, c, so) => stranger(c.w, p) && !closeKin(c.w, deadOf(c.w, so)).includes(p) }),
-    law: new PersonPart({ life: false, age: [24, 66], roles: ['sergeant', 'detective'], also: (p, c, so) => !closeKin(c.w, deadOf(c.w, so)).includes(p) }),
-    kin: new Close([(w, p) => [P(w, p.spouse)], RING.children, RING.siblings, RING.parents, RING.nephews], { to: 'dead', age: [18, 95], never: [], optional: true, also: (p, c, so) => p.id !== me(c.w).id && notIn('man', 'shop', 'law')(p, c, so) }),
+    shop: new PersonPart({ life: false, age: [24, 78], roles: ['shopkeeper'], also: (p, c, so) => stranger(c.w, p) && own(c.w, so, p) && !closeKin(c.w, deadOf(c.w, so)).includes(p) }),
+    law: new PersonPart({ life: false, age: [24, 66], roles: ['sergeant', 'detective'], also: (p, c, so) => own(c.w, so, p) && !closeKin(c.w, deadOf(c.w, so)).includes(p) }),
+    kin: new Close([(w, p) => [P(w, p.spouse)], RING.children, RING.siblings, RING.parents, RING.nephews], { to: 'dead', age: [18, 95], never: [], optional: true, also: (p, c, so) => p.id !== me(c.w).id && own(c.w, so, p) && notIn('man', 'shop', 'law')(p, c, so) }),
   },
   later: {
     cap: new PersonPart({ life: false, roles: ['captain'], optional: true, also: notIn('kin') }),
-    guest: new Close([RING.men, RING.mates], { age: [20, 80], never: [], optional: true, also: (p, c, so) => stranger(c.w, p) && notIn('man', 'kin')(p, c, so), better: (p, { w }) => (p.secrets.some((q) => !q.knownBy.includes(me(w).id)) ? 40 : 1) }),
+    guest: new Close([RING.men, RING.mates], { age: [20, 80], never: [], optional: true, also: (p, c, so) => stranger(c.w, p) && own(c.w, so, p) && notIn('man', 'kin')(p, c, so), better: (p, { w }) => (p.secrets.some((q) => !q.knownBy.includes(me(w).id)) ? 40 : 1) }),
     weeks: new NotePart(({ w }, so) => numberWord(Math.min(20, Math.max(2, Math.floor((w.day - (deadOf(w, so).died ?? w.day)) / 7))))), cause: new NotePart(({ w }, so) => String(deadOf(w, so).cause)),
     calls: new NotePart(({ w }: Ctx, so) => (free(w, P(w, Number(so.man))) ? 'yes' : 'no')), small: sum(20),
   },

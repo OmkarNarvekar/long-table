@@ -18,9 +18,11 @@ import { Earns, marks, Noise, Talk } from '../../results';
 
 const wifeOf = (w: World, p: Person) => { const q = P(w, p.spouse); return free(w, q) && q.sex === 'f' && age(w, q) >= 18 ? q : undefined; };
 const OLD = [RING.parents, RING.grandparents, RING.matesParents];
-const old = (w: World, p: Person | undefined) => free(w, p) && p.sex === 'f' && age(w, p) >= 52;
+const old = (w: World, p: Person | undefined) => free(w, p) && p.sex === 'f' && age(w, p) >= 60;
+/** Five people at one table can't have the same name between two of them. */
+const own = (w: World, so: Cast, p: Person) => !Object.values(so).some((k) => typeof k === 'number' && w.people[k]?.first === p.first && k !== p.id);
 /** A married man who works with the player, and doesn't tell him what to do. */
-const husband = (also: (p: Person, wife: Person, c: Ctx, so: Cast) => boolean) => new Close([RING.men, RING.mates], { sex: 'm', age: [22, 60], never: [], also: (p, c, so) => { const q = wifeOf(c.w, p); return !!q && ['associate', 'soldier', 'capo'].includes(p.rank) && stranger(c.w, p) && also(p, q, c, so); } });
+const husband = (also: (p: Person, wife: Person, c: Ctx, so: Cast) => boolean) => new Close([RING.men, RING.mates], { sex: 'm', age: [22, 60], never: [], also: (p, c, so) => { const q = wifeOf(c.w, p); return !!q && ['associate', 'soldier', 'capo'].includes(p.rank) && stranger(c.w, p) && p.first !== me(c.w).first && own(c.w, so, p) && own(c.w, so, q) && p.first !== q.first && also(p, q, c, so); } });
 /** What it is, when an old woman from there makes it with a tin of tomatoes. */
 const DISH: Partial<Record<Heritage, string>> = { italian: 'sauce', jewish: 'brisket', black: 'gumbo', russian: 'borscht' };
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty'];
@@ -37,15 +39,15 @@ export const SAUCE = new Story('v2_s_sauce', {
   name: 'The Sunday sauce', about: 'Two wives have fallen out over a recipe, and their husbands have a rope between them on Monday.', small: true,
   years: [1920, 2019], rests: 50, first: 'table', needs: ['people of his own'],
   cast: {
-    one: husband((_p, q, { w }) => OLD.some((ring) => ring(w, q).some((x) => old(w, x)))),
+    one: husband((p, q, { w }) => OLD.some((ring) => ring(w, q).some((x) => old(w, x) && x!.first !== q.first && x!.first !== p.first))),
     giver: new Close([RING.mate], { to: 'one', sex: 'f', age: [18, 90], never: [] }),
-    nan: new Close(OLD, { to: 'giver', sex: 'f', age: [52, 99], never: [], also: (p, c) => stranger(c.w, p) }),
+    nan: new Close(OLD, { to: 'giver', sex: 'f', age: [60, 99], never: [], also: (p, c, so) => stranger(c.w, p) && own(c.w, so, p) }),
     two: husband((p, q, { w }, so) => ![so.one, so.nan].map(Number).some((k) => k === p.id || closeKin(w, p).some((x) => x.id === k) || closeKin(w, q).some((x) => x.id === k)) && !closeKin(w, q).some((x) => x.id === Number(so.giver))),
     taker: new Close([RING.mate], { to: 'two', sex: 'f', age: [18, 90], never: [] }),
     dish: new NotePart(({ w }, so) => DISH[w.people[Number(so.nan)].heritage] ?? 'stew'),
   },
   later: {
-    lady: new PersonPart({ life: false, sex: 'f', age: [63, 90], roles: ['homemaker', 'retired', 'seamstress'], also: (p, c, so) => stranger(c.w, p) && notIn('nan', 'giver', 'taker')(p, c, so) }),
+    lady: new PersonPart({ life: false, sex: 'f', age: [63, 90], roles: ['homemaker', 'retired', 'seamstress'], also: (p, c, so) => stranger(c.w, p) && notIn('nan', 'giver', 'taker')(p, c, so) && own(c.w, so, p) }),
     take: new SumPart(({ w }) => era(w, 90)),
     wed: new NotePart(({ w }, so) => { const p = w.people[Number(so.nan)], n = p.wedOn === undefined ? Math.floor(age(w, p)) - 21 : yearOf(w.day) - yearOf(p.wedOn); return inWords(Math.max(24, Math.min(79, n))); }),
   },
