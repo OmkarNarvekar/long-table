@@ -70,7 +70,7 @@ const feds: Does = (s) => { const o = mine(s.w); if (o) openCase(s.c, 'federal',
 
 export const VOTES = new Story('v2_votes', {
   name: 'Four hundred votes', about: 'You won an election for a young senator, who now has to go after somebody.',
-  years: [1958, 1966], rests: 60, first: 'count', needs: ['an outfit', 'over twenty-five'],
+  years: [1958, 1966], rests: 60, first: 'count', needs: ['an outfit'],
   cast: {
     helper: new Close([RING.men, RING.friends, RING.siblings, RING.siblingsMates, RING.children, RING.nephews, RING.cousins, RING.mates], { age: [18, 70] }),
   },
@@ -444,7 +444,7 @@ export const VOTES = new Story('v2_votes', {
     v2_votes_fruit: '{who} sent eleven oranges to {you}\'s house in {yr}, and a pineapple.',
   },
   after: (s) => {
-    if (said('hearing:floor')(s)) return '{you} told the whole of the Senate whose floor {young.name} had been on, and the Senator said that it was a very good floor.';
+    if (s.holds(said('hearing:floor'))) return '{you} told the whole of the Senate whose floor {young.name} had been on, and the Senator said that it was a very good floor.';
     if (s.x.paper === 'sold') return undefined;
     if (s.x.oldend !== undefined) return 'For one summer {old.name} was the most dangerous man in America, at nearly eighty, and {you} was the one who had gone up two flights to ask.';
     if (s.x.makerend !== undefined) return 'A Senator who wanted a name once asked {you} for one, by a lake, and {you} said to look under the chair.';
