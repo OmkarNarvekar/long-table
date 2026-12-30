@@ -40,7 +40,7 @@ const canFor = (boot: string) => (c: Ctx) => NEAR.some((ring) => ring(c.w, me(c.
 /** Everybody who is in the story so far has another first name. */
 const other = (w: World, p: Person, so: Cast) => apart(w, p, so, 'pal', 'judge', 'bride', 'groom', 'asker', 'old', 'wife', 'lady', 'child');
 
-const WHY: Record<string, string> = { judge: 'He had to run somebody home, he said.', dress: 'A friend was moving a few things, he said.', money: 'He had to see about a job, he said.', body: 'He\'d promised to take an old friend home, he said.', goat: 'He had to fetch something for Sunday, he said.' };
+const WHY: Record<string, string> = { judge: 'He had to run somebody home, he said.', dress: 'Somebody was moving a few things, he said.', money: 'He had to see about a job, he said.', body: 'He\'d promised to take an old friend home, he said.', goat: 'He had to fetch something for Sunday, he said.' };
 const SIGN: Record<string, string> = {
   judge: 'There\'s somebody in the boot. You can hear them snoring.', dress: 'There\'s a bit of white lace caught in the lid of the boot.', money: 'It\'s sitting very low at the back.',
   body: 'The boot\'s tied down with clean string. There\'s a man\'s shoe sticking out of it, a good one, polished, and the lace has been done up in a double bow.', goat: 'Something in the boot kicks it, twice.',
@@ -48,7 +48,7 @@ const SIGN: Record<string, string> = {
 const LEAD: Record<string, (pal: string) => string> = {
   open: (pal) => `You've got the lid up when ${pal} comes round the corner, for his gloves. He sees you, and slows down.`,
   coffee: (pal) => `${pal} drinks two cups of coffee before he'll say anything. Then he takes you outside, and lifts the lid himself.`,
-  drive: (pal) => `${pal}'s on his step in his shirtsleeves when you pull up. He looks at you, and up and down the street. Then he comes and lifts the lid.`,
+  drive: (pal) => `${pal} is on his step in his shirtsleeves when you pull up. He looks at you, and up and down the street. Then he comes and lifts the lid.`,
   '': (pal) => `${pal} has come for his gloves. He looks at you, and at the car. Then he goes round to the back, and lifts the lid.`,
 };
 addWords({
@@ -108,7 +108,11 @@ export const LENT = new Story('v2_s_lent', {
       answers: {
         open: { say: `Open the boot.`, hint: `It's your car. You'd have it open before {pal} had got a story ready.`, does: [how('open'), new Learns('you', 'cunning', 0.4), new Then('boot', [0, 0])], ends: `It isn't even locked.` },
         coffee: { say: `Put some coffee on, and wait for {pal}.`, hint: `He'll want his gloves. He'd tell you himself, if he was let, and he'd think the better of you.`, does: [how('coffee'), new Bond('pal', 'v2_lent_coffee', 10), new Then('boot', [0, 0])], ends: `He comes at eight. He looks at the car, and at the gloves, and then he sees that there are two cups out.` },
-        drive: { say: `Drive it round to {pal}'s, just as it is.`, hint: `He could explain it on his own step. A good many people would see you go by.`, does: [how('drive'), new Then('boot', [0, 0])], ends: `It goes from one side to the other at every corner, whatever it is. A patrolman holds up the traffic for you, and says that your car's a credit to you.` },
+        drive: { say: `Drive it round to {pal}'s, just as it is.`, hint: `He could explain it on his own step. A good many people would see you go by.`, does: [how('drive'), new Then('boot', [0, 0])], ends: [
+          ['boot:judge', `The snoring stops at every corner, and starts again. A patrolman holds up the traffic for you, and says that your car's a credit to you.`],
+          ['boot:body', `You take the corners slowly. A patrolman holds up the traffic for you. He looks at the shoe, and he looks at the rest of it, and says that your car's a credit to you.`],
+          `It goes from one side to the other at every corner, whatever it is. A patrolman holds up the traffic for you, and says that your car's a credit to you.`,
+        ] },
       },
     },
 
@@ -126,7 +130,7 @@ export const LENT = new Story('v2_s_lent', {
       stamp: 'THE CITY COURT', art: 'court', mood: 'plain', size: 0.5, with: ['pal', 'judge'], broken: '', title: 'A very clean car',
       words: `{pal.name} has been stopped at a red light, in your car. He hasn't got a licence. He's never had one, and he's never thought to mention it. So he's up in court this morning, and you've gone along, and it's {judge.name} who's sitting.\n\n"And whose car was it?" asks the judge. {pal} tells him. The judge stops writing. He asks if it was a clean car. {pal} says that it was a very clean car, and the judge says, "Yes."\n\nIt ought to be thirty days. He looks along the rows until he finds you. [did:picture? He has gone a bad colour. He's waiting for you to show him what you want.|If you nodded, he'd let {pal} go, and he'd have paid you back for that morning.]`,
       answers: {
-        nod: { say: `Nod.`, hint: `{pal} would go home with you. The judge would think that he was quits with you, and he would be.`, does: [new Bond('pal', 'v2_lent_nod', 14), ended('nod')], ends: `"I don't find that proved," says the judge, and asks for the next one. {pal} wants to know if you'd like him to drive you home.` },
+        nod: { say: `Nod.`, hint: [['did:picture', `{pal} would go home with you. The judge would know what the picture was for.`], `{pal} would go home with you. The judge would think that he was quits with you, and he would be.`], does: [new Bond('pal', 'v2_lent_nod', 14), ended('nod')], ends: `"I don't find that proved," says the judge, and asks for the next one. {pal} wants to know if you'd like him to drive you home.` },
         shoes: { say: `Look at your shoes.`, hint: `{pal} would get the thirty days. You'd have kept the judge for something worse.`, does: [new Jailed('pal', 0.085, 'driving without a licence'), new Marker('judge', 'large', 'let him do his job, and never said a word about the boot'), new Slight('pal', 'v2_lent_shoes', 10), ended('shoes')], ends: `"Thirty days," says the judge. {pal} looks round for you. When he comes out you're there at the gate with the car, and he says that he'd sooner walk.` },
         stand: { say: `Stand up, and say that you'd lent it to him.`, cost: 'small', booked: 'a fine', hint: `You'd be fined for it, with everybody listening. Then the judge wouldn't have to do anybody a favour.`, does: [new Bond('pal', 'v2_lent_stood', 16), new Marker('judge', 'small', 'stood up in court, so that he didn\'t have to choose'), new Name('honour', 4), new Heat(2), ended('stood')], ends: `He fines you. Then he talks for ten minutes about who people give their keys to, and he means it. On the steps {pal} says that he'd felt sorry for you.` },
       },
@@ -180,7 +184,7 @@ export const LENT = new Story('v2_s_lent', {
           { odds: nice, does: [new Name('cunning', 5), new Learns('you', 'cunning', 0.6), ended('nice')], ends: `He looks at it again, and then at you. He asks what you use. You tell him vinegar, and he writes it down. Nobody else comes.` },
           { does: [new Pay('haul'), ended('filthy')], ends: `He asks what you use on it. You don't know. He waits to see if it'll come to you. By the evening you've had to find them {haul}, and they'd like the car as well. They send it back in a month, and it's filthy.` },
         ] },
-        pay: { say: `Pay him what was taken.`, cost: 'haul', booked: 'what had been in the boot', hint: `He wouldn't ask you who'd had it. You'd have bought {pal} out of it.`, does: [new Bond('pal', 'v2_lent_paid', 22), new Esteem('asker', 'v2_lent_paid_him', 8), ended('bought')], ends: `He counts it on the bonnet. "I won't ask who had it," says {asker}. "We've all seen the hat that he's bought." You haven't seen it. {pal} has been wearing it everywhere, except to yours.` },
+        pay: { say: `Pay him what was taken.`, cost: 'haul', booked: 'what had been in the boot', hint: `He wouldn't ask you who'd had it. You'd have bought {pal} out of it.`, does: [new Bond('pal', 'v2_lent_paid', 22), new Esteem('asker', 'v2_lent_paid_him', 8), ended('bought')], ends: `He counts it on the bonnet. "I won't ask who had it," says {asker}. Then he tells you who it was. They've known for days, he says. They'd wanted to see what you would do.` },
         name: { say: `Tell him who'd borrowed it.`, hint: `They'd go and see {pal}, and not you. It was {pal}.`, does: [new Health('pal', -28), new Slight('pal', 'v2_lent_named', 32), new Name('honour', -6), ended('named')], ends: `He thanks you. {pal} is in the hospital until the end of the month. He tells everybody there that it was the stairs, and he tells you the same.` },
       },
     },
@@ -231,8 +235,8 @@ export const LENT = new Story('v2_s_lent', {
       stamp: 'YOUR CAR', art: 'car', mood: 'plain', size: 0.2, title: 'Nobody has come for the gloves',
       words: `It's been a week now, and nobody has come for those gloves. There's nothing in the boot any more. Somebody has been in the night, and seen to that, and shut the lid again. There's a smell of soap. When you ask after {pal.name}, people say that they haven't seen him, and that he'd meant to call on you.`,
       answers: {
-        keep: { say: `Keep them for him.`, does: [ended('kept')], ends: `They're still in the car. They're too small for you.` },
-        send: { say: `Send them round to his house.`, does: [new Bond('pal', 'v2_lent_gloves', 4), ended('sent')], ends: `Somebody takes them in at the door, and doesn't say anything.` },
+        keep: { say: `Keep them for him.`, hint: `He'd come for them when he was ready.`, does: [ended('kept')], ends: `They're still in the car. They're too small for you.` },
+        ask: { say: `Take them round, and ask his people what was in it.`, hint: `They might not know. They might think that you do.`, does: [new Slight('pal', 'v2_lent_gloves', 4), ended('asked')], ends: `They hadn't known that he'd had the car. They thank you for the gloves, and nobody asks you to sit down.` },
       },
     },
   },
@@ -268,7 +272,7 @@ export const LENT = new Story('v2_s_lent', {
     v2_lent_goat: '{who} found a goat somewhere to live in {yr}. It had the same name.',
     v2_lent_home: '{who} said in {yr} that the goat could come home.',
     v2_lent_upstairs: '{who} said in {yr} that the goat could live on the third floor, with {you}.',
-    v2_lent_gloves: '{who} sent back a pair of gloves in {yr}, and didn\'t ask.',
+    v2_lent_gloves: '{who} came round in {yr} with a pair of gloves, and asked the family what had been in the car.',
   },
   after: (s) => ({
     late: 'A judge once slept until noon in the boot of {you}\'s car, and the whole court was sent home.', nod: 'A judge once came to court by way of the boot of {you}\'s car.', shoes: 'A judge once came to court by way of the boot of {you}\'s car, and never forgot it.', stood: '{you} was once fined for lending somebody a car. The judge had been in the boot of it.',
