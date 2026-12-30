@@ -13,9 +13,9 @@ import type { Person } from '../../../types';
 import { isAlive, remember } from '../../../world';
 import { era, free, has, me, mine, skill } from '../../kit';
 import { Opens } from '../../vigils/kit';
-import { birthdayIn, deal, ONENIGHT as NIGHT } from '../../vigils/data/oneroom';
+import { birthdayIn, deal, ONENIGHT as NIGHT, tidy } from '../../vigils/data/oneroom';
 import { by } from '../cast';
-import { Marks, runOf, said, Story, Then } from '../kit';
+import { Marks, runOf, said, Story, Then, type StoryDef } from '../kit';
 import { Dies, Talk } from '../results';
 
 const SEATS = ['own', 'kin', 'mate', 'host'] as const, around = (s: Stage): Person[] => SEATS.map((k) => s.p(k)).filter((p): p is Person => isAlive(p));
@@ -36,7 +36,7 @@ const all = (kind: 'esteem' | 'bond' | 'slight', act: string, n: number) => (s: 
 /** The list again, and one of four people to take it to: right, or not. */
 const found = [new Marks('found', 'yes'), new Marks('how', 'late'), new Name('cunning', 5), new Then('kitchen', [0, 1])], miss = (k: string) => [new Slight(k, 'v2_or_named', 14), new Then('barber', [10, 24])], right = (k: string) => (s: Stage) => s.n('told') === s.n(k);
 
-export const ONEROOM = new Story('v2_oneroom', {
+export const ONEROOM = new Story('v2_oneroom', tidy<StoryDef>({
   name: 'One room, one night', about: 'There are people outside with guns, and nobody can leave before the morning. Somebody in the room told them.',
   years: [1922, 1989], rests: 45, first: 'tuesday', needs: ['in the life'], cast: NIGHT.def.cast!, arranges: NIGHT.def.arranges,
   later: {
@@ -216,4 +216,4 @@ export const ONEROOM = new Story('v2_oneroom', {
     v2_or_gate: '{who} asked {you} something at a cemetery gate in {yr} that nobody had asked before.', v2_or_came_back: '{who} came back to the game in {yr}, and sat down.', v2_or_sent_back: '{who} sent something back in {yr}, washed and ironed.', v2_or_like_you: '{who} and {you} understood each other, in {yr}, by letter.', v2_or_pieces: '{who} sent {your} cheque back in {yr}, in pieces.', v2_or_read_out: '{who} read a letter out in {yr}, standing up, that nobody else would have shown to anybody.',
     v2_or_kept: '{who} could have told everybody in {yr}, and told nobody.', v2_or_laughing: '{who} told the whole city a story about {you} in {yr}.', v2_or_between: '{who} and {you} settled in {yr} on what had happened.', v2_or_year: '{who} and {you} were there again in {yr}, a year to the day.', v2_or_work: '{who} found {you} a desk in {yr}, with a wall on each side.',
   },
-});
+}));

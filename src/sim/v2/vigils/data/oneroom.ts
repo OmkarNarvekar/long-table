@@ -23,7 +23,7 @@ import { age, closeKin, feel, hatred, remember } from '../../../world';
 import { free, has, isInside, me, mine, skill, yearOf } from '../../kit';
 import { by } from '../../scenes/cast';
 import { Dies } from '../../scenes/results';
-import { Ends, Keeps, Moves, Passes, Tally, To, Vigil, type Play, type VigilAnswer } from '../kit';
+import { Ends, Keeps, Moves, Passes, Tally, To, Vigil, type Play, type VigilAnswer, type VigilDef } from '../kit';
 
 const SEATS = ['own', 'kin', 'mate', 'host'] as const, pl = (s: Stage) => s as Play;
 const is = (k: string, ...v: string[]) => (s: Stage) => v.includes(String(s.x[k]));
@@ -35,6 +35,17 @@ const left = (s: Play) => four(s).filter((p) => s.here.includes(p.id));
 /** Which of the four somebody is, underneath: told, quiet, liar or loud. */
 const under = (s: Stage, id: number) => ['told', 'quiet', 'liar', 'loud', 'lad'].find((k) => s.n(k) === id) ?? 'lad';
 const bad = ['wound', 'humiliation', 'slight', 'betrayal'], sore = (w: World, a: Person, b: Person) => most((w.rels[`${a.id}>${b.id}`]?.mems ?? []).filter((m) => bad.includes(m.kind)), (m) => m.w);
+/** Of a list of lines, one is told of all that are true, and a line without a condition is always true. In here it's only told if none of the
+ *  others is, so everything that is written goes through this. */
+export function tidy<T>(x: T): T {
+  if (Array.isArray(x)) {
+    const line = (q: unknown) => typeof q === 'string' || (Array.isArray(q) && q.length === 2 && typeof q[1] === 'string' && typeof q[0] !== 'number' && typeof q[0] !== 'object');
+    if (x.every(line) && x.some((q) => typeof q === 'string') && x.some((q) => Array.isArray(q))) { const whens = x.filter((q) => Array.isArray(q)).map((q) => q[0]); return x.map((q) => (typeof q === 'string' ? [(s: Stage) => !whens.some((k) => s.holds(k)), q] : q)) as T; }
+    return x.map((q) => tidy(q)) as T;
+  }
+  if (x === null || typeof x !== 'object' || Object.getPrototypeOf(x) !== Object.prototype) return x;
+  return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === 'answers' && typeof v === 'function' ? (s: Play) => tidy(v(s)) : tidy(v)])) as T;
+}
 /** How much somebody has against the player: by himself, or because his outfit is at war with the player's, or nearly. */
 const grudge = (w: World, p: Person): number => {
   const you = me(w), o = mine(w), h = hatred(w, p.id, you.id); if (h > 14) return h * 3 + rankValue(p.rank);
@@ -154,7 +165,7 @@ const plans = (s: Play): Record<string, VigilAnswer> => ({
 const warm = [new Keeps('warm', 'yes'), new Bond('told', 'v2_or_sat', 8), new Passes()], T = (k: string) => (s: Stage) => s.x.why === k;
 /** Sitting down by somebody. Each of them has a thing to say, and it's never what you'd have thought. */
 const sit = (s: Play): Record<string, VigilAnswer> => {
-  const l = [...left(s), ...(s.here.includes(s.n('lad')) ? [s.p('lad')!] : [])].filter((p) => !s.seen(`by_${under(s, p.id)}`)), from = l.length ? s.v.dice % l.length : 0, some = [...l.slice(from), ...l.slice(0, from)].slice(0, 3);
+  const l = [...left(s), ...(s.here.includes(s.n('lad')) ? [s.p('lad')!] : [])].filter((p) => !s.seen(`by_${under(s, p.id)}`)), from = l.length ? s.v.dice % l.length : 0, some = [...l.slice(from), ...l.slice(0, from)].slice(0, 2);
   const hint = (k: string) => ({ told: `{one.He} has asked twice what time it is.`, quiet: `{one.He} has turned {one.his} chair round, so that you'd be on {one.his} right.`, liar: `{one.He}'s sitting on {one.his} coat. It isn't cold.`, loud: `{one.He} has wanted to say something to you for years.`, lad: `{one.He}'s still holding the end of the string.` } as Record<string, string>)[k];
   return Object.fromEntries(some.map((p) => [`sit_${['own', 'kin', 'mate', 'host', 'lad'].find((k) => s.n(k) === p.id)}`, { of: p.id, say: `Go and sit down by {one}.`, hint: hint(under(s, p.id)), does: [new To(`by_${under(s, p.id)}`)] } satisfies VigilAnswer]));
 };
@@ -163,7 +174,7 @@ const sit = (s: Play): Record<string, VigilAnswer> => {
 const alibi = (s: Stage) => ({ napkin: 'I haven\'t been over the doorstep since Sunday, with this tooth. I can\'t bite on anything. Ask anybody.', scarf: 'With this throat? Who could I have told? I can hardly ask for the salt.', sling: 'Write them a list? With this arm? I can\'t do up my own shoes.', apron: 'I\'ve been in that kitchen since six this morning. Look at me. When would I have had the time?' } as Record<string, string>)[String(s.x.sign)] ?? '';
 addWords({ ails: ail(false), cheers: ail(true), alibi });
 
-export const ONENIGHT = new Vigil('oneroom', {
+export const ONENIGHT = new Vigil('oneroom', tidy<VigilDef>({
   name: 'One room, one night', about: 'There are people outside with guns, and somebody in the room told them where you\'d be.',
   cast: {
     enemy: new PersonPart({ life: true, age: [24, 86], also: (p, { w }) => p.outfitId !== me(w).outfitId && p.houseId !== me(w).houseId && grudge(w, p) > 0, better: (p, { w }) => grudge(w, p) }),
@@ -228,7 +239,7 @@ export const ONENIGHT = new Vigil('oneroom', {
         [at(3), `The cards have come out, because nobody can think what else to do with their hands. They're playing for matches. {near} has forty of them, and has begun to be unpleasant about it. Every quarter of an hour, across the road, somebody stamps {near.his} feet at the same time as you do.`.replace('stamps {near.his} feet at the same time as you do', 'stamps to keep warm')], [at(3), `{host} cuts the loaf into six, and then looks round, and cuts it into six again more fairly. {loud} says that {loud.his} piece is the smallest, and {loud.he}'s right.`],
         [at(5), `Nobody's talking about it. {near} has lain down on the billiard table with {near.his} hat over {near.his} face, and has begun to slide, very slowly, towards the low corner.`], [at(5), `{lad} wants to know what's usually done in these cases. It takes everybody some time to see that {lad.he}'s asking you.`],
         [at(6), `The cups have been washed. Through the wall you can hear the neighbours not saying anything. {far} says that {far.he} could sleep for a week, and {loud} tells {far.him} not to put it like that.`], [at(6), `{near} is asleep on the billiard table, and has arrived at the low corner, where everything does. {far} has put a coat over {near.him}. It's {loud}'s coat, and there's been some feeling about it.`],
-        [at(8), `It's as dark now as it's going to be. You can hear the oil. {near} is talking in {near.his} sleep, in a very reasonable voice, about a boat.`], `Four o'clock, and somebody ought to say something. {loud} says that when this is over {loud.he}'s going to eat an entire chicken. Everybody thinks about the chicken.`,
+        [at(8), `It's as dark now as it's going to be. You can hear the oil. {near} is talking in {near.his} sleep, in a very reasonable voice, about a boat.`], [at(8), `Four o'clock, and somebody ought to say something. {loud} says that when this is over {loud.he}'s going to eat an entire chicken. Everybody thinks about the chicken.`],
       ],
       answers: (s) => ({
         ...(found(s) ? plans(s) : sit(s)),
@@ -545,4 +556,4 @@ export const ONENIGHT = new Vigil('oneroom', {
     v2_or_stairs: '{who} fired down a staircase in {yr}, and {you} were on it.'.replace('{you} were', '{you} got hit'), v2_or_night: '{who} and {you} sat it out in {yr}, in one room, until it was light.', v2_or_white: '{who} and {you} walked out past four guns in {yr}, all of them dressed the same.', v2_or_chair: '{who} asked {you} to sit down in {yr}, when it could have been something else.', v2_or_chair_saw: '{you} saw who came up the stairs in {yr}, and what {who} did about it.',
     v2_or_roofs: '{you} walked up and down in front of a lamp in {yr}, so that {who} could get away.', v2_or_roofs_out: '{who} got {you} out over the roofs in {yr}.', v2_or_wet: '{who} had the fire brigade called to {your} shop in {yr}, and they came.', v2_or_went_down: '{who} went down by {who.self} in {yr}, to talk to them.'.replace(' by {who.self}', ''), v2_or_let_go: '{who} let somebody go down the stairs in {yr}, and so did {you}.', v2_or_put_out: '{who} put somebody out into the street in {yr}. {you} were there.'.replace('{you} were there', '{you} saw it'), v2_or_left: '{who} went home in {yr}, in the only thing that would have got {you} out.',
   },
-});
+}));
