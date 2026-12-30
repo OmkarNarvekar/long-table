@@ -284,6 +284,7 @@ scripts/check-built.mjs [23] Fails when the committed builds (play.html and docs
 scripts/check-centuries.sh [8] Runs the 100-year check across N seeds in parallel and summarises.
 scripts/check-letters.sh [14] Everything about letters, side by side: the gate, the Corner's table, the second edition (src/headless/letters.ts), and the car...
 scripts/filemap.mjs [128] Writes docs/FILEMAP.md: every source file with its size and the one-line purpose from its header comment, and every
+scripts/quick.mjs [14] Runs one of the headless checks without the five seconds that tsx takes to get out of bed: the script and everything it imports...
 scripts/voice-lint.mjs [75] The blacklist from docs/VOICE.md, as a grep. It reads the game's text (src/sim, src/ui) and counts the tics
 
 ## scripts/stand
