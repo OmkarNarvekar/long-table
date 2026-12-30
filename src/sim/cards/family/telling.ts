@@ -1,7 +1,6 @@
 // The Telling: twice a year the oldest at the table tells what was done to the family. It is one story for forty years, so every time it is told
 // from another side: by the feast, by who is there and who isn't, by how long ago it was, and by what has become of the one who did it. A letter
 // takes one opening, one way of telling it, and one last look round the table. When nobody older is left, the player tells it himself.
-import { anew } from '../../again';
 import { dateOf, MONTHS, YEAR, yearOf } from '../../calendar';
 import type { Cast, Ref } from '../../director';
 import { Later, NotePart, PersonPart } from '../../directors/parts';
@@ -11,8 +10,9 @@ import { memoryLine, numberWord } from '../../text';
 import type { Memory, Person } from '../../types';
 import { tellingOccasion } from '../../variety';
 import { age, has, houseMembers, isAlive, isInside, kinLabel, P, type Ctx } from '../../world';
+import { allOf, together } from '../pieces';
 import { Slight } from '../results';
-import { addWords, speak, type Line } from '../say';
+import { addWords, type Line } from '../say';
 import type { Stage, When } from '../stage';
 import { FamilyCard } from './card';
 
@@ -278,9 +278,6 @@ const REST: Line[] = [
 
 // ---------------------------------------------------------------- the card
 
-/** The people that a line can lean on. Two lines of one letter don't lean on the same one. */
-const ASIDE = /\{(mate|other|gone|cell|teen|tot|grown|kid)\b/g;
-const leans = (line: string) => [...line.matchAll(ASIDE)].map((m) => m[1]);
 const PIECES = { open: OPEN, story: STORY, last: LAST };
 
 class Telling extends FamilyCard {
@@ -306,16 +303,10 @@ class Telling extends FamilyCard {
     return super.ready(c, x);
   }
   text(c: Ctx, x: Cast): string {
-    const s = this.stage(c, x), used = new Set<string>(), so: string[] = [];
-    for (const [key, list] of Object.entries(PIECES)) {
-      const all = list.filter((l) => s.holds(l[0] as When)).map((l) => l[1]), apart = all.filter((l) => !leans(l).some((k) => used.has(k))), line = anew(c, `telling:${key}`, apart.length ? apart : all);
-      for (const k of leans(line)) used.add(k);
-      for (const [k, l] of Object.entries(SECRET)) if (l[1] === line) mark(c.w, `telling:${k}`);
-      so.push(speak(s, line));
-    }
+    const so = together(this.stage(c, x), 'telling', PIECES, '\n\n', ['mate', 'other', 'gone', 'cell', 'teen', 'tot', 'grown', 'kid'], (line) => { for (const [k, l] of Object.entries(SECRET)) if (l[1] === line) mark(c.w, `telling:${k}`); });
     if (x.mine) mark(c.w, 'telling:first');
     const told = (c.w.player.told ??= {}), k = `tale:${x.day}`; told[k] = (told[k] ?? 0) + 1;
-    return so.join('\n\n');
+    return so;
   }
 }
 export const telling = new Telling('telling', {
@@ -325,7 +316,7 @@ export const telling = new Telling('telling', {
     mate: new Named(), kid: new Named(), teen: new Named(), tot: new Named(), grown: new Named(), other: new Named(), cell: new Named(),
     holiday: given(), day: given(), act: given(), at: given(), wit: given(), n: given(), mine: given(), tale: given(),
   },
-  title: `{occasion}`, words: [...OPEN, ...STORY, ...LAST], gone: `There was nobody old enough to tell it.`,
+  title: `{occasion}`, words: allOf(PIECES), gone: `There was nobody old enough to tell it.`,
   answers: {
     tell: {
       say: `"Tell it again. They must never forget."`, hint: `The young will carry the grievance further.`,
