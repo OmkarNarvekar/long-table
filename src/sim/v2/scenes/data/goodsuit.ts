@@ -7,10 +7,10 @@ import { addWords } from '../../../cards/say';
 import type { Stage, When } from '../../../cards/stage';
 // the family's cards say what 'an outfit' and the rest of the facts mean
 import '../../../cards/family/card';
-import { dateOf } from '../../../calendar';
+import { dateOf, yearOf } from '../../../calendar';
 import type { Cast } from '../../../director';
 import { Close, RING } from '../../../directors/close';
-import { Later, PersonPart } from '../../../directors/parts';
+import { Later, NotePart, PersonPart } from '../../../directors/parts';
 import { stepAside } from '../../../family';
 import { die } from '../../../life';
 import { members } from '../../../outfits';
@@ -20,7 +20,7 @@ import type { Person } from '../../../types';
 import { closeKin, has, loyalty } from '../../../world';
 import { free, isAlive, isInside, me, mine, P, type Ctx, type World } from '../../kit';
 import { arrival, by, kinFeel, notIn, Only, sum } from '../cast';
-import { Marks, runOf, Story, Then } from '../kit';
+import { Deed, Marks, runOf, Story, Then } from '../kit';
 import { Forgotten, Jailed, Noise, Talk } from '../results';
 
 // ---------------------------------------------------------------- who they are
@@ -47,15 +47,17 @@ class Next extends Result {
   run(s: Stage) { const r = runOf(s.w, s.x.run); if (!r) return; r.next = this.chapter; r.day = s.w.day + this.from; while (dateOf(r.day).wd !== this.wd) r.day++; }
 }
 /** One more photograph. How close to him the player stands is what the government counts, and what he counts too. */
+const KEEN = new Marks('keen', (s) => s.n('keen') + 1);
 const nearer = new Marks('near', (s) => s.n('near') + 1);
-const close = (k: 'presence' | 'cunning' | 'acumen', base: number) => (s: Stage) => Math.min(0.85, by(k, base)(s) + 0.08 * s.n('near'));
+const close = (k: 'presence' | 'cunning' | 'acumen', base: number) => (s: Stage) => Math.min(0.85, by(k, base)(s) + 0.08 * s.n('near') + (s.x.spoke ? 0.1 : 0));
 /** He has named the wrong one, and {four} was rung with the others. */
 const WRONG: Does[] = [new Marks('said', 'yes'), new Marks('how', 'caught'), new Then('car')];
 /** They gave him a month, and it didn't work. */
 const LATE: Does[] = [new Marks('said', 'late'), new Marks('how', 'late'), new Next('sunday', 0, 14)];
 const saved = (way: string): Does[] => [new Marks('said', 'retired'), new Marks('fate', 'retired'), new Marks('way', way), new Bond(both('one', 'three'), 'v2_suit_month', 10), new Name('honour', 6), new Name('cunning', 4), new Then('retired', [50, 90])];
 const shot = (s: Stage) => { const b = s.p('boss'), t = s.p('two'); if (!isAlive(b)) return; if (s.x.said !== 'late') kinFeel(s.w, b, s.you, 'slight', 'v2_suit_knew', 14); die(s.c, b, 'murder', isAlive(t) ? t.id : undefined, { place: 'outside a paper shop' }); };
-const gone = (...keys: string[]) => (s: Stage) => { const b = s.p('boss'); for (const k of keys) { const p = s.p(k); if (isAlive(p)) { kinFeel(s.w, p, s.you, 'slight', 'v2_suit_named', 12); die(s.c, p, 'murder', b?.id, { place: k === 'two' ? 'outside a restaurant' : k === 'three' ? 'in a parked car' : 'outside a bakery' }); } } };
+/** He has it done, if he's still in a position to. */
+const gone = (...keys: string[]) => (s: Stage) => { const b = s.p('boss'); if (!isAlive(b)) return; for (const k of keys) { const p = s.p(k); if (isAlive(p)) { kinFeel(s.w, p, s.you, 'slight', 'v2_suit_named', 12); die(s.c, p, 'murder', b.id, { place: k === 'two' ? 'outside a restaurant' : k === 'three' ? 'in a parked car' : 'outside a bakery' }); } } };
 /** Whoever is in the chair gets up, and somebody else sits down. */
 const seats = (who: string) => (s: Stage) => { const o = mine(s.w), b = o && P(s.w, o.boss), p = s.p(who); if (o && b && isAlive(p) && p.outfitId === o.id && b.id !== p.id) { stepAside(s.c, o, b, p); p.capo = undefined; } };
 const sitting = (s: Stage) => s.n('now') === s.you.id;
@@ -86,6 +88,7 @@ export const GOODSUIT = new Story('v2_goodsuit', {
     fam: new Close([RING.mate, RING.parents, RING.children, RING.siblings], { to: 'boss', age: [18, 105], optional: true, never: [], also: notIn('one', 'two', 'three', 'four', 'ill', 'tail') }),
     judge: new PersonPart({ roles: ['judge'], life: false, optional: true, age: [30, 95] }), snap: new PersonPart({ roles: ['reporter'], life: false, optional: true, age: [21, 60] }),
     now: new Later(), price: sum(600),
+    far: new NotePart(({ w }) => Math.max(yearOf(w.day) + 16, yearOf(me(w).born) + 88)), less: new NotePart(({ w }) => Math.max(yearOf(w.day) + 7, yearOf(me(w).born) + 78)),
   },
   // somebody who isn't anybody yet is made one of the two whom it could happen to. Whoever is somebody already stays what he is
   arranges: (c) => {
@@ -103,6 +106,7 @@ export const GOODSUIT = new Story('v2_goodsuit', {
     sunday: (s) => (free(s.w, s.p('boss')) ? 'day' : isAlive(s.p('boss')) ? '' : 'chair'),
     after: (s) => { const o = mine(s.w); return o && s.p('boss')?.outfitId === o.id ? 'chair' : ''; },
   },
+  deeds: { all: gone('one', 'two', 'three'), two: gone('two') },
   fades: 'Nobody has mentioned the weather for some time.',
   chapters: {
     dinner: {
@@ -124,7 +128,7 @@ export const GOODSUIT = new Story('v2_goodsuit', {
       stamp: 'MONDAY, EIGHT IN THE MORNING', art: 'door', mood: 'plain', size: 0.4, with: ['one'], broken: 'umbrella', title: 'A loaf, and your ceiling',
       words: `{one.name} is on your step with a loaf. {one.He}'s {suitpost.one}, and nobody has ever known {one.him} to buy bread. {one.He} stands in your kitchen and looks at the ceiling.\n\n"Dry," {one.he} says. "My father always said that you mend a roof in the dry." You say that there's nothing the matter with the roof. "It's a lovely roof," says {one}. "I was at the party when they put it on. I'm only thinking that there are a lot of people asleep under it." {one.He} looks at you. "They'd go up a ladder after somebody they trusted. I would, and I've got bad knees."`,
       answers: {
-        warm: { say: `"I've got a ladder."`, hint: `{one} would know what you meant. So would anybody whom {one.he} told.`, does: [new Marks('w1', 'warm'), new Bond('one', 'v2_suit_ladder', 10), new Next('umbrella', 2)], ends: `{one} cuts the loaf {one.self}, four slices, and butters yours. "There's no hurry," {one.he} says. "It isn't raining yet."` },
+        warm: { say: `"I've got a ladder."`, hint: `{one} would know what you meant. So would anybody whom {one.he} told.`, does: [new Marks('w1', 'warm'), KEEN, new Bond('one', 'v2_suit_ladder', 10), new Next('umbrella', 2)], ends: `{one} cuts the loaf {one.self}, four slices, and butters yours. "There's no hurry," {one.he} says. "It isn't raining yet."` },
         dry: { say: `"Do you take sugar?"`, hint: `You'd have said nothing at all about the roof, and {one} would have noticed.`, does: [new Marks('w1', 'dry'), new Learns('you', 'discretion', 0.4), new Next('umbrella', 2)], ends: `{one.He} takes three. You talk about gutters for twenty minutes, and {one.he} goes away quite pleased.` },
         cool: { say: `"I was at that party as well."`, hint: `You'd be saying that you like the roof that you've got.`, does: [new Marks('w1', 'cool'), new Slight('one', 'v2_suit_party', 2), new Name('honour', 2), new Next('umbrella', 2)], ends: `"I know you were," says {one}. "You carried the beer." {one.He} stops at the door and looks up once more, and touches {one.his} hat to it.` },
       },
@@ -133,7 +137,7 @@ export const GOODSUIT = new Story('v2_goodsuit', {
       stamp: 'TUESDAY, LUNCH', art: 'table', mood: 'light', size: 0.4, with: ['two'], broken: 'ring', title: '{two.He} has ordered for you',
       words: `{two.name}, {suitpost.two}, is buying you lunch. {two.He} ordered before you came. It's sole, and they've taken the bones out of yours. "It's going to come down in buckets," {two.he} says. "Everybody says so. What I ask myself is, who's got an umbrella?"\n\n{two.He} fills your glass. "It needn't be anybody tall. That's where people go wrong. You want somebody with a nice steady hand, who'll hold it up, and look straight in front, and not worry about where we're all walking." {two.He} has always thought of you as very steady. Twice before the coffee {two.he} goes to use the telephone, and both times {two.he} comes back in a better mood.`,
       answers: {
-        warm: { say: `"I've got a very steady hand."`, hint: `{two.He}'d think that you hadn't understood. That might be useful.`, does: [new Marks('w2', 'warm'), new Esteem('two', 'v2_suit_steady', 6), new Learns('you', 'cunning', 0.4), new Next('ring', 3)], ends: `"That's what I told them," says {two}, and doesn't say whom. {two.He} leaves a tip as big as the bill. By some accident, you've paid the bill.` },
+        warm: { say: `"I've got a very steady hand."`, hint: `{two.He}'d think that you hadn't understood. That might be useful.`, does: [new Marks('w2', 'warm'), KEEN, new Esteem('two', 'v2_suit_steady', 6), new Learns('you', 'cunning', 0.4), new Next('ring', 3)], ends: `"That's what I told them," says {two}, and doesn't say whom. {two.He} leaves a tip as big as the bill. By some accident, you've paid the bill.` },
         wet: { say: `"And which of us gets wet?"`, hint: `{two.He}'d see that you can manage your own bones.`, does: [new Marks('w2', 'dry'), new Dread('two', 'v2_suit_bones', 7), new Name('cunning', 3), new Next('ring', 3)], ends: `{two} laughs, and stops, and looks at the sole. "Eat," {two.he} says. "It's getting cold." {two.He} doesn't fill your glass again.` },
         cool: { say: `"I don't mind the rain."`, hint: `It'd be a no, and {two} doesn't hear many.`, does: [new Marks('w2', 'cool'), new Slight('two', 'v2_suit_rain', 6), new Next('ring', 3)], ends: `"No," says {two}. "Well. Some people don't." {two.He} looks round the room for somebody else to have had lunch with. You finish the fish. It's very good fish.` },
       },
@@ -152,14 +156,14 @@ export const GOODSUIT = new Story('v2_goodsuit', {
       stamp: 'THURSDAY, ELEVEN AT NIGHT', art: 'car', mood: 'dark', size: 0.4, with: ['three'], broken: 'plums', title: 'With the windows up',
       words: `{three.name} wants you to sit in the car for a minute. {three.He}'s {suitpost.three}, and {three.his} collar is wet through. The heater's on. "It can't go on being this hot," {three.he} says. "Can it? I'm {three.age}. I'm not built for it."\n\n{three.He} knows somebody who dusts the offices downtown. There's a wall there with photographs on it, and {three}'s in nineteen of them. In eighteen {three.he}'s behind {boss}, smiling, and in one {three.he}'s sneezing. "Speak up," says {three}, though you haven't spoken. "I've got a bad ear. All I want is somebody to turn it down. I don't mind who. You'd do."`,
       answers: {
-        warm: { say: `"It'll break. Give it a few days."`, hint: `{three.He}'d sleep tonight. People say that {three.he} talks in {three.his} sleep.`, does: [new Marks('w3', 'warm'), new Bond('three', 'v2_suit_break', 10), new Next('plums', 5)], ends: `{three} takes your hand in both of {three.his}. {three.He} drives off with the indicator going, and it's still going at the corner, and at the corner after that.` },
+        warm: { say: `"It'll break. Give it a few days."`, hint: `{three.He}'d sleep tonight. People say that {three.he} talks in {three.his} sleep.`, does: [new Marks('w3', 'warm'), KEEN, new Bond('three', 'v2_suit_break', 10), new Next('plums', 5)], ends: `{three} takes your hand in both of {three.his}. {three.He} drives off with the indicator going, and it's still going at the corner, and at the corner after that.` },
         off: { say: `Turn the heater off.`, hint: `It'd be kind, and it wouldn't be an answer.`, does: [new Marks('w3', 'dry'), new Bond('three', 'v2_suit_heater', 5), new Next('plums', 5)], ends: `{three} looks at the switch. "How long has that been on?" {three.he} says.` },
         who: { say: `"Who else has said that it's hot?"`, hint: `{three.He}'s frightened enough to tell you, and to tell somebody else that you'd asked.`, does: [new Marks('w3', 'dry'), new Marks('counts', 'yes'), new Slight('two', 'v2_suit_counting', 4), new Next('plums', 5)], ends: `{three.He} counts on {three.his} fingers. [one? {one}, about a roof.|] [two? {two}, about umbrellas.|] "I said to {four} that it was close," {three.he} says, "and {four} said that {four.he} hadn't noticed." {three.He} wipes {three.his} neck. "Wouldn't you love to be like that?"` },
       },
     },
     plums: {
       stamp: 'FRIDAY EVENING', art: 'door', mood: 'warm', size: 0.4, with: ['four', 'boss'], broken: 'saturday', title: 'Two hours, and a jar',
-      words: `{four.name} only came to bring you these. It's a jar of plums in brandy, from a friend, and somebody has written PLUMS on the label in big capitals, with the S facing the wrong way. {four}'s {suitpost.four}. {four.He} sits down, and {four.he}'s there for two hours.\n\n{four.He}'s the easiest of them all. {four.He} asks after [ill? {ill}|your back], and notices the new curtains. {four.He} hears that you've had company this week. "It's the weather," {four.he} says. "It brings them out. I don't follow it myself." {four.He} opens the jar for you. "What do you think it's going to do?"`,
+      words: `{four.name} only came to bring you these. It's a jar of plums in brandy, from a friend, and some child has done the label for it: PLUMS, in capitals, with the S back to front. {four}'s {suitpost.four}. {four.He} sits down, and {four.he}'s there for two hours.\n\n{four.He}'s the easiest of them all. {four.He} asks after [ill? {ill}|your back], and notices the new curtains. {four.He} hears that you've had company this week. "It's the weather," {four.he} says. "It brings them out. I don't follow it myself." {four.He} opens the jar for you. "What do you think it's going to do?"`,
       answers: {
         warm: { say: `"I think that it's going to break."`, hint: `You'd be saying it to the best listener of the week.`, does: [new Marks('w4', 'warm'), new Marks('how', 'caught'), new Next('saturday', 6)], ends: `"Do you?" says {four}. {four.He} has a plum out of your jar, with your fork. "And I came without a coat."` },
         plum: { say: `"I think that I'll have a plum."`, hint: `Nobody ever got into trouble over a plum.`, does: [new Marks('w4', 'dry'), new Learns('you', 'discretion', 0.4), new Next('saturday', 6)], ends: `You have two each. They're too sweet, and much too strong, and {four} washes up both forks before {four.he} goes.` },
@@ -170,11 +174,11 @@ export const GOODSUIT = new Story('v2_goodsuit', {
     // -------------------------------------------------------------- the answer
     asked: {
       stamp: 'SATURDAY', art: 'telephone', mood: 'tense', size: 0.6, with: ['one', 'boss'], broken: '', title: 'The forecast for Sunday',
-      words: `{one} is ringing from a box with a lot of traffic in it. "They're giving one heavy shower," {one.he} says. "Tomorrow, about ten. Just outside the paper shop." {boss} walks there every Sunday for the Clarion. {boss.He} buys four copies if {boss.he}'s in it.\n\n"It'd be over by lunch," says {one}. "And then there'd be a chair, and I think that they'd all want you to have it. I said that I'd ask whether you minded the rain." The drawer under your telephone won't quite shut. It's the card. It has always stuck.`,
+      words: `{one} is ringing from a box with a lot of traffic in it. "They're giving one heavy shower," {one.he} says. "Tomorrow, about ten. Just outside the paper shop." {boss} walks there every Sunday for the Clarion. {boss.He} buys four copies if {boss.he}'s in it.\n\n"It'd be over by lunch," says {one}. "And then there'd be a chair, and it'd be yours. [keen:1,2,3? You were very nice to us all.|You hardly said a word all week, and they've all come away thinking that you agreed with them.] I said I'd ask whether you minded the rain." The drawer under your telephone won't quite shut. It's the card. It has always stuck.`,
       answers: {
         yes: { say: `"Then it had better rain."`, hint: `You'd only ever have talked about the weather. You'd like {boss} just as much on Monday.`, does: [new Then('list')], ends: `"Right," says {one}. "There's one more thing." Then the telephone wants another quarter.` },
-        no: { say: `"Don't tell me any more. I'm not coming."`, hint: `They might do it without you, and they might not. Either way they'd all know that you'd known.`, goes: [
-          { odds: () => 0.45, does: [new Marks('said', 'no'), new Marks('how', 'without'), new Slight(both('one', 'two', 'three'), 'v2_suit_no', 5), new Next('sunday', 0)], ends: `There's only the traffic for a while. "Well," says {one}, "wear a hat."` },
+        no: { say: `"Don't tell me any more. I'm not coming."`, hint: `They might do it without you, the more so if you've been encouraging. They might not. Either way they'd all know that you'd known.`, goes: [
+          { odds: (s) => 0.25 + 0.17 * s.n('keen'), does: [new Marks('said', 'no'), new Marks('how', 'without'), new Slight(both('one', 'two', 'three'), 'v2_suit_no', 5), new Next('sunday', 0)], ends: `There's only the traffic for a while. "Well," says {one}, "wear a hat."` },
           { does: [new Marks('said', 'no'), new Slight(both('one', 'two', 'three'), 'v2_suit_no', 5), new Then('law', [110, 220])], ends: `There's only the traffic for a while. "Well," says {one}, "wear a hat." On Sunday it's fine all day. Nobody else had wanted to be the one with the ladder.` },
         ] },
         tell: { say: `Hang up, and go and see {boss}.`, hint: `{boss.He}'d be grateful. {boss.He}'d want to know who.`, does: [new Marks('how', 'told'), new Then('car')], ends: `You don't take the car. Somebody would photograph it.` },
@@ -183,7 +187,7 @@ export const GOODSUIT = new Story('v2_goodsuit', {
     },
     list: {
       stamp: 'ANOTHER QUARTER', art: 'telephone', mood: 'tense', size: 0.5, with: ['one', 'two', 'three', 'four', 'boss'], broken: 'day', title: 'Is there anybody I shouldn\'t ring?',
-      words: `"I've got to ring round tonight," says {one}. "Is there anybody I shouldn't ring? It only wants one who'd mind it. {boss} would stay indoors, and the rest of us would get very wet."\n\nYou go back over the week. {two} went to the telephone twice at lunch. {three} asked you to speak up. {four} stayed for two hours over a jar of plums. You can't say that any of them did anything wrong.`,
+      words: `"I've got to ring round tonight," says {one}. "Is there anybody I shouldn't ring? It only wants one who'd mind it. {boss} would stay indoors, and the rest of us would get very wet."\n\nYou go back over the week. {two} went to the telephone twice at lunch. {three} asked you to speak up[counts:yes?, and counted everybody on {three.his} fingers|]. {four} stayed for two hours over a jar of plums. You can't say that any of them did anything wrong.`,
       answers: {
         two: { say: `"Don't ring {two}."`, hint: `{two.He} never said whom {two.he} was talking to.`, does: WRONG, ends: `"I'd have said the same," says {one}, and rings the other two.` },
         three: { say: `"Don't ring {three}."`, hint: `{three.He}'d tell anybody anything.`, does: WRONG, ends: `"No," says {one}. "Poor {three}." {one.He} rings the other two.` },
@@ -198,15 +202,15 @@ export const GOODSUIT = new Story('v2_goodsuit', {
         `{boss} has walked here, in an old cardigan. You've never seen {boss.him} without a photographer before, and {boss.he}'s shorter. {boss.He} has brought you another jar. It says PLUMS, with the S facing the wrong way, and there's glue on {boss.his} thumb.\n\n"I do them myself," says {boss}. "I gave one to {four} to bring you. And {four} tells me that it's going to rain." There are tears in {boss.his} eyes, and they're real. "You could have said that you weren't happy. I'd have come round. Who else has been to see you?"`,
       ],
       answers: {
-        all: { say: `"{one}, {two} and {three}."`, if: ['one', 'two', 'three'], hint: `{boss.He}'d thank you for it, and mean it. You know what {boss.he}'d do then.`, does: [new Marks('said', 'told'), new Marks('names', 'all'), gone('one', 'two', 'three'), new Bond('boss', 'v2_suit_told', 30), new Bond('four', 'v2_suit_told', 8), new Dread('tail', 'v2_suit_melon', 8), new Name('honour', -12), new Name('menace', 8), new OutfitHeat(12), new Then('law', [110, 220])], ends: `{boss.He} holds your face in both hands, and thanks you. {one} goes on the Monday, and {two} and {three} on the Tuesday, inside an hour. {boss}'s on page one that day. {boss.He}'s at the market, choosing a melon. It's the best picture that they ever took of {boss.him}.` },
-        just: { say: `"{two}. The rest of them only talked about the weather."`, if: 'two', hint: `You'd be choosing. The ones whom you left out would know it for the rest of their lives.`, does: [new Marks('said', 'told'), new Marks('names', 'one'), gone('two'), new Owes('one', 'v2_suit_left_out', 26), new Owes('three', 'v2_suit_left_out', 26), new Slight('boss', 'v2_suit_only', 5), new Name('honour', -4), new Name('cunning', 4), new Then('law', [110, 220])], ends: `"Only {two}?" says {boss}. "You had a lot of cups out." But {boss.he} lets it lie, because it's you. {two} goes on the Tuesday, after a very good lunch.[one? From then on there's a loaf on your step every Monday, and {one} never says what it's for.|]` },
+        all: { say: `"{one}, {two} and {three}."`, if: ['one', 'two', 'three'], hint: `{boss.He}'d thank you for it, and mean it. You know what {boss.he}'d do then.`, does: [new Marks('said', 'told'), new Marks('names', 'all'), new Deed('all', 3), new Bond('boss', 'v2_suit_told', 30), new Bond('four', 'v2_suit_told', 8), new Dread('tail', 'v2_suit_melon', 8), new Name('honour', -12), new Name('menace', 8), new OutfitHeat(12), new Then('law', [110, 220])], ends: `{boss.He} holds your face in both hands, and thanks you. {one} goes on the Monday, and {two} and {three} on the Tuesday, inside an hour. {boss}'s on page one that day. {boss.He}'s at the market, choosing a melon. It's the best picture that they ever took of {boss.him}.` },
+        just: { say: `"{two}. The rest of them only talked about the weather."`, if: 'two', hint: `You'd be choosing. The ones whom you left out would know it for the rest of their lives.`, does: [new Marks('said', 'told'), new Marks('names', 'one'), new Deed('two', 3), new Owes('one', 'v2_suit_left_out', 26), new Owes('three', 'v2_suit_left_out', 26), new Slight('boss', 'v2_suit_only', 5), new Name('honour', -4), new Name('cunning', 4), new Then('law', [110, 220])], ends: `"Only {two}?" says {boss}. "You had a lot of cups out." But {boss.he} lets it lie, because it's you. {two} goes on the Tuesday, after a very good lunch.[one? From then on there's a loaf on your step every Monday, and {one} never says what it's for.|]` },
         stop: { say: `"I haven't got any names. Stop waving at them, {boss}."`, hint: `It'd go by how close to {boss.him} you've stood, and whether you can look {boss.him} in the eye.`, goes: [
           { odds: close('presence', -0.05), does: [new Marks('said', 'retired'), new Marks('way', 'himself'), new Marks('fate', 'retired'), new Bond('boss', 'v2_suit_stop', 24), new Name('honour', 8), new Then('retired', [50, 90])], ends: `{boss.He} looks at {boss.his} right hand. "One of them's just had twins," {boss.he} says. "Did you know that? I know all their names." {boss.He} sits there until two in the morning, and doesn't say another word. Then {boss.he} takes off the good watch and winds it, and says that {boss.he}'s going to be very bad at gardening.` },
           { does: [new Marks('said', 'told'), new Bond('boss', 'v2_suit_stop', 12), new Slight('two', 'v2_suit_stopped_it', 8), new Then('law', [110, 220])], ends: `"I can't," says {boss}. "I've tried. I see the little red light, and up it goes." {boss.He} kisses you on both cheeks. {boss.He} has the papers sent in that Sunday, and by the next one everybody has thought better of it.` },
         ] },
         only: { say: `"We were talking about the weather."`, if: 'how:caught', hint: `{boss.He}'d like to believe you. It goes by your cunning.`, goes: [
           { odds: by('cunning', 0.2), does: [new Marks('said', 'no'), new Learns('you', 'cunning', 1), new Then('law', [110, 220])], ends: `{boss.He} looks at you, and then out of the window, where it has started to rain. {boss.He} laughs so much that {boss.he} has to hold on to the table. "I've got no coat," {boss.he} says. You lend {boss.him} yours.` },
-          { does: [new Marks('said', 'no'), new Marks('names', 'one'), gone('two'), new Slight('boss', 'v2_suit_lied', 14), new Dread('one', 'v2_suit_melon', 8), new Then('law', [110, 220])], ends: `"All right," says {boss}, and leaves you the jar.[two? On the Tuesday {two} comes out of a restaurant and doesn't get as far as the car. It might have been a guess.|] {boss} still asks after everybody, when you meet. {boss.He} has stopped putting {boss.his} arm out.` },
+          { does: [new Marks('said', 'no'), new Marks('names', 'one'), new Deed('two', 3), new Slight('boss', 'v2_suit_lied', 14), new Dread('one', 'v2_suit_melon', 8), new Then('law', [110, 220])], ends: `"All right," says {boss}, and leaves you the jar.[two? On the Tuesday {two} comes out of a restaurant and doesn't get as far as the car. It might have been a guess.|] {boss} still asks after everybody, when you meet. {boss.He} has stopped putting {boss.his} arm out.` },
         ] },
       },
     },
@@ -242,6 +246,7 @@ export const GOODSUIT = new Story('v2_goodsuit', {
       answers: {
         under: { say: `Go and stand under it.`, hint: `It wouldn't be on anybody's wall.`, does: [new Bond('boss', 'v2_suit_cake', 16), new Then('after', [4, 9])], ends: `You're both looking the wrong way, and there's a thumb in it. {boss} asks for six copies.` },
         take: { say: `Take the camera, and take one of {boss.him}.`, hint: `There can't be many of {boss.him} with nobody behind {boss.him}.`, does: [new Bond('boss', 'v2_suit_alone', 14), new Then('after', [4, 9])], ends: `"Left a bit," you say, and {boss} goes left before you've finished saying it. {boss.He} knows where the light is without looking.` },
+        joke: { say: `"I've seen what happens to people in your photographs."`, hint: `{boss.He} can take a joke now.`, does: [new Learns('you', 'nerve', 0.3), new Then('after', [4, 9])], ends: `{boss} laughs until {boss.he} coughs. Then {boss.he} starts counting on {boss.his} fingers, and gets to the second hand, and isn't laughing. {boss.He} has it taken by {boss.self}, sitting down.` },
       },
     },
 
@@ -266,9 +271,9 @@ export const GOODSUIT = new Story('v2_goodsuit', {
     law: {
       stamp: 'THE COURTHOUSE', art: 'court', mood: 'tense', size: 0.6, with: ['boss'], broken: 'chair', meets: ['fam'], title: 'By the front steps',
       opens: [new Marks('fate', 'law'), new Jailed('three', 4, 'a conspiracy'), new Jailed('boss', 30, 'a conspiracy'), new OutfitHeat(14)],
-      words: `They'd had a microphone in the club for a year. It got two hundred hours, and {boss} is talking in all of them, eleven about a tailor. This morning {boss.he} was given thirty years. [three? {three} got four. They used the photographs, and there were nineteen of those.|Everybody else who was in the photographs is waiting to hear.]\n\nThey're bringing {boss.him} down the front steps, because {boss.he} asked for the front. There must be fifty cameras. {boss.He}'s in the good suit. {boss.He} sees you behind the rope, and {boss.he} can't put an arm out to you, on account of the handcuffs. So {boss.he} looks at you, and then at the place next to {boss.him}.`,
+      words: `They'd had a microphone in the club for a year. It got two hundred hours, and {boss} is talking in all of them, nine about a tailor. This morning {boss.he} was given thirty years. [three? {three} got four. They used the photographs, and there were nineteen of those.|Everybody else who was in the photographs is waiting to hear.]\n\nThey're bringing {boss.him} down the front steps, because {boss.he} asked for the front. There must be fifty cameras. {boss.He}'s in the good suit. {boss.He} sees you behind the rope, and {boss.he} can't put an arm out to you, on account of the handcuffs. So {boss.he} looks at you, and then at the place next to {boss.him}.`,
       answers: {
-        go: { say: `Go and stand there.`, hint: `It'd be in every paper in the country. They'd know you anywhere after that.`, does: [new Heat(16), new Bond('boss', 'v2_suit_steps', 26), new Bond('fam', 'v2_suit_steps', 12), new Name('honour', 6), new Talk(6, 4), new Then('after', [8, 12])], ends: `You go down eleven steps together. "Left a bit," says {boss}, out of the side of {boss.his} mouth. "You're in my light."` },
+        go: { say: `Go and stand there.`, hint: `It'd be in every paper in the country. They'd know you anywhere after that.`, does: [new Heat(16), new Bond('boss', 'v2_suit_steps', 26), new Bond('fam', 'v2_suit_steps', 12), new Name('honour', 6), new Talk(6, 4), new Then('after', [8, 12])], ends: `You go down fourteen steps together. "Left a bit," says {boss}, out of the side of {boss.his} mouth. "You're in my light."` },
         wave: { say: `Wave.`, hint: `Somebody waving in a crowd could be anybody.`, does: [new Heat(3), new Bond('boss', 'v2_suit_waved', 12), new Then('after', [8, 12])], ends: `{boss} waves back, and the marshal's arm goes up with it. That's the one that they all print.` },
         rope: { say: `Stay behind the rope, and look at your shoes.`, hint: `Fifty cameras, and you'd be in none of them.`, does: [new Forgotten(0.85), new Slight('boss', 'v2_suit_shoes', 8), new Then('after', [8, 12])], ends: `When you look up, {boss} has found somebody's grandmother, further along, and is smiling at her instead. She has brought a flask.` },
       },
@@ -279,7 +284,7 @@ export const GOODSUIT = new Story('v2_goodsuit', {
       stamp: 'THE BACK ROOM', art: 'table', mood: 'tense', size: 0.7, brings: inChair, title: [[sitting, 'It\'s you'], 'It\'s only a chair'],
       words: [
         [sitting, `It was all settled while you were at the florist's. They counted, and it came to you, and nobody had thought to ask. Somebody has already moved your coat to the good peg.\n\nYou'd sent {boss} yellow roses, and written the card yourself. The ribbons at the service said all sorts of things, and most of them had been paid for by people in this room. Nobody here will ever believe that you didn't want this. You can see them not believing it, one after another, all round the table.`],
-        ['fate:shot', `You sent yellow roses, and wrote the card yourself. {now.name} has had the chair since then, and hasn't once taken {now.his} coat off in it. "I'm only keeping it warm," {now.he} says to you, in front of everybody, and gets up.\n\nSo it's empty, and they're all looking at you. [one? {one} is looking at the ceiling. |]You never asked for it. It's all over the city that you did, and that you'd picked out the cushion.`],
+        ['fate:shot', `You sent yellow roses, and wrote the card yourself. {now.name} has had the chair since then, and hasn't once taken {now.his} coat off in it. "I'm only keeping it warm," {now.he} says to you, in front of everybody, and gets up.\n\nSo it's empty, and they're all looking at you. Somebody at the back is looking at the ceiling. You never asked for it. It's all over the city that you did, and that you'd picked out the cushion.`],
         ['fate:law', `There's a cushion on it, and nobody. {boss} has sent word from Coldwater that somebody had better sit down before the money goes cold, and that {boss.he} doesn't mind who, as long as they've got a decent tailor.\n\nSo they're all looking at you. [names:all? There are three fewer of them than there were, and nobody has moved up to fill the gaps.|You never asked for it. It's all over the city that you did.]`],
         `There's a good coat over the back of it, and nobody in it. {boss} has sent it round with a note. FOR WHOEVER SITS HERE, it says, with both of the Ss facing the wrong way. It's been altered twice, and it wouldn't fit any of them.\n\nThey're all looking at you. You never asked for the chair. It's all over the city that you did, and that you had to put {boss} out of it by the shoulders.`,
       ],
@@ -287,7 +292,7 @@ export const GOODSUIT = new Story('v2_goodsuit', {
         take: { say: [[sitting, `Stay sitting down.`], `Sit down.`], hint: `They'd get up when you came in. People would talk to you about the weather.`, does: [seats('you'), new Marks('sat', 'you'), new Name('menace', 3), new Written('{you.name} has the chair, and never asked for it. That\'s how {you.he} tells it.', () => [], { weight: 2, public: true }), years], ends: `It's lower than you'd have thought. Somebody brings you a coffee, and they all watch to see how much sugar you take, so as to know. It's quiet on the first Sunday. Then the bell goes, and it's somebody with a cake.` },
         one: { say: `Point at {one}.`, if: here('one'), hint: `{one.He} came to you because {one.he} thought that you'd be good at it. {one.He} might be, too.`, does: [seats('one'), new Marks('sat', 'one'), new Owes('one', 'v2_suit_pointed', 20), new Name('honour', 5), years], ends: `{one} sits down with {one.his} hands on {one.his} bad knees. "Well," {one.he} says, "somebody get a ladder." Nobody but you knows why it's funny.` },
         two: { say: `Point at {two}.`, if: here('two'), hint: `{two.He} only wanted somebody to hold the umbrella. {two.He}'d be paying you to forget that.`, does: [seats('two'), new Marks('sat', 'two'), new Owes('two', 'v2_suit_pointed', 14), new Dread('two', 'v2_suit_pointed', 8), new Name('cunning', 5), years], ends: `{two} looks behind {two.him}, to see who you mean. It's the first time that anybody has seen {two.him} without anything to say. For a year afterwards {two.he} sends the car for you whenever it's wet.` },
-        four: { say: `Point at {four}.`, if: here('four'), hint: `{four.He} was fond of {boss}. That's worth more in a chair than people think.`, does: [seats('four'), new Marks('sat', 'four'), new Owes('four', 'v2_suit_pointed', 18), new Name('honour', 3), years], ends: `{four} goes red. {four.He} won't use the cushion. On the first Monday everybody who works for {four.him} gets a jar of plums, and the ones who'd rather not have had it say thank you very quickly.` },
+        four: { say: `Point at {four}.`, if: here('four'), hint: `{four.He} was fond of {boss}. That's worth more in a chair than people think.`, does: [seats('four'), new Marks('sat', 'four'), new Owes('four', 'v2_suit_pointed', 18), new Name('honour', 3), years], ends: `{four} looks behind the chair, and then under it. {four.He} won't use the cushion. On the first Monday everybody who works for {four.him} gets a jar of plums, and the ones who'd rather not have had it say thank you very quickly.` },
         stay: { say: `"It suits {now}."`, if: (s) => !sitting(s) && s.x.fate === 'shot' && !!s.p('now') && free(s.w, s.p('now')), hint: `{now.He}'d stop looking at the door. You'd be the reason, and {now.he}'d know it.`, does: [new Marks('sat', 'now'), new Owes('now', 'v2_suit_pointed', 14), years], ends: `{now} looks round at all of them, and sits, and takes {now.his} coat off, one arm at a time.` },
       },
     },
@@ -297,7 +302,7 @@ export const GOODSUIT = new Story('v2_goodsuit', {
       stamp: 'A DRAWER', art: 'door', mood: 'plain', size: 0.4, title: [['boss', 'A jar, as usual'], 'Get well soon'],
       opens: [(s) => { if (s.x.card === undefined) new Marks('card', (q) => makeThing(q.w, 'goodsuit_card', 'A card that says GET WELL SOON', { owner: q.you, text: `${q.p('boss')?.first ?? 'Somebody'} wrote it, with the S the wrong way round.` }).id).run(s); }],
       words: [
-        [(s) => isAlive(s.p('boss')) && isInside(s.w, s.p('boss')!), `A guard whom you've never seen before is on your step with a jar of plums. {boss} runs the kitchen garden at Coldwater now, and they won't let {boss.him} have the brandy, so it's only plums. There's a camera on every wall there, the guard says. {boss.He} waves to all of them.\n\nYou read the label. PLUMS, it says, in capitals. {boss.He} has done the S the right way round. You get out the card, from the drawer that sticks, and stand the two of them side by side.`],
+        [(s) => isAlive(s.p('boss')) && isInside(s.w, s.p('boss')!), `A guard whom you've never seen before is on your step with a jar of plums. {boss} runs the kitchen garden at Coldwater now, and they won't let {boss.him} have the brandy, so it's only plums. There's a camera on every wall there, the guard says, and {boss} waves to all of them.\n\nYou read the label. PLUMS, it says, in capitals. {boss.He} has done the S the right way round. You get out the card, from the drawer that sticks, and stand the two of them side by side.`],
         ['boss', `There's a jar of plums on the step, wrapped in newspaper. There has been one every year, and they've always got there, whatever sort of year it was. This one's a bit smaller. {boss} is {boss.age}.\n\nYou take off the newspaper. PLUMS, it says, in capitals. {boss.He} has done the S the right way round. You get out the card, from the drawer that sticks, and stand the two of them side by side.`],
         ['ill', `{ill} is looking for the scissors, and comes in with the card. It had fallen down behind the drawer that sticks. GET WELL SOON.\n\n"This was when I was ill," {ill.he} says. "There were roses. Who was it who sent them? It must have been one of the children, look, they've done the S back to front." {ill.He} has {ill.his} glasses on, and {ill.he}'s holding it up to the window.`],
         `The drawer that sticks has finally come out altogether, and the card has been behind it all this time. GET WELL SOON, with the S facing the wrong way.\n\nYou'd forgotten that there was anything on the back. "I HAD MINE OUT TOO," it says. "IT IS NOTHING. EAT SOUP." There are four of them, and every one's the wrong way round.`,
@@ -307,7 +312,7 @@ export const GOODSUIT = new Story('v2_goodsuit', {
         child: { say: `"One of the children's, I expect."`, if: ['!boss', 'ill'], hint: `{ill.He} doesn't have to know.`, does: [new Learns('you', 'discretion', 0.4)], ends: `{ill} puts it with the other children's things, between a potato print and a drawing of a horse. It looks quite at home there.` },
         soup: { say: `Put it back, and mend the drawer.`, if: '!boss', hint: `It has always stuck. You could plane a bit off.`, does: [new Learns('you', 'discretion', 0.3)], ends: `You plane it down, and rub it with a candle. The card goes in flat at the bottom. It sticks.` },
         back: { say: `Write {boss.him} a card, with all the Ss the wrong way round.`, if: 'boss', hint: `It's harder than it looks.`, does: [new Bond('boss', 'v2_suit_wrote_back', 14)], ends: `THANKS FOR THE PLUMS. It takes you four goes, and it looks as if somebody has been holding your arm. The next jar is a big one, and {boss.he} has gone back to doing it properly.` },
-        eat: { say: `Open the jar.`, if: 'boss', hint: `You've got eleven of them in the cupboard. Nobody can ever finish one.`, does: [new Health('you', 2)], ends: `They're too sweet, and much too strong. You have two, standing up, and wash the fork.` },
+        eat: { say: `Open the jar.`, if: 'boss', hint: `You've got six of them in the cupboard. Nobody can ever finish one.`, does: [new Health('you', 2)], ends: `They're too sweet, and much too strong. You have two, standing up, and wash the fork.` },
       },
     },
 
@@ -319,7 +324,7 @@ export const GOODSUIT = new Story('v2_goodsuit', {
       answers: {
         wave: { say: `Wave to the children.`, hint: `Nobody ever went to prison for waving. Somebody might, for holding the door.`, does: [new Marks('vain', 'yes'), new Heat(6), new Talk(6, 2), new Then('quiet', [70, 120])], ends: `It's on page three, and it's a very good one of you. They've got most of the car in as well, and the number. The next morning there are two photographers, and you think that you might wear the grey.` },
         hat: { say: `Put your hat in front of your face, and get in.`, hint: `{snap.He}'d still be there tomorrow.`, does: [new Marks('vain', 'no'), new Then('quiet', [70, 120])], ends: `It's on page three. It's a very good one of your hat. "Who died?" somebody says to you at lunch.` },
-        story: { say: `"What's the story?"`, hint: `{snap.He} has nice manners. {snap.He} might tell you.`, does: [new Marks('vain', 'no'), new Marks('ready', 'yes'), new Learns('you', 'cunning', 0.5), new Then('quiet', [70, 120])], ends: `"There isn't one yet," says {snap}. "My editor likes to have the pictures ready." {snap.He} thinks that over, and goes red, and puts {snap.his} hat back on.` },
+        story: { say: `"What's the story?"`, hint: `{snap.He} has nice manners. {snap.He} might tell you.`, does: [new Marks('vain', 'no'), new Marks('ready', 'yes'), new Learns('you', 'cunning', 0.5), new Then('quiet', [70, 120])], ends: `"There isn't one yet," says {snap}. "My editor likes to have the pictures ready." {snap.He} thinks that over, and doesn't care for it, and puts {snap.his} hat back on.` },
       },
     },
     quiet: {
@@ -348,7 +353,7 @@ export const GOODSUIT = new Story('v2_goodsuit', {
     },
     shop: {
       stamp: 'SUNDAY, TEN O\'CLOCK', art: 'street', mood: 'dark', size: 0.7, with: ['two', 'one'], title: 'You\'d got as far as the crossword',
-      opens: [new Health('you', -45), new Health('you', 0)],
+      opens: [(s) => { s.you.health = Math.min(s.you.health, Math.max(25, s.you.health - 45)); }],
       words: `There were three of them, and one of them said good morning. What saved you was the Sunday paper. It's four inches thick with the magazine in, and you'd got two, and you were holding them against your chest. You were on the pavement for eleven minutes. [ready:yes? {snap} was across the road already. The editor likes to have the pictures ready.|The Clarion was across the road already.]\n\nNow you're in a bed with rails. There are white lilies next to it, and somebody has cut the ribbon off. {two} is outside in the corridor with {two.his} hat in {two.his} hands, asking a nurse how you are. {two.He} has asked four times. {one} is sitting by the window. "I did say about the roof," says {one}.`,
       answers: {
         one: { say: `"Then you mend it."`, hint: `You'd be giving {one} the chair, and you'd get old.`, does: [seats('one'), new Bond('one', 'v2_suit_handed', 22), new Name('honour', 6), new Marks('fate', 'handed'), print], ends: `{one} looks at the ceiling of the hospital for a long while. "I'll have to get my knees done," {one.he} says. Then {one.he} goes out into the corridor to tell {two} how you are.` },
@@ -364,7 +369,7 @@ export const GOODSUIT = new Story('v2_goodsuit', {
       answers: {
         hang: { say: `Hang it in the hall.`, hint: `People would see it as they came in. They'd see you, too, under it.`, does: [new Name('honour', 2), new Talk(1, 1)], ends: `Everybody says how like you it is. You've hung it a bit to the left, out of the shadow.` },
         send: { say: `Send it on to {now}, with nothing in the envelope to explain it.`, if: (s) => !sitting(s) && !!s.p('now') && isAlive(s.p('now')), hint: `{now.He}'s in the chair now. {now.He}'d find the back of it interesting.`, does: [new Dread('now', 'v2_suit_print', 10), new Name('cunning', 4)], ends: `{now} rings you on the Sunday, quite early. {now.He} has a cold, or says so, and wonders if you'd be going past the paper shop.` },
-        fill: { say: `Get a pencil, and fill in the gap.`, hint: `You could put anything. They'd only have to rub it out.`, does: [new Health('you', 3), new Learns('you', 'nerve', 0.3)], ends: `You put 2040, and look at it, and it seems a lot to ask. You put 2030. Then you rub that out, and put 2040 back.` },
+        fill: { say: `Get a pencil, and fill in the gap.`, hint: `You could put anything. They'd only have to rub it out.`, does: [new Health('you', 3), new Learns('you', 'nerve', 0.3)], ends: `You put {far}, and look at it, and it seems a lot to ask. You put {less}. Then you rub that out, and put {far} back.` },
       },
     },
   },
@@ -413,12 +418,12 @@ export const GOODSUIT = new Story('v2_goodsuit', {
     v2_suit_bed: '{you} filled in a crossword for {who} in {yr}, in a hospital.',
     v2_suit_print: '{who} sent {you} an old photograph in {yr}. The back of it was the interesting side.',
   },
-  after: (s, ending) => {
+  after: (s) => {
     if (s.x.fate === 'handed') return 'There were lilies at {you}\'s door on the wrong day, and {you} gave a lunch, and got up, and held the chair for somebody else.';
     if (s.x.fate === 'sea') return '{you} went to the seaside for a month, and somebody else was in the chair when {you.he} came back.';
     if (s.x.fate === 'kept') return 'Some lilies came to {you}\'s door two days early, and {you.he} knew what to do about them.';
     if (s.x.said === 'retired') return 'Nobody could make the boss stop waving at the cameras, until {you} thought of a way.';
     if (s.x.fate === 'shot') return s.x.said === 'yes' ? 'There was a boss whom everybody loved, and {you} was at a christening on the day that it rained.' : undefined;
-    return ending === 'friend' || s.x.fate === 'law' ? '{you} was in the crowd when they brought the boss down the courthouse steps, in the good suit, by the front.' : undefined;
+    return s.x.fate === 'law' ? '{you} was in the crowd when they brought the boss down the courthouse steps, in the good suit, by the front.' : undefined;
   },
 });
