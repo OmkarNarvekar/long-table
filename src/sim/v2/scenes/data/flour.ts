@@ -38,7 +38,7 @@ function chairs(c: Ctx, x: Cast): Cast {
   const { w, rng } = c, taken = new Set(Object.values(x).map(Number)), sits = (kind: SeatKind) => seatsOf(w).filter((s) => s.kind === kind).map((s) => holderOf(w, s)).filter((p): p is Person => free(w, p) && p.id !== me(w).id && stranger(w, p) && !kinWord(w, me(w), p) && !taken.has(p.id));
   const [det] = sits('detectives'), [vice] = sits('vice'), here = sits('captain'), prec = here.length ? rng.weighted(here, (p) => (honest(p) ? 1 : 6)) : undefined, [chief] = sits('commissioner');
   if (!det || !vice || !prec) return {};
-  const three: [Key, Person][] = [['det', det], ['vice', vice], ['prec', prec]], [who, thief] = rng.weighted(three, ([, p]) => (honest(p) ? 1 : 5)), rest = rng.shuffle(three.filter(([k]) => k !== who));
+  const three: [Key, Person][] = [['det', det], ['vice', vice], ['prec', prec]], [who, thief] = rng.weighted(three, ([, p]) => (honest(p) ? 1 : 5)) ?? three[0], rest = rng.shuffle(three.filter(([k]) => k !== who));
   return { det: det.id, vice: vice.id, prec: prec.id, who, thief: thief.id, knife: rest[0][1].id, asleep: rest[1][1].id, ...(chief ? { chief: chief.id } : {}) };
 }
 const nth = (w: World, id: unknown) => /\d+\w+/.exec(seatOfPerson(w, Number(id))?.title ?? '')?.[0] ?? 'next';
@@ -198,7 +198,7 @@ export const FLOUR = new Story('v2_flour', {
       },
     },
     price: {
-      stamp: 'A RESTAURANT BY THE BRIDGE', art: 'table', mood: 'dark', size: 0.7, with: ['cop', 'thief'],
+      stamp: 'A RESTAURANT BY THE BRIDGE', art: 'table', mood: 'dark', size: 0.7, with: ['cop', 'thief'], brings: chairs,
       title: '{thief} has ordered you the fish',
       words: `{thief.name} is very good company. {thief.He} says that there used to be eleven people guarding that room, and then there were four, and after that there was a padlock. "Do you know what it was doing in there?" {thief.he} says. "Nothing. I've got officers buying their own torches. I bought the torches. Ask anybody." It's quite true, you find out later. {thief.He} bought them torches, and {thief.self} a boat.\n\nThere's an envelope under your napkin, with {fee} in it. "It isn't for anything," says {thief}. "I'd only like to know who has been counting."`,
       answers: {
@@ -218,7 +218,7 @@ export const FLOUR = new Story('v2_flour', {
       title: 'A bank, a church and four doorways',
       words: `They know that somebody has talked. [how:paper? The Herald won't say who, and says so every day, on page two.|It got round headquarters in a morning.] {thief} has been very nice to everybody. It'll be a week, at least, before there's a warrant with a name on it.\n\n{cop} walks to work at eight and walks home at six[gift:shoes? , in your shoes|], past a bank, a church and four dark doorways. You've counted them. {cop.He} won't stay at home, because somebody would write that down. And you can't be seen with {cop.him}, because somebody would write that down too.`,
       answers: {
-        guard: { say: `Put two of your own across the road from {cop.his} door.`, if: ['an outfit', 'men who answer to him'], hint: `Nobody'd get up the stairs. Everybody'd see whose people they were, and what that made {cop}.`, does: [guard(2), new Marks('tainted', 'yes'), new Bond('cop', 'v2_flour_week', 10), new Talk(2, 0), new Then('after', [7, 10])], ends: `They sit in a car for nine nights, eating sunflower seeds. On the fourth {cop} takes them down some soup. By then somebody at the precinct has chalked a word on {cop.his} chair, and it's a word for people who belong to somebody.` },
+        guard: { say: `Put two of your people across the road from {cop.his} door.`, if: 'an outfit', hint: `Nobody'd get up the stairs. Everybody'd see whose people they were, and what that made {cop}.`, does: [guard(2), new Marks('tainted', 'yes'), new Bond('cop', 'v2_flour_week', 10), new Talk(2, 0), new Then('after', [7, 10])], ends: `They sit in a car for nine nights, eating sunflower seeds. On the fourth {cop} takes them down some soup. By then somebody at the precinct has chalked a word on {cop.his} chair, and it's a word for people who belong to somebody.` },
         quarrel: { say: `Have {cop.him} arrest you, in the middle of the street.`, hint: `Nobody would think that you were friends. It goes by your presence, because you'd both have to act, and {cop} can't.`, goes: [
           { odds: by('presence', 0.35), does: [guard(2), new Heat(5), new Bond('cop', 'v2_flour_arrest', 12), new Learns('you', 'presence', 1), new Then('after', [7, 10])], ends: `You say something about {cop.his} feet that you've been saving since you got up. {cop} puts you against a fruit stall, and does it very well, and somebody throws a melon. They keep you overnight. In the morning, with your laces and your watch, there's a needle and thread, for the sleeve.` },
           { does: [guard(0), new Heat(5), new Bond('cop', 'v2_flour_arrest', 10), new Then('after', [7, 10])], ends: `You're both terrible. {cop} says "please" twice. The whole street stands there, and watches two people who've known each other all their lives trying not to laugh. Somebody who isn't from the street watches it as well, and folds up his newspaper.` },
@@ -267,7 +267,7 @@ export const FLOUR = new Story('v2_flour', {
     },
     // the commissioner is dead, or gone, or somebody else's worry
     sacks: {
-      stamp: 'THE HERALD', art: 'paper', mood: 'plain', size: 0.4, opens: [arrest],
+      stamp: 'THE HERALD', art: 'paper', mood: 'plain', size: 0.4, brings: chairs, opens: [arrest],
       title: 'Fifty-seven bags',
       words: `They've opened every bag in the police store. Fifty-seven of them are flour. The other three are sugar, and nobody can explain that at all.\n\n[thief? {thief.name} has been taken out of a garage, between two officers whom {thief.he}'d trained, and will have a long time to think of something to say.|{thief.name} won't be asked about it now, and there's a lawyer who says how sad that is.] The Herald has had a letter from a bakery, which would like it known that the last twelve sacks were never paid for.`,
       answers: {
@@ -276,7 +276,7 @@ export const FLOUR = new Story('v2_flour', {
       },
     },
     pension: {
-      stamp: 'A HOTEL BALLROOM', art: 'table', mood: 'dark', size: 0.6, with: ['cop', 'thief'], opens: [leaves('retired')],
+      stamp: 'A HOTEL BALLROOM', art: 'table', mood: 'dark', size: 0.6, with: ['cop', 'thief'], brings: chairs, opens: [leaves('retired')],
       title: 'They\'ve asked you to the party',
       words: `{thief.name} is retiring, with a full pension and a gold watch, and has sent you an invitation. [bargain:yes? It says "And thank you" on the back.|It says "Do come" on the back.] There are speeches. There's a cake in the shape of a badge, and you know the bakery. {cop.name} has been put on the door, to take the coats, and takes yours, and doesn't look at you.\n\n"Did you hear about the store?" says {thief}, cutting you a slice. "Sunday night. Old wiring. The whole basement went, bicycles and all." {thief.He} licks {thief.his} thumb. "They say that it smelt of toast."`,
       answers: {
@@ -298,7 +298,7 @@ export const FLOUR = new Story('v2_flour', {
           { when: ['straight:yes', 'chief'], does: [arrest, new Esteem('chief', 'v2_flour_glove', 14), new Marks('end', 'glove'), new Then('shoes', [20, 40])], ends: `{thief} looks at the glove, which was black. {thief.He} wipes it on {thief.his} coat, and then there's a hand on the coat. Nobody in the line says a word. {chief.name} is two places down, and takes off {chief.his} own glove, and touches the white with one finger, and then looks at {thief}. The band has stopped, though nobody told it to.` },
           { does: [new Marks('end', 'glove'), new Then('shoes', [20, 40])], ends: `{thief} looks at the glove, which was black. {thief.He} wipes it on {thief.his} coat, and then there's a hand on the coat. The whole line sees it, two hundred police. Some of them look at {thief}, and most of them look at the sky. {thief.He} goes home by {thief.self}. {thief.He} eats lunch by {thief.self} after that.` },
         ] },
-        river: { say: `Look at {thief.his} shoes, and say that they're good ones.`, if: ['an outfit', 'men who answer to him'], hint: `{thief.He}'d know what you meant. It wouldn't be long. They'd turn the city over for {thief.him}, whatever {thief.he} was.`, does: [new Deed('justice', 16), new Heat(22), new OutfitHeat(14), new HoodHeat(10), new Name('menace', 8), new Marks('end', 'river'), new Then('shoes', [24, 40])], ends: `{thief} doesn't shake hands with anybody else. A fortnight later {thief.he} doesn't come home from {thief.his} boat. {thief.He}'s off the coal pier, on a Tuesday, and the laces are done in a double bow. Two hundred police want to know who did it, and some of them only want to know.` },
+        river: { say: `Look at {thief.his} shoes, and say that they're good ones.`, if: 'an outfit', hint: `{thief.He}'d know what you meant. It wouldn't be long. They'd turn the city over for {thief.him}, whatever {thief.he} was.`, does: [new Deed('justice', 16), new Heat(22), new OutfitHeat(14), new HoodHeat(10), new Name('menace', 8), new Marks('end', 'river'), new Then('shoes', [24, 40])], ends: `{thief} doesn't shake hands with anybody else. A fortnight later {thief.he} doesn't come home from {thief.his} boat. {thief.He}'s off the coal pier, on a Tuesday, and the laces are done in a double bow. Two hundred police want to know who did it, and some of them only want to know.` },
       },
     },
 
