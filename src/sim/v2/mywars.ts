@@ -4,6 +4,7 @@
 import { beating, murder } from '../acts';
 import { crewMen } from '../crews';
 import { addHeat } from '../law';
+import { director } from '../director';
 import { declareWar, atWar } from '../ops';
 import { scuffle } from '../threads/rivalry';
 import { He, he, his, nm, rankPhrase } from '../text';
@@ -73,7 +74,7 @@ function weekly(c: Ctx) {
     const by = yours ? other(w, f) : rng.chance(0.5) ? A : B, on = by === A ? B : A;
     if (!free(w, by)) continue;
     const set = BLOWS.filter((b) => b.side === (officeMan(by) ? 'office' : 'street')), b = rng.weighted(set, (x) => (x.key === 'man' ? (has(by, 'hotblooded') || has(by, 'cruel') ? 0.6 : 0.12) : x.key === 'witness' ? 0.4 : 1))!;
-    if (yours) { land(c, f, by, on, b); const l = say(rng.pick(THEIR_LINES), by); f.log[f.log.length - 1].t = l; if (Math.abs(f.score) < 60 && !w.pending.length && rng.chance(0.4)) tell(c, `${by.last} has answered`, `${l} ${f.patience < 40 ? 'Somebody has seen the two bosses having lunch.' : ''}`); }
+    if (yours) { land(c, f, by, on, b); const l = say(rng.pick(THEIR_LINES), by); f.log[f.log.length - 1].t = l; if (Math.abs(f.score) < 60 && director.clear(w) && rng.chance(0.4)) tell(c, `${by.last} has answered`, `${l} ${f.patience < 40 ? 'Somebody has seen the two bosses having lunch.' : ''}`); }
     else land(c, f, by, on, b);
     if (f.patience <= 0) { if (yours) raise(c, 'v2_patience', { f: f.id }); else { const wn = f.score > 0 ? A : B; end(c, f, 'The bosses sat the two of them down like boys.', wn, wn === A ? B : A); } }
     else if (Math.abs(f.score) >= 75) { const wn = f.score > 0 ? A : B, ls = wn === A ? B : A; if (yours) raise(c, 'v2_yield', { f: f.id, won: wn.id === pid ? 1 : 0 }); else end(c, f, `${nm(ls)} gave way.`, wn, ls); }

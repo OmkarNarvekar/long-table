@@ -13,6 +13,8 @@ const pct = (x: number) => Math.round(Math.max(0.12, Math.min(0.92, x)) * 100);
 const dice = (c: Ctx, p: number) => c.rng.chance(p / 100);
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const KIN = new Set(['brother', 'sister', 'cousin', 'nephew', 'niece', 'son', 'daughter', 'father', 'mother', 'uncle', 'aunt']);
+/** Has he a mother living, who isn't the one that this is about? */
+const mother = ({ w }: Ctx, p: Person, b: Person) => p.mother !== b.id && isAlive(w.people[p.mother ?? -1]);
 const warm = (t: Thread) => num(t, 'warm');
 
 const relOf = (c: Ctx, t: Thread): { p: Person; b: Person; kin: string; younger: boolean } | undefined => {
@@ -93,7 +95,7 @@ const bondArc: Arc = {
     if (t.stage === 'confidence') {
       const kind = vary(t, 'k', ['debt', 'leave', 'capo', 'girl']);
       const text = kind === 'debt' ? `${B} took you for a drive on Sunday, which ${Hz} never does, and parked by the water and told you ${Hz} has been losing at cards for a year to people who do not wait. It's more than ${Hz} ever said. It's nearly what ${Hz} earns. ${Cap(Hz)} hasn't told a soul, and ${Hz} cried a little, which is the part you'll remember.`
-        : kind === 'leave' ? `${B} said it at the christening, in a corner, while the others were singing. ${Cap(Hz)} wants out. Not the family, the life. ${Cap(Hz)} has an uncle in another city with a hardware shop and a spare room over it. ${Cap(Hz)} hasn't told anybody, and made you swear on your mother before ${Hz} would say another word.`
+        : kind === 'leave' ? `${B} said it at the christening, in a corner, while the others were singing. ${Cap(Hz)} wants out. Not the family, the life. ${Cap(Hz)} has an uncle in another city with a hardware shop and a spare room over it. ${Cap(Hz)} hasn't told anybody, and made you swear on ${mother(c, p, b) ? 'your mother' : 'the Bible'} before ${Hz} would say another word.`
           : kind === 'capo' ? `${B} said what ${Hz} thinks of ${Hs} capo, over half a bottle of rye, and what ${Hz} would do about it if a man could. ${Cap(Hz)} said it in detail. ${Cap(Hz)} said it to you and, as far as you know, to nobody else. If it got back, ${Hz}'d be found in the river with ${Hs} shoes on.`
             : `${B} is in love with ${b.sex === 'm' ? 'a girl' : 'a young man'} whose father is a policeman. ${Cap(Hz)} told you in the back of the bakery, whispering over a tray of sfogliatelle. ${Cap(Hz)}'s been seeing ${b.sex === 'm' ? 'the girl' : 'the boy'} three months. The father doesn't know. The capo doesn't know. Now you do, and you'd rather have the sfogliatelle.`;
       const keep = outcomeOpt('keep', 'Keep it, and say so', 'He will know he can tell you things, and he will.', 3, (c2) => { bond(c2.w, b, p, 'told_him_everything', 14); bond(c2.w, p, b, 'was_trusted', 8); bump(t, 'warm', 10); t.vars.secret = kind; go(c2, t, 'quarrel', [60, 120]); return `You said it would go no further, and you meant it. ${B} let out a breath that smelled of garlic and relief. It was the first one ${Hz} had let go in a year.`; });
@@ -144,7 +146,7 @@ const bondArc: Arc = {
       const trouble = vary(t, 'p', ['law', 'boss', 'money']);
       const text = trouble === 'law' ? `${B} has been picked up. It was a stupid thing, the kind of stupid that gets worse in a cell with a drunk on the bench. ${Cap(Hz)} got one call, and ${Hz} used it on you, not on a lawyer. Whoever stands up for ${Hm} now does it in the open, under a bad light, and the law will write your name down.`
         : trouble === 'boss' ? `${B} has done something the old man has heard about. Money, maybe, or a word in the wrong ear. There's a table coming, and ${B} has asked you to come and say what you know of ${Hm}. Whoever does it says it to the faces of the men who decide, and then goes home and doesn't sleep.`
-          : `${B} is in the water for a lot of money, with men who do not take excuses, and ${Hz} has run out of people to ask. ${Cap(Hz)} didn't call. ${Cap(Hz)} sent word through your mother, which was low, and which worked. It's a big favour, and it tells you what you'll do for blood.`;
+          : `${B} is in the water for a lot of money, with men who do not take excuses, and ${Hz} has run out of people to ask. ${Cap(Hz)} didn't call. ${Cap(Hz)} ${mother(c, p, b) ? 'sent word through your mother, which was low' : 'sent a boy round with a note, and had him wait for the answer, which was low'}, and which worked. It's a big favour, and it tells you what you'll do for blood.`;
       const need = askedOf(w, p, 1200), bail = askedOf(w, p, 400), some = askedOf(w, p, 300);
       return {
         stamp: 'THE FAMILY', art: 'bars', me: true, title: `${B} needs you`, text,

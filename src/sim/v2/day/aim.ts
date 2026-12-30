@@ -1,6 +1,8 @@
 // Something of his own to want. He chooses it, it takes years, and sooner or later somebody finds out. A man who knows what you want
 // can help you to it or get in the way of it, and either is worth more to him than your street.
 import { makePerson } from '../../gen';
+import { director, type Cast } from '../../director';
+import { Caller, type Offer } from '../../directors/caller';
 import { addressLevel } from '../../kit';
 import { He, he, nm } from '../../text';
 import type { World } from '../../types';
@@ -12,7 +14,7 @@ import { rate, regardOf } from '../regard';
 import { addFriend, isSmall } from '../small';
 import { cases, cold } from '../trail';
 import type { AimV2 } from '../types';
-import { acts, big, boss, era, free, isAlive, known, leads, lim, me, members, mine, offers, orgOf, orgs, P, pay, raise, tell, v2, yearOf, $, type Ctx, type Part, type Person, type Z } from '../kit';
+import { acts, boss, era, free, isAlive, known, leads, lim, me, members, mine, offers, orgOf, orgs, P, pay, tell, v2, yearOf, $, type Ctx, type Part, type Person, type Z } from '../kit';
 import { dayOf, fill, goodIn, jotDay, lead, moveGood } from './kit';
 
 export const aimOf = (w: World): AimV2 | undefined => v2(w).day?.aim;
@@ -70,11 +72,14 @@ export function check(c: Ctx, given = -1) {
   }
 }
 function week(c: Ctx) { const { w } = c; if (!isAlive(me(w)) || w.player.auto) return; if (aimOf(w)) check(c); }
-function month(c: Ctx) {
-  const { w, rng } = c, a = aimOf(w); if (!a || a.known !== undefined || w.player.auto || !free(w, me(w)) || w.day - a.since < 60 || !rng.chance(a.told ? 0.2 : 0.07) || !big(w)) return;
-  const pool = orgs(w, 1, 2, 3).filter((o) => o !== mine(w)).flatMap((o) => members(w, o).filter((p) => (p.rank === 'capo' || p.rank === 'boss') && free(w, p) && p.id !== a.who).map((p) => ({ p, n: (o.turf.includes(me(w).hood) ? 4 : 1) + (o.grudges?.[mine(w)?.id ?? -1] ?? 0) / 20 }))), it = rng.weighted(pool, (q) => q.n)?.p;
-  if (it) { a.known = it.id; const mark = a.key === 'ruin' ? a.who : undefined; raise(c, 'v2_aim', { who: it.id, key: a.key, ...(mark === undefined ? {} : { mark }), ...(it.outfitId === null ? {} : { club: it.outfitId }) }); }
-}
+/** Whoever has found out what he wants, and has a chair ready for him in the café. */
+export const AIM_CALLS = new Caller('somebody who knows what you want', {
+  often: ({ w }) => (w.v2 && aimOf(w)?.told ? 0.07 : 0.025),
+  offers: ({ w }): Offer[] => {
+    const a = w.v2 && aimOf(w); if (!a || a.known !== undefined || !free(w, me(w)) || w.day - a.since < 60) return []; const mark: Cast = a.key === 'ruin' && a.who !== undefined ? { mark: a.who } : {};
+    return orgs(w, 1, 2, 3).filter((o) => o !== mine(w)).flatMap((o) => members(w, o).filter((p) => (p.rank === 'capo' || p.rank === 'boss') && free(w, p) && p.id !== a.who).map((p) => ({ kind: 'v2_aim', with: { who: p.id, key: a.key, club: o.id, ...mark }, weight: (o.turf.includes(me(w).hood) ? 4 : 1) + (o.grudges?.[mine(w)?.id ?? -1] ?? 0) / 20, matters: 0.8, taken: () => { a.known = p.id; } })));
+  },
+});
 
 const X = (z: Z) => aimOf(z.w)!;
 acts('am', {
@@ -93,4 +98,4 @@ export function aimView(z: Z) {
   const t = AIMS[a.key], ok = RULES[a.key].at(w, a);
   return { acts: doing, dones, aim: { key: a.key, label: a.key === 'ruin' && a.who !== undefined ? `${nm(w.people[a.who])}, ruined` : t.label, line: t.line, tip: t.tip, since: yearOf(a.since), steps: t.steps.map((s, i) => ({ text: s, done: i < a.step || ok[i] })), of: a.key === 'ruin' ? a.who : undefined, by: isAlive(P(w, a.known)) ? a.known : undefined, days: a.key === 'kin' && a.ship !== undefined ? Math.max(1, a.ship - w.day) : undefined } };
 }
-export const aimPart: Part = { key: 'aim', week, month, keep: (w) => { const a = aimOf(w); return a ? [a.who, a.known].filter((id): id is number => id !== undefined) : []; } };
+export const aimPart: Part = { key: 'aim', wire: () => { director.hire(AIM_CALLS); }, week, keep: (w) => { const a = aimOf(w); return a ? [a.who, a.known].filter((id): id is number => id !== undefined) : []; } };

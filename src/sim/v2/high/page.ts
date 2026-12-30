@@ -1,4 +1,5 @@
 // The top of the ladder and the bottom of it, as one part: what the clock does to it, and his own chair at the head of The Chairs.
+import { director } from '../../director';
 import { nm } from '../../text';
 import { offers, P, type Part, type World, type Z } from '../kit';
 import * as captain from './captain';
@@ -10,8 +11,8 @@ import { ASKS } from '../data/high';
 
 export const ownChair = (z: Z) => { const l = line.lineView(z), k = captain.captainView(z), go = offers(z, 0, 'fl.go'); return l || k || go.length ? { line: l, cap: k, go, falls: high(z.w).falls.length, log: [...high(z.w).log].reverse().slice(0, 5) } : undefined; };
 export const highPart: Part = {
-  key: 'high', wire: () => { fall.wire(); },
-  day: (c) => { fall.daily(c); captain.daily(c); }, week: (c) => { stand.week(c); fall.week(c); }, month: (c) => { captain.month(c); line.month(c); fall.month(c); },
+  key: 'high', wire: () => { fall.wire(); director.hire(captain.ORDER_CALLS); },
+  day: (c) => { fall.daily(c); captain.daily(c); }, week: (c) => { stand.week(c); fall.week(c); }, month: (c) => { captain.month(c); line.month(c); },
   keep: (w) => { const h = w.v2?.high; return h ? [...h.ladders.flatMap((l) => l.rungs), ...h.own, ...(h.fall ? [...h.fall.men, ...h.fall.helped, h.fall.host, h.fall.serve] : []), ...Object.values(h.sent).map((s) => s.via)].filter((x): x is number => x !== undefined) : []; },
 };
 /** What is waiting for him, for the numbers in the menu. */

@@ -24,7 +24,9 @@ import { openPledges, town, usId } from '../sim/v2/town/kit';
 import { townPart } from '../sim/v2/town/page';
 import { MAKERS, open, pushes, settle, tally } from '../sim/v2/town/questions';
 import { close, owed, pledge } from '../sim/v2/town/promises';
-import { hired, KEYS, need, score, take } from '../sim/v2/town/trades';
+import { hired, KEYS, need, score, take, TRADE_CALLS } from '../sim/v2/town/trades';
+import { ROOM_CALLS } from '../sim/v2/town/rooms';
+import { director } from '../sim/director';
 import { offices } from '../sim/v2/town/offices';
 import { standing, tell } from '../sim/v2/town/tales';
 import type { PromiseKind, QuestionKey, TaleKey } from '../sim/v2/types';
@@ -110,10 +112,10 @@ const grown: SimHost[] = [];
 // ---------------------------------------------------------------- E
 {
   const h = start(seed + 12), w = h.w!, c = ctxOf(w); days(h, 65); if (!w.wars.some((x) => !x.ended)) { const [a, b] = powers(w); declareWar(c, a, b, 'a hat'); w.wars[w.wars.length - 1].started = w.day - 100; } const bad: string[] = [], got: Record<string, string> = {};
-  for (const k of KEYS.filter((x) => x !== 'word')) for (const came of [true, false]) { fit(h); w.pending = []; town(w).needs = []; let n: ReturnType<typeof need>; for (let i = 0; i < 30 && !n; i++) n = need(c, k); const j = n && take(c, n); if (!j) { bad.push(`${k} wasn't needed`); continue; } const f = work(w).faces[j.id]; if (!f?.hire || f.by !== n!.who) bad.push(`${k} has nobody behind it`); view(h); const page = h.query({ q: 'work' } as never) as unknown; read('work', page); const a = score(w, usId(w), k), out = hired(c, j, came, false), b = score(w, usId(w), k); read(`${k} ${came}`, out); if (came ? b <= a : b > a) bad.push(`${k} ${came} went ${a} to ${b}`); if (came) got[k] = out.join(' '); }
+  for (const k of KEYS.filter((x) => x !== 'word')) for (const came of [true, false]) { fit(h); w.pending = []; town(w).needs = []; if (!w.wars.some((x) => !x.ended)) { const [x, y] = powers(w); declareWar(c, x, y, 'a hat'); w.wars[w.wars.length - 1].started = w.day - 100; } let n: ReturnType<typeof need>; for (let i = 0; i < 30 && !n; i++) n = need(c, k); const j = n && take(c, n); if (!j) { bad.push(`${k} wasn't needed`); continue; } const f = work(w).faces[j.id]; if (!f?.hire || f.by !== n!.who) bad.push(`${k} has nobody behind it`); view(h); const page = h.query({ q: 'work' } as never) as unknown; read('work', page); const a = score(w, usId(w), k), out = hired(c, j, came, false), b = score(w, usId(w), k); read(`${k} ${came}`, out); if (came ? b <= a : b > a) bad.push(`${k} ${came} went ${a} to ${b}`); if (came) got[k] = out.join(' '); }
   for (const [k, s] of Object.entries(got).slice(0, 3)) console.log(`   ${k}: ${s}`); ok(!bad.length, 'every trade can be hired for, and done well and badly', bad.join('; '));
   // asked for by name
-  let named = 0, took = 0; for (let i = 0; i < 50; i++) { fit(h); w.pending = []; for (const k of KEYS) (town(w).trades[usId(w)] ??= {})[k] = 70; w.day += 30; const x = need(c); if (x) x.day = w.day - 20; townPart.month!(c, 1); const js = (w.jobs ?? []).length; if (letters(h, 'yes').includes('v2_wanted')) { named++; if ((w.jobs ?? []).length > js) took++; } w.jobs = []; } ok(named > 5 && took > 3, 'somebody who is known for it gets asked', `${named} in 50 months, ${took} on his list`);
+  let named = 0, took = 0; for (let i = 0; i < 150; i++) { fit(h); w.pending = []; for (const k of KEYS) (town(w).trades[usId(w)] ??= {})[k] = 70; w.day += 30; const x = need(c); if (x) x.day = w.day - 20; director.ask(c, [TRADE_CALLS], true); townPart.month!(c, 1); const js = (w.jobs ?? []).length; if (letters(h, 'yes').includes('v2_wanted')) { named++; if ((w.jobs ?? []).length > js) took++; } w.jobs = []; } ok(named > 15 && took > 10, 'somebody who is known for it gets asked', `${named} in 150 months, ${took} on his list`);
   for (const a of ['dear', 'no']) for (let i = 0; i < 4; i++) { fit(h); w.pending = []; town(w).needs = []; const n = need(c, 'men') ?? need(c, 'find'); if (n) { n.mine = true; raise(c, 'v2_wanted', { need: n.id }); letters(h, a); } }
   // and played through, as a night
   for (const x of w.wars) if (!x.ended) x.ended = w.day; { const [x, y] = powers(w); declareWar(c, x, y, 'a hat'); w.wars[w.wars.length - 1].started = w.day - 100; } fit(h);
@@ -128,7 +130,7 @@ const grown: SimHost[] = [];
     for (const [kind, ks] of [['v2_sent_for', ['work', 'left', 'chair']], ['v2_brought', ['short', 'true', 'nothing']], ['v2_left_out', ['swallow', 'ask', 'sorry']]] as const) for (const k of ks) for (let i = 0; i < 4; i++) { fit(h); w.pending = []; raise(c, kind, { who }); if (!letters(h, k).includes(kind)) bad.push(kind); }
     ok(!bad.length, 'every step has its letter, and every answer', [...new Set(bad)].join(' '));
     // all the way in, on a trade and with no street
-    town(w).door = 0; (town(w).trades[u.id] ??= {}).peace = 75; owed(c, P(w, who)!, 'for a room'); let m = 0; for (; m < 80 && town(w).door < 4; m++) { fit(h); w.pending = []; w.day += 30; if (!openPledges(w).some((p) => !p.mine && p.who === who) && isAlive(P(w, who))) owed(c, P(w, who)!, 'for a room'); townPart.month!(c, 1); letters(h); } ok(town(w).door === 4, 'a crew with a trade gets a chair', `${m} months`);
+    town(w).door = 0; (town(w).trades[u.id] ??= {}).peace = 75; owed(c, P(w, who)!, 'for a room'); let m = 0; for (; m < 80 && town(w).door < 4; m++) { fit(h); w.pending = []; w.day += 30; if (!openPledges(w).some((p) => !p.mine && p.who === who) && isAlive(P(w, who))) owed(c, P(w, who)!, 'for a room'); director.ask(c, [ROOM_CALLS], true); townPart.month!(c, 1); letters(h); } ok(town(w).door === 4, 'a crew with a trade gets a chair', `${m} months`);
     // the table
     town(w).door = 4; const t = tablesView(zOf(ctxOf(w))) as any; read('tables', t); for (let i = 0; i < 6; i++) { fit(h); w.pending = []; cheat(h, 'city.table'); const y = tablesView(zOf(ctxOf(w))) as any; read('tables', y); for (const q of y.calls) if (typeof q.turnout !== 'number') bad.push('turnout'); days(h, 12); } ok(!bad.length, 'and tables are called and held', `${v2(w).rulings.length} ruled`); for (const r of v2(w).rulings.slice(-3)) { read('ruling', r.t); console.log(`   ${r.t}`); }
   } else ok(false, 'there was no outfit to try it with');

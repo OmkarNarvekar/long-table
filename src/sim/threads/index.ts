@@ -95,7 +95,7 @@ function threadsPass(c: Ctx, ladderOnly = false) {
     w.metrics.threadBeats = (w.metrics.threadBeats ?? 0) + 1;
     if (b.me && pl && isAlive(pl) && !isJailed(w, pl)) {
       // a letter a month from the stories, two when one of them is burning; the rest wait their turn
-      if ((asked >= 1 && t.heat < 60 && !rung(t)) || asked >= 2 || (w.pending.length >= 3 && !rung(t)) || w.pending.length >= 5) { t.next = w.day + rng.int(8, 20); continue; }
+      if ((asked >= 1 && t.heat < 60 && !rung(t)) || asked >= 2 || (!rung(t) && director.full(w))) { t.next = w.day + rng.int(8, 20); continue; }
       asked++;
       t.next = w.day + 40;   // if the letter is answered, the story sets its own next day
       raise(c, 'thread_beat', { th: t.id, st: t.stage, a: t.a, b: t.b ?? -1, who: t.c ?? -1, art: b.art, stamp: b.stamp, ...(rung(t) ? { rung: 1 } : {}) });

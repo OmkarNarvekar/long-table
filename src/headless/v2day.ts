@@ -19,11 +19,12 @@ import { ctxOf, isAlive, P } from '../sim/world';
 import { me, members, mine, orgOf, v2, yearOf, zOf } from '../sim/v2/kit';
 import { after } from '../sim/v2/after';
 import { trail, cases } from '../sim/v2/trail';
+import { director } from '../sim/director';
 import { work } from '../sim/v2/heard';
 import { dayOf } from '../sim/v2/day/kit';
 import { postPart, start as hired } from '../sim/v2/day/post';
 import { begin, blockPart } from '../sim/v2/day/block';
-import { aimPart, choose } from '../sim/v2/day/aim';
+import { AIM_CALLS, aimPart, choose } from '../sim/v2/day/aim';
 import { dayPage } from '../sim/v2/day/page';
 import { cheats } from '../sim/v2/cheats';
 import { rate } from '../sim/v2/regard';
@@ -43,7 +44,7 @@ const page = (h: SimHost) => { const p = dayPage.pages!.day(zOf(ctxOf(h.w!)), un
 const fit = (h: SimHost) => { const w = h.w!, p = me(w); p.health = 100; w.player.ap = 24; p.wealth = Math.max(p.wealth, 50000); };
 const said = new Set<string>();
 function letters(h: SimHost, want?: string) { for (let i = 0; i < 20 && h.w!.pending.length; i++) { const d = h.w!.pending[0], os = d.options.filter((o) => !o.off && !o.req); said.add(d.kind); read(d.kind, d.title); read(d.kind, d.text); const k = (os.find((o) => o.key === want) ?? rng.pick(os.length ? os : d.options)).key, r = h.command({ c: 'decide', id: d.id, key: k } as never) as any; read(`${d.kind} ${k}`, r?.text ?? r); if (h.w!.pending[0] === d) h.w!.pending.shift(); } }
-const months = (h: SimHost, n: number) => { const c = ctxOf(h.w!); for (let i = 0; i < n; i++) { h.w!.day += 30; fit(h); for (const p of [postPart, blockPart, aimPart]) p.month!(c, 1); for (const p of [blockPart, aimPart]) p.week!(c); letters(h); } };
+const months = (h: SimHost, n: number) => { const c = ctxOf(h.w!); for (let i = 0; i < n; i++) { h.w!.day += 30; fit(h); for (const p of [postPart, blockPart, aimPart]) p.month?.(c, 1); for (const p of [blockPart, aimPart]) p.week!(c); letters(h); } };
 
 // ---------------------------------------------------------------- A
 {
@@ -126,7 +127,7 @@ const months = (h: SimHost, n: number) => { const c = ctxOf(h.w!); for (let i = 
     (dayOf(w).dones.includes(k) ? got : not).push(k); page(h);
   }
   say(!not.length, `${got.length} things to want, and all of them can be had`, not.join(' '));
-  for (const k of AIM_KEYS) for (const ans of ['yes', 'lie', 'no', 'no']) { const h = start(seed + 80), w = h.w!, c = ctxOf(w), foe = Object.values(w.outfits).filter((o) => o.id !== mine(w)?.id && isAlive(P(w, o.boss))).map((o) => o.boss!); const a = choose(w, k, k === 'ruin' ? foe[0] : undefined); a.since = w.day - 100; a.told = true; if (k === 'firm') hired(c, { key: 'garage', name: 'the Corner Garage', hood: me(w).hood }); for (let i = 0; i < 60 && a.known === undefined; i++) { v2(w).big = undefined; w.pending = []; aimPart.month!(c, 1); } if (a.known === undefined) { say(false, 'somebody finds out', k); break; } letters(h, ans); page(h); }
+  for (const k of AIM_KEYS) for (const ans of ['yes', 'lie', 'no', 'no']) { const h = start(seed + 80), w = h.w!, c = ctxOf(w), foe = Object.values(w.outfits).filter((o) => o.id !== mine(w)?.id && isAlive(P(w, o.boss))).map((o) => o.boss!); const a = choose(w, k, k === 'ruin' ? foe[0] : undefined); a.since = w.day - 100; a.told = true; if (k === 'firm') hired(c, { key: 'garage', name: 'the Corner Garage', hood: me(w).hood }); for (let i = 0; i < 200 && a.known === undefined; i++) { w.pending = []; director.ask(c, [AIM_CALLS], true); } if (a.known === undefined) { say(false, 'somebody finds out', k); break; } letters(h, ans); page(h); }
   say(said.has('v2_aim'), 'and somebody finds out');
 }
 // ---------------------------------------------------------------- the Back Room

@@ -1,6 +1,7 @@
 // Three sorts of table. Two crews can sit down with somebody between them. A neighbourhood has a table of its own, and anybody who holds a
 // place there has a chair at it. The big one has to be earned: they talk about him, one of them wants a look at him, somebody brings him
 // along, somebody asks what he thinks, and then there's a chair. Until he has got that far, nobody means anything by not asking him.
+import { Caller, type Offer } from '../../directors/caller';
 import { he, nm } from '../../text';
 import { patronOf } from '../affiliates';
 import { hurt } from '../chairs/kit';
@@ -9,7 +10,7 @@ import { DOOR } from '../data/trades';
 import { nameOf, regardOf } from '../regard';
 import { ASKED, seated, sponsor, voices } from '../tables';
 import type { Question } from '../types';
-import { acts, big, boss, cap, cred, era, free, isAlive, known, leads, lim, loyalty, me, mine, orgOf, orgs, raise, skill, tell, v2, venuesOf, type Ctx, type Outfit, type Person, type World, type Z } from '../kit';
+import { acts, big, boss, cap, cred, era, free, isAlive, known, leads, lim, loyalty, me, mine, orgOf, orgs, skill, tell, v2, venuesOf, type Ctx, type Outfit, type Person, type World, type Z } from '../kit';
 import { openPledges, outfitAt, town } from './kit';
 import { answerOf, push, questionAt } from './questions';
 import { standingOfPlayer, tell as story } from './tales';
@@ -24,16 +25,28 @@ export function friendAt(w: World): Person | undefined {
   const o = mine(w); if (!o) return undefined; const vs = voices(w, communityOf(o.heritage)).filter((q) => q !== o), pat = patronOf(w, o), s = sponsor(w, o);
   return boss(w, s ?? vs.find((q) => q === pat) ?? vs.find((q) => { const b = boss(w, q)!; return loyalty(w, b.id, me(w).id) > 14 || openPledges(w).some((p) => !p.mine && p.who === b.id) || (v2(w).work?.rates ?? []).some((r) => r.who === b.id && r.n >= 30); }));
 }
+/** The ones with a chair at the big table, who'd be the ones to ask him. */
+const chairs = (w: World, o: Outfit) => voices(w, communityOf(o.heritage)).filter((q) => q !== o && free(w, boss(w, q)));
+/** The way in, for the Director to choose from: somebody wants a look at him, a friend brings him along, or they sit down and don't ask him. */
+export const ROOM_CALLS = new Caller('the big table', {
+  offers: (c): Offer[] => {
+    const { w, rng } = c, t = w.v2?.town, o = mine(w); if (!t || !o || !leads(w, o) || seated(w, o) || (w.player.cool?.bigtable ?? 0) > w.day || !free(w, me(w))) return [];
+    const taken = () => { (w.player.cool ??= {}).bigtable = w.day + 45; };   // one of them at a time
+    const vs = chairs(w, o); if (!vs.length) return [];
+    if (t.door === 1) return (nameOf(w, o) >= 25 || topTrade(w) >= 40 || regardOf(w) >= 20) && rng.chance(0.16) ? [{ kind: 'v2_sent_for', with: { who: rng.weighted(vs, (q) => 1 + (patronOf(w, o) === q ? 6 : 0) + Math.max(0, loyalty(w, q.boss!, me(w).id)) / 10)!.boss! }, matters: 0.8, taken }] : [];
+    if (t.door === 2) { const f = friendAt(w); return f && free(w, f) && rng.chance(0.16) ? [{ kind: 'v2_brought', with: { who: f.id }, matters: 0.8, taken }] : []; }
+    // they sat down without him, and by now he might have expected otherwise
+    const k = communityOf(o.heritage); if (t.door !== 3 || (t.left ?? -999) >= w.day - 300 || !v2(w).rulings.some((r) => r.who === k && w.day - r.d < 31)) return [];
+    return rng.chance(0.25) ? [{ kind: 'v2_left_out', with: { who: rng.pick(vs).boss! }, matters: 0.7, taken: () => { t.left = w.day; } }] : [];
+  },
+});
+/** Where he has got to by himself, and the chair, when it comes. */
 export function monthly(c: Ctx) {
   const { w, rng } = c, t = town(w), o = mine(w); if (!o || !leads(w, o)) { if (t.door === 4 && !o) t.door = 0; return; }
   if (seated(w, o)) { t.door = 4; return; } if (t.door === 4) t.door = 3; if (w.player.auto || !free(w, me(w))) return;
-  const name = nameOf(w, o), trade = topTrade(w), k = communityOf(o.heritage), vs = voices(w, k).filter((q) => q !== o && free(w, boss(w, q))); if (!vs.length) return;
-  if (t.door === 0 && (name >= 15 || trade >= 25)) { t.door = 1; return; }
-  if (t.door === 1 && (name >= 25 || trade >= 40 || regardOf(w) >= 20) && rng.chance(0.3) && big(w)) { const b = boss(w, rng.weighted(vs, (q) => 1 + (patronOf(w, o) === q ? 6 : 0) + Math.max(0, loyalty(w, q.boss!, me(w).id)) / 10))!; raise(c, 'v2_sent_for', { who: b.id }); return; }
-  const f = friendAt(w); if (t.door === 2 && f && free(w, f) && rng.chance(0.3) && big(w)) { raise(c, 'v2_brought', { who: f.id }); return; }
-  if (t.door === 3 && (name >= ASKED || myScore(w, 'peace') >= 62) && f && rng.chance(0.4) && big(w)) { t.door = 4; known(w, o, 6, 8); tell(c, 'A chair', `${nm(f)} said it as if ${he(f)} were asking for the salt. "They ought to have a chair," ${he(f)} said, and somebody went and got one from the kitchen.\n\n${DOOR[4].line} You have a voice at ${COMMUNITIES[k].label} now.${venuesOf(w, o).length ? '' : ' You\'re the only one there without a street.'}`); return; }
-  // they sat down without him, and by now he might have expected otherwise
-  const sat = v2(w).rulings.filter((r) => r.who === k && w.day - r.d < 31); if (sat.length && t.door === 3 && (t.left ?? -999) < w.day - 300 && rng.chance(0.4) && big(w)) { t.left = w.day; raise(c, 'v2_left_out', { who: rng.pick(vs).boss! }); }
+  const name = nameOf(w, o), k = communityOf(o.heritage); if (!chairs(w, o).length) return;
+  if (t.door === 0 && (name >= 15 || topTrade(w) >= 25)) { t.door = 1; return; }
+  const f = friendAt(w); if (t.door === 3 && (name >= ASKED || myScore(w, 'peace') >= 62) && f && rng.chance(0.4) && big(w)) { t.door = 4; known(w, o, 6, 8); tell(c, 'A chair', `${nm(f)} said it as if ${he(f)} were asking for the salt. "They ought to have a chair," ${he(f)} said, and somebody went and got one from the kitchen.\n\n${DOOR[4].line} You have a voice at ${COMMUNITIES[k].label} now.${venuesOf(w, o).length ? '' : ' You\'re the only one there without a street.'}`); return; }
 }
 // ------------------------------------------------------------------ the two smaller ones
 

@@ -6,6 +6,7 @@ import { newWorld } from '../sim/gen';
 import { Director, Fact, Pace, Scene, SubDirector, type Cast, type Pitch, type Word } from '../sim/director';
 import { BestOffer, InTurn } from '../sim/director/chooser';
 import { notes } from '../sim/director/pace';
+import { HOUSE, PACE, TASTE } from '../sim/directors/house';
 import { PersonPart, PlacePart, ReasonPart, ThingPart } from '../sim/directors/parts';
 import { atOdds, Close, kinTo, outranks, RING } from '../sim/directors/close';
 import { befell, destroy, makeThing, thing } from '../sim/things';
@@ -59,7 +60,8 @@ class Street extends SubDirector {
   hears(cc: typeof c, word: Word) { this.heard++; if (boss.callOut(cc, { what: 'and you?' }).length) say(false, 'an answer called out in its turn'); return word.what === 'bail' ? { shop: w.venues[0].id } : undefined; }
 }
 const court = new Court(), street = new Street();
-boss = new Director(new Pace({ gap: 9, afterCrisis: 4, afterBig: 20, held: 8, desk: 3, flat: 40, steer: 100 }), new InTurn());
+const pace = new Pace({ ...PACE.rules, afterBig: 20, steer: 100, round: 1 });
+boss = new Director().open({ house: HOUSE, pace, chooser: new InTurn() });
 boss.hire(court, street); boss.hire(court);
 say(boss.names().length === 3 && !boss.clashes.length, 'scenes are added once, when their sub-director is hired');
 
@@ -110,13 +112,13 @@ say(JSON.stringify(copy.d) === JSON.stringify(w.director) && copy.t.length === 2
 class Tale extends Errand { constructor(id: string, private readonly t: number, private readonly s: number, private readonly l: string[]) { super(id, 30); } get tone() { return this.t; } get size() { return this.s; } get like() { return this.l; } }
 const joke = new Tale('joke', 0.8, 0.2, ['the bar']), grave = new Tale('grave', -0.9, 0.8, ['the church']), again = new Tale('again', -0.9, 0.8, ['the yard']);
 class Tales extends SubDirector { readonly name = 'tales'; moved: number[] = []; due = 0; scenes() { return [joke, grave, again]; } ready() { return true; } pitches(): Pitch[] { return [joke, grave, again].map((scene) => ({ scene, weight: 1 })); } brewing() { return [{ what: 'a quarrel', day: this.due, size: 0.6, move: (_c: unknown, day: number) => { this.moved.push(day); } }]; } }
-const tales = new Tales(), taste = new BestOffer(), took = () => { const n: Record<string, number> = { joke: 0, grave: 0, again: 0 }; for (let i = 0; i < 300; i++) n[taste.choose(c, [tales], () => ({}))!.pitch.scene.id]++; return n; };
+const tales = new Tales(), taste = new BestOffer({ ...TASTE, pace }), took = () => { const n: Record<string, number> = { joke: 0, grave: 0, again: 0 }; for (let i = 0; i < 300; i++) n[taste.choose(c, [tales], () => ({}))!.pitch.scene.id]++; return n; };
 w.director = undefined; const d = notes(w), told = (days: number, tone: number, size: number, like: string[]) => ({ kind: 'x', day: w.day - days, tone, size, like });
 d.since = w.day - 2000; d.told = [told(900, 0.8, 0.2, ['the bar']), told(800, 0.7, 0.2, ['the bar'])];
 let n = took(); say(n.joke < n.grave / 2 && n.joke > 0, 'after years of small things it is ready for a big one', JSON.stringify(n));
 d.told = [told(40, -0.9, 0.9, ['the yard']), told(20, -0.9, 0.9, ['the yard']), told(5, -0.9, 0.9, ['the yard'])];
 n = took(); say(n.joke > n.grave * 2 && n.grave > n.again, 'after three bad ones it looks for something small and light, and for anything but more of the same', JSON.stringify(n));
-const second = new Director(new Pace({ gap: 9, afterCrisis: 4, afterBig: 20, held: 8, desk: 3, flat: 40, steer: 100 }), taste); second.hire(tales);
+const second = new Director().open({ house: HOUSE, pace, chooser: taste }); second.hire(tales);
 w.pending = []; tales.due = w.day + 8; second.askRound(c);
 say(tales.moved.length === 1 && tales.moved[0] > w.day + 30, 'what is coming is held back when there has been too much');
 d.told = []; d.moved = undefined; d.quietSince = w.day - 200; d.held = []; tales.due = w.day + 80; second.askRound(c);

@@ -335,7 +335,7 @@ const telling = new Telling('telling', {
     tell: {
       say: `"Tell it again. They must never forget."`, hint: `The young will carry the grievance further.`,
       does: [(s) => { s.x.elder = performTelling(s.c, s.w.player.houseId, 'holiday')?.elder.id ?? ''; }],
-      goes: [{ when: 'elder', ends: `{elder} told it standing up, with the hands, and more detail than last year. The [a child who understands? children|young ones] listened with their mouths open.` }, { ends: `There was nobody left who wanted to hear it.` }],
+      goes: [{ when: 'elder', ends: `{elder} told it standing up, with the hands, and more detail than the last time. The [a child who understands? children|young ones] listened with their mouths open.` }, { ends: `There was nobody left who wanted to hear it.` }],
     },
     rest: {
       say: `"Enough. Let it rest this year. Pass the bread."`, hint: `The young will forget some of it. Some of the old ones will not forgive you for it.`,

@@ -4,6 +4,7 @@
 // Only so many can be in hand at once, whatever the player holds, which is what lets a small crew live well on three places.
 //
 // `houseCalc` is the one sum behind the money, the page and the forecast, so the three cannot disagree.
+import { Caller } from './directors/caller';
 import type { HouseBook, Outfit, Person, RacketKind, SkillKey, Venue, World } from './types';
 import { dateOf, fmtMonth, YEAR, yearOf } from './calendar';
 import { RACKETS } from './data/rackets';
@@ -21,7 +22,7 @@ import { isOwn } from './crews';
 import { moveSentiment, usualGross } from './street';
 import { mayRun, PACE, paceOfPlace } from './ground';
 import { outNow } from './out';
-import { connHooks, dropMan, dropPost, hireBar, jobOf, patience, PIT_PAY, pitOf, refusers, runner, stoodLong, street, takeOn, takers, TOLD } from './connected';
+import { dropMan, dropPost, hireBar, jobOf, openAndHis, patience, PIT_PAY, pitOf, refusers, runner, stoodLong, street, takeOn, takers, TOLD } from './connected';
 import { first, He, nm } from './text';
 import { ref } from './view';
 import { listAct, listLine, listView, peopleOf } from './lists/list';
@@ -334,8 +335,7 @@ export function houseMonth(c: Ctx, v: Venue, o: Outfit, mgr: Person | undefined,
 
 /** Before the money: places that are no longer his to run go back to ticking over, men who have gone leave their posts, and a shut place loses its people. */
 export function housesMonthly(c: Ctx) {
-  const { w, rng } = c, pl = me(w);
-  const live: Venue[] = [];
+  const { w } = c, pl = me(w);
   if (pl && w.player.orders && !w.player.auto) for (const v of w.venues) if (v.racket && !v.book?.on && v.owner === pl.outfitId && v.manager !== undefined && (v.manager !== pl.id || pitOf(w, v)) && mayRun(w, v)) handOver(c, v, w.player.orders);
   for (const v of w.venues) {
     if (v.pit !== undefined) { const p = P(w, v.pit); if (!pl || !isAlive(p) || !p.conn || p.outfitId !== null || v.manager !== pl.id || w.player.auto) { if (p) dropMan(w, v, p); v.pit = undefined; } }
@@ -356,18 +356,18 @@ export function housesMonthly(c: Ctx) {
     }
     if (!v.racket || (v.closedUntil ?? 0) > w.day || (v.turning ?? 0) > w.day) { b.reg = Math.max(regFloor(b), b.reg - 3); b.cond = Math.max(0, b.cond - 1); b.best = 0; continue; }
     if (b.auto) { if (dateOf(w.day).m % 3 === v.id % 3) hisWay(c, v); continue; }
-    live.push(v);
   }
-  if (!w.player.auto) connHooks.monthly?.(c, w.venues.filter((v) => live.includes(v) || pitOf(w, v)));
-  if (!live.length || w.player.auto) return;
-  const ready = live.find((v) => !v.book!.name && (v.book!.best ?? 0) >= NAME_NEEDS.months && w.day - (v.book!.asked ?? -9999) > YEAR);
-  if (ready) { ready.book!.asked = w.day; houseHooks.raise?.(c, 'house_name', { venue: ready.id }); return; }
-  const cool = (w.player.cool ??= {});
-  if ((cool.house ?? 0) > w.day || w.pending.length >= 2 || !rng.chance(0.14 + live.length * 0.05)) return;
-  const v = rng.pick(live);
-  cool.house = w.day + 110;
-  houseHooks.raise?.(c, 'house_matter', { venue: v.id });
 }
+/** What comes up in the places he runs himself. */
+export const HOUSE_CALLS = new Caller('the places he runs', {
+  offers: (c) => {
+    const { w, rng } = c, live = openAndHis(w); if (!live.length) return [];
+    const ready = live.find((v) => !v.book!.name && (v.book!.best ?? 0) >= NAME_NEEDS.months && w.day - (v.book!.asked ?? -9999) > YEAR), cool = (w.player.cool ??= {});
+    if (ready) return [{ kind: 'house_name', with: { venue: ready.id }, taken: () => { ready.book!.asked = w.day; } }];
+    if ((cool.house ?? 0) > w.day || !rng.chance(0.16 + live.length * 0.055)) return [];
+    return [{ kind: 'house_matter', with: { venue: rng.pick(live).id }, taken: () => { cool.house = w.day + 110; } }];
+  },
+});
 /** The man who minds it runs it. Once a quarter he looks round: who it is for, how hard, what it can buy, and who could stand where. */
 function hisWay(c: Ctx, v: Venue) {
   const { w } = c, b = v.book!, m = runner(w, v);

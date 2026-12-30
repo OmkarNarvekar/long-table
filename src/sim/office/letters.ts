@@ -87,6 +87,6 @@ const LOST = new Downtown<At>('of_lost', {
 }, { find: sat, key: 'go', heading: offer, left: KEEP, late: () => struck });
 
 export const tellWant = (c: Ctx, s: Seat) => raise(c, 'of_want', { seat: s.id, who: s.holder! });
-export const tellBlow = (c: Ctx, t: Threat) => raise(c, 'of_blow', { seat: t.s.id, who: t.h.id, by: t.by?.id ?? -1, k: t.k, at: t.at.map((v) => v.id).join(',') });
+export const blowCast = (t: Threat) => ({ seat: t.s.id, who: t.h.id, by: t.by?.id ?? -1, k: t.k, at: t.at.map((v) => v.id).join(',') });
 export const tellLost = (c: Ctx, s: Seat, h: Person, to?: Outfit) => raise(c, 'of_lost', { seat: s.id, who: h.id, by: to?.id ?? -1 });
 export function wireOfficeLetters() { director.add(WANT, BLOW, LOST); }

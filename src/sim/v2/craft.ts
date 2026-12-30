@@ -4,13 +4,15 @@
 import { JOB, type JobDef } from '../data/jobs';
 import { his, nm } from '../text';
 import type { Job } from '../types';
+import { Caller } from '../directors/caller';
+import { director } from '../director';
 import { GRADES, LESSON, lessonsOf, NIGHT, SHIFTS, type LessonKey } from './data/craft';
 import { KINDS_OF_NIGHT } from './plays/kit';
 import { work } from './heard';
 import { hands } from './trail';
 import { join } from './gangs';
 import type { NightKind } from './types';
-import { acts, big, boss, era, free, heeds, isAlive, leads, lim, list, me, mine, offers, orgOf, orgs, raise, teach, tell, v2, yearOf, type Ctx, type Part, type Person, type World, type Z } from './kit';
+import { acts, boss, era, free, heeds, isAlive, leads, lim, list, me, mine, offers, orgOf, orgs, teach, tell, v2, yearOf, type Ctx, type Part, type Person, type World, type Z } from './kit';
 
 export const kindOf = (def: JobDef): NightKind | 'quick' => (def.oneGo ? 'quick' : def.night);
 /** Lessons are kept for the few years after they stop being any use, because he goes on telling people about them. */
@@ -61,15 +63,21 @@ export function goes(c: Ctx, p: Person, to: number) {
   join(c, o, p, orgOf(w, o).tier <= 2 ? 'soldier' : 'associate');
 }
 function month(c: Ctx) {
-  const { w, rng } = c, x = work(w); if (!isAlive(me(w)) || w.player.auto) return;
+  const { w } = c, x = work(w); if (!isAlive(me(w)) || w.player.auto) return;
   for (const t of [x.craft, x.lore]) if (t) for (const id of Object.keys(t)) if (!isAlive(w.people[Number(id)])) delete t[Number(id)];
   // the world moves on, for everybody at once
   const y = yearOf(w.day), s = SHIFTS.find((q) => q.year <= y && y < q.year + 3 && (x.era ?? 0) < q.year);
   if (s) { x.era = s.year; const best = Math.max(0, ...s.kinds.map((k) => craftOf(w, present(w), k))); for (const m of Object.values(x.craft ?? {})) for (const k of s.kinds) if (m[k]) m[k] = m[k]! * 0.66; if (best >= 18) { const p = hands(w)[0]; tell(c, s.title, `${s.text.replace(/\{n\}/g, p ? nm(p) : 'Somebody')}\n\nYou aren't as good as you were at ${list(s.kinds.map((k) => NIGHT[k].at))}. Nor is anybody else, until they've learned it again.`); } }
-  if (!leads(w, mine(w)) || (x.poached ?? -999) > w.day - 400) return;
-  const p = hands(w).map((q) => ({ q, k: [...KINDS_OF_NIGHT].sort((a, b) => practice(w, q, b) - practice(w, q, a))[0] })).filter((q) => practice(w, q.q, q.k) >= 36).sort((a, b) => practice(w, b.q, b.k) - practice(w, a.q, a.k))[0], to = p && rng.pick(orgs(w, 1, 2).filter((o) => o !== mine(w) && isAlive(boss(w, o))));
-  if (p && to && rng.chance(0.07) && big(w)) { x.poached = w.day; raise(c, 'v2_hired', { who: p.q.id, to: to.id, line: p.k }); }
 }
+/** Whoever would like the best man that he has. */
+const HIRED_CALLS = new Caller('the ones who want his best man', {
+  often: 0.025,
+  offers: ({ w }) => {
+    if (!w.v2 || !leads(w, mine(w)) || (w.v2.work?.poached ?? -999) > w.day - 400) return [];
+    const p = hands(w).map((q) => ({ q, k: [...KINDS_OF_NIGHT].sort((a, b) => practice(w, q, b) - practice(w, q, a))[0] })).filter((q) => practice(w, q.q, q.k) >= 36).sort((a, b) => practice(w, b.q, b.k) - practice(w, a.q, a.k))[0];
+    return p ? orgs(w, 1, 2).filter((o) => o !== mine(w) && isAlive(boss(w, o))).map((o) => ({ kind: 'v2_hired', with: { who: p.q.id, to: o.id, line: p.k }, matters: 0.7, taken: () => { work(w).poached = w.day; } })) : [];
+  },
+});
 
 // ------------------------------------------------------------------ the page
 
@@ -82,4 +90,4 @@ export function craftView(z: Z) {
   const keep = all.filter((p) => news(w, p).length && loreOf(w, p).some((l) => news(w, p).includes(l) && all.filter((q) => loreOf(w, q).includes(l)).length === 1)).slice(0, 3);
   return { lines, any: Object.keys(x.craft ?? {}).length > 0, acts: keep.flatMap((p) => offers(z, p.id, 'cr.show')) };
 }
-export const craft: Part = { key: 'craft', month, keep: (w) => Object.keys(v2(w).work?.craft ?? {}).map(Number) };
+export const craft: Part = { key: 'craft', wire: () => { director.hire(HIRED_CALLS); }, month, keep: (w) => Object.keys(v2(w).work?.craft ?? {}).map(Number) };

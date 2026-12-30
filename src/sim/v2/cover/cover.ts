@@ -7,7 +7,7 @@ import { nm } from '../../text';
 import type { Need } from '../room';
 import { holder } from '../desks';
 import { postOf } from './data/posts';
-import { monthly as friendsMonthly } from './friends';
+import { FRIEND_CALLS, monthly as friendsMonthly } from './friends';
 import * as rivals from './rivals';
 import { coverOf, friendOf, friends, keeps, ready, sayC, titleOf, weigh } from './state';
 import * as storm from './storm';
@@ -35,7 +35,7 @@ acts('cs', {
 const digOdds = (w: World) => { const o = mine(w); return lim(0.3 + (skill(w.people[w.player.charId], 'cunning') - 9) * 0.03 + (o && holder(w, o, 'ear') ? 0.25 : 0), 0.1, 0.85); };
 
 export const cover: Part = {
-  key: 'cover', wire: () => { storm.wireStorm(); director.hire(new Umbrella()); },
+  key: 'cover', wire: () => { storm.wireStorm(); director.hire(new Umbrella(), FRIEND_CALLS); },
   week: storm.weekly, month: (c) => { friendsMonthly(c); rivals.monthly(c); storm.monthly(c); }, leaned,
   pages: { cover: coverView }, begin: (c) => { delete c.w.v2!.cover; return false; },
   keep: (w) => { const x = w.v2?.cover; return x ? [...x.friends.map((f) => f.id), ...(x.storm ? [x.storm.by] : []), ...(x.clouds ? [x.clouds.by] : [])] : []; },

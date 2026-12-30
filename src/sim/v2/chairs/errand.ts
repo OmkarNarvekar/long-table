@@ -1,12 +1,14 @@
 // Carrying messages. Big men don't telephone each other: somebody walks across the city with the words. He can deliver them, read them,
 // change them, sell them, arrive a day late or lose them. What is in the envelope is real, and so is what comes of it.
+import { director, type Cast } from '../../director';
+import { Caller, type Offer } from '../../directors/caller';
 import { declareWar } from '../../ops';
 import { He, he, him, nm } from '../../text';
 import { remember } from '../../world';
 import { DELIVERED, ERRANDS, NO, READ_BADLY, READ_WELL, YES } from '../data/chairs';
 import { rate, regardOf } from '../regard';
 import type { Errand, ErrandKind } from '../types';
-import { acts, anew, boss, cap, era, free, has, isAlive, known, lim, loyalty, me, mine, nid, orgOf, P, pay, raise, skill, tell, $, type Ctx, type Outfit, type Person, type World, type Z } from '../kit';
+import { acts, anew, boss, cap, era, free, has, isAlive, known, lim, loyalty, me, mine, nid, orgOf, P, pay, skill, tell, $, type Ctx, type Outfit, type Person, type World, type Z } from '../kit';
 import { atPeace, chance, city, grudge, headOf, hurt, isPower, jot, powers, put, standing } from './kit';
 import { borderOf, found } from './captains';
 import { agree, askLine, comeIn, type Terms, willing } from './pacts';
@@ -15,30 +17,37 @@ const E = (w: World, id: number) => city(w).errands.find((x) => x.id === id);
 const ends = (w: World, x: Errand) => { city(w).errands = city(w).errands.filter((y) => y !== x); };
 /** Would anybody hand him an envelope? He has to be free, small enough not to matter, and either known for it or not known at all. */
 export function usable(w: World): boolean { const o = mine(w), p = me(w); return free(w, p) && !w.player.auto && (!o || orgOf(w, o).tier >= 3) && city(w).errands.length < 2 && w.day >= city(w).next && !w.pending.some((l) => l.kind === 'v2_carry'); }
-function give(c: Ctx, k: ErrandKind, from: Person, to: Person, more: Partial<Errand> = {}): boolean {
-  const { w, rng } = c; if (!usable(w) || from.outfitId === null || to.outfitId === null) return false; if (loyalty(w, from.id, me(w).id) < -20) return false;
+/** The envelope, if the one who sends it would trust him with it at all. */
+function envelope(c: Ctx, k: ErrandKind, from: Person, to: Person, more: Partial<Errand> = {}): Cast | undefined {
+  const { w, rng } = c; if (from.outfitId === null || to.outfitId === null || loyalty(w, from.id, me(w).id) < -20) return undefined;
   const x: Errand = { id: nid(w), k, from: from.id, to: to.id, fo: from.outfitId, ao: to.outfitId, day: w.day, due: w.day + rng.int(5, 9), pay: era(w, 30 + rng.int(0, 5) * 5 + regardOf(w) * 1.5 + city(w).carried * 4), sold: [], ...more };
-  city(w).next = w.day + rng.int(20, 45); raise(c, 'v2_carry', { e: JSON.stringify(x) }); return true;
+  return { e: JSON.stringify(x) };
 }
+const hush = (c: Ctx) => { city(c.w).next = c.w.day + c.rng.int(20, 45); };
 /** Somebody has an offer to make. More often than not it goes by hand, and the hand may be the player's. */
-export function courier(c: Ctx, o: Outfit, q: Outfit, t: Terms): boolean { const a = boss(c.w, o), b = boss(c.w, q); return !!a && !!b && mine(c.w) !== o && mine(c.w) !== q && c.rng.chance(0.6) && give(c, 'offer', a, b, { pact: t }); }
+export function courier(c: Ctx, o: Outfit, q: Outfit, t: Terms): boolean {
+  const a = boss(c.w, o), b = boss(c.w, q); if (!a || !b || mine(c.w) === o || mine(c.w) === q || !c.rng.chance(0.6) || !usable(c.w)) return false;
+  const x = envelope(c, 'offer', a, b, { pact: t }); if (!x || !director.bring(c, 'v2_carry', x)) return false;
+  hush(c); return true;
+}
 
 /** What it says inside. */
 export function inside(w: World, x: Errand): string {
   const c0 = P(w, x.about), b = c0 && borderOf(w, c0.id), e = x.pact?.against !== undefined ? w.outfits[x.pact.against] : undefined;
   return put(w, ERRANDS[x.k].inside, { m: P(w, x.to), n: P(w, x.from), c: c0, h: b?.hood, x: e, p: x.pact ? askLine(w, x.pact as Terms) : '' }, P(w, x.from));
 }
-function monthly(c: Ctx) {
-  const { w, rng } = c, ct = city(w);
-  if (usable(w) && rng.chance(0.5)) {
-    const all = powers(w).filter((o) => o !== mine(w));
-    for (const k of rng.shuffle<ErrandKind>(['warn', 'last', 'call'])) {
-      if (k === 'warn') { const b = rng.pick(ct.borders.filter((y) => [y.a, y.b].every((id) => id !== me(w).id))), p = b && P(w, b.a), o = p && p.outfitId !== null ? w.outfits[p.outfitId] : undefined, to = boss(w, o), from = o && boss(w, rng.pick(all.filter((q) => q !== o && q.id !== P(w, b!.b)?.outfitId && atPeace(w, q, o)))); if (p && to && from && give(c, k, from, to, { about: p.id })) return; }
-      if (k === 'last') { const o = rng.pick(all.filter((q) => { const l = headOf(w, q)?.line; return !!l && l.o !== undefined && ['repay', 'swallow', 'hold'].includes(l.k) && isPower(w, w.outfits[l.o]) && w.outfits[l.o] !== mine(w) && atPeace(w, q, w.outfits[l.o]) && grudge(q, w.outfits[l.o]) > 30; })), q = o && w.outfits[headOf(w, o)!.line.o!]; if (o && q && give(c, k, boss(w, o)!, boss(w, q)!)) return; }
-      if (k === 'call') { const war = rng.pick(w.wars.filter((y) => !y.ended && isPower(w, w.outfits[y.a]) && isPower(w, w.outfits[y.b]))), o = war && w.outfits[rng.chance(0.5) ? war.a : war.b], e = war && o && w.outfits[war.a === o.id ? war.b : war.a], q = o && e && rng.pick(all.filter((y) => y !== o && y !== e && atPeace(w, y, o) && atPeace(w, y, e) && grudge(y, o) < 30)); if (o && e && q && give(c, k, boss(w, o)!, boss(w, q)!, { pact: { k: 'stand', against: e.id } })) return; }
-    }
-  }
-}
+/** Who has something to be carried this month, for the Director to choose from: a word about a captain, a last warning, a man who needs help. */
+export const ERRAND_CALLS = new Caller('letters to be carried', {
+  often: 0.45,
+  offers: (c) => {
+    const { w, rng } = c, out: Offer[] = []; if (!w.v2?.city || !usable(w)) return out;
+    const ct = city(w), all = powers(w).filter((o) => o !== mine(w)), put = (k: ErrandKind, from: Person | undefined, to: Person | undefined, more?: Partial<Errand>) => { const x = from && to && envelope(c, k, from, to, more); if (x) out.push({ kind: 'v2_carry', with: x, taken: hush }); };
+    { const b = rng.pick(ct.borders.filter((y) => [y.a, y.b].every((id) => id !== me(w).id))), p = b && P(w, b.a), o = p && p.outfitId !== null ? w.outfits[p.outfitId] : undefined, to = boss(w, o), from = o && boss(w, rng.pick(all.filter((q) => q !== o && q.id !== P(w, b!.b)?.outfitId && atPeace(w, q, o)))); if (p) put('warn', from, to, { about: p.id }); }
+    { const o = rng.pick(all.filter((q) => { const l = headOf(w, q)?.line; return !!l && l.o !== undefined && ['repay', 'swallow', 'hold'].includes(l.k) && isPower(w, w.outfits[l.o]) && w.outfits[l.o] !== mine(w) && atPeace(w, q, w.outfits[l.o]) && grudge(q, w.outfits[l.o]) > 30; })), q = o && w.outfits[headOf(w, o)!.line.o!]; if (o && q) put('last', boss(w, o), boss(w, q)); }
+    { const war = rng.pick(w.wars.filter((y) => !y.ended && isPower(w, w.outfits[y.a]) && isPower(w, w.outfits[y.b]))), o = war && w.outfits[rng.chance(0.5) ? war.a : war.b], e = war && o && w.outfits[war.a === o.id ? war.b : war.a], q = o && e && rng.pick(all.filter((y) => y !== o && y !== e && atPeace(w, y, o) && atPeace(w, y, e) && grudge(y, o) < 30)); if (o && e && q) put('call', boss(w, o), boss(w, q), { pact: { k: 'stand', against: e.id } }); }
+    return out;
+  },
+});
 function daily(c: Ctx) {
   const { w } = c, ct = w.v2?.city; if (!ct) return;
   for (const x of [...ct.errands]) { const a = P(w, x.from), b = P(w, x.to); if (!isAlive(a) || !isAlive(b)) { ends(w, x); tell(c, 'Nobody to give it to', `${isAlive(a) ? nm(b!) : nm(a!)} is dead, and you've still got the envelope. You burned it in the sink.`); } else if (x.due < w.day) late(c, x); }
@@ -90,4 +99,4 @@ acts('er', {
 export function errandsView(z: Z) {
   const { w } = z; return city(w).errands.map((x) => ({ id: x.id, from: x.from, who: x.to, fromOf: w.outfits[x.fo]?.name, toOf: w.outfits[x.ao]?.name, days: Math.max(0, x.due - w.day), pay: x.pay, inside: x.read ? inside(w, x) : undefined, torn: !!x.torn, bent: x.bent, lose: x.lose && { by: x.lose.who, pay: x.lose.pay } }));
 }
-export { monthly, daily, standing };
+export { daily, standing };

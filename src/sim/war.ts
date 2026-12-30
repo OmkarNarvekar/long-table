@@ -1,5 +1,6 @@
 // Wars as campaigns: the neighbourhoods fought over and the skirmishes in them, how each side means to fight, the men
 // who go to ground and the men sent to find them, and the letters a war puts on the player's desk.
+import { Caller, type Offer } from './directors/caller';
 import type { Outfit, Person, War, WarFront, WarPosture, World } from './types';
 import { chron, has, isAlive, isInside, P, skill, type Ctx } from './world';
 import { members } from './outfits';
@@ -95,7 +96,6 @@ export function warCampaign(c: Ctx, war: War) {
   hide(c, war, b, mb);
   hunt(c, war, a, b, mb);
   hunt(c, war, b, a, ma);
-  warDesk(c, war, a, b);
 }
 
 function openFront(c: Ctx, war: War, a: Outfit, b: Outfit) {
@@ -304,29 +304,26 @@ export function endCampaign(w: World, war: War) {
 
 // ---------------------------------------------------------------- the player's desk
 
-function warDesk(c: Ctx, war: War, a: Outfit, b: Outfit) {
-  const { w, rng } = c;
-  const pl = me(w);
-  if (!pl || !isAlive(pl) || isInside(w, pl)) return;
-  const mine = pl.outfitId === a.id ? a : pl.outfitId === b.id ? b : undefined;
-  if (!mine) return;
-  const them = mine === a ? b : a;
-  const months = (w.day - war.started) / 30.44;
-  if (w.pending.length > 1 || w.player.auto && !rng.chance(0.3)) return;
-  if (!rng.chance(0.32)) return;
-  const kinds: [string, number][] = [];
-  const senior = pl.rank === 'capo' || pl.rank === 'underboss' || pl.rank === 'consigliere' || pl.rank === 'boss';
-  if (!isHiding(w, pl)) kinds.push(['war_ambush', (0.6 + (pl.standing > 30 ? 0.4 : 0) + (pl.rank === 'capo' ? 0.4 : 0)) * (owns(w, 'shutters') ? 0.45 : 1)]);   // iron shutters, a dog and a cousin on the porch
-  const targets = members(w, them).filter((m) => (m.rank === 'capo' || m.rank === 'soldier') && !isInside(w, m) && !isHiding(w, m));
-  if (pl.rank !== 'boss' && targets.length) kinds.push(['war_chance', 1.2]);
-  const defectors = members(w, them).filter((m) => (m.rank === 'soldier' || m.rank === 'associate') && !isInside(w, m) && !has(m, 'made'));
-  if (senior && defectors.length) kinds.push(['war_defector', 0.6]);
-  if (pl.rank === 'boss' && months >= 3) kinds.push(['war_feeler', 0.8]);
-  if ((pl.rank === 'capo' || pl.rank === 'boss') && mine.mattresses && mine.mattresses > w.day && months >= 2) kinds.push(['war_restless', 0.8]);
-  const k = rng.weighted(kinds, (x) => x[1])?.[0];
-  if (!k) return;
-  w.metrics.warLetters++;
-  if (k === 'war_chance') { const t = targets.sort((x, y) => y.standing - x.standing)[rng.int(0, Math.min(2, targets.length - 1))]; raise(c, k, { war: war.id, target: t.id }); }
-  else if (k === 'war_defector') raise(c, k, { war: war.id, man: rng.pick(defectors).id });
-  else raise(c, k, { war: war.id });
+/** What a war has to ask of the player this month, for the Director to choose from. */
+function warOffers(c: Ctx): Offer[] {
+  const { w, rng } = c, pl = me(w), out: Offer[] = [];
+  if (!pl || !isAlive(pl) || isInside(w, pl)) return out;
+  for (const war of w.wars) {
+    if (war.ended !== undefined) continue;
+    const a = w.outfits[war.a], b = w.outfits[war.b], mine = pl.outfitId === a?.id ? a : pl.outfitId === b?.id ? b : undefined;
+    if (!mine) continue;
+    const them = mine === a ? b : a, months = (w.day - war.started) / 30.44, boss = pl.rank === 'boss';
+    if (!them) continue;
+    const taken = () => { w.metrics.warLetters++; }, add = (kind: string, weight: number, x: Record<string, number> = {}) => out.push({ kind, weight, with: { war: war.id, ...x }, matters: 0.8, taken });
+    const senior = pl.rank === 'capo' || pl.rank === 'underboss' || pl.rank === 'consigliere' || boss;
+    if (!isHiding(w, pl)) add('war_ambush', (0.6 + (pl.standing > 30 ? 0.4 : 0) + (pl.rank === 'capo' ? 0.4 : 0)) * (owns(w, 'shutters') ? 0.45 : 1));   // iron shutters, a dog and a cousin on the porch
+    const targets = members(w, them).filter((m) => (m.rank === 'capo' || m.rank === 'soldier') && !isInside(w, m) && !isHiding(w, m)).sort((x, y) => y.standing - x.standing);
+    if (!boss && targets.length) add('war_chance', 1.2, { target: targets[rng.int(0, Math.min(2, targets.length - 1))].id });
+    const defectors = members(w, them).filter((m) => (m.rank === 'soldier' || m.rank === 'associate') && !isInside(w, m) && !has(m, 'made'));
+    if (senior && defectors.length) add('war_defector', 0.6, { man: rng.pick(defectors).id });
+    if (boss && months >= 3) add('war_feeler', 0.8);
+    if ((pl.rank === 'capo' || boss) && mine.mattresses && mine.mattresses > w.day && months >= 2) add('war_restless', 0.8);
+  }
+  return out;
 }
+export const WAR_CALLS = new Caller('a war of his own', { often: 0.36, alone: 0.1, offers: warOffers });

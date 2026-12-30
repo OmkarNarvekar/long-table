@@ -1,5 +1,6 @@
 // Promises are what politics is paid in. A promise is somebody's word, with a day on it. The player's are kept or broken by what he
 // does. Other people's are given to him, and some of them turn out to have bad memories.
+import { Caller } from '../../directors/caller';
 import { agree, He, he, nm } from '../../text';
 import type { Job } from '../../types';
 import { remember } from '../../world';
@@ -7,7 +8,7 @@ import { BROKE, KEPT, PAID_BACK, PROMISES, WELSHED } from '../data/town';
 import { addFind, jobMade, learn } from '../heard';
 import { findWork, labelOf } from '../../jobs';
 import type { Pledge, PromiseKind, Question } from '../types';
-import { acts, anew, era, free, has, isAlive, known, lim, loyalty, me, mine, nid, noise, P, pay, raise, tell, v2, $, type Ctx, type Person, type Z } from '../kit';
+import { acts, anew, era, free, has, isAlive, known, lim, loyalty, me, mine, nid, noise, P, pay, tell, v2, $, type Ctx, type Person, type Z } from '../kit';
 import { near, openPledges, say, town, work } from './kit';
 import { titleOf, sideOf, questionAt, answerOf } from './questions';
 import { tell as story } from './tales';
@@ -50,14 +51,19 @@ export function jobKeeps(c: Ctx, job: Job, came: boolean): string[] {
 }
 const WANT = ['money', 'man', 'silence'] as const;
 export function daily(c: Ctx) {
-  const { w, rng } = c, t = v2(w).town; if (!t || w.player.auto) return;
+  const { w } = c, t = v2(w).town; if (!t || w.player.auto) return;
   for (const p of openPledges(w)) {
     const who = P(w, p.who); if (!isAlive(who)) { close(c, p, 'let'); continue; }
     if (p.mine && p.due <= w.day && p.k !== 'voice') { const s = close(c, p, p.k === 'quiet' ? 'kept' : 'broken'); if (s) tell(c, p.k === 'quiet' ? 'You said that you would' : 'You said that you would, and you didn\'t', s); }
-    // he comes for it when he needs it
-    if (p.mine && p.k === 'one' && !p.asked && w.day - p.day > 40 && w.day % 7 === 0 && !w.pending.length && free(w, who) && free(w, me(w)) && rng.chance(0.06)) { p.asked = true; raise(c, 'v2_called_in', { p: p.id, k: rng.pick(WANT), hood: rng.pick(w.hoods.filter((h) => h.id !== who.hood)).id, sum: Math.round(era(w, 90) / 5) * 5 }); }
   }
 }
+/** Whoever has his word for a favour comes for it when he needs it. */
+export const PROMISE_CALLS = new Caller('whoever he owes a favour', {
+  offers: ({ w, rng }) => (!v2(w).town || !free(w, me(w)) ? [] : openPledges(w).flatMap((p) => {
+    const who = P(w, p.who); if (!p.mine || p.k !== 'one' || p.asked || w.day - p.day <= 40 || !free(w, who) || !rng.chance(0.22)) return [];
+    return [{ kind: 'v2_called_in', with: { p: p.id, k: rng.pick(WANT), hood: rng.pick(w.hoods.filter((h) => h.id !== who.hood)).id, sum: Math.round(era(w, 90) / 5) * 5 }, matters: 0.7, taken: () => { p.asked = true; } }];
+  })),
+});
 
 // ------------------------------------------------------------------ calling in what he's owed
 

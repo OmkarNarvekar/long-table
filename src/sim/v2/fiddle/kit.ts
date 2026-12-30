@@ -4,6 +4,7 @@
 import { Live, type LiveDef } from '../../cards/live';
 import type { Stage } from '../../cards/stage';
 import type { Lift } from '../../data/shops/kit';
+import type { Offer } from '../../directors/caller';
 import { newcomer, somebody } from '../../somebody';
 import { age } from '../../world';
 import { free, isAlive, me, P, v2, type Ctx, type Person, type World, type Z } from '../kit';
@@ -22,6 +23,8 @@ export interface Fiddle {
   lift?: (w: World, s: ShopV2) => { t: string; l: Lift } | undefined;
   draw?: (w: World, s: ShopV2) => { t: string; n: number } | undefined;
   month?: (c: Ctx) => void;
+  /** Whoever might come in about it this month, for the Director to choose from. */
+  calls?: (c: Ctx) => Offer[];
   /** How it stands, for the page. Nothing, if he isn't doing it. */
   now?: (z: Z, s: ShopV2) => string | undefined;
   acts: string[];

@@ -16,6 +16,8 @@ import { agree, comeIn, willing } from '../sim/v2/chairs/pacts';
 import { captain, capos, strikeBorder } from '../sim/v2/chairs/captains';
 import { quarter, reckon } from '../sim/v2/chairs/reckon';
 import { chairs, hidden, sitters } from '../sim/v2/chairs/page';
+import { ERRAND_CALLS } from '../sim/v2/chairs/errand';
+import { director } from '../sim/director';
 import { cheats } from '../sim/v2/cheats';
 import type { Errand, ErrandKind } from '../sim/v2/types';
 import { Rng, seedRng } from '../sim/rng';
@@ -65,7 +67,7 @@ const grown: SimHost[] = [];
   }
   console.log('B ', n, JSON.stringify(did)); say(!missed.length, `${n} letters carried, read, changed, sold, late and lost`, [...new Set(missed)].slice(0, 5).join('; ')); say((did['offer agreed'] ?? 0) > 0 && (did['call war'] ?? 0) > 0 && (did['last war'] ?? 0) > 0, 'and what was in them happened');
   // and asked for in the ordinary way
-  let asked = 0; for (let i = 0; i < 70; i++) { fit(h); w.day += 30; city(w).errands = []; w.pending = []; chairs.month!(c, 1); if (i % 3 === 0) quarter(c); const ks = letters(h, 'take'); if (ks.includes('v2_carry')) asked++; letters(h); } say(asked > 6, 'big men ask him to carry things', `${asked} in 70 months`);
+  let asked = 0; for (let i = 0; i < 70; i++) { fit(h); w.day += 30; city(w).errands = []; w.pending = []; chairs.month!(c, 1); director.ask(c, [ERRAND_CALLS], true); if (i % 3 === 0) quarter(c); const ks = letters(h, 'take'); if (ks.includes('v2_carry')) asked++; letters(h); } say(asked > 6, 'big men ask him to carry things', `${asked} in 70 months`);
 }
 // ---------------------------------------------------------------- C
 {

@@ -1,6 +1,7 @@
 // The letters a favour goes through: somebody at the door with a trouble, a trouble at home and whom to ask about it, an offer of
 // help nobody asked for, and a debt called in for one definite thing. Nobody owes anything by the end of one of these that the
 // player did not say yes to. Registered at startup (see wire.ts); troubles.ts decides when they come.
+import { Caller } from '../directors/caller';
 import { favoursOwedBy, FAVOUR_WEIGHT, holderOf, openBetween, bookWords } from '../favours';
 import { evOpt as opt, raise } from '../events';
 import { ROLES } from '../data/places';
@@ -230,24 +231,24 @@ export function askOf(c: Ctx, f: Favour, cr: Person): X | undefined {
 }
 
 /** Monthly: one of the people the player owes has thought of something. */
-export function collectMonthly(c: Ctx) {
-  const { w, rng } = c, p = me(c);
-  if (!isAlive(p) || w.player.auto || !free(w, p) || age(w, p) < 16) return;
-  const cool = (w.player.cool ??= {});
-  if ((cool.called ?? 0) > w.day || w.pending.some((d) => d.kind === 'favour_called')) return;
-  const due = favoursOwedBy(w, p.houseId).filter((f) => holderOf(w, f.debtor, f.debtorHouse)?.id === p.id && w.day - f.day > 40 && (cool[`called:${f.id}`] ?? 0) <= w.day);
-  for (const f of rng.shuffle([...due])) {
-    const cr = holderOf(w, f.creditor, f.creditorHouse);
-    if (!free(w, cr) || age(w, cr) < 18 || cr.houseId === p.houseId) continue;
-    const need = openTroubleOf(w, cr) || dockOf(w, cr) || cr.wealth < 60;
-    if (!rng.chance(need ? 0.4 : 0.055 + Math.min(0.06, (w.day - f.day) / 20000))) continue;
-    const x = askOf(c, f, cr);
-    if (!x) continue;
-    cool.called = w.day + 50;
-    raise(c, 'favour_called', { favour: f.id, creditor: cr.id, v: rng.int(0, 23), n: rng.int(0, 41), ...x });
-    return;
-  }
-}
+export const OWED_CALLS = new Caller('the people he owes', {
+  offers: (c) => {
+    const { w, rng } = c, p = me(c);
+    if (!isAlive(p) || w.player.auto || !free(w, p) || age(w, p) < 16) return [];
+    const cool = (w.player.cool ??= {});
+    if ((cool.called ?? 0) > w.day) return [];
+    const due = favoursOwedBy(w, p.houseId).filter((f) => holderOf(w, f.debtor, f.debtorHouse)?.id === p.id && w.day - f.day > 40 && (cool[`called:${f.id}`] ?? 0) <= w.day);
+    for (const f of rng.shuffle([...due])) {
+      const cr = holderOf(w, f.creditor, f.creditorHouse);
+      if (!free(w, cr) || age(w, cr) < 18 || cr.houseId === p.houseId) continue;
+      const need = openTroubleOf(w, cr) || dockOf(w, cr) || cr.wealth < 60;
+      if (!rng.chance(need ? 0.44 : 0.06 + Math.min(0.066, (w.day - f.day) / 18000))) continue;
+      const x = askOf(c, f, cr);
+      if (x) return [{ kind: 'favour_called', with: { favour: f.id, creditor: cr.id, v: rng.int(0, 23), n: rng.int(0, 41), ...x }, taken: () => { cool.called = w.day + 50; } }];
+    }
+    return [];
+  },
+});
 
 /** What he says he wants, once he is sitting down. */
 export function wants(c: Ctx, x: X, cr: Person): string {

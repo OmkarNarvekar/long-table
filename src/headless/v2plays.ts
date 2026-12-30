@@ -14,12 +14,13 @@ import { die } from '../sim/life';
 import { raise } from '../sim/events';
 import { ctxOf, isAlive } from '../sim/world';
 import { cred, me, members, mine, orgOf, v2, zOf } from '../sim/v2/kit';
+import { director } from '../sim/director';
 import { jobMade, work } from '../sim/v2/heard';
 import { gameOf } from '../sim/v2/small';
 import { foundGang, join, nextTier } from '../sim/v2/gangs';
 import { goable, outingView, sense } from '../sim/v2/outing';
 import { craftOf, kindOf, loreOf, practice } from '../sim/v2/craft';
-import { asking, rate, rates, regard, regardOf } from '../sim/v2/regard';
+import { rate, rates, regard, regardOf, WISH_CALLS } from '../sim/v2/regard';
 import { orgs } from '../sim/v2/kit';
 import { workPage } from '../sim/v2/workpage';
 import { KINDS_OF_NIGHT } from '../sim/v2/plays/kit';
@@ -86,7 +87,7 @@ say(Object.values(LESSONS).every((l) => l.how && l.does && l.label), 'every less
   const g = start(seed + 7), W = g.w!, C = ctxOf(W), p = me(W), big1 = orgs(W, 1), men = big1.flatMap((o) => members(W, o).filter((q) => q.rank === 'capo')).slice(0, 7), z = () => zOf(ctxOf(W));
   say(regardOf(W) === 0, 'nobody rates a stranger'); men.forEach((q, i) => rate(W, q, 50 + i * 4, KINDS_OF_NIGHT[i % 5], 'heard about it, and said nothing.')); const n = regardOf(W); say(n > 25 && n < 80, 'six captains add up to a name', String(n));
   read('regard', workPage.pages!.work(z(), undefined as never)); let sound = 0, rotten = 0;
-  for (let i = 0; i < 16; i++) { p.inside = undefined; const r = rates(W)[i % rates(W).length], had = r.n; if (!asking(C, r)) continue; const d = W.pending[W.pending.length - 1]; read('asked', { t: d.title, x: d.text, o: d.options }); const bad = !!(d.ctx as any)?.rotten; if (bad) rotten++; else sound++; const k = bad ? 'no' : i % 2 ? 'yes' : 'price', jobs = (W.jobs ?? []).length, said = g.command({ c: 'decide', id: d.id, key: k }); read('answer', said); if (bad) say((rates(W).find((q) => q.who === r.who)?.n ?? 0) > had, 'seeing through a bad one is respected'); else if (k === 'yes') say((W.jobs ?? []).length === jobs + 1, 'taking it puts it on the list'); }
+  for (let i = 0; i < 320; i++) { p.inside = undefined; work(W).asked = undefined; W.pending = []; if (!director.ask(C, [WISH_CALLS], true)) continue; const d = W.pending[W.pending.length - 1], r = rates(W).find((q) => q.who === Number((d.ctx as any).by))!, had = r.n; read('asked', { t: d.title, x: d.text, o: d.options }); const bad = !!(d.ctx as any)?.rotten; if (bad) rotten++; else sound++; const k = bad ? 'no' : i % 2 ? 'yes' : 'price', jobs = (W.jobs ?? []).length, said = g.command({ c: 'decide', id: d.id, key: k }); read('answer', said); if (bad) say((rates(W).find((q) => q.who === r.who)?.n ?? 0) > had, 'seeing through a bad one is respected'); else if (k === 'yes') say((W.jobs ?? []).length === jobs + 1, 'taking it puts it on the list'); }
   say(sound > 5 && rotten > 0, 'they ask, and some of it is rotten', `${sound} sound, ${rotten} not`); read('board', workPage.pages!.work(z(), undefined as never));
   const dead = W.people[[...rates(W)].sort((a, b) => b.n - a.n)[0].who], was = regardOf(W); die(C, dead, 'shot'); regard.month!(C, undefined as never); say(!rates(W).some((r) => r.who === dead.id) && regardOf(W) < was, 'what he thought died with him'); W.pending.length = 0; W.player.talk = undefined;
   // no corner, no fame, and up it goes

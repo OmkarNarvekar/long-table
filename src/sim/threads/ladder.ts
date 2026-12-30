@@ -204,7 +204,7 @@ const oath: Arc = {
               `${first(sp)} let you finish, and then asked if anybody had sent for you. Nobody had. ${He(sp)} said nothing else, and went on eating ${his(sp)} eggs.`,
             ])
             : pickN([
-              `${first(sp)} heard you out. ${He(sp)} said ${he(sp)}'d find a moment, Men say that.`,
+              `${first(sp)} heard you out. ${He(sp)} said ${he(sp)}'d find a moment. Men say that.`,
               `${first(sp)} looked at ${his(sp)} watch, which is ${his(sp)} way of saying a thing isn't nothing. ${He(sp)} said ${he(sp)}'d find the right morning.`,
             ]);
         } },

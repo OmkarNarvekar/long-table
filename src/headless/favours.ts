@@ -10,7 +10,8 @@ import { ctxOf, isAlive, kinLabel, P } from '../sim/world';
 import { raise } from '../sim/events';
 import { grantFavour } from '../sim/favours';
 import { hasKin } from '../sim/realkin';
-import { collectMonthly } from '../sim/troubles/letters';
+import { director } from '../sim/director';
+import { OWED_CALLS } from '../sim/troubles/letters';
 import { whatCanHeDo } from '../sim/troubles/services';
 import { die } from '../sim/life';
 import { nm } from '../sim/text';
@@ -124,7 +125,7 @@ console.log('C. who comes to collect');
   seats.filter((p, i) => i % 3 === 0 && isAlive(p)).forEach((p) => die(c, p, 'illness'));
   let calls = 0, wrong = 0;
   for (let m = 0; m < 60; m++) {
-    w.day += 30; w.pending = []; collectMonthly(c);
+    w.day += 30; w.pending = []; director.ask(c, [OWED_CALLS], true);
     for (const d of w.pending) if (d.kind === 'favour_called') { calls++; const q = w.favours.find((x) => x.id === Number(d.ctx.favour))!, by = P(w, Number(d.ctx.creditor))!, orig = P(w, q.creditor); if (isAlive(orig) ? by.id !== orig.id : by.houseId !== q.creditorHouse) wrong++; }
   }
   say(calls > 0 && wrong === 0, 'a living man collects his own, a dead man\'s house collects for him', `${calls} came, ${wrong} with no business to`);

@@ -6,11 +6,13 @@ import { groundOf, labelOf } from '../jobs';
 import { He, nm } from '../text';
 import { remember } from '../world';
 import type { Job } from '../types';
+import { Caller, type Offer } from '../directors/caller';
+import { director } from '../director';
 import { AFTER, BLAMED, EARED, ENVELOPE, GAVE, HELPED, NEVER, OWNED, placed, PLANTED, SEEN, TELLS, UNHELPED, UNPLANTED } from './data/hunt';
 import { work } from './heard';
 import { caseAt, cases, jot, live } from './trail';
 import type { Case, Hunt, Tell, Truth } from './types';
-import { acts, anew, big, cap, cred, era, free, has, heeds, isAlive, isInside, known, lim, loyalty, me, members, mine, nid, note, offers, orgOf, orgs, P, pay, raise, skill, tell, v2, $, type Ctx, type Outfit, type Part, type Person, type World, type Z } from './kit';
+import { acts, anew, cap, cred, era, free, has, heeds, isAlive, isInside, known, lim, loyalty, me, members, mine, nid, note, offers, orgOf, orgs, P, pay, raise, skill, tell, v2, $, type Ctx, type Outfit, type Part, type Person, type World, type Z } from './kit';
 
 export const put = (s: string, o?: Outfit, n?: Person, b?: Outfit, v?: Person) => cap(s.replace(/\{o\}/g, o?.name ?? 'they').replace(/\{b\}/g, b?.name ?? 'somebody').replace(/\{n\}/g, n ? nm(n) : 'their man').replace(/\{v\}/g, v ? nm(v) : 'one of them')).replace(/([.?!] )([a-z])/g, (_m, a: string, d: string) => a + d.toUpperCase());
 export const grudge = (a: Outfit, b: Outfit, n: number) => { (a.grudges ??= {})[b.id] = Math.max(0, (a.grudges[b.id] ?? 0) + n); };
@@ -86,15 +88,19 @@ function ends(c: Ctx, k: Case, h: Hunt, g: Outfit, man: Person) {
 // ------------------------------------------------------------------ years later
 
 export const truthAt = (w: World, id: unknown) => (work(w).truths ?? []).find((t) => t.id === Number(id));
-function month(c: Ctx) {
-  const { w, rng } = c, x = work(w), p = me(w); if (!x.truths?.length || !isAlive(p) || isInside(w, p) || w.player.auto) return;
+function month({ w }: Ctx) {
+  const x = work(w), p = me(w); if (!x.truths?.length || !isAlive(p) || isInside(w, p) || w.player.auto) return;
   x.truths = x.truths.filter((t) => standing(w.outfits[t.of]) && t.of !== mine(w)?.id && (t.who = t.who.filter((id) => isAlive(w.people[id]) && id !== p.id)).length > 0);
-  for (const t of x.truths) {
-    if (w.day - t.day < 300) continue;
-    const q = t.who.map((id) => w.people[id]).find((q) => { const l = loyalty(w, q.id, p.id), poor = q.wealth < era(w, 150); return rng.chance(0.0015 + (l < 0 ? 0.01 : l < 20 ? 0.003 : 0) + (poor ? 0.003 : 0) + (has(q, 'greedy') ? 0.003 : 0)); });
-    if (q && free(w, q) && big(w)) { raise(c, 'v2_truth', { id: t.id, who: q.id }); return; }
-  }
 }
+/** Somebody who was there, and has begun to think about what it would be worth to say so. */
+export const TRUTH_CALLS = new Caller('whoever was there that night', {
+  offers: ({ w, rng }): Offer[] => {
+    const p = me(w); if (!w.v2 || !free(w, p)) return [];
+    return (w.v2.work?.truths ?? []).filter((t) => w.day - t.day >= 300 && standing(w.outfits[t.of]) && t.of !== mine(w)?.id).flatMap((t) => t.who.map((id) => w.people[id]).filter((q) => {
+      if (!free(w, q) || q.id === p.id) return false; const l = loyalty(w, q.id, p.id), poor = q.wealth < era(w, 150); return rng.chance(0.0008 + (l < 0 ? 0.005 : l < 20 ? 0.0015 : 0) + (poor ? 0.0015 : 0) + (has(q, 'greedy') ? 0.0015 : 0));
+    }).map((q) => ({ kind: 'v2_truth', with: { id: t.id, who: q.id }, matters: 0.9 })));
+  },
+});
 /** It is out. The ones who were robbed mind, and so do the ones who were hurt for it. */
 export function out(c: Ctx, t: Truth, n = 1): string {
   const { w } = c, x = work(w), us = mine(w), g = w.outfits[t.of], b = t.blamed === undefined ? undefined : w.outfits[t.blamed]; x.truths = (x.truths ?? []).filter((q) => q !== t); if (!us || !standing(g)) return '';
@@ -128,6 +134,6 @@ export function huntView(z: Z, k: Case) {
   return { them: g?.name ?? 'Somebody', who: h.man, days: Math.max(1, h.due - w.day), told: h.told === 'nothing' ? undefined : TELLS[h.told].label, friend: f?.id, list: hear ? others(w, h).slice(0, 6).map((q) => ({ name: q.o === z.o ? 'You' : cap(q.o.name), you: q.o === z.o, n: Math.round(q.n), word: placed(q.n).replace(/^on it, /, '') })) : undefined, bad: hear && mineN >= 38, acts: offers(z, k.job, 'hn.ear', 'hn.seen', 'hn.usual', 'hn.plant', 'hn.help', 'hn.own') };
 }
 export const hunt: Part = {
-  key: 'hunt', week, month,
+  key: 'hunt', wire: () => { director.hire(TRUTH_CALLS); }, week, month,
   keep: (w) => (v2(w).work?.truths ?? []).flatMap((t) => t.who),
 };

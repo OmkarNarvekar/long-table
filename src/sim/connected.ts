@@ -17,7 +17,6 @@ const me = (w: World): Person => w.people[w.player.charId];
 const lim = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
 
 /** Set at startup by connletters.ts: the month at the posts, and the morning after a raid. */
-export const connHooks: { monthly?: (c: Ctx, live: Venue[]) => void } = {};
 
 /** The connected guys at one place, and the post each has. */
 export type Stand = Post | 'pit';
@@ -206,3 +205,6 @@ export function patience(x: Person): number {
 export const stoodLong = (w: World, x: Person): boolean => x.outfitId !== null && w.venues.some((v) => v.book?.on && POSTS.some((k) => v.book!.posts[k] === x.id && w.day - (v.book!.at?.[k] ?? w.day) > patience(x))) && !w.venues.some((v) => v.manager === x.id);
 
 export const jobOf = (x: Person): string => ROLES[x.role]?.label ?? x.role;
+
+/** The places whose doors are open and which the player is running himself, not through the man who minds them. */
+export const openAndHis = (w: World): Venue[] => (w.player.auto ? [] : w.venues.filter((v) => v.book?.on && !v.book.auto && v.racket && (v.closedUntil ?? 0) <= w.day && (v.turning ?? 0) <= w.day));

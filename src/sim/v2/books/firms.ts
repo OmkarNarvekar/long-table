@@ -2,7 +2,7 @@
 import { nm } from '../../text';
 import { age, ensureIndex, siblings } from '../../world';
 import { newcomer } from '../../somebody';
-import { anew, era, free, isAlive, lim, me, nid, P, pay, raise, type Ctx, type Person, type World } from '../kit';
+import { anew, era, free, isAlive, lim, me, nid, P, pay, type Ctx, type Person, type World } from '../kit';
 import { CHAINS } from './data/chains';
 import { plot, unseen } from './evening';
 import { SCHEMES } from './data/schemes';
@@ -43,9 +43,16 @@ export const wages = (w: World) => booksOf(w)!.clerks.length * era(w, 26);
 export const usual = (w: World) => era(w, 9 + (booksOf(w)!.name / 100) * 22);
 export const month = (w: World) => booksOf(w)!.clients.reduce((a, k) => a + k.fee, 0) + booksOf(w)!.small * era(w, 4) - rent(w) - wages(w);
 
+/** The boxes that something could be wrong with by now, and how likely each is. None, while there's enough on the desk that doesn't add up. */
+export function ripe(w: World): { k: ClientV2; n: number }[] {
+  const b = booksOf(w)!; if (b.clients.filter((x) => x.odd).length >= (rung(w) > 2 ? 2 : 1) || w.day - (b.had.odd ?? -99) <= 50) return [];
+  return b.clients.filter((x) => !x.odd && x.id !== b.family?.client && w.day - (x.last ?? -999) > 150).map((k) => ({ k, n: 1 + (w.day - (k.last ?? k.since)) / 400 }));
+}
+/** How likely it is that somebody new comes up the stairs in a month, if there's any room on the shelf. */
+export const looking = (w: World) => { const b = booksOf(w)!; return b.clients.length < room(w) && w.day - (b.had.new ?? -99) > 70 ? 0.2 + b.name / 220 : 0; };
 /** Something in one of the boxes is wrong, and the owner has begun to wonder. */
-export function trouble(c: Ctx, k?: ClientV2): ClientV2 | undefined {
-  const { w, rng } = c, b = booksOf(w)!; k ??= rng.weighted(b.clients.filter((x) => !x.odd && x.id !== b.family?.client && w.day - (x.last ?? -999) > 150), (x) => 1 + (w.day - (x.last ?? x.since)) / 400); if (!k) return undefined;
+export function trouble(c: Ctx, k: ClientV2): ClientV2 {
+  const { w } = c;
   const scheme = plot(c, k); k.odd = { scheme, since: w.day, t: say(anew(c, `bk:says:${scheme}`, [...SCHEMES.get(scheme).says]), told(w, k, CHAINS.get(k.chain))) }; return k;
 }
 export function firmsMonth(c: Ctx) {
@@ -60,7 +67,9 @@ export function firmsMonth(c: Ctx) {
   }
   b.small += b.small < Math.min(smallRoom(w), 2 + b.name / 2.4) ? rng.int(0, 2) : b.small > smallRoom(w) ? -1 : 0;
   for (const x of [...b.clerks]) { if (!free(w, P(w, x.id)) || P(w, x.id)!.outfitId !== null) { b.clerks.splice(b.clerks.indexOf(x), 1); jot(w, 'There\'s an empty desk, and a cardigan on the back of the chair.'); } else x.craft = lim(x.craft + 0.7); }
-  const odd = b.clients.filter((k) => k.odd); if (odd.length < (rung(w) > 2 ? 2 : 1) && w.day - (b.had.odd ?? -99) > 50 && rng.chance(0.62)) { const k = trouble(c); if (k) { b.had.odd = w.day; if (!quiet) raise(c, 'v2_b_odd', { who: k.owner, k: k.id }); } }
-  if (b.clients.length < room(w) && w.day - (b.had.new ?? -99) > 70 && rng.chance(0.2 + b.name / 220)) { b.had.new = w.day; const p = prospect(c); if (p) { if (quiet) take(c, p, usual(w)); else raise(c, 'v2_b_client', { ...p, who: p.owner, fee: usual(w) }); } }
+  if (!quiet) return;
+  // while somebody is playing, both of these come to him (BOOK_CALLS)
+  const odd = rng.chance(0.62) ? rng.weighted(ripe(w), (x) => x.n) : undefined; if (odd) { b.had.odd = w.day; trouble(c, odd.k); }
+  if (rng.chance(looking(w))) { b.had.new = w.day; const p = prospect(c); if (p) take(c, p, usual(w)); }
 }
 export const clerkFor = (c: Ctx) => local(c, me(c.w).hood, inUse(c.w), 17, 32);

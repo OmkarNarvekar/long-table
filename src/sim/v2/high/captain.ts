@@ -4,32 +4,47 @@ import { labelOf } from '../../jobs';
 import { nm } from '../../text';
 import { remember } from '../../world';
 import type { Job, Outfit } from '../../types';
+import { Caller, type Offer } from '../../directors/caller';
 import { city, headOf, isPower, powers } from '../chairs/kit';
 import { ASKS, CAUGHT_SLOW, NO, QC, UNNOTICED } from '../data/high';
 import { rate } from '../regard';
 import { hands } from '../trail';
 import type { AskKind, AskV2 } from '../types';
-import { acts, anew, boss, era, free, has, isAlive, loyalty, me, members, mine, noise, offers, P, raise, tell, $, type Ctx, type Person, type World, type Z } from '../kit';
+import { acts, anew, boss, era, free, has, isAlive, loyalty, me, members, mine, noise, offers, P, raise, tell, venuesOf, $, type Ctx, type Person, type World, type Z } from '../kit';
 import { high, isCaptain, jobAgainst, jotHigh, say } from './kit';
 
 export const askOf = (w: World): AskV2 | undefined => { const a = w.v2?.high?.ask; return a && isAlive(P(w, a.by)) ? a : undefined; };
 export const names = (w: World, a: AskV2) => ({ n: P(w, a.by), m: P(w, a.m), x: a.o !== undefined ? w.outfits[a.o]?.name : undefined, v: a.sum ? $(a.sum) : undefined });
 const mineToLend = (w: World) => hands(w).filter((p) => p.capo === w.player.charId && p.outfitId === mine(w)?.id);
 
-/** What serves his line this season, and could be asked of a captain. */
-export function want(c: Ctx, b: Person, o: Outfit, only?: AskKind): AskV2 | undefined {
-  const { w, rng } = c, l = headOf(w, o)?.line, foe = l?.o !== undefined ? w.outfits[l.o] : undefined, x = foe && !foe.dissolved && isPower(w, foe) ? foe : undefined, at = (k: AskKind, days: number, more: Partial<AskV2> = {}): AskV2 => ({ k, by: b.id, since: w.day, due: w.day + days, ...more });
-  const other = x ?? rng.pick(powers(w).filter((q) => q !== o)), ks: [AskKind, number][] = [['hit', x && l && ['hold', 'repay', 'swallow', 'deny'].includes(l.k) ? 5 : 0], ['hear', other ? 1.5 : 0], ['money', o.cash < era(w, 1500) ? 3 : 1.2], ['men', mineToLend(w).length >= 3 ? 1.2 : 0], ['still', l?.k === 'quiet' ? 5 : l?.k === 'court' ? 2 : 0.4]];
-  const k = only ?? rng.weighted(ks, (q) => q[1])?.[0]; if (!k) return undefined;
-  if (k === 'hit') { const y = x ?? other; if (!y) return undefined; const j = jobAgainst(c, y, b.id); return j ? at('hit', 75, { o: y.id, job: j.id }) : undefined; }
-  if (k === 'hear') { const y = [x, ...rng.shuffle(powers(w).filter((q) => q !== o))].find((q) => q && headOf(w, q) && isAlive(boss(w, q))); return y ? at('hear', 80, { o: y.id, m: y.boss }) : undefined; }
-  return k === 'money' ? at('money', 32, { sum: era(w, rng.int(24, 60) * 10) }) : k === 'men' ? at('men', 14) : at('still', 60);
+/** The family that his line is against, while there is one. */
+const against = (w: World, o: Outfit): Outfit | undefined => { const l = headOf(w, o)?.line, x = l?.o !== undefined ? w.outfits[l.o] : undefined; return x && !x.dissolved && isPower(w, x) ? x : undefined; };
+/** What he would ask of a captain, if it was this. The work that it takes isn't there until he has asked (`asked`). */
+export function want(c: Ctx, b: Person, o: Outfit, k: AskKind): AskV2 | undefined {
+  const { w, rng } = c, x = against(w, o), at = (days: number, more: Partial<AskV2> = {}): AskV2 => ({ k, by: b.id, since: w.day, due: w.day + days, ...more });
+  if (k === 'hit') { const y = x ?? rng.pick(powers(w).filter((q) => q !== o)); return y && (y.turf.length || venuesOf(w, y).length) ? at(75, { o: y.id }) : undefined; }
+  if (k === 'hear') { const y = [x, ...rng.shuffle(powers(w).filter((q) => q !== o))].find((q) => q && headOf(w, q) && isAlive(boss(w, q))); return y ? at(80, { o: y.id, m: y.boss }) : undefined; }
+  return k === 'money' ? at(32, { sum: era(w, rng.int(24, 60) * 10) }) : k === 'men' ? at(14) : at(60);
 }
+/** He has asked. If it's something to be done to somebody, there's a job in it. */
+export function asked(c: Ctx, a: AskV2) { const { w } = c, y = a.k === 'hit' ? w.outfits[a.o!] : undefined, j = y && jobAgainst(c, y, a.by); if (j) a.job = j.id; high(w).ask = a; }
+/** What serves his line this season, and how much. */
+function suits(w: World, o: Outfit): Record<AskKind, number> {
+  const l = headOf(w, o)?.line, x = against(w, o);
+  return { hit: x && l && ['hold', 'repay', 'swallow', 'deny'].includes(l.k) ? 5 : 0, hear: 1.5, money: o.cash < era(w, 1500) ? 3 : 1.2, men: mineToLend(w).length >= 3 ? 1.2 : 0, still: l?.k === 'quiet' ? 5 : l?.k === 'court' ? 2 : 0.4 };
+}
+/** The man above him, who wants one thing at a time. */
+export const ORDER_CALLS = new Caller('the man above him', {
+  often: 0.42,
+  offers: (c): Offer[] => {
+    const { w } = c, o = mine(w), b = boss(w, o); if (!w.v2 || !o || !isCaptain(w) || w.v2.high?.ask || !free(w, me(w)) || !free(w, b)) return [];
+    return (Object.entries(suits(w, o)) as [AskKind, number][]).filter(([, n]) => n > 0).flatMap(([k, weight]) => { const a = want(c, b, o, k); return a ? [{ kind: 'v2_order', with: { by: b.id }, weight, matters: 0.7, taken: () => asked(c, a) }] : []; });
+  },
+});
 export function month(c: Ctx) {
   const { w, rng } = c, h = high(w), o = mine(w), b = boss(w, o), p = me(w); if (h.ask && (!isCaptain(w) || !isAlive(P(w, h.ask.by)) || h.ask.by !== o?.boss)) h.ask = undefined;
   if (!isCaptain(w)) { if (h.own.length && (!o || o.boss === p.id)) h.own = []; return; } if (w.player.auto || !free(w, p) || !free(w, b)) return;
   h.own = h.own.filter((id) => isAlive(P(w, id)) && P(w, id)!.outfitId === o!.id);
-  if (!h.ask && rng.chance(0.34)) { const a = want(c, b, o!); if (a) { h.ask = a; raise(c, 'v2_order', {}); return; } }
   if (h.own.length && !h.ownKnown && rng.chance(0.006 * h.own.length + 0.03 * (h.ownJobs ?? 0) + (has(b, 'paranoid') ? 0.03 : 0))) { h.ownJobs = 0; raise(c, 'v2_second', { by: b.id }); }
 }
 const over = (c: Ctx, a: AskV2, good: boolean, line: string) => {

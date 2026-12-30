@@ -2,6 +2,7 @@
 // It is over when he stands on a corner again, when he takes the old chair back, or when he says that it is.
 import { evOpt as opt } from '../../events';
 import { director } from '../../director';
+import { Caller } from '../../directors/caller';
 import { Live, type LiveDef } from '../../cards/live';
 import type { Stage } from '../../cards/stage';
 import { murder } from '../../acts';
@@ -32,11 +33,11 @@ export function daily(c: Ctx) {
   const had = was && was.id === p.id && (was.rank === 'boss' ? was.tier <= 3 : SEATS.has(was.rank) && was.tier <= 2), days = w.v2!.days && !w.v2!.days.done;
   if (had && !days && (!o || (o.id === was.outfit && !SEATS.has(p.rank)))) {
     if (isInside(w, p)) { was.inside = w.day; return; }                              // nobody tells him until he comes out
-    if (!w.pending.length) begin(c, was.inside ? 'inside' : o ? 'broken' : 'lost'); return;
+    if (director.clear(w)) begin(c, was.inside ? 'inside' : o ? 'broken' : 'lost'); return;
   }
   snap(w);
   const s = w.schemes.find((x) => x.target === p.id && x.kind === 'murder' && !x.done && x.progress > 62 && P(w, x.owner)?.outfitId === o?.id && !h.seen.includes(x.id)); // somebody at his own table
-  if (s && o && was && had && !w.pending.length && free(w, p)) { h.seen.push(s.id); const from = members(w, o).filter((q) => q.id !== s.owner && q.id !== p.id && !s.accomplices.includes(q.id) && loyalty(w, q.id, p.id) > 10)[0]; if (from) raise(c, 'v2_door', { by: s.owner, from: from.id }); }
+  if (s && o && was && had && director.clear(w) && free(w, p)) { if (h.seen.push(s.id) > 60) h.seen.splice(0, 30); const from = members(w, o).filter((q) => q.id !== s.owner && q.id !== p.id && !s.accomplices.includes(q.id) && loyalty(w, q.id, p.id) > 10)[0]; if (from) raise(c, 'v2_door', { by: s.owner, from: from.id }); }
 }
 export function begin(c: Ctx, why: FallWhy) {
   const { w } = c, h = high(w), p = me(w), was = h.was; if (!was || h.fall) return;
@@ -68,7 +69,7 @@ export function week(c: Ctx) {
   const { w, rng } = c, f = fallOf(w), p = me(w); if (!f || w.player.auto) return; const by = f.by !== undefined ? w.outfits[f.by] : undefined;
   f.hot = lim(f.hot - (!by || by.dissolved ? 4 : 0.7)); f.men = f.men.filter((id) => isAlive(P(w, id)));
   if (f.serve !== undefined && (!isAlive(P(w, f.serve)) || mine(w)?.id !== P(w, f.serve)!.outfitId)) f.serve = undefined;
-  if (w.pending.length || !free(w, p)) return;
+  if (!director.clear(w) || !free(w, p)) return;
   if (by && !by.dissolved && f.hot > 22 && rng.chance((f.hot / 800) * (f.serve !== undefined ? 0.5 : 1))) { const ms = members(w, by).filter((q) => q.id !== p.id && q.id !== by.boss && free(w, q)), q = rng.weighted(ms, (x) => (f.men.includes(x.id) ? 6 : 1) + skill(x, 'nerve') / 8); if (q) { raise(c, 'v2_caught_up', { man: q.id }); return; } }
   if (f.serve !== undefined && w.day >= (f.scene ?? 0)) { const n = f.served ?? 0; f.scene = w.day + rng.int(32, 60); if (n < D.SCENES.length) raise(c, 'v2_serve', { n }); }
 }
@@ -116,12 +117,14 @@ export function walkOut(c: Ctx, why: FallWhy): string {
 
 // ------------------------------------------------------------------ and the others, when it happens to them
 
-/** A boss who has nothing now, at the player's door. */
-export function month(c: Ctx) {
-  const { w, rng } = c, h = high(w), o = mine(w); if (h.seen.length > 60) h.seen.splice(0, 30); if (w.player.auto || h.fall || !o || !leads(w, o) || !free(w, me(w))) return;
-  const x = Object.values(w.outfits).find((q) => q.dissolved && w.day - q.dissolved < 150 && !q.small && !h.seen.includes(-q.id) && q.boss !== undefined && free(w, P(w, q.boss)) && P(w, q.boss)!.outfitId === null); if (!x) return;
-  h.seen.push(-x.id); if (rng.chance(0.65)) raise(c, 'v2_was_somebody', { who: x.boss!, of: x.name });
-}
+/** A boss who has nothing now, at the player's door. He has five months to make up his mind to come. */
+export const DOOR_CALLS = new Caller('bosses who have nothing now', {
+  often: 0.22,
+  offers: (c) => {
+    const { w } = c, h = w.v2?.high, o = mine(w); if (!w.v2 || h?.fall || !o || !leads(w, o) || !free(w, me(w))) return [];
+    return Object.values(w.outfits).filter((q) => q.dissolved && w.day - q.dissolved < 150 && !q.small && !h?.seen.includes(-q.id) && free(w, P(w, q.boss)) && P(w, q.boss)!.outfitId === null).map((q) => ({ kind: 'v2_was_somebody', with: { who: q.boss!, of: q.name }, taken: () => { high(w).seen.push(-q.id); } }));
+  },
+});
 /** What the letters about a fall are about: the one that he has had. */
 class Fallen extends Live<FallV2> {
   constructor(id: string, def: LiveDef<FallV2>) { super(id, { stamp: 'AFTER IT', art: 'street', waits: null, ...def }); }
@@ -130,6 +133,7 @@ class Fallen extends Live<FallV2> {
 const scene = (s: Stage) => D.SCENES[Number(s.x.n)];
 const chief = (s: Stage) => P(s.w, fallOf(s.w)?.serve);
 export function wire() {
+  director.hire(DOOR_CALLS);
   director.add(
     new Fallen('v2_fallen', {
       gone: { title: D.FELL.lost.title, words: 'You slept.' },
