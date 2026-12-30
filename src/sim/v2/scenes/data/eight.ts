@@ -10,7 +10,7 @@ import { witnessProtection } from '../../../law';
 import { die } from '../../../life';
 import { jail } from '../../../prison';
 import { feel } from '../../../world';
-import { era, free, isAlive, me } from '../../kit';
+import { era, free, has, isAlive, me } from '../../kit';
 import { EIGHT_CAST, TENMONTHS } from '../../vigils/data/eight';
 import { Opens } from '../../vigils/kit';
 import { arrival, kinFeel } from '../cast';
@@ -29,7 +29,7 @@ const west = (s: Stage) => { const p = s.p('rat'); if (p && here('rat')(s) && p.
 const LATER: readonly [number, number] = [2400, 3000];
 const YEARS = () => new Then('years', LATER);
 /** What was said to the one that it wasn't, and it's said again in the letter. */
-const SAID = `[eight:wrong? You told them that it was me|You asked me if it was me]`;
+const SAID = `[eight:wrong? You told them that it was me|You asked me if it was me]`, LOUD = `[eight:wrong? YOU TOLD THEM IT WAS ME|YOU ASKED ME IF IT WAS ME], it says. I HAVE BEEN THINKING WHAT I SHOULD OF SAID. I SHOULD OF SAID WHY, ARE YOU LONELY.`;
 const note = (how: string) => `{accused.name} hasn't said a word to anybody about it. You'd have heard. {accused.He} still sends a card at the holidays, with everybody's name on it, and yours spelled right.\n\nToday there's an envelope under your door, and it isn't a holiday. ${how}\n\nThere's a ham sandwich in with it, in wax paper.`;
 
 const scarf = (last: string) => `It's a parcel, tied up in grey wool. She has put her name on it, now that she's allowed to: {juror.name}.\n\nIt's a scarf, and it's nine feet long. "I did a row for every day," she has written. "Grey when I believed them and red when I believed you. You may have to turn it sideways." It's grey for a yard. [reds:yes? Then there's a red bit, and you know what that is, and who was sitting next to you.|There's one thread of red in it, right at the beginning, and you've no idea what you'd done.]\n\n${last}`;
@@ -73,7 +73,7 @@ export const EIGHT = new Story('v2_eight', {
         stay: { say: `"We'll all sit together."`, hint: `Ten weeks, they say. It could go on longer than that.`, does: [new Esteem('s1', 'v2_eight_stayed', 14), new Name('honour', 3), new Marks('stayed', 'yes'), september], ends: `You say it loudly enough. In the next room everybody begins to talk at once, about a boxer. {counsel} writes something down, and underlines it, and looks sorry for you. It'll be September.` },
         self: { say: `"Then ask the judge. I'd sooner be at home."`, if: (s) => s.x.thin === 'yes', hint: `The door's open. They'd have ten weeks to be polite to you in.`, does: [new Marks('sought', 'yes'), september], ends: `"It'll be the winter before we hear," says {counsel}. "You'll have to sit in there with them until it comes, from September." {counsel.He} gets up, and shuts the door. Nobody comes back for the cup.` },
         wait: { say: `"Ask me again when it's snowing."`, if: (s) => s.x.thin === 'yes', hint: `The offer will be there. It'll cost more every month, and not only money.`, does: [september], ends: `"It'll be dearer," says {counsel}. "It starts in September." You drink the coffee. It's the best cup of coffee that you've ever had in that office, and you've had a good many.` },
-        price: { say: `"What would they want, for less?"`, if: (s) => s.x.thin !== 'yes', hint: `{s1} is still standing there, with the spoon.`, does: [new Marks('priced', 'yes'), september], ends: `"A name," says {counsel}. "They always want a name." {s1.first} puts in one sugar, and stirs it for a good deal longer than it needs, and takes the spoon back to the others. It's September, then, and they'll all have heard.` },
+        price: { say: `"What would they want, for less?"`, if: (s) => s.x.thin !== 'yes', hint: `{s1} is still standing there, with the spoon.`, does: [new Marks('priced', 'yes'), september], ends: `"A name," says {counsel}. "They always want a name. You'd have until September." {s1.first} puts in one sugar, and stirs it for a good deal longer than it needs, and takes the spoon back to the others. You can hear {s1.him} telling them, and then you can hear them not talking about it.` },
         list: { say: `"Is one of them talking to the government?"`, hint: `{counsel.He} isn't allowed to say. {counsel.He} might look at a door.`, does: [new Marks('warned', 'yes'), september], ends: `{counsel} doesn't answer. {counsel.He} gets up, and shuts the door on the seven of them, and sits down again. "It starts in September," {counsel.he} says. "I'd watch what I said at lunch."` },
       },
     },
@@ -109,9 +109,10 @@ export const EIGHT = new Story('v2_eight', {
       dated: false, stamp: 'BY HAND', art: 'envelope', mood: 'warm', title: 'It wasn\'t', broken: 'scarf', with: ['accused'],
       words: [
         // the one who has only just learned to
-        [(s) => s.x.secret === 'reads' && s.x.accused === s.x.double, note(`It's done in capitals, very square, and some of them have been gone over twice. [eight:wrong? YOU TOLD THEM IT WAS ME|YOU ASKED ME IF IT WAS ME], it says. I HAVE BEEN THINKING WHAT I SHOULD OF SAID. I SHOULD OF SAID WHY, ARE YOU LONELY.`)],
+        [(s) => s.x.secret === 'reads' && s.x.accused === s.x.double, note(`It's done in capitals, very square, and some of them have been gone over twice. ${LOUD}`)],
         [(s) => s.x.secret === 'ill' && s.x.accused === s.x.double, note(`It's on the back of a card from the hospital, with all eleven of the dates crossed off. ${SAID}, it says. I've had a good deal of time lying down to think what I should have said. I should have said, why, are you lonely?`)],
-        note(`It's a page of the indictment, with the back used. ${SAID}, it says, in pencil. I've been thinking what I should have said. I should have said, why, are you lonely?`),
+        [(s) => { const p = s.p('accused'); return !!p && (has(p, 'bookish') || has(p, 'collegeman')); }, note(`It's a page of the indictment, with the back used. ${SAID}, it says, in pencil. I've been thinking what I should have said. I should have said, why, are you lonely?`)],
+        note(`It's on the back of a page of the indictment, in capitals, by somebody who doesn't write many letters. ${LOUD}`),
       ],
       answers: {
         go: { say: `Go round there, and eat it at {accused.his} table.`, hint: `You'd have to knock.`, does: [new Bond('accused', 'v2_eight_table', 22), new Then('post', [30, 60])], ends: `{accused.He} opens the door in {accused.his} socks. {accused.He} looks at the sandwich. "I made that this morning," {accused.he} says. "It'll be dry." {accused.He} goes to find you some mustard, and leaves the door open.` },
