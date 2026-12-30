@@ -86,7 +86,7 @@ export const SANTA = new Story('v2_s_santa', {
     whose: new NotePart(({ w }, so) => (P(w, Number(so.dad))?.outfitId === mine(w)?.id ? 'ours' : 'theirs')),
     long: new NotePart(({ w }, so) => ((P(w, Number(so.dad))?.inside?.since ?? w.day) < w.day - 640 ? 'yes' : 'no')), since: new NotePart(({ w }, so) => w.day - (P(w, Number(so.dad))?.inside?.since ?? w.day)),
     near: new NotePart(({ w }) => (dateOf(w.day).m >= 10 ? 'yes' : 'no')), been: new NotePart(({ w }, so) => (has(w.people[Number(so.santa)], 'didtime') ? 'yes' : 'no')), ride: new NotePart(({ w }) => (yearOf(w.day) < 1948 ? 'streetcar' : 'bus')),
-    debt: new SumPart(({ w }) => Math.max(askedOf(w, me(w), 130), era(w, 60))), big: new SumPart(({ w }) => Math.max(askedOf(w, me(w), 260), era(w, 110))), small: sum(35),
+    debt: new SumPart(({ w }) => Math.max(askedOf(w, me(w), 130), era(w, 60 + 6 * Math.max(0, yearOf(w.day) - 1945)))), big: new SumPart(({ w }) => Math.max(askedOf(w, me(w), 260), era(w, 110))), small: sum(35),
   },
   doors: {
     queue: (s) => {
