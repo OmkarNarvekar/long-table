@@ -176,7 +176,7 @@ export const BETWEEN = new Vigil('lift', {
       answers: {
         talk: { say: `"Tell me what you can see from where you're sitting."`, hint: `He's in charge of thirty floors, and he's afraid of the dark. He'd rather that nobody noticed.`, does: [new Keeps('calm', (s) => s.n('calm') + 1), new Esteem('porter', 'v2_lift_porter', 12), warms(8), new Passes(), new Logs(`{porter.first} rang, and went through everything in the basement with you, one thing at a time.`)], ends: `A boiler. A bicycle. A calendar with a horse on it. By the time that you've got him round to the door it's a room again, and he's a bit cross with you. "I'll ring at the hour," he says. "In case you're nervous."` },
         key: { say: `"Who's got the key to these doors?"`, hint: `He has. He's in the basement, and it's nineteen floors up, and there isn't a light on any of them.`, does: [new Keeps('key', 'yes'), new Notices('{porter} has the key, and the handle that winds the lift. They\'re in the basement with him. There are thirty floors of stairs, and no light on any of them.', 'porter'), new Passes()], ends: `"I have," he says. It's quiet for a time. "I couldn't come up, though," he says. "I'm not supposed to leave the boiler."\n\nThe boiler's been off since half past five.` },
-        home: { say: `Ask him to ring your home, and say you're all right.`, hint: `He'd want to know the number, and who to ask for. {him.first} is two feet away.`, does: [slips(26), new Keeps('home', 'rang'), new Passes()], ends: `You give him the number with your hand round the mouthpiece. In five minutes he rings back, and he's got a voice like a railway station. "They say your dinner's on the stove, {you.last}!" he says.\n\n"Wrong lift," you say, and hang up.` },
+        home: { say: `Ask him to ring your home, and say you're all right.`, hint: `He'd want to know the number, and who to ask for. {him.first} is two feet away.`, does: [slips(26), new Keeps('rang', 'home'), new Passes()], ends: `You give him the number with your hand round the mouthpiece. In five minutes he rings back, and he's got a voice like a railway station. "They say your dinner's on the stove, {you.last}!" he says.\n\n"Wrong lift," you say, and hang up.` },
       },
     },
     feet: {
@@ -488,7 +488,7 @@ export const BETWEEN = new Vigil('lift', {
     return take('match', 'own', 'hats', 'small', 'drink', 'none', 'talk', s.v.dice % 3 ? 'stay' : 'short', 'candles', 'hat', 'light', 'tuck', 'back', 'last', 'love', 'pull', 'sing', 'why', 'well', 'look', 'no');
   },
   leave: 'Somebody sensible does the rest of it: a true thing now and then, a kind word on the telephone, and nothing said about hats.',
-  tune: 'hush', gives: ['him', 'payer', 'truth', 'knows', 'since', 'open', 'found', 'put', 'as', 'name', 'trade', 'hatgone', 'calm', 'warm', 'pulled', 'kept', 'burnt', 'coat', 'tucked', 'booked', 'tested', 'sang', 'home', 'cake', 'lady', 'porter', 'bride', 'groom'],
+  tune: 'hush', gives: ['him', 'payer', 'truth', 'knows', 'since', 'open', 'found', 'put', 'as', 'name', 'trade', 'hatgone', 'calm', 'warm', 'pulled', 'kept', 'burnt', 'coat', 'tucked', 'booked', 'tested', 'sang', 'rang', 'cake', 'lady', 'porter', 'bride', 'groom'],
   memories: {
     v2_lift_cake: '{who} helped {you} with a cake for eighty, in the dark, in {yr}.',
     v2_lift_coat: '{who} asked for a coat for {you} in {yr}, out of a lift, and got a mink.',

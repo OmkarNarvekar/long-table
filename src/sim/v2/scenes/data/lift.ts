@@ -142,7 +142,7 @@ The lift's standing there with its gate open. There's an old woman going into it
     // ---------------------------------------------------------------- who read it
     eggs: {
       stamp: 'YOUR KITCHEN', art: 'table', mood: 'warm', size: 0.6, title: 'Where have you been?', with: ['home'], broken: 'sender', opens: [weds],
-      words: `"In a lift," you say, and {home.first} says "Of course you were," and that was some days ago. It was in all the papers. {home.He} cut it out.
+      words: `[rang:home? "It's still on the stove," says {home.first}. It had been there for thirteen hours, and you ate it, and that was some days ago.|"In a lift," you say, and {home.first} says "Of course you were," and that was some days ago.] It was in all the papers. {home.He} cut it out.
 
 Now there's an envelope behind the clock that smells of vanilla, and a sheet of paper on the table, by your plate, face up. {home.He} hasn't hidden it. {liftreport} it says.[knows:yes? | {home.first} knows very well where you were on the ninth.] And at the bottom, where there's a question with a box beside it, it says: "{liftput}"
 

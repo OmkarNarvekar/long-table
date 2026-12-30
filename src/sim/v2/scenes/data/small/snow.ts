@@ -47,7 +47,7 @@ export const SNOW = new Story('v2_s_snow', {
       stamp: 'A SLIP OF PAPER', art: 'paper', mood: 'light', size: 0.3, title: 'A book on the weather',
       words: [
         `They've opened a book at {bar} on what month the snow will stop the trams. It's {them}'s place, and there isn't a person in it who'd pass you the salt, but they'll take anybody's money on anything. [near:yes? It won't be long, one way or the other.|It's a long way off, and that's how they get people to put money on it.] The slip has come round by a boy, with a space for your name, and somebody has spelt it out for you underneath, in case.`,
-        `A boy has brought you a slip of paper from {bar}, on {bar.street}. That's one of {them}'s, and you don't drink there, and it's well known why. But they're taking bets on when the snow will stop the trams, and they've sent it to everybody that they don't like, so as not to lose money to a friend.`],
+        `A boy has brought you a slip of paper from {bar}. That's one of {them}'s, and you don't drink there, and it's well known why. But they're taking bets on when the snow will stop the trams, and they've sent it to everybody that they don't like, so as not to lose money to a friend.`],
       answers: {
         jan: { say: `January.`, cost: 'round', booked: 'the weather', hint: `Ten to one. You'd have to go in there to collect.`, does: [Snows('jan', [0])], ends: `The boy writes it down with his tongue out. He says that he's got February himself, but it's only a nickel.` },
         feb: { say: `February.`, cost: 'round', booked: 'the weather', hint: `Ten to one. You'd have to go in there to collect.`, does: [Snows('feb', [1])], ends: `"That's what the priest has got," says the boy. He isn't supposed to tell you.` },
