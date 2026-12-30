@@ -7,7 +7,7 @@ import { PersonPart } from '../../../directors/parts';
 import type { Stage } from '../../../cards/stage';
 
 
-import { boss, isAlive, me, P, yearOf, type World } from '../../kit';
+import { boss, me, yearOf, type World } from '../../kit';
 import { by, byName, Credit, Crosses, Did, Jots, Leans, local, Money, Shop, Shuts, sum } from '../results';
 import { first, honestOf, hooks, side } from '../state';
 import { isA } from '../../../data/shops';

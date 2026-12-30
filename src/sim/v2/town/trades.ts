@@ -12,7 +12,7 @@ import { hardness, kindOf } from '../craft';
 import { GONE_BADLY, GONE_WELL, RANKS, TRADE } from '../data/trades';
 import { rate, regardOf } from '../regard';
 import type { Need, TradeKey } from '../types';
-import { acts, boss, cap, cred, era, free, isAlive, known, leads, lim, loyalty, me, members, mine, nid, offers, orgOf, orgs, P, skill, teach, v2, type Ctx, type Z } from '../kit';
+import { acts, anew, boss, cap, cred, era, free, isAlive, known, leads, lim, loyalty, me, members, mine, nid, offers, orgOf, orgs, P, skill, teach, v2, type Ctx, type Z } from '../kit';
 import { jobMade } from '../heard';
 import { jotTown, near, outfitAt, say, town, usId, work } from './kit';
 import { push } from './questions';
@@ -93,7 +93,7 @@ function works(c: Ctx, n: Pick<Need, 'k' | 'o' | 'against' | 'war'>, ok: boolean
 /** One of the player's own, done or not. */
 export function hired(c: Ctx, job: Job, came: boolean, loud: boolean): string[] {
   const { w } = c, h = work(w).faces[job.id]?.hire; if (!h) return []; const t = town(w), who = P(w, h.for), o = outfitAt(w, h.o), out: string[] = [], line = kindOf(JOB[job.def]); t.needs = t.needs.filter((n) => n.id !== h.need);
-  out.push(came ? TRADE[h.k].done[0] : TRADE[h.k].bad[0]); const more = did(w, h.k, came ? (loud ? 9 : 17) : h.k === 'peace' ? -24 : -13); if (more) out.push(more);
+  out.push(anew(c, `v2:hired:${h.k}:${came ? 1 : 0}`, came ? TRADE[h.k].done : TRADE[h.k].bad)); const more = did(w, h.k, came ? (loud ? 9 : 17) : h.k === 'peace' ? -24 : -13); if (more) out.push(more);
   if (line !== 'quick') { rate(w, who, came ? (loud ? 8 : 15) : -12, line, 'paid for something to be done, and it was done, and that was the end of it.'); const e = P(w, outfitAt(w, h.against)?.boss); if (came && h.k === 'peace') rate(w, e, 11, line, 'sat in your room for five hours, and got home.'); }
   if (h.o !== undefined) { const m = works(c, { k: h.k, o: h.o, against: h.against, war: h.war }, came, mine(w)); if (m) out.push(m); } if (h.k === 'peace') story(c, { k: came ? 'peace' : 'spoiled', what: `the talks with ${o?.name ?? 'somebody'}`, hood: job.hood, saw: h.for });
   if (came) teach(c, 'trades', 'You\'re known for something', `People who need this done have begun to say your name. There are six trades that a crew can live by, and you don't need a street for any of them. You get better known for one by doing it, and you can lose it in a night. It's all on The Talk page, under Trades.`); return out;
