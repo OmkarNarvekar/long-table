@@ -81,6 +81,8 @@ export const SANTA = new Story('v2_s_santa', {
     mum: new PersonPart({ sex: 'f', age: [18, 90], optional: true, also: (p, { w }, so) => so.wish === 'inside' && P(w, Number(so.kid))?.mother === p.id }),
     bro: new PersonPart({ sex: 'm', age: [18, 25], life: false, optional: true, also: (p, { w }, so) => { const k = P(w, Number(so.kid)); return so.wish === 'friday' && !!k && wild(w, k)?.id === p.id; } }),
     pal: new PersonPart({ sex: 'm', age: [18, 27], life: false, optional: true, roles: ['dockworker', 'clerk', 'shopkeeper', 'idle', 'student', 'unionman'], also: (p, { w }, so) => so.wish === 'friday' && stranger(w, p) && P(w, Number(so.bro))?.houseId !== p.houseId && !p.spouse && notIn('bro')(p, { w } as Ctx, so) && apart(w, p, so, 'bro', 'kid', 'santa') }),
+    // nobody is told half of it: without the family there's nothing to wish for
+    whole: new ReasonPart({ yes: (_c: Ctx, so: Cast) => ({ inside: ['dad', 'mum'], drinks: ['dad'], ring: ['dad'], friday: ['bro', 'pal'] } as Record<string, string[]>)[String(so.wish)].every((k) => so[k] !== undefined) }),
   },
   later: {
     whose: new NotePart(({ w }, so) => (P(w, Number(so.dad))?.outfitId === mine(w)?.id ? 'ours' : 'theirs')),

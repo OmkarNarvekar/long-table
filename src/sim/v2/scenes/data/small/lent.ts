@@ -30,7 +30,8 @@ const nobodyOfMine = (w: World, p: Person) => free(w, p) && stranger(w, p) && !k
 const sits = (w: World, p: Person) => p.sex === 'm' && nobodyOfMine(w, p) && seatsOf(w).some((s) => s.kind === 'judge' && s.holder === p.id);
 const could = (w: World, p: Person, sex: 'm' | 'f', from: number, to: number) => p.sex === sex && nobodyOfMine(w, p) && single(w, p) && p.outfitId === null && age(w, p) >= from && age(w, p) < to;
 const strolls = (w: World, p: Person) => p.sex === 'm' && age(w, p) >= 66 && nobodyOfMine(w, p) && p.rank === 'none' && free(w, at(w, p.spouse));
-const small = (w: World, p: Person | undefined) => p?.children.map((k) => at(w, k)).find((k): k is Person => free(w, k) && age(w, k) >= 3 && age(w, k) < 13 && k.first !== p.first && k.first !== me(w).first);
+/** A child who could get up in the night at his house: his own, or else one of the family's. */
+const small = (w: World, p: Person | undefined) => p && [RING.children, RING.grandchildren, RING.siblings, RING.nephews].flatMap((ring) => ring(w, p)).find((k): k is Person => free(w, k) && age(w, k) >= 3 && age(w, k) < 13 && k.first !== p.first && k.first !== me(w).first);
 const palOf = (w: World, so: Cast) => at(w, Number(so.pal ?? -1));
 /** Who could have had the loan of it, the nearest first, and what each of them could have got into. */
 const NEAR = [RING.friends, RING.siblings, RING.siblingsMates, RING.cousins, RING.matesSiblings, RING.nephews, RING.mates];
@@ -56,6 +57,7 @@ addWords({
   le_why: (s) => WHY[String(s.x.boot)], le_sign: (s) => SIGN[String(s.x.boot)],
   /** How the lid came to be up. */
   le_lead: (s) => (LEAD[String(s.x.how ?? '')] ?? LEAD[''])(s.p('pal')!.first),
+  le_kin: (s) => { const p = s.p('pal'), k = s.p('child'); return (p && k && kinWord(s.w, p, k)) || 'youngest'; },
   le_age: (s) => { const p = s.p('child'); return p ? numberWord(age(s.w, p)) : 'six'; },
 });
 
@@ -91,6 +93,8 @@ export const LENT = new Story('v2_s_lent', {
     wife: new PersonPart({ optional: true, sex: 'f', age: [40, 99], also: (p, { w }, so) => so.boot === 'body' && at(w, Number(so.old ?? -1))?.spouse === p.id }),
     lady: new PersonPart({ optional: true, sex: 'f', age: [48, 76], also: (p, { w }, so) => { const o = at(w, Number(so.old ?? -1)); return so.boot === 'body' && !!o && nobodyOfMine(w, p) && single(w, p) && p.houseId !== o.houseId && !kinWord(w, o, p) && other(w, p, so); } }),
     child: new PersonPart({ optional: true, age: [3, 12], also: (p, { w }, so) => so.boot === 'goat' && small(w, palOf(w, so))?.id === p.id }),
+    // nobody is told half of it: without all of them there's nothing in the boot
+    whole: new ReasonPart({ yes: (_c: Ctx, so: Cast) => ({ judge: ['judge'], dress: ['bride', 'groom'], money: ['them', 'asker'], body: ['old', 'wife', 'lady'], goat: ['child'] } as Record<string, string[]>)[String(so.boot)].every((k) => so[k] !== undefined) }),
   },
   later: { haul: new SumPart(({ w }) => Math.max(askedOf(w, me(w), 700), era(w, 180 + 12 * Math.max(0, yearOf(w.day) - 1945)))), big: sum(260), small: sum(30) },
   doors: { boot: (s) => ({ judge: 'robe', dress: 'lace', money: 'sacks', body: 'chair', goat: 'sunday' } as Record<string, string>)[String(s.x.boot)] ?? 'gloves' },
@@ -215,7 +219,7 @@ export const LENT = new Story('v2_s_lent', {
     // -------------------------------------------------------------- he'd to fetch something for Sunday
     sunday: {
       stamp: 'THE BOOT', art: 'car', mood: 'light', size: 0.3, with: ['pal', 'child'], broken: 'gloves', title: 'Something for Sunday',
-      words: `{le_lead}\n\nThere's a goat in there. It has eaten the rug. {pal} drove out to a farm for it last night, to kill it for Sunday dinner. It was sick all the way home, and that's why he had to wash the car.\n\nThen {child}, his {child.son}, who's {le_age}, got up in the night and saw it. {child.He} has given it a name. {child.He} has called it {you.first}.\n\nSo now {pal} can't kill it, and he can't take it home either, and the farmer won't have it back. "There are fourteen people coming on Sunday," he says. "I've told them goat." He looks at the goat, and then he looks at you. "I can see what {child.he} means," he says.`,
+      words: `{le_lead}\n\nThere's a goat in there. It has eaten the rug. {pal} drove out to a farm for it last night, to kill it for Sunday dinner. It was sick all the way home, and that's why he had to wash the car.\n\nThen {child}, his {le_kin}, who's {le_age}, got up in the night and saw it. {child.He} has given it a name. {child.He} has called it {you.first}.\n\nSo now {pal} can't kill it, and he can't take it home either, and the farmer won't have it back. "There are fourteen people coming on Sunday," he says. "I've told them goat." He looks at the goat, and then he looks at you. "I can see what {child.he} means," he says.`,
       answers: {
         dinner: { say: `"It's Sunday dinner. Get it out of my car."`, hint: `Fourteen people would be fed. {child} would have to be told something.`, does: [new Slight('child', 'v2_lent_dinner', 10), new Bond('pal', 'v2_lent_settled', 4), ended('dinner')], ends: `{pal} does it himself, a long way from the house. On Sunday you're asked as well, because it was your car. It's very good. {child} has the potatoes, and doesn't look at anybody.` },
         yard: { say: `It can live in the yard, behind the club.`, cost: 'small', booked: 'hay', hint: `It'd have to be fed. It'd want to know what everybody was doing in there.`, does: [new Bond('child', 'v2_lent_goat', 16), new Bond('pal', 'v2_lent_settled', 6), new Then('raid', [30, 80])], ends: `{child} comes on Saturdays, to see that you're both well.` },

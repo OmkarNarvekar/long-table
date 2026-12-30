@@ -95,9 +95,11 @@ export const TAILOR = new Story('v2_s_tailor', {
     baby: new Close(BABY, { to: 'buyer', age: [0, 1], never: [], optional: true, anywhere: true }),
     stood: new NotePart((c) => c.rng.pick(Object.keys(STOOD))), order: new NotePart((c) => c.rng.int(0, 5)), door: new NotePart((c) => (c.rng.chance(0.5) ? 'pins' : 'loss')),
     does: new NotePart((c, so: Cast) => (christian(c.w.people[Number(so.buyer)]) ? 'a christening' : 'a new baby\'s party')),
+    // nobody is told half of it: without the other one there's no story
+    whole: new ReasonPart({ yes: (_c: Ctx, so: Cast) => so.whose === 'you' || so.whom !== undefined }),
   },
   later: { price: sum(55) },
-  doors: { saturday: (s) => (s.x.whose === 'you' ? 'window' : s.x.whose === 'other' ? (isAlive(s.p('whom')) ? '' : 'pew') : 'box'), fitting: (s) => `mirrors_${String(s.x.whose)}` },
+  doors: { saturday: (s) => (s.x.whose === 'you' ? 'window' : s.x.whose === 'other' ? (s.p('whom') && !isAlive(s.p('whom')) ? 'pew' : '') : 'box'), fitting: (s) => `mirrors_${String(s.x.whose)}` },
   deeds: { does: (s) => { if (s.x.whose === 'other') killsHim(s); } },
   chapters: {
     pins: {
@@ -190,7 +192,7 @@ export const TAILOR = new Story('v2_s_tailor', {
       },
     },
     box: {
-      stamp: 'SATURDAY', art: 'church', mood: 'light', size: 0.4, with: ['buyer'], broken: 'nobody', title: 'Mind the step',
+      stamp: 'SATURDAY', art: 'church', mood: 'light', size: 0.4, with: ['buyer', 'whom'], broken: 'nobody', title: 'Mind the step',
       opens: [gone],
       words: [
         ['knew:yes', `You've got the left, at the front, with the drainpipe. {buyer.name}'s in the notices this morning: suddenly, at home, no visitors. The lid was open for ten minutes and everybody said how peaceful {buyer.he} looked, for a pillow with a hat on it, with the light behind.\n\nThe trouble is that whoever filled it was thinking of somebody larger. It's sand, and it moves. On every step it runs down to your end with a noise like the sea. {whom.name} has come, in the second row, to be certain, and is listening to it.`],
