@@ -72,8 +72,8 @@ export const HOOKS: Record<string, Hook> = {
   car: { is: (w, p) => years(w, p) < 42, stirs: 5, tell: `{facing.He} has put the keys of a new car beside {facing.his} plate, where the spoon goes, and {facing.he} keeps moving them so that they'll catch the light.`, speaks: `You can see it from here, if you lean.`,
     say: `"There are some boys sitting on your car."`, hint: `It'll be under a lamp, where people can look at it.`,
     goes: `{one.first} goes through the passage with {one.his} mouth full. There aren't any boys. There's a cat on the roof, and some marks. {one.He} drives it round to a better street, and then, since {one.he}'s in it, {one.he} goes on driving.`, stays: `"I walked," says {one.first}.`, alibi: `"Seeing to {gone.his} car."` },
-  health: { is: () => true, stirs: 4, tell: `{facing.He} has three little bottles in a row beside {facing.his} fork, and {facing.he} takes something out of each of them between mouthfuls.`, speaks: `Feel that. Is that fast?`,
-    say: `"Are you all right? You've gone a bad colour."`, hint: `There are people who've waited years for somebody to say that.`,
+  health: { is: () => true, stirs: 10, tell: `{facing.He} has three little bottles in a row beside {facing.his} fork, and {facing.he} takes something out of each of them between mouthfuls.`, speaks: `Feel that. Is that fast?`,
+    say: `"Are you all right? You've gone a bad colour."`, hint: `Some go straight to bed. Their own side would want to know who said it.`,
     goes: `"Have I?" says {one.first}. {one.He} puts two fingers on {one.his} own wrist, and looks at the clock. Then {one.he} asks for {one.his} coat in a very small voice, and goes home to bed, and sends for the doctor.`, stays: `"It's the lamp," says {one.first}.`, alibi: `"Home to bed. {gone.He} had a bad colour."` },
 };
 /** Each of the four has one that's his own, and nobody has another's. */
@@ -103,7 +103,7 @@ const Act = [tick] as const;
 const goes = (k: string) => (s: Stage) => { s.x.spot = k; };
 const oldOn = (s: Play) => sits(s, 'olda') && s.x.waits === 'yes' && s.x.slip !== 'yes';
 const newOn = (s: Play) => sits(s, 'newa') && s.x.loaf === 'guns' && s.x.cup !== 'yes';
-const gone = (s: Play, id: number, how: string) => { const k = keyOf(s, id)!; s.leaves(id); s.x.gone = id; s.x.how = how; s.x[`how${k}`] = how; s.x.out ??= id; looks(s); if (how === 'late') { s.add('olds', 12); s.add('news', 12); } if (how === 'bet') { s.x.runs = id; s.x.runat = s.at; } };
+const gone = (s: Play, id: number, how: string) => { const k = keyOf(s, id)!; s.leaves(id); s.x.gone = id; s.x.how = how; s.x[`how${k}`] = how; s.x.out ??= id; looks(s); if (how === 'late') { s.add('olds', 12); s.add('news', 12); } if (how === 'health') s.add(old(k) ? 'olds' : 'news', 12); if (how === 'bet') { s.x.runs = id; s.x.runat = s.at; } };
 
 /** The four things that could be said tonight, in this person's ear. Each of them can only be said once: the table has heard it. */
 function whispers(s: Play): Record<string, VigilAnswer> {
@@ -119,8 +119,8 @@ function whispers(s: Play): Record<string, VigilAnswer> {
   const mate = k === 'oldb' ? 'newb' : 'oldb', both = !hard && sits(s, mate);
   if (!s.seen(`face:truth${k}`)) out[`truth${k}`] = hard
     ? { say: `Tell {one.him} what's coming in with the fish.`, hint: `You'd find out what {one.he} knew.`, of: id, does: [new Moves(side, 15), new Moves(old(k) ? 'news' : 'olds', 6), (q) => play(q).note(`{one.name} is in it. {one.He} said so.`, id), ...Act], ends: `{one.first} goes on chewing. "I know," {one.he} says. "Sit back a bit."` }
-    : { say: `Tell {one.him} what's coming in with the fish.`, hint: both ? `{one.He} wouldn't go without ${k === 'oldb' ? '{newb.first}' : '{oldb.first}'}.` : `It's an odd thing to be told over a plate.`, of: id, why: 'How far your word goes with {one}: your presence, and what {one.he} thinks of you.', goes: [
-      { odds: (q) => Math.min(0.9, by('presence', 0.4)(q) + feel(q.w, id, q.you.id).trust * 0.004), does: [(q) => { const t = play(q); if (both) gone(t, t.n(mate), 'truth'); gone(t, id, 'truth'); t.x.told = 'yes'; rises(t, k, 9); remember(t.w, id, t.you.id, { kind: 'debt', act: 'v2_supper_told', w: 34 }); }, ...Act],
+    : { say: `Tell {one.him} what's coming in with the fish.`, hint: both ? `{one.He} wouldn't go without ${k === 'oldb' ? '{newb.first}' : '{oldb.first}'}. {one.He} might say afterwards who told {one.him}.` : `It's an odd thing to be told over a plate. {one.He} might pass it on.`, of: id, why: 'How far your word goes with {one}: your presence, and what {one.he} thinks of you.', goes: [
+      { odds: (q) => Math.min(0.9, by('presence', 0.4)(q) + feel(q.w, id, q.you.id).trust * 0.004), does: [(q) => { const t = play(q); if (both) gone(t, t.n(mate), 'truth'); gone(t, id, 'truth'); t.x.told = 'yes'; t.x.teller = id; t.x.toldat = t.at; t.x.lead = t.n(old(k) ? 'olda' : 'newa'); rises(t, k, 9); remember(t.w, id, t.you.id, { kind: 'debt', act: 'v2_supper_told', w: 34 }); }, ...Act],
         ends: both ? `{one.first} puts {one.his} spoon down very carefully. Then {one.he} laughs out loud, and gets hold of ${k === 'oldb' ? '{newb.first}' : '{oldb.first}'} by the arm. "Come out and look at the moon," {one.he} says. They go through the passage arm in arm, and neither of them stops for a hat.` : `{one.first} puts {one.his} spoon down very carefully. "I'll just see what that dog wants," {one.he} says to the table. Nobody else has heard a dog.` },
       { does: [new Moves(side, 10), new Moves(old(k) ? 'news' : 'olds', 6), ...Act], ends: `"At a supper?" says {one.first}, in {one.his} ordinary voice. Two people look round. "Who'd do that at a supper?"` },
     ] };
@@ -179,7 +179,7 @@ export const SUPPER_NIGHT = new Vigil('supper', {
     whereold: new NotePart(({ w }, so) => place(w, Number(so.graveold))), whereyoung: new NotePart(({ w }, so) => place(w, Number(so.graveyoung))),
     stake: new SumPart(({ w }) => era(w, 20)),
   },
-  later: { facing: new Later(), gone: new Later(), runs: new Later(), phoned: new Later(), caller: new Later(), pulled: new Later(), deadold: new Later(), deadnew: new Later(), out: new Later() },
+  later: { teller: new Later(), lead: new Later(), facing: new Later(), gone: new Later(), runs: new Later(), phoned: new Later(), caller: new Later(), pulled: new Later(), deadold: new Later(), deadnew: new Later(), out: new Later() },
   title: `The supper`, where: `{place}, in {place.hood}: {now}`,
   clock: (s) => ['Wine', 'Antipasto', 'Soup', 'Pasta', 'The fish', s.x.sent === 'yes' || s.x.from ? 'The fish again' : 'Salad', 'Coffee'], clockTip: 'The courses. There\'s time for about two things in each of them, and looking at somebody costs nothing.',
   gauges: {
@@ -203,7 +203,7 @@ export const SUPPER_NIGHT = new Vigil('supper', {
     if (s.x.list === 'yes') s.note('You\'d swear that nobody has told {oldb} and {newb}. Those two have come for their supper.');
     if (s.x.slipknown === 'yes') s.note('There\'s a rug in the back of {young}\'s car, and a pair of old slippers. They aren\'t {young.his} size.', s.n('young'));
     if (s.x.from) { s.v.at = 4; s.x.sent = 'yes'; if (s.x.from === 'kerb') s.gets('slipper'); s.to(s.x.from === 'kerb' ? 'kerb' : 'raw'); }
-    else s.note('{olda} is waiting for the fish, and so is {newa}. Neither of them knows about the other.');
+    else if (sits(s, 'olda') && sits(s, 'newa')) s.note('{olda} is waiting for the fish, and so is {newa}. Neither of them knows about the other.');
   },
   first: 'start', hub: (s) => String(s.x.spot ?? 'table'),
   beats: {
@@ -212,21 +212,21 @@ export const SUPPER_NIGHT = new Vigil('supper', {
       says: { who: 'eldest', t: `Nobody talks business until the coffee.` }, who: 'eldest', mood: 'respect',
       answers: {
         napkin: { say: `Put your napkin on your knee.`, hint: `You've sat down. That's a promise, in some houses.`, does: Act },
-        count: { say: `Count.`, hint: `The chairs, the glasses, the bread.`, does: [(q) => play(q).note('There\'s bread for everybody, and there\'s one round loaf at {newa}\'s elbow that came in a box of its own. Nobody has cut it.', q.n('newa')), new Moves('news', 3), ...Act], ends: `Seven chairs, and seven glasses, and seven small loaves. That makes eight loaves.` },
+        count: { say: `Look at the jackets.`, hint: `It's warm, with the oven going. People take things off to eat.`, does: [(q) => play(q).note('There\'s bread for everybody, and there\'s one round loaf at {newa}\'s elbow that came in a box of its own. Nobody has cut it.', q.n('newa')), new Moves('news', 3), ...Act], ends: `[inoldb:yes? {oldb.first} is in shirtsleeves.|The oven is making the wall sweat.][innewb:yes?  {newb.first} has hung {newb.his} jacket on the chair.|] Everybody else is buttoned up to eat soup. On the cloth in front of {newa.first} there's a round loaf that came in a box of its own.` },
         grace: { say: `"Would somebody say something over it first?"`, hint: `They'd all have to look at their plates at once.`, does: [new Moves('olds', -8), new Moves('news', -8), ...Act], ends: `{oldb.first} says it, and goes on for some time, and thanks everybody by name, with the dead ones as well. Five people have a good look at each other from under their eyebrows.` },
       },
     },
     raw: {
-      words: `You've had the antipasto and the soup and two helpings of the macaroni, and you were thinking how well it had all gone. Then the kitchen door opens, and {waiter.first} comes out with the fish, and you happen to be looking at the table instead.\n\n{oldb.first} and {newb.first} are looking at the fish. Nobody else is. {olda.first} is looking at {eldest.first}'s chin. {newa.first} has put a hand flat on a round loaf that nobody has cut all night. And {waiter.first} has a twelve-pound bass on one arm, because the other hand's under the cloth.\n\nIt goes on for about as long as a sneeze.`,
+      words: `You've had the antipasto and the soup and two helpings of the macaroni, and you were thinking how well it had all gone. Then the kitchen door opens, and {waiter.first} comes out with the fish, and you happen to be looking at the table instead.\n\n[inoldb:yes? {oldb.first} is looking at the fish.|][innewb:yes?  So is {newb.first}.|] [inolda:yes? {olda.first} is looking at {eldest.first}'s chin.|] [innewa:yes? {newa.first} has put a hand flat on a round loaf that nobody has cut all night.|] And {waiter.first} has a twelve-pound bass on one arm, because the other hand's under the cloth.\n\nIt goes on for about as long as a sneeze.`,
       says: { who: 'eldest', t: `That's raw. Take it back.` }, who: 'eldest', mood: 'hard',
       answers: {
         look: { say: `Look at {eldest}.`, hint: `{eldest.He} hasn't so much as put a fork in it.`, does: [(q) => play(q).note('{eldest} sent the fish back without tasting it.', q.n('eldest')), new To('table')], ends: `{eldest.first}'s looking at you already. "Twenty minutes," {eldest.he} says. "For one that size." Then {eldest.he} asks somebody for the salt.` },
-        hands: { say: `Look at everybody's hands.`, hint: `They're all coming back onto the table, one at a time.`, does: [(q) => play(q).note('{olda} is waiting for the fish, and so is {newa}. So is the waiter.'), new To('table')], ends: `{newa.first} takes {newa.his} off the loaf, and wipes it. {olda.first}'s had a napkin in it. {oldb.first} is holding both of {oldb.his} out, about so far apart, to show {newb.first} the size of a fish that got away.` },
+        hands: { say: `Look at everybody's hands.`, hint: `They're all coming back onto the table, one at a time.`, does: [(q) => play(q).note('{olda} is waiting for the fish, and so is {newa}. So is the waiter.'), new To('table')], ends: `[innewa:yes? {newa.first} takes {newa.his} off the loaf, and wipes it.|][inolda:yes?  {olda.first}'s had a napkin in it.|][inoldb:yes?  {oldb.first} is holding both of {oldb.his} out, about so far apart, to show the size of a fish that got away.|] {waiter.first}'s are under the cloth and the bass.` },
         drink: { say: `Drink your wine.`, hint: `Nobody has seen you see it.`, does: [new Moves('olds', -8), new Moves('news', -8), new To('table')], ends: `You drink it. It's not bad. You find that you've counted the steps to the kitchen, and the steps to the street, and that they come to the same.` },
       },
     },
     kerb: {
-      words: `You've been sitting in {young.first}'s car since the soup, with the engine running. You put a hand behind you for the rug, and there's a pair of slippers in it. They're old ones, with the backs trodden down, and they aren't {young.first}'s size. They've been fetched from somebody's house.\n\nThrough the window you can see the whole table, and {waiter.first} coming out of the kitchen with a fish on one arm. The other hand's under the cloth. {newa.first} has {newa.his} hand on a loaf. At the head, {eldest.name} looks at the fish, and says something, and it goes back in. There's an empty chair at the foot.`,
+      words: `You've been sitting in {young.first}'s car since the soup, with the engine running. You put a hand behind you for the rug, and there's a pair of slippers in it. They're old ones, with the backs trodden down, and they aren't {young.first}'s size. They've been fetched from somebody's house.\n\nThrough the window you can see the whole table, and {waiter.first} coming out of the kitchen with a fish on one arm. The other hand's under the cloth. [innewa:yes? {newa.first} has {newa.his} hand on a loaf.|] At the head, {eldest.name} looks at the fish, and says something, and it goes back in. There's an empty chair at the foot.`,
       who: undefined,
       answers: {
         in: { say: `Take one of the slippers, and go in.`, hint: `That chair was for you. They've laid a place.`, does: [new Moves('news', 10), new To('table')], ends: `"You're late," says {eldest.first}, very pleased. {young.first} looks at you, and at the street, where there's nobody in {young.his} car.` },
@@ -258,7 +258,7 @@ export const SUPPER_NIGHT = new Vigil('supper', {
           `{young.first} has cooled {eldest.first}'s soup for {eldest.him} before {young.he} blew on {young.his} own. Then {young.he} looks round, to see if anybody noticed.`,
           `{waiter.first} is behind {eldest.first}'s chair again. {eldest.first} would like some more salt. It's next to {eldest.his} plate.`]),
         ...lines((s) => s.at === 2, [
-          `There's no noise in {place} but spoons. {olda.first} looks round for {waiter.first}, and looks round again.`,
+          `There's no noise in {place} but spoons. [inolda:yes? {olda.first}|{eldest.first}] looks round for {waiter.first}, and looks round again.`,
           `{young.first} has cooled {eldest.first}'s soup for {eldest.him} before {young.he} blew on {young.his} own. Then {young.he} looks round, to see if anybody noticed.`]),
         ...lines((s) => s.at === 3 && s.x.inoldb === 'yes', [
           `The macaroni. {oldb.first} has a second helping, and sends a message to the kitchen about it. {young.first} is moving {young.his} from one side of the plate to the other.`,
@@ -322,7 +322,7 @@ export const SUPPER_NIGHT = new Vigil('supper', {
       says: { who: 'young', t: [[(s) => s.x.cup !== 'yes' && s.x.drives === 'yes', `You said that you'd be outside.`], [(s) => s.x.cup !== 'yes' && s.x.drives !== 'yes', `You're not eating.`], [(s) => s.x.cup === 'yes', `Is it good coffee, here?`]] }, who: 'young', mood: (s) => (s.x.cup === 'yes' ? 'grief' : 'wary'),
       answers: {
         three: { say: `"What was that about the coffee?"`, once: true, hint: `"We won't be stopping for the coffee." You've been thinking about it ever since.`, does: [(q) => play(q).note('The young ones know that {eldest} ordered three coffees. It\'s why they brought the loaf.', q.n('young')), ...Act], ends: `"I know somebody on the market," says {young.first}. {young.He} holds a finger up for each of them, down by the edge of the table, where only you can see. "Seven soups. Three coffees. What would you have done? I went out and bought a loaf of bread."` },
-        up: { say: `"Come and show me this car of yours."`, once: true, hint: `It's {young.his} loaf. If {young.he} wasn't there to break it, who would?`, does: [(q) => { play(q).x.saidnew = 'yes'; play(q).note('"If I get up, {newa} does it for me." {young} said that.', q.n('young')); }, ...Act], ends: `"If I get up," says {young.first}, "{newa.first} does it for me."` },
+        up: { say: `"Come and show me this car of yours."`, once: true, hint: `It's {young.his} loaf. If {young.he} wasn't there to break it, who would?`, does: [(q) => { play(q).x.saidnew = 'yes'; play(q).note('"{newa} would do it without me." {young} said that.', q.n('young')); }, ...Act], ends: `"And leave {newa.first} alone with my bread?" says {young.first}. "{newa.He} wouldn't wait to be asked."` },
         rug: { say: `"Whose slippers are those, in your car?"`, once: true, if: (s) => s.x.slipknown === 'yes', hint: `{young.He} never said a word to you about those.`, does: [(q) => play(q).note('{young} has told the others that nobody\'s to touch {eldest}. {eldest.He} was going to be driven off somewhere, in the warm. {eldest.He} ought to see one of those slippers.', q.n('eldest')), ...Act], ends: `{young.first} goes red to the ears. "{eldest.He}'s got bad feet," {young.he} says. "I've told them, nobody lays a hand on {eldest.him}. {eldest.He} gets into the car. There's a house with a garden, and {eldest.he} can sit in it and hate me. Why do you think I wanted somebody who drives slowly?"` },
         cup: { say: `Put the cup down in front of {young.him}.`, needs: 'cup', hint: `It's still warm. {young.He} can count.`, does: [new Keeps('cup', 'yes'), new Keeps('loafat', 'young'), new Moves('news', -24), (q) => { play(q).uses('cup'); play(q).note('{young} has seen the cup. {young.He} has got the loaf now, and {young.he} isn\'t giving it back.', q.n('young')); }, ...Act], ends: `"What's this?" says {young.first}.\n\n"It's yours. There's four of them in the oven. {eldest.He} went back by {eldest.self} and ordered them, when {olda.first} had gone home."\n\n{young.first} puts {young.his} hand round it. You can see {young.him} doing the sum: three, and four. Then {young.he} reaches across, and takes the loaf away from {newa.first}'s elbow as you'd take a knife away from a baby.` },
         leave: { say: `"Mind your sleeve."`, does: [new To('table')] },
@@ -369,8 +369,8 @@ export const SUPPER_NIGHT = new Vigil('supper', {
     street: {
       words: `{young.first}'s car is at the kerb with its engine running[drives:yes? , and nobody at the wheel. You said that it would be you|, and a boy at the wheel who's paid not to look round]. The blind's down on the restaurant window, all but a hand's breadth at the bottom. There's nobody else in the street. That's odd, at this hour. Somebody has told them.`,
       answers: {
-        seat: { say: `Look in the back of the car.`, once: true,  hint: `It seats five, {young.he} said, and there were only four of them.`, spot: 'car', does: [new Keeps('slipknown', 'yes'), (q) => { play(q).gets('slipper'); play(q).note('There\'s a rug in the back of {young}\'s car, and a pair of old slippers. They aren\'t {young.his} size. They\'ve been fetched from somebody\'s house.', q.n('young')); }, ...Act], ends: `There's a rug, folded, and a hot-water bottle, and a pair of carpet slippers with the backs trodden down. You put one of them in your pocket. You couldn't have said why.` },
-        blind: { say: `Bend down, and look under the blind.`, once: true, hint: `From out here you'd see the table from below.`, spot: 'window', does: [(q) => play(q).note('From the street you can see under the cloth. {olda} and {newa} have both got their hands in their laps. {oldb} and {newb} haven\'t.'), ...Act], ends: `You can see fourteen shoes, and a cat, and everybody's hands. The two pairs that are up on top of the cloth, waving about, belong to {oldb.first} and {newb.first}.` },
+        seat: { say: `Look in the back of the car.`, once: true,  hint: `It seats five, {young.he} said, and with a driver there were only four.`, spot: 'car', does: [new Keeps('slipknown', 'yes'), (q) => { play(q).gets('slipper'); play(q).note('There\'s a rug in the back of {young}\'s car, and a pair of old slippers. They aren\'t {young.his} size. They\'ve been fetched from somebody\'s house.', q.n('young')); }, ...Act], ends: `There's a rug, folded, and a hot-water bottle, and a pair of carpet slippers with the backs trodden down. You put one of them in your pocket. You couldn't have said why.` },
+        blind: { say: `Bend down, and look under the blind.`, once: true, hint: `From out here you'd see the table from below.`, spot: 'window', does: [(q) => play(q).note('From the street you can see under the cloth. [inolda:yes? {olda} has both hands in {olda.his} lap.|][innewa:yes?  {newa} has both hands in {newa.his} lap.|]'), ...Act], ends: `You can see a great many shoes, and a cat, and everybody's hands. [inolda:yes? {olda.first}'s are under the cloth.|][innewa:yes?  {newa.first}'s are under the cloth.|][inoldb:yes?  {oldb.first}'s are up on top of it, waving about.|]` },
         home: { say: `Go home.`, hint: `It's a quarter of an hour, on foot.`, hard: true, sure: 'Leave them to it?', does: [(q) => { const t = play(q); if (oldOn(t) || newOn(t)) settles(t, oldOn(t), newOn(t)); }, new Ends('street')] },
         back: { say: `Go back in.`, does: [goes('table'), new To('table')] },
       },
@@ -427,6 +427,18 @@ export const SUPPER_NIGHT = new Vigil('supper', {
         return out;
       },
     },
+    word: {
+      at: [1, 5], if: (s) => s.x.teller !== undefined && s.x.read === undefined && play(s).at > s.n('toldat') && s.x.ev !== play(s).at && sits(s, old(keyOf(play(s), s.n('teller'))!) ? 'olda' : 'newa'),
+      words: `A boy puts his head in at the street door with a page torn off something. "For {lead.first}," he says, to everybody. "From {teller.first}."\n\nIt has to come past you to get there.`,
+      who: (s) => s.n(old(keyOf(s, s.n('teller'))!) ? 'olda' : 'newa'), mood: 'wary',
+      answers: {
+        take: { say: `"That'll be the bill. Give it here."`, hint: `{lead.He}'d have to let you.`, why: 'Your cunning.', goes: [
+          { odds: by('cunning', 0.5), does: [new Keeps('read', 'no'), new Keeps('ev', (s) => s.at), ...Act], ends: `It's in your pocket before {lead.he} has got {lead.his} glasses out. It says who told {teller.first} about the fish. You've seen better spelling.` },
+          { does: [(q) => { const t = play(q), o = old(keyOf(t, t.n('teller'))!); t.x.read = 'yes'; t.add(o ? 'olds' : 'news', 22); t.add(o ? 'news' : 'olds', 8); remember(t.w, t.n(o ? 'olda' : 'newa'), t.you.id, { kind: 'slight', act: 'v2_supper_passed', w: 14 }); t.note('{lead} has read that you told {teller} about the fish.', t.n('lead')); }, ...Act], ends: `{lead.first}'s hand is there first. {lead.He} reads it, and reads it again, and folds it small, and looks down the table at you without stopping.` },
+        ] },
+        pass: { say: `Pass it along.`, hint: `It isn't addressed to you.`, does: [(q) => { const t = play(q), o = old(keyOf(t, t.n('teller'))!); t.x.read = 'yes'; t.add(o ? 'olds' : 'news', 18); t.add(o ? 'news' : 'olds', 6); remember(t.w, t.n(o ? 'olda' : 'newa'), t.you.id, { kind: 'slight', act: 'v2_supper_passed', w: 14 }); t.note('{lead} has read that you told {teller} about the fish.', t.n('lead')); }, new Keeps('ev', (s) => s.at), ...Act], ends: `{lead.first} reads it, folds it small, and looks down the table at you without stopping.` },
+      },
+    },
     back: {
       at: [2, 4], now: true, if: (s) => s.x.runs !== undefined && s.x.again === undefined && play(s).at >= s.n('runat') + 2,
       words: `The street door bangs, and it's {runs.first}, wet to the knees, with {runs.his} collar undone. {runs.He} puts a stone down on the cloth in front of you. It's a river stone. It's still wet as well.\n\nEverybody claps. {runs.He} looks at the clock, and at {runs.his} empty chair, and holds out {runs.his} hand for {stake}.`,
@@ -441,7 +453,7 @@ export const SUPPER_NIGHT = new Vigil('supper', {
       who: 'caller', mood: 'calm', noise: 'phone',
       answers: {
         home: { say: `"Leave it out. {young.He}'ll be home."`, hint: `You'd have said so.`, does: [new Keeps('plate', 'home'), new Keeps('ev', (s) => s.at), new Moves('news', 3), ...Act], ends: `"Tell {young.him} it's the veal," says {caller.first}.` },
-        late: { say: `"I'd put it away."`, hint: `It's only a plate.`, does: [new Keeps('plate', 'late'), new Keeps('ev', (s) => s.at), new Moves('news', 3), ...Act], ends: `There's nothing on the line for a time but the wireless. "Is it that sort of supper?" says {caller.first}.` },
+        late: { say: `"I'd put it away."`, hint: `{caller.He}'d know what you meant.`, does: [new Keeps('plate', 'late'), new Keeps('ev', (s) => s.at), new Moves('news', 3), ...Act], ends: `There's nothing on the line for a time but the wireless. "Is it that sort of supper?" says {caller.first}.` },
         fetch: { say: `"I'll get {young.him}."`, hint: `{young.He}'d have to say it.`, does: [new Keeps('plate', 'fetch'), new Keeps('ev', (s) => s.at), new Moves('news', -14), ...Act], ends: `{young.first} is out there for some time. "Leave it out," you hear {young.him} say, and then something that you don't hear. When {young.he} comes back in {young.he} fills {eldest.first}'s glass first.` },
       },
     },
@@ -477,8 +489,8 @@ export const SUPPER_NIGHT = new Vigil('supper', {
       words: [[(s) => play(s).g('olds') >= 100, `{olda.first} has stopped counting. A napkin goes down on the table, a good way before the fish, and a chair goes back.`], [(s) => play(s).g('olds') < 100, `{newa.first} has stopped counting. You hear bread being broken. It's a sound that you've known all your life, and it's the wrong time for it.`]],
       answers: {
         lamp: { say: `Put the lamp out.`, hint: `It's as near as your hand.`, noise: 'glass', does: [new Keeps('last', 'lamp'), (q) => early(play(q))] },
-        up: { say: `Stand up, in the way.`, hint: `They'd have to do it through you.`, why: 'Your nerve.', goes: [
-          { odds: by('nerve', 0.28), does: [new Ends('aloud')] }, { does: [new Health('you', -26), (q) => early(play(q))] },
+        up: { say: `Stand up, in the way.`, hint: `They'd have to do it through you, and some of it would.`, why: 'Your nerve.', goes: [
+          { odds: by('nerve', 0.28), does: [new Health('you', -10), new Ends('aloud')] }, { does: [new Health('you', -26), (q) => early(play(q))] },
         ] },
         down: { say: `Get down.`, hint: `There's a lot of table.`, does: [(q) => early(play(q))] },
       },
@@ -487,11 +499,11 @@ export const SUPPER_NIGHT = new Vigil('supper', {
   done: (s) => (s.x.raid !== undefined && s.n('all') >= s.n('raid') ? 'raid' : undefined),
   ends: {
     coffees: { word: 'Seven coffees', good: true, does: [thanks, new Owes('eldest', 'v2_supper_cups', 30), new Owes('young', 'v2_supper_cups', 30)], home: 'Finish your coffee',
-      words: `Nobody touches the fish. {eldest.first} is looking at {young.first}, and {young.first} is looking at a cup.\n\n"You could have asked me for it," says {eldest.first}.\n\n"I did ask you. Twice."\n\n"Ask me again," says {eldest.first}, and before {young.he} can, {eldest.he} calls out to the kitchen. "Bring the others." {cook.first} comes in with all of them on one tray, and they're hot, and there are seven. Then {eldest.first} cuts up the fish with a spoon and gives {young.first} the cheek of it, which is the best part.\n\nThree people at that table never knew that there was anything the matter. [inoldb:yes? {oldb.first} asked for the recipe.|One of them is still running.]` },
+      words: `Nobody touches the fish. {eldest.first} is looking at {young.first}, and {young.first} is looking at a cup.\n\n"You could have asked me for it," says {eldest.first}.\n\n"I did ask you. Twice."\n\n"Ask me again," says {eldest.first}, and before {young.he} can, {eldest.he} calls out to the kitchen. "Bring the others." {cook.first} comes in with all of them on one tray, and they're hot, and there are seven. Then {eldest.first} cuts up the fish with a spoon and gives {young.first} the cheek of it, which is the best part.\n\nSome of the people at that table never knew that there was anything the matter. [inoldb:yes? {oldb.first} asked for the recipe.|]` },
     fish: { word: 'Fish', good: true, does: [thanks], home: 'Go home',
       words: `{eldest.first} waits. {young.first} waits. There's nobody left who'd begin, and each of these two has only now noticed that the other one isn't going to. After a while {young.first} picks up the spoon, and gives {eldest.first} a piece off the back, with no bones in it.\n\nIt's very good fish. They eat all of it. They talk about the price of ice. Nothing has been settled, and everybody goes home, and in the morning there'll be people at both their doors who want to know why.` },
     bread: { word: 'Bread', good: true, does: [thanks], home: 'Have a slice',
-      words: `[loaf:bread? {newa.first}, or {young.first}, or both of them at once: anyhow, somebody takes hold of that loaf and breaks it open across the table, with a face like the end of the world.\n\nIt's bread.\n\nEverybody looks at it.|{olda.first} puts a napkin down on the table. Nothing happens. {olda.first} picks it up, and puts it down again, harder. They all look at the kitchen door, and nobody comes out of it.]\n\n"I'll have a piece of that," says {eldest.first}, after a time, "if it's going."\n\nThey pass it down. There's nothing else that they can do with it. Then they start to look round the table, one after another, and work out who has been getting up and down all night, and they get to you.` },
+      words: `[loaf:bread? {newa.first}, or {young.first}, or both of them at once: anyhow, somebody takes hold of that loaf and breaks it open across the table, with a face like the end of the world.\n\nIt's bread.\n\nEverybody looks at it.|{eldest.first} puts a napkin down on the table. The old ones all look at the kitchen door, and nobody comes out of it.]\n\n"I'll have a piece of that," says {eldest.first}, after a time, "if it's going."\n\nThey pass it down. There's nothing else that they can do with it. Then they start to look round the table, one after another, and work out who has been getting up and down all night, and they get to you.` },
     old: { word: 'Three coffees', does: [thanks], home: 'Walk home',
       words: `{olda.first} doesn't wait for {eldest.first}. A napkin goes down on the cloth. It's all from the one side of the table. It's all done before the fish has stopped steaming.\n\n[cup:yes? {young.first} had both hands round that cup. {young.He} never even looked at the bread.|{eldest.first} is on {eldest.his} feet. Nobody has ever seen {eldest.him} move like that. {eldest.He} has got hold of {young.first}'s sleeve, and {eldest.he} doesn't seem to know what to do with it.]\n\nAfterwards {cook.first} comes in with the tray, because nobody has told {cook.him} not to. There are three cups on it. {olda.first} drinks one of them. {eldest.first} tells {cook.him} to take the others back.` },
     new: { word: 'No coffee', does: [thanks], home: 'Walk home',
@@ -503,7 +515,7 @@ export const SUPPER_NIGHT = new Vigil('supper', {
     early: { word: 'Too soon', does: [thanks], home: 'Walk home',
       words: `Nobody was ready. Half of them had their mouths full. It goes off all over the room, at the wrong time and in the wrong order, and most of it goes into the wall, and into a picture of a lake.\n\nWhen you look up, there's soup on the ceiling. {cook.first} is standing in the kitchen door, holding a very large fish, and it's perfectly done.` },
     aloud: { word: 'Said', good: true, does: [thanks], home: 'Pick up your hat',
-      words: `So there it all is, on the cloth, where everybody can look at it. Nobody would mind so much, if they hadn't both had the same idea.\n\nThey get up. They do it one at a time, an old one and then a young one, and each of them waits for the last one's door to shut. They go out backwards. {eldest.first} stops at your chair. {eldest.He} looks as if {eldest.he}'d like to thank you, and as if {eldest.he}'d like to hit you, and {eldest.he} pats you on the shoulder, rather hard.\n\nThere are seven hats on the pegs when you go out. Nobody has stopped for one.` },
+      words: `So there it all is, on the cloth, where everybody can look at it. Nobody would mind so much, if they hadn't both had the same idea.\n\nThey get up. They do it one at a time, an old one and then a young one, and each of them waits for the last one's door to shut. They go out backwards. {eldest.first} stops at your chair. {eldest.He} looks as if {eldest.he}'d like to thank you, and as if {eldest.he}'d like to hit you, and {eldest.he} pats you on the shoulder, rather hard.\n\nThe hats are all still on the pegs when you go out. Nobody has stopped for one.` },
     raid: { word: 'Under arrest', good: true, does: [thanks, (s) => { for (const k of ['cook'] as const) remember(s.w, s.n(k), s.you.id, { kind: 'slight', act: 'v2_supper_raid', w: 8 }); }], home: 'Go quietly',
       words: `Whistles, at the front and the back together. A sergeant comes in through the kitchen with his gun out, and looks at the wine, and at the people, and then he takes his hat off. He knows most of them. He knows the ones that he pays, and he knows the ones who pay him.\n\n{newa.first} has put {newa.his} loaf on the floor, and pushed it under somebody else's chair. {waiter.first} has never held a tray so straight.\n\nThey all go in the one wagon, old and young, on two benches, with their knees touching. {eldest.first} asks if anybody has brought the fish.` },
     street: { word: 'Outside', does: [thanks], home: 'Keep walking',
@@ -530,12 +542,13 @@ export const SUPPER_NIGHT = new Vigil('supper', {
     if (s.v.beat === 'young') return can('cup') ? 'cup' : 'leave';
     if (s.v.beat === 'where') return open.find((q) => q === `say${String(s.x.how)}`) ?? 'know';
     if (s.v.beat === 'aloud') return can('things') ? 'things' : can('both') ? 'both' : 'potatoes';
-    const DO: Record<string, string> = { start: 'count', raw: 'hands', kerb: 'in', bread: 'mine', back: 'how', plate: 'fetch', cigar: 'smoke', fish: 'breathe', last: 'still', early: 'lamp' };
+    const DO: Record<string, string> = { start: 'count', word: 'take', raw: 'hands', kerb: 'in', bread: 'mine', back: 'how', plate: 'fetch', cigar: 'smoke', fish: 'breathe', last: 'still', early: 'lamp' };
     return DO[s.v.beat] ?? open[0];
   },
   leave: 'Eat what you\'re given, and let them get on with it', walk: { end: 'street', tip: 'You could be the one who was late. Whatever happens in there will happen without you.', sure: 'Get up, and go home?' },
   tune: 'room', gives: ['out', 'how', 'cup', 'slip', 'loaf', 'dead', 'deadold', 'deadnew', 'plate', 'caller', 'howolda', 'howoldb', 'hownewa', 'hownewb', 'runs', 'waits', 'cupknown', 'slipknown'],
   memories: {
+    v2_supper_passed: '{who} warned people away from a supper in {yr}, and {you} had it in writing.',
     v2_supper_told: '{who} told {you} at a supper in {yr} not to wait for the fish. {you} went out to look at the moon.',
     v2_supper_bread: '{who} gave {you} the bread off a plate in {yr}, at a table where there was a bigger loaf.',
     v2_supper_stayed: '{you} told {who} to go and look for some cigars in {yr}, and {who} stayed.',
