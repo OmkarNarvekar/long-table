@@ -342,7 +342,8 @@ export const MANUSCRIPT = new Vigil('memoir', {
     if (b === 'write') return take('there', s.v.dice % 3 ? 'soup' : 'more');
     return take('index', how === 1 ? 'help' : 'page', 'send');
   },
-  leave: 'Somebody sensible goes through the rest of it: names and money crossed out, the harmless lies left in, and one telephone call.',
+  // it says which of the four it would be, because they'd each do something else to it
+  leave: 'Somebody [temper:0? careful|][temper:1? honest|][temper:2? kind|][temper:3? nosy|] goes through the rest of it for you: [temper:0? names and money crossed out, and the harmless lies left in|][temper:1? it\'s put right in the margin, and nothing\'s blacked out|][temper:2? anybody living crossed out, and the rest left alone|][temper:3? the telephone rung, and a line through whatever a jury would like|].',
   arranges: (c) => {
     const { w, rng } = c, x = (w.v2!.scenes ??= { open: [], told: {} }), you = me(w); if (x.past?.length || rng.chance(0.3)) return;
     const some = Object.values(w.people), house = some.filter((p) => p.houseId === you.houseId), used = new Set<number>();
