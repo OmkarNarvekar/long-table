@@ -53,14 +53,22 @@ function Shop({ v, d, what }: { v: V; d: Seen; what: string }) {
   const open = what === 'sofa' || d.shop === 'open', row = what === 'chairs' || (d.shop === 'held' && d.guard === 'people'), lamps = d.light === 'car' || d.guard === 'lamps';
   return <Svg className="shop"><rect className="brick" width="1300" x="-200" height="700" />{many(11).map((i) => <path key={i} className="course" d={`M-200 ${i * 44}H1100`} />)}
     <path className="sign" d="M150 120H750V182H150Z" /><path className="word" d="M250 151H650" /><path className="ink" d="M170 200H730V560H170Z" />
-    {open ? <><path className="gapp" d="M190 214H710V560H190Z" /><path className="shelf" d="M230 300H670M230 380H670" /><path className="shut2" d="M560 610l260-34l24 52l-268 34Z" /></> : many(17).map((i) => <path key={i} className="slat" d={`M190 ${214 + i * 20.4}H710v17H190Z`} />)}
+    {open ? <><path className="gapp" d="M190 214H710V560H190Z" /><path className="shelf" d="M230 300H670M230 380H670" /></> : many(17).map((i) => <path key={i} className="slat" d={`M190 ${214 + i * 20.4}H710v17H190Z`} />)}
     <path className="walk" d="M-200 560H1100V610H-200Z" /><path className="road" d="M-200 610H1100V1000H-200Z" />
-    {what === 'chain' && <><path className="truck" d="M-200 330H70V600H-200Z" /><path className="chn" d="M70 540Q140 610 210 510" /><Man x={300} y={606} /><Man x={404} y={598} h={142} hat={false} /><Man x={640} y={604} flip /></>}
-    {what === 'sofa' && <><Man x={330} y={606} /><path className="loot" d="M360 510q60-14 210 0v54h-210Z" /><Man x={612} y={606} flip /></>}
-    {what === 'shutter' && <><Chair x={438} y={606} h={96} /><Cut p={d.keeper && v.refs[d.keeper.id]} x={424} y={392} size={130} mood="wary" /></>}
     {row && many(9).map((i) => <g key={i}><Chair x={120 + i * 78} y={612} h={62} /><Man x={140 + i * 78} y={604} h={106} hat={i % 3 === 0} /></g>)}
-    {lamps ? <Beam from={[450, 1040]} to={[450, 380]} wide={300} /> : <Dark x={row ? 450 : 470} y={row ? 540 : 500} size={row ? 260 : 175} flat={0.72} />}
+    {lamps ? <Beam from={[450, 1040]} to={[450, 380]} wide={300} /> : <Dark x={450} y={row ? 540 : 450} size={row ? 260 : what === 'shutter' ? 210 : 275} flat={0.74} />}
     {row && [180, 414, 648].map((x) => <Flame key={x} x={x} y={640} tall={20} />)}
+    {/* the keeper on a kitchen chair, with the bread knife and the bicycle's padlock */}
+    {what === 'shutter' && <><path className="lock" d="M606 548v-18q18-24 36 0v18M598 546h52v34h-52Z" /><Chair x={372} y={606} h={230} /><Stood v={v} who={d.keeper} x={368} y={238} size={176} floor={612} mood="wary" /><path className="knife" d="M330 506l206-20q30 6 40 26l-246 14Z" /><path className="haft" d="M262 512l68-6v20l-68 6Z" /><path className="hand" d="M352 500q22-12 34 4l-4 26q-22 10-32-6ZM508 490q22-12 34 4l-4 26q-22 10-32-6Z" /></>}
+    {/* a flat truck, a chain through the shutter, five of them, and two hands holding it down from inside */}
+    {what === 'chain' && <><path className="gapp" d="M190 530q260-24 520 0v30H190Z" />{[372, 516].map((x) => <path key={x} className="hand" d={`M${x} 556v-24q4-12 9 0v-6q5-10 10 0v4q5-10 10 0v8q6-8 10 2v16Z`} />)}
+      <g className="truck"><path d="M-60 500H236v34H-60ZM-60 420H70l34 46v40H-60Z" /><circle cx="6" cy="568" r="36" /><circle cx="180" cy="568" r="36" /></g><path className="chn" d="M234 516Q340 620 452 548" /><circle className="ring" cx="456" cy="544" r="11" />
+      <Man x={290} y={606} h={170} /><Man x={706} y={606} h={190} flip /><Man x={770} y={600} h={164} hat={false} flip /><Man x={838} y={608} h={180} flip /><Stood v={v} who={v.beat?.who} x={556} y={318} size={130} floor={610} mood="wary" /></>}
+    {/* the shutter in the road, one line in and one out, and the neighbour with one end of it */}
+    {what === 'sofa' && <><path className="shut2" d="M120 628l80-44h300l-30 44Z" /><path className="shutl" d="M186 592h292M172 601h296M156 610h298M138 619h302" />
+      <Man x={226} y={574} h={170} /><Man x={292} y={566} h={150} hat={false} /><Man x={664} y={570} h={164} flip /><Man x={764} y={608} h={188} flip />
+      <Stood v={v} who={v.beat?.who} x={292} y={300} size={136} floor={612} mood="wary" />
+      <path className="loot" d="M356 452q0-20 20-20h228q20 0 20 20v40h16q22 0 22 22v48H330v-48q0-22 22-22h4ZM356 492h268M490 432v60" /><path className="legs" d="M348 562v22M644 562v22" /><Man x={676} y={606} h={196} hat flip /></>}
   </Svg>;
 }
 const Van = ({ v, low }: { v: V; low?: boolean }) => { const who = v.beat?.who, p = who && v.refs[who.id]; return <Svg className="van"><rect className="night" width="1300" x="-200" height="700" /><path className="road" d="M-200 600H1100V1000H-200Z" />
@@ -112,6 +120,6 @@ export const blackout: Drawing = ({ v, d: raw, met }) => {
     : ['window', 'scoop', 'again'].includes(beat) ? <Van v={v} low={beat === 'again'} /> : beat === 'bridge' ? <Bridge /> : beat === 'bolt' || beat === 'smell' ? <Cellar v={v} d={d} /> : (beat === 'candle' || beat === 'spoon') && d.at === 'cellar' ? <Cellar v={v} d={d} two />
     : <Svg className="open"><Stars low={380} /><Fires n={d.sky} x={650} y={520} /><City candles={d.street < 45 ? 0.07 : 0.02} /></Svg>;
   // the faces that are part of the picture are small, and are in it already. The others are right in front of him, with whatever light there is
-  const near = met && !['shutter', 'candles', 'bolt', 'smell', 'roof', 'window', 'scoop', 'again', 'ninth'].includes(beat) && !((beat === 'candle' || beat === 'spoon') && d.at === 'cellar'), by = beat === 'candle' || beat === 'spoon' || beat === 'kitchen' ? 'candle' : beat === 'phone' ? 'none' : 'low';
+  const near = met && !['shutter', 'candles', 'bolt', 'smell', 'roof', 'window', 'scoop', 'again', 'ninth', 'chain', 'sofa'].includes(beat) && !((beat === 'candle' || beat === 'spoon') && d.at === 'cellar'), by = beat === 'candle' || beat === 'spoon' || beat === 'kitchen' ? 'candle' : beat === 'phone' ? 'none' : 'low';
   return <>{back}{near && <div className={`bo-face ${by}`}>{met}</div>}{near && <Lit by={by} />}{(beat === 'phone' || beat === 'rings') && <Phone />}{beat === 'plate' && <Plate />}</>;
 };

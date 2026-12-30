@@ -1,6 +1,11 @@
 /* What a night by the hour adds to the stage. Each drawing's own sheet is beside it, in `sets/`. */
 .vg .stg-strip { flex-wrap: wrap; row-gap: 0; }
 .vg .stg-hours { flex: 1 1 420px; min-height: 36px; }
+/* A long night has the whole row for its hours, and the gauges go under. Where there still isn't room for every time, every other one is left
+   unsaid: a label never runs into the next, however many the night has. */
+.vg .stg-hours { container-type: inline-size; } .vg .stg-hours:has(li:nth-child(11)) { flex-basis: 100%; }
+@container (max-width: 1100px) { .stg-hours:has(li:nth-child(19)) li.odd { visibility: hidden; } }
+@container (max-width: 760px) { .stg-hours:has(li:nth-child(11)) li.odd { visibility: hidden; } }
 .vg-gauges { flex: 1 1 420px; display: flex; gap: var(--s2) var(--s6); align-items: center; min-height: 36px; } .vg-gauges .stg-bar { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s3); align-items: center; } .vg-gauges .stg-bar > span:first-child { white-space: nowrap; line-height: 1.2; min-height: 0; } .vg-gauges .stg-bar { grid-auto-rows: min-content; align-content: center; } .vg-gauges .stg-bar .tr { min-width: 0; } .vg-gauges .stg-bar .wd { grid-column: 1 / -1; font-size: var(--f2); line-height: 1.15; }
 .vg-notes, .vg-marks { margin-top: var(--s6) !important; } .vg-notes h4, .vg-marks h4 { margin: 0 0 var(--s3); padding-bottom: var(--s2); border-bottom: 1px solid var(--rule-2); font: 400 var(--f1)/1.5 var(--type); letter-spacing: var(--track-type); text-transform: uppercase; color: var(--ink-2); }
 .vg-notes ul, .vg-marks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); } .vg-notes li { display: flex; gap: var(--s4); align-items: center; font-size: var(--f3); line-height: 1.38; } .vg-notes svg.portrait { flex: none; }

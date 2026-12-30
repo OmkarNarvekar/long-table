@@ -107,8 +107,6 @@
 .wd-map text { fill: var(--pt-ink); font: italic 12px Georgia, serif; }
 .wd-map .here { stroke: var(--pic-red); stroke-width: 4; fill: none; }
 .wd-map .line { fill: none; stroke: var(--pic-red); stroke-width: 2; stroke-dasharray: 4 3; }
-/* twenty-five labels are too many for one row: they have a row of their own, and a phone shows every third */
-.vg-woods .stg-hours { flex-basis: 100%; }
 .wd-shine path { stroke: var(--pic-ash); stroke-width: 7; stroke-linecap: round; opacity: .35; }
 .wd-float { fill: var(--pic-brick); animation: wd-float 4s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -.7s); }
 .wd-reeds { fill: none; stroke: var(--pic-straw); stroke-width: 4; stroke-linecap: round; }
@@ -137,8 +135,14 @@
 .wd-jamb { fill: var(--pic-cloth); stroke: var(--pic-black); stroke-width: 3; }
 .wd-leaf { fill: var(--pic-green); stroke: var(--pic-black); stroke-width: 4; }
 .wd-pane path { fill: var(--pic-lamp); stroke: var(--pic-black); stroke-width: 6; }
-/* twenty-five times run into one another: every other one is left unsaid */
-.vg-woods .stg-hours li.odd { visibility: hidden; }
+.wd-may .bole { fill: var(--pic-black); }
+.wd-may .bush { fill: var(--pic-shadow); stroke: var(--pic-black); stroke-width: 4; }
+.wd-may .haw { fill: var(--pic-red); }
+.wd-pole { fill: none; stroke: var(--pic-coal); stroke-width: 6; }
+.wd-bench { fill: var(--pic-wood); stroke: var(--pic-black); stroke-width: 3; }
+.wd-desk .rule { fill: none; stroke: var(--pic-stone); stroke-width: 2; }
+/* the trooper stands to one side of his own table, so that the book and the lamp can be seen */
+.wd-road .stg-met { left: 73%; }
 @keyframes wd-drift { to { transform: translateX(60px); } }
 @keyframes wd-fall { to { transform: translate(-70px, 740px) rotate(20deg); } }
 @keyframes wd-run { from { transform: translateX(-26px) rotate(-5deg); } to { transform: translateX(30px) rotate(6deg); } }
