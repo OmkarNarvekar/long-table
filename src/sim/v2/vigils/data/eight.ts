@@ -90,7 +90,7 @@ const TALES: Record<string, { say: string; hint: (s: Play) => string; heard: str
   trip: { say: `{mid} won't be coming back from the holidays.`, hint: () => `{mid} is on bail, like all of you. They might want {mid.him} where they could see {mid.him}.`, note: `{mid} going away`, none: `Nobody has been round to see if {mid} was in.`, heard: `They came for {mid} on a Friday night, at the table, with {mid.his} napkin in, and kept {mid.him} until the Monday. A judge had been told that {mid.he} was going on a boat. {mid} gets sick on a bus.` },
   stand: { say: `You're going to get up and swear that you were in a hospital that night.`, hint: () => `It's you that they'd come for. They'd be at every hospital in New Harrow.`, note: `you and a hospital`, none: `Nobody has rung a hospital.`, heard: `{chief} has eleven doctors in the corridor, to say that they've never seen you in their lives. Two of them have.` },
 };
-const lawful = (n: number) => (q: Stage) => { const s = q as Play; s.add('jury', n); s.x.wool = `${s.x.wool ?? ''}${n > 0 ? 'r' : 'g'}`; };
+const lawful = (n: number) => (q: Stage) => { const s = q as Play; s.add('jury', n); s.x.wool = `${s.x.wool ?? ''}${n > 0 ? 'r' : 'g'}`; if (n > 0) s.x.reds = 'yes'; };
 
 // ---------------------------------------------------------------- the two witnesses
 
@@ -194,7 +194,7 @@ export const TENMONTHS = new Vigil('eight', {
   gauges: {
     jury: { label: 'The jury', tip: 'Twelve people, and what they think of all eight of you. Over the middle they\'d let you go. Number six is knitting, and she changes her wool on the days that go well.', start: (s) => (s.x.thin === 'yes' ? 48 : 40) + (s.x.look === 'six' ? 4 : 0), words: [[15, 'looking at the flag'], [32, 'looking at their watches'], [48, 'looking at you'], [62, 'looking at the government'], [80, 'one of them smiled'], [100, 'laughing at the right things']], red: ['below', 34] },
     nerve: { label: 'Your nerve', tip: 'You\'ve got to sit there every day. An evening at home is what helps most. When it\'s gone you\'ll do something in front of the jury.', start: (s) => (s.x.how === 'shoes' ? 78 : 68), words: [[12, 'you\'re going to shout'], [30, 'the ceiling has 412 tiles'], [55, 'you\'ve stopped shaving well'], [80, 'you can sit still'], [100, 'you\'ve slept']] },
-    table: { label: 'The table', tip: 'How the other seven are with you. While they like you they\'re rude to you, and take things off your plate. When they\'re very kind, you should worry.', start: (s) => 50 + Math.min(16, row(s).filter((id) => feel(s.w, id, s.you.id).affection > 10).length * 4) + (s.x.how === 'sit' ? 6 : 0) + (s.x.look === 'row' ? 5 : 0) - (s.x.sought === 'yes' ? 14 : 0), words: [[12, 'very kind'], [30, 'polite'], [50, 'they pass you the mustard'], [72, 'they complain to you'], [100, 'they insult you']] },
+    table: { label: 'The table', tip: 'How the other seven are with you. While they like you they\'re rude to you, and take things off your plate. When they\'re very kind, you should worry.', start: (s) => 50 + Math.min(16, row(s).filter((id) => feel(s.w, id, s.you.id).affection > 10).length * 4) + (s.x.how === 'sit' ? 6 : 0) + (s.x.look === 'row' ? 5 : 0) - (s.x.sought === 'yes' || s.x.priced === 'yes' ? 14 : 0), words: [[12, 'very kind'], [30, 'polite'], [50, 'they pass you the mustard'], [72, 'they complain to you'], [100, 'they insult you']] },
   },
   things: { book: { label: 'A small notebook', tip: 'It has a pencil in the back. You write down what you see, and who. If one of them is talking to the government it\'ll be in here before you know that it is, and it\'s what the others will ask to see.' }, card: { label: 'A card, with a number on it', tip: 'It\'s the government\'s. There\'s room for one, and it\'s whoever rings first.' } },
   sets: (s) => {
@@ -221,10 +221,15 @@ export const TENMONTHS = new Vigil('eight', {
     const past = tellings(w, 'v2_eight'), it = past.length ? rng.pick(past.slice(-4)) : undefined; s.x.life = it ? it.line : s.say(`{you.name} has never in {you.his} life had a job that anybody saw {you.him} at.`);
     s.x.t1 = rng.pick(Object.keys(TESTIMONY).filter((k) => k !== 'dark')); s.x.t2 = 'dark'; for (const n of [1, 2]) s.x[`box${n}`] = inBox(s, n, TESTIMONY[String(s.x[`t${n}`])].opens);
     s.x.wool = 'g'; s.gets('book'); for (const id of seats) s.comes(id);
+    if (s.x.warned === 'yes') s.note(`Before it began {counsel} shut a door, and said that you should watch what you said at lunch.`);
     if (s.x.look === 'chief') s.note(`When {chief} knows what the answer's going to be, {chief.he} squares {chief.his} papers before {chief.he} asks.`);
   },
   first: 'lunch', hub: (s) => (s.at >= 9 ? (s.x.state === 'safe' && s.x.teller === s.x.rat ? 'party' : 'june') : 'hub'),
-  hour: (s) => { s.add('nerve', -6); s.add('table', s.x.thin === 'yes' ? -2 : -1); },
+  hour: (s) => {
+    s.add('nerve', -6); s.add('table', s.x.thin === 'yes' ? -2 : -1);
+    const [n, y] = OFFER(s); s.x.term = y === 1 ? 'A year' : `${WORD[y][0].toUpperCase()}${WORD[y].slice(1)} years`;
+    s.x.deal = n === 1 ? `I'll take one of you, for a year. The rest go home tonight.` : `I'll take ${WORD[n]} of you, for ${WORD[y]} years each. The rest go home tonight.`;
+  },
   beats: {
     lunch: {
       title: 'Sixteen sandwiches',
@@ -400,7 +405,7 @@ export const TENMONTHS = new Vigil('eight', {
     },
     spare: {
       title: 'Nobody remembers everybody', who: 'rat', mood: 'calm', words: `The water's getting near the top of the third one. {rat} has taken out a pencil, for some reason. {rat.He} says that it can't be two. They'd notice two.`,
-      answers: (s): Answers => ({ you: { say: `"Me."`, hint: `Nobody would ever know but the two of you.`, does: [new Keeps('state', 'spared'), new Keeps('mine', 'yes'), new Passes()], ends: `"I'd done that one already," {rat.he} says.` }, ...Object.fromEntries(row(s).filter((id) => id !== rat(s)).slice(0, 4).map((id) => [`p${id}`, { say: `"{one}."`, hint: id === s.n('double') ? `You've a soft spot for {one.him}. You've never told anybody.` : ageOf(s.w, s.person(id)!) > 60 ? `{one.He}'s {one.age}.` : `{one.He} would never hear of it from you.`, of: id, does: [new Keeps('state', 'spared'), new Keeps('spared', id), new Name('honour', 3), new Passes()], ends: `{rat} writes it down, and looks at it, and eats it. "Why {one.him}?" {rat.he} says. You tell {rat.him}. It takes about as long as a sandwich.` } satisfies VigilAnswer])) }),
+      answers: (s): Answers => ({ you: { say: `"Me."`, hint: `Nobody would ever know but the two of you.`, does: [new Keeps('state', 'spared'), new Keeps('mine', 'yes'), new Passes()], ends: `"I'd done that one already," {rat.he} says.` }, ...Object.fromEntries(row(s).filter((id) => id !== rat(s)).slice(0, 4).map((id, i) => [`p${id}`, { say: `"{one}."`, hint: id === s.n('double') ? `You've a soft spot for {one.him}. You've never told anybody.` : ageOf(s.w, s.person(id)!) > 60 ? `{one.He}'s {one.age}.` : [`{one.He}'d never hear of it from you.`, `{rat} wouldn't have thought of {one.him}.`, `You'd see {one.him} every day, and not be able to say.`, `The government has got more about {one.him} than about most.`][i], of: id, does: [new Keeps('state', 'spared'), new Keeps('spared', id), new Name('honour', 3), new Passes()], ends: `{rat} writes it down, and looks at it, and eats it. "Why {one.him}?" {rat.he} says. You tell {rat.him}. It takes about as long as a sandwich.` } satisfies VigilAnswer])) }),
     },
     fills: {
       title: 'What goes in it', words: `It's a big old thing with a brass wheel, in the cellar of the club, and nobody has opened it for thirty years. You go round there by yourself on the Sunday, with the combination on a cigarette card.\n\nThere's nothing in it at all. It seems a pity, if they're going to go to so much trouble.`,
@@ -502,7 +507,7 @@ export const TENMONTHS = new Vigil('eight', {
       answers: (s): Answers => {
         const [n, y] = OFFER(s), j = s.g('jury');
         return {
-          wait: { say: `"We'll wait for them."`, hint: j >= 58 ? `Number six was putting her needles away when they went out, and she was smiling.` : j >= 44 ? `Number six didn't look at anybody when they went out.` : `Number six looked along all eight of you when they went out, and it was a grey row.`, does: [(q) => verdict(q as Play), new Ends((q) => byThen(q))],
+          wait: { say: `"We'll wait for them."`, hint: j >= 62 ? `Number six was putting her needles away when they went out, and she was smiling.` : j >= 40 ? `Number six didn't look at anybody when they went out.` : `Number six looked along all eight of you when they went out, and it was a grey row.`, does: [(q) => verdict(q as Play), new Ends((q) => byThen(q))],
             ends: [[(q) => q.x.all === 'yes', `It takes a quarter of an hour, because there are eight of you, and nineteen counts, and the clerk has a stammer. "Not guilty," says the clerk. "Not guilty." After the fourth one somebody starts to count them out loud. After the sixth, it's the marshals who are counting.`], [(q) => q.x.you === 'guilty', `It takes a quarter of an hour, because there are eight of you, and nineteen counts, and the clerk has a stammer. {downN}, says the clerk, and then the clerk says your name, and takes three tries at the next word. You could have said it for the clerk, and saved everybody the time.`], `It takes a quarter of an hour, because there are eight of you, and nineteen counts, and the clerk has a stammer. You're let go. It's guilty for {downN}, and you hear it one word at a time, with your hand on the back of a chair.`] },
           me: { say: n === 1 ? `"It'll be me."` : `"I'll be one of them."`, hint: n === 1 ? `It's a year. All the rest of them would go home tonight.` : `You'd have to go in there, and ask for ${WORD[n - 1]} more.`, hard: true, sure: n === 1 ? `A year, for all eight. Is it you?` : `{term}, and they'd be yours. Is it you?`, does: [(q) => { const p = q as Play; goes(p, n - 1); p.x.years = y; }, new Ends('plea')], ends: n === 1 ? `{chief} writes your name on the back of an envelope. "I'd have bet on you," {chief.he} says.` : `You go in and tell them, and you say that you're the first. It's quiet, and then ${n === 2 ? '{downN} gets up' : '{downN} get up'}, as people do to go and see about a noise.` },
           them: { say: `"All right. But not me."`, hint: `You'd have to go in there, and tell them. They'd draw for it.`, does: [(q) => { const p = q as Play; goes(p, n); p.x.years = y; p.x.all = 'no'; p.x.you = 'free'; p.x.drew = 'yes'; each(p, ids(p, 'down'), new Slight('one', 'v2_eight_drew', 14)); }, new Name('honour', -8), new Moves('table', -10), new Ends((q) => byThen(q))], ends: `They draw for it, with what's left of the pencils. You hold them, with the points in your hand, and so you don't have to take one. {downN} ${n === 1 ? 'has' : 'have'} the short ${n === 1 ? 'one' : 'ones'}. Nobody says anything about who was holding them.` },
@@ -551,7 +556,7 @@ export const TENMONTHS = new Vigil('eight', {
   },
   leave: 'Somebody sensible sits through the rest of it for you, writes down what there is to see, and does the best for all eight.',
   arranges: (c) => { const you = me(c.w); if (c.rng.chance(0.5)) you.heat = 70; },
-  tune: 'court', gives: ['rat', 'double', 'accused', 'told', 'mid', 'row', 'down', 'downN', 'spared', 'mine', 'secret', 'why', 'thin', 'knows', 'hurt', 'juror', 'artist', 'counsel', 'chief', 'hush', 'all', 'you', 'fill', 'fled', 'last', 'stand', 'years', 'drew', 'stayed'],
+  tune: 'court', gives: ['rat', 'double', 'accused', 'told', 'mid', 'row', 'down', 'downN', 'spared', 'mine', 'secret', 'why', 'thin', 'knows', 'hurt', 'juror', 'artist', 'counsel', 'chief', 'hush', 'all', 'you', 'fill', 'fled', 'last', 'stand', 'years', 'drew', 'stayed', 'mind', 'reds'],
   memories: {
     v2_eight_home: '{who} had {you} asked about home, in front of everybody, in {yr}.', v2_eight_taps: '{who} washed {your} hands with {you} in {yr}, and let {you} say it first.',
     v2_eight_safe: '{who} and {you} told the government about a safe, in {yr}.', v2_eight_stays: '{who} asked {you} to come back and sit down, in {yr}, and {you} did.', v2_eight_never: '{who} knew about {you} in {yr}, and said that they\'d never been in there.',

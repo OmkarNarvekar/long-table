@@ -7,9 +7,9 @@ import { has, me, mine, orgOf, P, type Ctx, type Person, type World } from '../k
 
 export const ageOf = (w: World, p: Person) => Math.floor((w.day - p.born) / 365.25);
 export const SEATS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7'] as const;
-/** Is there so little against him that he could be tried by himself, and go home? His own heat, what he has been inside for, the cases that are
- *  open, and how loud his outfit has been. */
-export const thinCase = (w: World) => { const you = me(w), o = mine(w), g = o && orgOf(w, o).noise; return (you.heat ?? 0) + (has(you, 'didtime') ? 22 : 0) + (o ? casesAgainst(w, o.id).length * 10 : 0) + ((g?.jobs ?? 0) + (g?.rackets ?? 0)) * 0.2 < 34; };
+/** Is there so little against him that he could be tried by himself, and go home? It's his own heat that counts, and what he has been inside for.
+ *  His outfit's cases, and how loud it has been, only count so far: a quiet man in a loud outfit is just the one that a judge would let go. */
+export const thinCase = (w: World) => { const you = me(w), o = mine(w), g = o && orgOf(w, o).noise; return (you.heat ?? 0) + (has(you, 'didtime') ? 22 : 0) + (o ? Math.min(12, casesAgainst(w, o.id).length * 6) : 0) + Math.min(12, ((g?.jobs ?? 0) + (g?.rackets ?? 0)) * 0.08) < 40; };
 /** One of the seven: from his own outfit, out of prison, no relation, and nobody at the table has the same first name. */
 export const sits = (p: Person, { w }: Ctx, so: Cast) => {
   const you = me(w); if (p.outfitId === null || p.outfitId !== you.outfitId || p.houseId === you.houseId || p.spouse === you.id || mine(w)?.boss === p.id || p.first === you.first) return false;

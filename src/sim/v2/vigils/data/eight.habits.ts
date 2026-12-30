@@ -64,8 +64,8 @@ export const HABITS: Record<string, Habit> = {
     eve: `{who.name} has stayed to finish the page. {who.He} holds up a finger, so that you'll wait, and you wait, and then {who.he} turns over on to another one.`,
     offer: {
       say: `Borrow the Act from {who.him} for the night.`, hint: `{who.He}'d want it back by nine. {who.He} has written in it.`, noise: 'page',
-      fine: `{who.He} has underlined every word of it, as far as {who.he} has got. In the margin at the beginning it says WHO? and on the next page, in another pencil, it says US.`,
-      clear: `{one} has got to the margin of the Act where it says US, and no further.`,
+      fine: `{who.He} has underlined every word of it, as far as {who.he} has got. In the margin of the first page {who.he} has put, Who is this about? On the next page, in another pencil, it says, us.`,
+      clear: `{one} has read enough of the Act to see that it's about all of you.`,
       bad: `{who.He} has underlined every word of it, as far as {who.he} has got. But it falls open by itself a long way after that, at the part about what can be done for a witness, and who pays to move the furniture.`,
       proof: `{one}'s copy of the Act falls open by itself at the part about witnesses, and who pays to move the furniture.`,
     },
