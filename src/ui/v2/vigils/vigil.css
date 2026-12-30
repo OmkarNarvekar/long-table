@@ -1,7 +1,7 @@
 /* What a night by the hour adds to the stage. Each drawing's own sheet is beside it, in `sets/`. */
 .vg .stg-strip { flex-wrap: wrap; row-gap: 0; }
 .vg .stg-hours { flex: 1 1 420px; min-height: 36px; }
-.vg-gauges { flex: 1 1 320px; display: flex; gap: var(--s2) var(--s6); align-items: center; min-height: 36px; } .vg-gauges .stg-bar { flex: 1 1 0; min-width: 0; gap: var(--s3); } .vg-gauges .stg-bar .tr { min-width: 34px; } .vg-gauges .stg-bar .wd { white-space: nowrap; }
+.vg-gauges { flex: 1 1 420px; display: flex; gap: var(--s2) var(--s6); align-items: center; min-height: 36px; } .vg-gauges .stg-bar { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--s3); align-items: center; } .vg-gauges .stg-bar > span:first-child { white-space: nowrap; line-height: 1.2; min-height: 0; } .vg-gauges .stg-bar { grid-auto-rows: min-content; align-content: center; } .vg-gauges .stg-bar .tr { min-width: 0; } .vg-gauges .stg-bar .wd { grid-column: 1 / -1; font-size: var(--f2); line-height: 1.15; }
 .vg-notes, .vg-marks { margin-top: var(--s6) !important; } .vg-notes h4, .vg-marks h4 { margin: 0 0 var(--s3); padding-bottom: var(--s2); border-bottom: 1px solid var(--rule-2); font: 400 var(--f1)/1.5 var(--type); letter-spacing: var(--track-type); text-transform: uppercase; color: var(--ink-2); }
 .vg-notes ul, .vg-marks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); } .vg-notes li { display: flex; gap: var(--s4); align-items: center; font-size: var(--f3); line-height: 1.38; } .vg-notes svg.portrait { flex: none; }
 .vg-marks li { padding-left: var(--s4); border-left: var(--edge) solid var(--brass); font-size: var(--f4); line-height: 1.4; }
@@ -11,5 +11,5 @@
 .vg-spot { cursor: pointer; } .vg-spot:hover > *, .vg-spot:focus-visible > * { stroke: var(--pic-lamp); } .vg-spot:focus { outline: none; }
 @media (max-width: 760px) {
   .vg .stg-table .on { gap: var(--s3); inset: 0 2%; } .vg .stg-card { padding: var(--s2) var(--s3); font-size: var(--f2); white-space: nowrap; }
-  .vg .stg-hours { flex-basis: 100%; min-height: 30px; } .vg-gauges { flex-basis: 100%; min-height: 28px; border-top: 1px solid var(--rule); gap: var(--s4); } .vg-gauges .stg-bar { gap: var(--s2); } .vg-gauges .stg-bar .wd { font-size: var(--f2); } .vg-gauges .stg-bar .tr { min-width: 20px; }
+  .vg .stg-hours { flex-basis: 100%; min-height: 30px; } .vg-gauges { flex-basis: 100%; min-height: 28px; padding-block: var(--s2); border-top: 1px solid var(--rule); gap: var(--s4); align-items: flex-start; } .vg-gauges .stg-bar { column-gap: var(--s2); }
 }

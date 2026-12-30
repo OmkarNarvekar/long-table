@@ -77,11 +77,11 @@ function Wash({ me, other, water }: { me?: PersonRef; other?: PersonRef; water: 
 export const eight: Drawing | undefined = ({ v, d: raw, met, spot }) => {
   const d = raw as unknown as D, m = d.month; if (!d.row) return null;
   if (d.wash) return <Wash me={v.refs[d.me.id]} other={d.other && v.refs[d.other.id]} water={d.water} />;
-  const hot = v.people, look = (id: number) => hot.find((q) => q.id === id)?.mood;
+  const near = d.witness ? undefined : v.beat?.who?.id, hot = v.people, look = (id: number) => hot.find((q) => q.id === id)?.mood;
   return (
     <>
-      <svg className={`vg-set${d.evening ? ' ei-late' : ''}`} viewBox="0 0 900 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <rect className="ei-wall" width="900" height="700" /><path className="ei-panel" d="M0 252h900v220h-900z" />
+      <svg className={`vg-set${d.evening ? ' ei-late' : ''}`} viewBox="0 -40 900 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect className="ei-wall" y="-60" width="900" height="760" /><path className="ei-panel" d="M0 252h900v220h-900z" />
         <path className="ei-line" d={Array.from({ length: 13 }, (_, i) => `M${i * 72 + 18} 268h36v180h-36z`).join('')} />
         <Out m={m} />
         {/* the flag, the calendar and the clock */}
@@ -92,22 +92,29 @@ export const eight: Drawing | undefined = ({ v, d: raw, met, spot }) => {
         {/* the government's table */}
         <g>{(d.three ? [0, 1, 2] : [0, 1, 2, 3]).map((i) => <g key={i}><path className="ei-ink" d={`M${28 + i * 46} 330q2 -34 20 -34t20 34z`} /><circle className="ei-face" cx={48 + i * 46} cy="284" r="13" /><path className="ei-line2" d={`M${35 + i * 46} 282q2 -15 13 -14t13 14q-10 -7 -26 0z`} /></g>)}<path className="ei-shelf" d="M10 326h210v12h-210z" />{Array.from({ length: 3 + Math.min(4, m) }, (_, i) => <rect key={i} className="ei-straw" x={16 + (i % 4) * 50} y={342 + Math.floor(i / 4) * 26} width="44" height="24" />)}</g>
         {/* the seven, and their chairs */}
-        {d.row.map((q, i) => { const x = SEAT(i), at = spot(`p${q.id}`); return <g key={q.id}><path className="ei-chair" d={`M${x + 8} 500v-108q43 -16 90 0v108z`} />{q.gone ? <path className="ei-line" d={`M${x + 22} 404v84M${x + 53} 400v88M${x + 84} 404v84`} /> : <g {...at}><Cut p={v.refs[q.id]} x={x} y={366} size={126} mood={look(q.id)} />{d.phones && <Phones x={x + 2} y={366} />}</g>}{q.kind && <path className="ei-redfill" d={`M${x + 4} 500q50 -14 98 0v7h-98z`} />}</g>; })}
+        {d.row.map((q, i) => { const x = SEAT(i), at = spot(`p${q.id}`); return <g key={q.id}><path className="ei-chair" d={`M${x + 8} 500v-108q43 -16 90 0v108z`} />{q.gone ? <path className="ei-line" d={`M${x + 22} 404v84M${x + 53} 400v88M${x + 84} 404v84`} /> : q.id === near ? null : <g {...at}><Cut p={v.refs[q.id]} x={x} y={366} size={126} mood={look(q.id)} />{d.phones && <Phones x={x + 2} y={366} />}</g>}{q.kind && <path className="ei-redfill" d={`M${x + 4} 500q50 -14 98 0v7h-98z`} />}</g>; })}
         {/* the table */}
         <path className="ei-cloth" d="M44 492h812l44 124h-900z" /><path className="ei-drop" d="M0 616h900v84h-900z" /><path className="ei-fold" d="M290 494l-26 122v84M606 494l30 122v84" />
-        {d.row.map((q, i) => (q.gone ? null : <Own key={q.id} habit={q.habit} x={SEAT(i)} m={m} />))}
+        {d.row.map((q, i) => (q.gone ? null : <g key={q.id} transform={`translate(${SEAT(i) + 49} 512) scale(1.25) translate(${-SEAT(i) - 49} -508)`}><Own habit={q.habit} x={SEAT(i)} m={m} /></g>))}
         {d.lunch && Array.from({ length: 16 }, (_, i) => <g key={i} transform={`translate(${262 + (i % 8) * 46} ${540 + Math.floor(i / 8) * 28})`}><path className="ei-paper" d="M0 20l17 -20l19 20z" /><path className="ei-ham" d="M5 15l12 -13l14 13z" /><path className="ei-line" d="M0 20h36" /></g>)}
         {d.cake === 'words' && <g><path className="ei-paper" d="M336 610v-50q114 -26 228 0v50q-114 24 -228 0z" /><path className="ei-gold" d="M336 560q114 -26 228 0q-114 24 -228 0z" /><text className="ei-icing" x="450" y="598">NOT GUIL</text>{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <g key={i}><path className="ei-line" d={`M${364 + i * 25} 562v-20`} /><path className="ei-flame" d={`M${364 + i * 25} 528q6 7 0 12q-6 -5 0 -12z`} /></g>)}</g>}
-        {d.cake === 'safe' && <g><path className="ei-paper" d="M372 624h156v-112h-156z" /><path className="ei-ash" d="M528 624l26 -14v-110l-26 12zM372 512l28 -12h154l-26 12z" /><path className="ei-line" d="M384 612h132v-88h-132zM384 540h-7M384 598h-7" /><circle className="ei-gold" cx="450" cy="568" r="21" /><path className="ei-line" d="M450 541v54M423 568h54M431 549l38 38M469 549l-38 38" /><circle className="ei-gold" cx="450" cy="568" r="7" /></g>}
-        {d.safe && <g><path className="ei-ink" d="M326 432h248v196h-248z" /><path className="ei-shelf" d="M342 448h180v164h-180z" /><path className="ei-line" d="M342 532h180" /><path className="ei-stone" d="M522 448l64 -22v212l-64 -26z" /><circle className="ei-gold" cx="556" cy="532" r="15" />{d.safe === 'ham' ? <g><path className="ei-paper" d="M382 530q50 10 100 0v-5h-100zM398 524l34 -38l38 38z" /><path className="ei-ham" d="M408 516l24 -26l27 26z" /></g> : d.safe === 'clock' ? <g className="ei-tick"><circle className="ei-paper" cx="432" cy="502" r="27" /><circle className="ei-ring" cx="432" cy="502" r="27" /><path className="ei-hand" d="M432 502v-17M432 502l11 7" /><circle className="ei-gold" cx="415" cy="474" r="8" /><circle className="ei-gold" cx="449" cy="474" r="8" /></g> : <g><rect className="ei-paper" x="374" y="466" width="116" height="62" />{Array.from({ length: 8 }, (_, i) => <g key={i}><circle className="ei-ink" cx={384 + i * 14} cy="496" r="5" /><path className="ei-line" d={`M${384 + i * 14} 503v16M${384 + i * 14} 506l5 -17`} /></g>)}</g>}</g>}
+        {/* the caterer's safe, in sponge: a brass wheel in yellow icing, and the clock that somebody brought */}
+        {d.cake === 'safe' && <g transform="translate(450 506)">
+          <ellipse className="ei-paper" cy="62" rx="150" ry="17" />
+          <path className="ei-brick" d="M80-42l30-20V40L80 58Z" /><path className="ei-straw" d="M-96-42l30-20H110L80-42Z" /><path className="ei-ink" d="M-96-42H80V58H-96Z" /><path className="ei-door" d="M-84-30H68V46H-84Z" />
+          {[-20, 30].map((hy) => <path key={hy} className="ei-gold" d={`M60 ${hy - 8}h14v16h-14z`} />)}
+          {d.safe || v.end?.key === 'safe' ? <path className="ei-ink" d="M-60-18H40V32H-60Z" /> : <><g className="ei-wheel" transform="translate(-48 8)"><circle r="23" /><circle r="6" /><path d="M-30 0H30M0-30V30M-21-21L21 21M21-21L-21 21" /></g></>}
+          {[0, 1, 2, 3, 4].map((i) => <g key={i} transform={`translate(${-54 + i * 32} -52)`}><path className="ei-line" d="M0 0v-18" /><path className="ei-flame" d="M0-32q6 7 0 13q-6-6 0-13z" /></g>)}
+        </g>}
+        {d.safe && <g transform="translate(0 -66)"><path className="ei-ink" d="M326 432h248v196h-248z" /><path className="ei-shelf" d="M342 448h180v164h-180z" /><path className="ei-line" d="M342 532h180" /><path className="ei-stone" d="M522 448l64 -22v212l-64 -26z" /><circle className="ei-gold" cx="556" cy="532" r="15" />{d.safe === 'ham' ? <g><path className="ei-paper" d="M382 530q50 10 100 0v-5h-100zM398 524l34 -38l38 38z" /><path className="ei-ham" d="M408 516l24 -26l27 26z" /></g> : d.safe === 'clock' ? <g className="ei-tick"><circle className="ei-paper" cx="432" cy="502" r="27" /><circle className="ei-ring" cx="432" cy="502" r="27" /><path className="ei-hand" d="M432 502v-17M432 502l11 7" /><circle className="ei-gold" cx="415" cy="474" r="8" /><circle className="ei-gold" cx="449" cy="474" r="8" /></g> : <g><rect className="ei-paper" x="374" y="466" width="116" height="62" />{Array.from({ length: 8 }, (_, i) => <g key={i}><circle className="ei-ink" cx={384 + i * 14} cy="496" r="5" /><path className="ei-line" d={`M${384 + i * 14} 503v16M${384 + i * 14} 506l5 -17`} /></g>)}</g>}</g>}
         {/* flies, and then more flies */}
         {m >= 8 && Array.from({ length: m === 8 ? 6 : 2 }, (_, i) => <g key={i} className="ei-fly" style={{ animationDelay: `${-i * 1.3}s` }}><circle className="ei-ink" cx={250 + i * 74} cy={300 + ((i * 47) % 70)} r="3" /><path className="ei-line" d={`M${247 + i * 74} ${297 + ((i * 47) % 70)}l-5 -4m11 4l5 -4`} /></g>)}
       </svg>
       {!d.witness && met}
-      <svg className="vg-set" viewBox="0 0 900 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <svg className="vg-set" viewBox="0 -40 900 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         {/* your own place: the cup, which is never empty, and the notebook */}
-        <g><path className="ei-paper" d="M112 642h64l-7 44h-50z" /><ellipse className="ei-coffee" cx="144" cy="643" rx="30" ry="7" /><path className="ei-ring" d="M175 650q22 2 16 17t-21 8" /><path className="ei-steam" d="M134 630q-8 -12 0 -22t0 -20M152 630q-8 -12 0 -22t0 -20" /></g>
-        {d.witness && <g className="ei-pad"><path className="ei-shelf" d="M586 250h230v300h-230z" /><rect className="ei-sheet" x="598" y="268" width="206" height="270" /><Cut p={v.refs[d.witness.id]} x={606} y={286} size={230} /><path className="ei-line" d="M612 522q46 -10 88 0t88 -4" /><path className="ei-pencil" d="M768 560l44 -78" /><rect className="ei-gold" x="672" y="242" width="58" height="18" /></g>}
+        <g transform="translate(0 -38)"><path className="ei-paper" d="M112 642h64l-7 44h-50z" /><ellipse className="ei-coffee" cx="144" cy="643" rx="30" ry="7" /><path className="ei-ring" d="M175 650q22 2 16 17t-21 8" /><path className="ei-steam" d="M134 630q-8 -12 0 -22t0 -20M152 630q-8 -12 0 -22t0 -20" /></g>
+        {d.witness && <g className="ei-pad" transform="translate(600 20) scale(.84) translate(-586 -250)"><path className="ei-shelf" d="M586 250h230v300h-230z" /><rect className="ei-sheet" x="598" y="268" width="206" height="270" /><Cut p={v.refs[d.witness.id]} x={606} y={286} size={230} /><path className="ei-line" d="M612 522q46 -10 88 0t88 -4" /><path className="ei-pencil" d="M768 560l44 -78" /><rect className="ei-gold" x="672" y="242" width="58" height="18" /></g>}
       </svg>
     </>
   );

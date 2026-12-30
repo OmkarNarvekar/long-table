@@ -21,7 +21,22 @@
 .lf-front .mess .crumb { stroke: var(--pic-straw); stroke-width: 5; } .lf-front .ruin path { fill: var(--pic-wood); stroke: var(--pic-soot); stroke-width: 3; } .lf-front .ruin .band { fill: none; stroke: var(--pic-black); stroke-width: 8; }
 /* The lights come on, and it was never a very nice lift. */
 .lf-set.on .lf-back .wall { fill: var(--pic-straw); } .lf-set.on .lf-back .side { fill: var(--pic-sand); } .lf-set.on .lf-back .roof { fill: var(--pic-cloth); } .lf-set.on .lf-back .floor { fill: var(--pic-green); } .lf-set.on .lf-back .gap .moon { fill: var(--pic-lamp); }
-@media (max-width: 760px) { .lf-set.feet .vg-set { transform: translateY(42%); } }
+/* Two people in the dark, and all that there is of them. */
+.lf-front .eyes path { fill: var(--pic-stone); } .lf-front .eyes circle { fill: var(--pic-black); } 
+.lf-front .eyes .pairof > g { transform-box: fill-box; transform-origin: center; animation: lf-lid 7s linear infinite; } .lf-front .eyes .b > g { animation-duration: 5.3s; animation-delay: -2s; }
+/* The gate is open. */
+.lf-back .landing .lwall { fill: var(--pic-cloth); } .lf-back .landing .dado { fill: var(--pic-sand); stroke: var(--pic-soot); stroke-width: 2; } .lf-back .landing .dawn { fill: var(--pic-sky); } .lf-back .landing .sun { fill: var(--pic-glow); stroke: var(--pic-gold); stroke-width: 3; } .lf-back .landing .roofs { fill: var(--pic-roof); }
+.lf-back .landing .sash { fill: none; stroke: var(--pic-wood-2); stroke-width: 8; } .lf-back .landing .beam { fill: var(--pic-lamp); opacity: .3; } .lf-back .landing .stair { fill: none; stroke: var(--pic-wood-2); stroke-width: 9; }
+.lf-back .landing .man .apron { fill: var(--pic-blue); stroke: var(--pic-soot); stroke-width: 3; } .lf-back .landing .man circle { fill: var(--pic-sand); stroke: var(--pic-soot); stroke-width: 3; } .lf-back .landing .man .cap { fill: var(--pic-coal); } .lf-back .landing .man .mop { stroke: var(--pic-wood); stroke-width: 7; fill: none; } .lf-back .landing .man .head { fill: var(--pic-stone); stroke: var(--pic-soot); stroke-width: 2; }
+.lf-back .landing .bucket { fill: var(--pic-stone); stroke: var(--pic-soot); stroke-width: 3; } .lf-back .folded { fill: none; stroke: var(--pic-coal); stroke-width: 6; }
+/* Down the shaft. */
+.lf-shaft .pit { fill: var(--pic-black); } .lf-shaft .wl { fill: var(--pic-brick); } .lf-shaft .course { fill: none; stroke: var(--pic-black); stroke-width: 3; } .lf-shaft .door { fill: var(--pic-coal); stroke: var(--pic-soot); stroke-width: 3; } .lf-shaft .slit { stroke: var(--pic-lamp); stroke-width: 3; opacity: .6; }
+.lf-shaft .cable { stroke: var(--pic-stone); stroke-width: 5; fill: none; } .lf-shaft .glow { fill: var(--pic-lamp); opacity: .16; } .lf-shaft .g2 { opacity: .08; } .lf-shaft .flame { animation: lf-flame 1.3s ease-in-out infinite alternate; } .lf-shaft .f1 { fill: var(--pic-lamp); } .lf-shaft .f2 { fill: var(--pic-white); }
+.lf-shaft .trouser, .lf-shaft .sleeve, .lf-shaft .arm { fill: var(--pic-stone); stroke: var(--pic-black); stroke-width: 3; } .lf-shaft .trouser { fill: var(--pic-shadow); stroke: var(--pic-stone); } .lf-shaft .arm { fill: var(--pic-blue); } .lf-shaft .cuff { fill: var(--pic-white); stroke: var(--pic-black); stroke-width: 2.5; }
+.lf-shaft .sock { fill: var(--pic-sand); stroke: var(--pic-black); stroke-width: 2.5; } .lf-shaft .hole, .lf-shaft .skin { fill: var(--pt-paper); stroke: var(--pt-ink); stroke-width: 2.5; } .lf-shaft .wax { fill: var(--pic-white); stroke: var(--pic-stone); stroke-width: 2; } .lf-shaft .lip { fill: var(--pic-wood-2); stroke: var(--pic-gold); stroke-width: 4; }
+.lf-shaft .hang { transform-origin: 545px 150px; animation: lf-swing 4.6s ease-in-out infinite alternate; }
+@keyframes lf-swing { from { transform: rotate(-.9deg); } to { transform: rotate(.9deg); } }
+@keyframes lf-lid { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
 @keyframes lf-arrow { 0%, 88%, 100% { transform: rotate(-1deg); } 92% { transform: rotate(3deg); } 95% { transform: rotate(-3deg); } }
 @keyframes lf-flame { from { transform: skewX(-4deg) scaleY(.94); } to { transform: skewX(5deg) scaleY(1.05); } }
 @keyframes lf-cast { from { opacity: .82; } to { opacity: 1; } }
