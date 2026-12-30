@@ -6,20 +6,20 @@ import { enlist } from '../../family';
 import { yearOf } from '../../calendar';
 
 import { die } from '../../life';
-import { letStoryRest, performTelling } from '../../memory';
 import { Later, NotePart, PersonPart, ReasonPart, SumPart, type AsksPerson } from '../../directors/parts';
 
 import { oldPlace } from '../../flavor';
 import { above, alive, asked, bossOf, crew, has, inLife, kids, mark, marked, newKin, outfitOf, price, sib, year, yearsAgo } from '../../scenekit';
 import { numberWord } from '../../text';
 import type { Person } from '../../types';
-import { age, closeKin, feel, hatred, houseMembers, isAlive, remember, type Ctx } from '../../world';
+import { age, closeKin, feel, hatred, isAlive, remember, type Ctx } from '../../world';
 import { Bond, both, Esteem, Health, Heat, Learns, Name, Owes, Pay, Shame, Slight, Standing, Wound, Written } from '../results';
 import { addWords } from '../say';
 import type { Stage } from '../stage';
 import { Mates } from '../people';
 import { askedFor, costs, FamilyCard, scene } from './card';
 import { Departed, Eldest, InLaw, Keeper, KillerOf, MateOf, Parent, Sibling, Spouse } from './kin';
+import { telling } from './telling';
 
 const me = ({ w }: Ctx) => w.people[w.player.charId];
 /** Which town, of the four that a family from there might come from. */
@@ -324,27 +324,6 @@ const shoreHouse = scene('shore_house', {
 });
 
 // ---------------------------------------------------------------- the days that a house marks
-
-/** What whoever raised it wrote, or said. */
-const given = () => new NotePart(() => '');
-class Telling extends FamilyCard { protected date() { return ''; } }
-const telling = new Telling('telling', {
-  stamp: 'THE TELLING', art: 'table', waits: 10, cast: { occasion: given(), text: given(), elder: new PersonPart({ you: true, age: [45, 120], anywhere: true }) },
-  title: `{occasion}`, words: `{text}`, gone: `There was nobody old enough to tell it.`,
-  answers: {
-    tell: {
-      say: `"Tell it again. They must never forget."`, hint: `The young will carry the grievance further.`,
-      does: [(s) => { s.x.elder = performTelling(s.c, s.w.player.houseId, 'holiday')?.elder.id ?? ''; }],
-      goes: [{ when: 'elder', ends: `{elder} told it standing up, with the hands, and more detail than the last time. The [a child who understands? children|young ones] listened with their mouths open.` }, { ends: `There was nobody left who wanted to hear it.` }],
-    },
-    rest: {
-      say: `"Enough. Let it rest this year. Pass the bread."`, hint: `The young will forget some of it. Some of the old ones will not forgive you for it.`,
-      does: [(s) => letStoryRest(s.w, s.w.player.houseId), new Slight((s) => houseMembers(s.w, s.w.player.houseId).filter((m) => age(s.w, m) >= 55 && has(m, 'vindictive')), 'insulted', 8)],
-      ends: `The young ones talked about baseball. The old ones said nothing, and ate twice as much as usual to have something to do with their mouths.`,
-    },
-  },
-  auto: 'tell',
-});
 
 const cameOfAge = new FamilyCard('came_of_age', {
   stamp: 'COMING OF AGE', art: 'church', waits: null, title: `{you.first} comes of age`,
