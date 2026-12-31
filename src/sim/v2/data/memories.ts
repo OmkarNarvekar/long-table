@@ -47,6 +47,8 @@ export const MEMORIES: Record<string, string> = {
   v2_sunday: '{who} had {you} to dinner on a Sunday, in {yr}.',
   v2_paid_doctor: '{who} paid the doctor in {yr}, when {you} had been hurt on account of the shop.',
   v2_stood_with: '{who} asked {you} to stand on a pavement in {yr}, and {you} did.',
+  v2_h_kin_kept: '{who} had {you} working in the shop in {yr}, and never asked if {you} liked it.',
+  v2_h_kin_left: '{who} had {you} behind a counter until {yr}, when {you} walked out in the middle of a morning.',
   v2_h_named: '{who} put {your} name in the window in {yr}, on a card.',
   v2_h_written: '{who} had {you} write it down in {yr}, before saying that it was good.',
   v2_h_partner: '{who} gave {you} a tenth of the shop in {yr}.',

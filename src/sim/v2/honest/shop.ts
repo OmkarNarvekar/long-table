@@ -11,6 +11,7 @@ import { SUPPLIER } from './data/markets';
 import { growLifts } from './grow';
 import { knownLift, knownMonth, markOf } from './known';
 import { marketMonth, stockUp, supplyOf } from './market';
+import { gladMonth, walksOut } from './family';
 import { posted, postLift, suits } from './posts';
 import type { Lift } from '../../data/shops/kit';
 import { did, first, honestOf, jotShop, named, newId, shopAt, side } from './state';
@@ -88,9 +89,9 @@ export function shopMonth(c: Ctx) {
   const { w, rng } = c, h = honestOf(w)!; h.supply = lim(h.supply + (1 - h.supply) * 0.22 + (rng.next() - 0.5) * 0.03, 0.7, 2.4); marketMonth(c);
   for (const s of [...h.shops]) {
     const t = tradeOf(s), before = s.custom, why: string[] = [];
-    s.hands = s.hands.filter((x) => { const p = P(w, x.id); if (isAlive(p) && p.outfitId === null && age(w, p) < 74 && x.glad > 6) return true; if (p) jotShop(w, isAlive(p) ? (x.glad <= 6 ? `${nm(p)} has left ${s.name}. ${He(p)} said it was the wages, and then ${he(p)} said the rest.` : `${nm(p)} doesn't work at ${s.name} any more.`) : `${nm(p)} has died. ${cap(his(p))} apron is still on the hook at ${s.name}.`); return false; });
+    s.hands = s.hands.filter((x) => { const p = P(w, x.id); if (isAlive(p) && p.outfitId === null && age(w, p) < 74 && x.glad > 6) return true; if (p && isAlive(p) && p.outfitId === null && x.glad <= 6 && walksOut(w, s, p)) return false; if (p) jotShop(w, isAlive(p) ? (x.glad <= 6 ? `${nm(p)} has left ${s.name}. ${He(p)} said it was the wages, and then ${he(p)} said the rest.` : `${nm(p)} doesn't work at ${s.name} any more.`) : `${nm(p)} has died. ${cap(his(p))} apron is still on the hook at ${s.name}.`); return false; });
     if (s.keeper !== undefined && !free(w, P(w, s.keeper))) { s.keeper = undefined; jotShop(w, `There's nobody running ${s.name}.`); }
-    for (const x of s.hands) { x.craft = lim(x.craft + (100 - x.craft) * 0.006); x.glad = lim(x.glad + [-2.2, 0.2, 1.5][s.wage] + (s.hands.length < need(s) ? -1.2 : 0) + (55 - x.glad) * 0.03); }
+    for (const x of s.hands) { x.craft = lim(x.craft + (100 - x.craft) * 0.006); x.glad = lim(x.glad + gladMonth(w, s, x)); }
     const jobs = posted(w, s), good = (k: string) => Math.max(0, ...jobs.filter((q) => q.d.month === k).map((q) => suits(w, q.h, q.d))), warm = good('regulars') * 1.6; h.credit = lim(h.credit + good('credit') * 0.3);
     // the ones he knows by name
     for (const r of [...s.regulars]) {
@@ -143,7 +144,7 @@ acts('hs', {
   way: { label: 'Run it another way', hint: 'There are three ways to run any trade.', can: has, tip: 'Each way brings different people. You can change it whenever you like.', subs: (z, t) => { const s = X(z, t); return tradeOf(s).ways.filter((x) => x.key !== s.way).map((x) => ({ key: x.key, label: x.label, hint: `${x.line} ${guess(z, s, { way: x.key })}` })); }, run: (z, t, a) => { const s = X(z, t); s.way = a; return `${wayOf(s).line} You start on Monday.`; } },
   add: { label: 'Add something', hint: 'A sign, a shutter, a van.', can: has, subs: (z, t) => { const s = X(z, t), y = yearOf(z.w.day); return UPS.filter((u) => !s.ups.includes(u.key) && (u.from ?? 0) <= y && (u.to ?? 9999) >= y && (!u.only || tradeOf(s).isA(u.only))).map((u) => ({ key: u.key, label: `${u.label}: ${$(era(z.w, u.cost))}`, hint: `${u.line} ${u.safe && u.safe > 0 && !u.draw ? 'It helps on a bad night.' : guess(z, s, { ups: [...s.ups, u.key] })}` })); },
     run: (z, t, a) => { const u = UP[a], n = era(z.w, u.cost); if (z.me.wealth < n) return `You haven't got ${$(n)}.`; pay(z.w, -n, u.label.toLowerCase()); X(z, t).ups.push(a); return u.line; } },
-  hire: { label: 'Take somebody on', hint: 'You could use another pair of hands.', hours: 1, can: (z, t) => has(z, t) ?? (X(z, t).hands.length >= need(X(z, t)) + 1 ? '' : undefined), run: (z, t) => { const s = X(z, t), p = hire(z.c, s); return anew(z.c, 'v2:hired', HIRED).replace(/\{n\}/g, nm(p)).replace(/\{He\}/g, He(p)).replace(/\{he\}/g, he(p)).replace(/\{his\}/g, his(p)); } },
+  hire: { label: 'Take somebody on', hint: 'Whoever is looking for work on the street.', hours: 1, tip: 'You get whoever turns up, and you can\'t choose. To ask for somebody by name, ask one of the family.', can: (z, t) => has(z, t) ?? (X(z, t).hands.length >= need(X(z, t)) + 1 ? '' : undefined), run: (z, t) => { const s = X(z, t), p = hire(z.c, s); return anew(z.c, 'v2:hired', HIRED).replace(/\{n\}/g, nm(p)).replace(/\{He\}/g, He(p)).replace(/\{he\}/g, he(p)).replace(/\{his\}/g, his(p)); } },
   keeper: { label: 'Have somebody run it', hint: 'So that you don\'t have to be there. They\'re paid for it.', hours: 1, tip: 'Every shop after the first needs somebody to run it. How well they do depends on their presence and their acumen.', can: has,
     subs: (z, t) => { const s = X(z, t), kin = Object.values(z.w.people).filter((p) => free(z.w, p) && p.outfitId === null && p.houseId === z.me.houseId && p.id !== z.me.id && age(z.w, p) >= 18 && age(z.w, p) < 70), taken = new Set(honestOf(z.w)!.shops.map((x) => x.keeper)); return [...new Set([...kin, ...s.hands.map((h) => P(z.w, h.id)!)])].filter((p) => p && !taken.has(p.id)).slice(0, 9).map((p) => { const n = (skill(p, 'presence') + skill(p, 'acumen')) / 2; return { key: String(p.id), label: nm(p), hint: `${p.houseId === z.me.houseId ? 'Family. ' : 'Works there already. '}${n >= 12 ? 'Would be very good at it.' : n >= 9 ? 'Would do it well enough.' : 'Would find it hard.'}` }; }); },
     run: (z, t, a) => { const s = X(z, t), p = P(z.w, Number(a))!; s.keeper = p.id; const h = s.hands.find((x) => x.id === p.id); if (h) h.glad = lim(h.glad + 20); return `${nm(p)} has the keys to ${s.name}. ${He(p)} has already moved the till.`; } },
@@ -158,4 +159,4 @@ acts('hs', {
   repay: { label: 'Pay the bank off', hint: 'All of it, today.', price: (z) => Math.round(honestOf(z.w)?.loan?.owed ?? 0), can: (z) => (honestOf(z.w)?.loan ? undefined : ''), run: (z) => { const h = honestOf(z.w)!; h.loan = undefined; h.credit = lim(h.credit + 10); did(z.w, 'Paid back a bank before it asked.'); return 'He looked almost sorry. He\'d enjoyed the visits.'; } },
 });
 /** What can be done with a shop, by the part of the page that it's on. */
-export const shopActs = { day: ['hs.counter', 'hg.work', 'hs.price', 'hs.way', 'bd.ask'], mind: ['ho.orders'], people: ['hs.hire', 'hs.keeper', 'hs.wage'], stores: ['hs.goods', 'hm.stock', 'hm.fix', 'hm.from'], grow: ['hg.grow', 'hk.try', 'hs.add', 'hs.bigger', 'hs.buy', 'hs.branch', 'hs.turn', 'hs.sell'] };
+export const shopActs = { day: ['hs.counter', 'hg.work', 'hs.price', 'hs.way', 'bd.ask'], mind: ['ho.orders'], people: ['hs.hire', 'hf.ask', 'hs.keeper', 'hs.wage'], stores: ['hs.goods', 'hm.stock', 'hm.fix', 'hm.from'], grow: ['hg.grow', 'hk.try', 'hs.add', 'hs.bigger', 'hs.buy', 'hs.branch', 'hs.turn', 'hs.sell'] };

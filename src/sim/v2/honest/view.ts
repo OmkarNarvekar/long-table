@@ -8,6 +8,7 @@ import { GUESTS } from './data/guests';
 import { UP } from './data/trades';
 import { GOODS, LIKES, PRICE, SIDES, WAGE } from './data/words';
 import { envelopeView } from './envelope';
+import { kinTo } from './family';
 import { has, ladder } from './grow';
 import { farWord, markOf } from './known';
 import { ears, mainOf, marketOf, priceNow, shockOf, storyOf } from './market';
@@ -33,7 +34,7 @@ function people(z: Z, s: ShopV2) {
   const { w } = z, on = posted(w, s), k = P(w, s.keeper);
   return {
     keeper: s.keeper !== undefined && k ? { id: k.id } : undefined, mine: s === first(w) && s.keeper === undefined && !honestOf(w)!.owner, need: need(s),
-    hands: s.hands.filter((q) => P(w, q.id)).map((q) => { const job = on.find((x) => x.h === q)?.d; return { id: q.id, craft: WORDY(q.craft, CRAFT), glad: WORDY(q.glad, GLAD), low: q.glad < 25, job: job && { key: job.key, label: job.label, tip: job.tip, word: wordFor(suits(w, q, job)), n: Math.round(suits(w, q, job) * 100) }, acts: offers(z, q.id, 'hw.post') }; }),
+    hands: s.hands.filter((q) => P(w, q.id)).map((q) => { const job = on.find((x) => x.h === q)?.d; return { id: q.id, kin: kinTo(w, P(w, q.id)!), craft: WORDY(q.craft, CRAFT), glad: WORDY(q.glad, GLAD), low: q.glad < 25, job: job && { key: job.key, label: job.label, tip: job.tip, word: wordFor(suits(w, q, job)), n: Math.round(suits(w, q, job) * 100) }, acts: offers(z, q.id, 'hw.post') }; }),
     empty: POSTS.filter((d) => !on.some((x) => x.d === d)).map((d) => ({ label: d.label, tip: d.tip })),
     regulars: s.regulars.map((r) => ({ id: r.id, likes: LIKES[r.likes].word, glad: WORDY(r.glad, ['Is thinking of going elsewhere', 'Comes in, and says so', 'Wouldn\'t go anywhere else']), low: r.glad < 33 })),
   };
@@ -61,14 +62,16 @@ function market(w: World) {
   };
 }
 function shopView(z: Z, s: ShopV2) {
-  const { w } = z, t = tradeOf(s), sh = share(w, s), last = s.books[s.books.length - 1], room = seats(w, s), next = settled(w, s);
+  const { w } = z, t = tradeOf(s), sh = share(w, s), last = s.books[s.books.length - 1], room = seats(w, s), next = settled(w, s), staff = offers(z, s.id, ...shopActs.people);
+  /** Whoever could be asked, so that they come with their faces. */
+  const asked = staff.filter((a) => a.key.startsWith('hf.ask:') || a.key.startsWith('hs.keeper:')).flatMap((a) => (a.subs ?? []).map((x) => ({ id: Number(x.key) })));
   return {
     id: s.id, name: cap(s.name), trade: t.label, hood: w.hoods[s.hood].name, since: yearOf(s.since), way: wayOf(s).label, wayLine: wayOf(s).line, price: PRICE[s.price].label, goods: GOODS[s.goods].label, wage: WAGE[s.wage].label, shut: isShut(w, s) ? Math.ceil((s.shut! - w.day) / 7) : 0, size: ['One room', 'Two rooms', 'The whole ground floor'][s.size - 1], owned: s.owned, worth: Math.round(era(w, worth(w, s))),
     fame: Math.round(s.name_), fameWord: WORDY(s.name_, ['Nobody has heard of it', 'It\'s there if you need it', 'People send their children', 'People cross town for it', 'They tell visitors about it']), custom: Math.round(s.custom), seats: Math.round(room), heading: sh * room > s.custom * 1.04 ? 'More every month' : sh * room < s.custom * 0.96 ? 'Fewer every month' : 'About the same',
     why: draws(w, s).sort((a, b) => Math.abs(b.n) - Math.abs(a.n)).map((f) => ({ t: f.t, n: Math.round(f.n * room) })), next: Math.round(era(w, Math.abs(next)) * Math.sign(next)),
     books: last ? { sales: last.sales, goods: last.goods, wages: last.wages, rent: last.rent, tax: last.tax, other: last.other, net: last.net, why: last.why } : undefined,
-    ...people(z, s), stores: stores(w, s), ...standing(w, s), ups: s.ups.map((u) => UP[u]?.label ?? u), rival: s.rival ? { name: cap(s.rival.name), found: !!s.rival.found, word: s.rival.hard > 35 ? 'Cheaper than you, and it doesn\'t seem to need the money' : 'Still there' } : undefined,
-    order: orderView(w, s), acts: { mind: offers(z, s.id, ...shopActs.mind), day: offers(z, s.id, ...shopActs.day), people: offers(z, s.id, ...shopActs.people), stores: offers(z, s.id, ...shopActs.stores), grow: offers(z, s.id, ...shopActs.grow) }, rivalActs: s === first(w) ? offers(z, 0, 'hh.rival') : [],
+    ...people(z, s), couldAsk: asked, stores: stores(w, s), ...standing(w, s), ups: s.ups.map((u) => UP[u]?.label ?? u), rival: s.rival ? { name: cap(s.rival.name), found: !!s.rival.found, word: s.rival.hard > 35 ? 'Cheaper than you, and it doesn\'t seem to need the money' : 'Still there' } : undefined,
+    order: orderView(w, s), acts: { mind: offers(z, s.id, ...shopActs.mind), day: offers(z, s.id, ...shopActs.day), people: staff, stores: offers(z, s.id, ...shopActs.stores), grow: offers(z, s.id, ...shopActs.grow) }, rivalActs: s === first(w) ? offers(z, 0, 'hh.rival') : [],
     ...Object.assign({}, ...MORE.map((f) => f(z, s))) as { back?: ReturnType<typeof backView>; other?: Other },
   };
 }

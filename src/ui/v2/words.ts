@@ -58,6 +58,7 @@ export const WORDS = {
   hstill: w('Put by', 'A share of every good month stays in the shop, and pays for whatever they do to it. You get it back if you take the shop back.'),
   hsother: w('Everything else', 'Vans, lamps, and the other things that you\'ve added. Every shop after the first also takes a little of what all of them sell, because nobody can look after them all.'),
   hsjobs: w('Five jobs', 'The work, the counter, the round, the buying and the books. Each goes by something different in a person. If you don\'t choose, they sort it out themselves, and not badly.', 'You can move somebody from one job to another. A second pair of hands at the same job is worth less than half of the first.'),
+  hskin: w('One of the family', 'A relative puts up with low wages for longer than a stranger would, and how happy they are here follows what they think of you. If they\'re unhappy, they hold it against you at home as well.'),
   hsfrom: w('Who sends it', 'Everybody who sells to you is good at something. One is cheap, one never fails, and one has the best of it. Whoever you leave will hear about it.'),
   hsstore: w('The store room', 'What you\'ve paid for already. While it lasts, it doesn\'t matter what the price does. Things that are made fresh every morning can\'t be put by for long.'),
   hsfixed: w('A price that you agreed', 'You pay this for a year, whatever everybody else is paying. That\'s good when it goes up, and it isn\'t when it comes down.'),
