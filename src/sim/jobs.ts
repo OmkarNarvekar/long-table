@@ -643,7 +643,7 @@ export function usualPlan(w: World, job: Job): { approach: string; crew: number[
   const sure = crewCandidates(w, job).filter((x) => x.word === 'yes').sort((x, y) => y.jobs - x.jobs || y.will - x.will);
   let best: { approach: string; crew: number[]; odds: Odds; v: number } | undefined;
   for (const a of def.approaches) {
-    if (!hasWay(job, a) || approachOk(w, job, a, pl) || (a.cost ?? 0) > pl.wealth) continue;
+    if (!hasWay(job, a) || approachOk(w, job, a, pl) || (a.cost ?? 0) > Math.max(0, pl.wealth)) continue;
     const crew: number[] = [];
     for (const r of needOf(def, a)) {
       if (crew.length >= def.crew[1] || bestLevel(r, pl, crew.map((id) => w.people[id])) > 0) continue;
@@ -680,7 +680,7 @@ function deputyCrew(job: Job, dep: Person, pool: Person[], def: JobDef, a: JobAp
 }
 /** The ways in a man would take when it is his to run: nothing that needs a favour only the sender holds. */
 function deputyWays(w: World, job: Job, def: JobDef, sender: Person): JobApproach[] {
-  return def.approaches.filter((a) => !a.need && hasWay(job, a) && !(a.from && yearOf(w.day) < a.from) && (a.cost ?? 0) <= sender.wealth);
+  return def.approaches.filter((a) => !a.need && hasWay(job, a) && !(a.from && yearOf(w.day) < a.from) && (a.cost ?? 0) <= Math.max(0, sender.wealth));
 }
 /** Who would take it, and how it would go in his hands: the best of the men he has free, or of the ones that he has in mind. */
 export function sendPlan(w: World, job: Job, only?: number[]): { dep: Person; approach: string; crew: number[]; odds: Odds } | undefined {
@@ -847,7 +847,7 @@ export function cautionCost(w: World, job: Job, c: Caution): number {
 export function cautionWhy(w: World, job: Job, c: Caution, pl: Person): string | undefined {
   if (c.skill && skill(pl, c.skill.key) < c.skill.min) return `It takes a head for it: ${cap(c.skill.key)} ${c.skill.min}, and you have ${skill(pl, c.skill.key)}.`;
   const cost = cautionCost(w, job, c);
-  if (cost > pl.wealth) return `It costs $${cost.toLocaleString()} and you do not have it.`;
+  if (cost > 0 && cost > pl.wealth) return `It costs $${cost.toLocaleString()} and you do not have it.`;
   return undefined;
 }
 
@@ -884,7 +884,7 @@ export function planJob(c: Ctx, jobId: number, approach: string, crewIds: number
   }
   const st = stack(picked);
   const spend = picked.reduce((n, ca) => n + cautionCost(w, job, ca), 0);
-  if ((a.cost ?? 0) + spend > pl.wealth) return `That comes to $${((a.cost ?? 0) + spend).toLocaleString()} up front, and you do not have it.`;
+  if ((a.cost ?? 0) + spend > 0 && (a.cost ?? 0) + spend > pl.wealth) return `That comes to $${((a.cost ?? 0) + spend).toLocaleString()} up front, and you do not have it.`;
   if ((w.player.ap ?? 0) < 3 + st.hours) return st.hours ? `Planning it that carefully takes ${numberWord(3 + st.hours)} hours, and you do not have them today.` : 'Planning a job takes three hours, and you do not have them today.';
   w.player.ap = Math.max(0, (w.player.ap ?? 0) - 3 - st.hours);
   const cands = new Map(crewCandidates(w, job, cut).map((x) => [x.id, x]));
@@ -919,7 +919,7 @@ export function planJob(c: Ctx, jobId: number, approach: string, crewIds: number
 export function setOut(c: Ctx, job: Job, approach: string, crewIds: number[]): { why: string } | { yes: Person[]; no: Person[]; whose: string } {
   const { w, rng } = c, pl = me(w), def = JOB[job.def];
   const a = def.approaches.find((x) => x.key === approach) ?? def.approaches[0];
-  const why = approachOk(w, job, a, pl) ?? ((a.cost ?? 0) > pl.wealth ? `It costs $${(a.cost ?? 0).toLocaleString()} to get ready, and you do not have it.` : undefined);
+  const why = approachOk(w, job, a, pl) ?? ((a.cost ?? 0) > 0 && (a.cost ?? 0) > pl.wealth ? `It costs $${(a.cost ?? 0).toLocaleString()} to get ready, and you do not have it.` : undefined);
   if (why) return { why };
   const cands = new Map(crewCandidates(w, job).map((x) => [x.id, x])), yes: Person[] = [], no: Person[] = [];
   for (const id of crewIds.slice(0, def.crew[1])) {

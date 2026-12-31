@@ -223,7 +223,7 @@ export function whyNot(w: World, job: Job): string | undefined {
   const no = approachOk(w, job, a, pl);
   if (no) return no;
   const cost = upFront(w, job);
-  return cost > pl.wealth ? `It comes to $${cost.toLocaleString('en-US')} before anybody gets out of the car, and you do not have it. Leave something out of the bag.` : undefined;
+  return cost > 0 && cost > pl.wealth ? `It comes to $${cost.toLocaleString('en-US')} before anybody gets out of the car, and you do not have it. Leave something out of the bag.` : undefined;
 }
 const upFront = (w: World, job: Job): number => { const s = job.score!, p = s.plan!; const bag = bagFor(w, job, s, p.approach); return p.bag.reduce((n, k) => n + dear(w, bag.find((b) => b.k === k)?.cost ?? 0), 0) + (JOB[job.def].approaches.find((x) => x.key === p.approach)?.cost ?? 0); };
 
@@ -243,7 +243,7 @@ export function goIn(c: Ctx, job: Job): string {
   // a robot, or a man in a hurry, may not have looked at what it costs
   const a0 = JOB[job.def].approaches.find((x) => x.key === s.plan!.approach)!;
   if (approachOk(w, job, a0, pl)) s.plan.approach = waysIn(job).find((x) => !approachOk(w, job, x, pl))?.key ?? s.plan.approach;
-  while (s.plan.bag.length && upFront(w, job) > pl.wealth) s.plan.bag.pop();
+  while (s.plan.bag.length && upFront(w, job) > Math.max(0, pl.wealth)) s.plan.bag.pop();
   const cost = Math.min(upFront(w, job), Math.max(0, Math.round(pl.wealth)));
   if (cost > 0) { pl.wealth -= cost; (w.ledger ??= []).push({ day: w.day, line: `what it took to get ready for ${jobNoun(job.def)}`, amount: -cost }); }
   s.plan.crew = crew.map((x) => x.id); s.plan.posts = posts;
