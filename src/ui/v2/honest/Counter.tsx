@@ -34,7 +34,7 @@ export function Today({ v, s }: { v: V; s: S }) {
 }
 type Deed = S['acts']['day'];
 /** People in rows, and what there is to do about whichever is picked underneath his own row. */
-function Picked({ list, v }: { list: { id: number; line?: string; note?: ReactNode; end?: string; bad?: boolean; bar?: number; acts: Deed }[]; v: V }) {
+function Picked({ list, v }: { list: { id: number; line?: ReactNode; note?: ReactNode; end?: string; bad?: boolean; bar?: number; acts: Deed }[]; v: V }) {
   const [on, set] = useState<number>();
   return <>{list.map((x) => v.refs[x.id] && <div key={x.id}>
     <PersonRow p={v.refs[x.id]} line={x.line} note={x.note} end={x.end} tone={x.bad ? 'blood' : undefined} on={on === x.id} onPick={x.acts.length ? () => set(on === x.id ? undefined : x.id) : undefined}>{x.bar !== undefined && <span className="tr-bar"><i style={{ width: `${Math.max(4, x.bar)}%` }} /></span>}</PersonRow>
@@ -51,7 +51,7 @@ export function People({ v, s }: { v: V; s: S }) {
       <Section title={<W k="hsjobs">Who does what</W>} aside={short > 0 ? `${count(short, 'pair', 'pairs')} of hands short` : undefined}>
         {s.keeper && v.refs[s.keeper.id] && <PersonRow p={v.refs[s.keeper.id]} line="Runs it for you" />}
         {s.mine && <Line>You run it yourself.</Line>}
-        <Picked v={v} list={s.hands.map((h) => ({ id: h.id, line: `${h.craft}. ${h.glad}.`, note: h.job && <Hover tip={h.job.tip}>{h.job.label.toLowerCase()}</Hover>, end: h.job?.word, bar: h.job?.n, bad: h.low, acts: h.acts }))} />
+        <Picked v={v} list={s.hands.map((h) => ({ id: h.id, line: h.kin ? <><W k="hskin">{h.kin === 'family' ? 'Family' : `Your ${h.kin.replace(/'/g, '’')}`}</W>. {h.craft}. {h.glad}.</> : `${h.craft}. ${h.glad}.`, note: h.job && <Hover tip={h.job.tip}>{h.job.label.toLowerCase()}</Hover>, end: h.job?.word, bar: h.job?.n, bad: h.low, acts: h.acts }))} />
         {s.empty.length > 0 && <Line><>Nobody does {s.empty.map((d, i) => <span key={d.label}>{i ? (i === s.empty.length - 1 ? ' or ' : ', ') : ''}<Hover tip={d.tip}>{low(d.label)}</Hover></span>)}.</></Line>}
         <Acts list={s.acts.people} refs={v.refs} art="door" />
       </Section>

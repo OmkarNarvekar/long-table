@@ -5,7 +5,7 @@ import { installV2 } from '../sim/v2';
 import { SimHost } from '../sim/host';
 import { SHOPS } from '../sim/data/shops';
 import { yearOf } from '../sim/calendar';
-import { ctxOf, isAlive } from '../sim/world';
+import { ctxOf, isAlive, remember } from '../sim/world';
 import { me, P, perform, zOf, offer } from '../sim/v2/kit';
 import { honestOf, isHonest } from '../sim/v2/honest/state';
 import { STAND } from '../sim/v2/honest/data/stand';
@@ -16,8 +16,10 @@ import { begin, tellNext } from '../sim/v2/scenes/kit';
 import { director } from '../sim/director';
 import { DECK } from '../sim/v2/honest/data/deck';
 import { FEARS } from '../sim/v2/honest/data/fears';
-import { hire, settled } from '../sim/v2/honest/shop';
+import { hire, need, settled } from '../sim/v2/honest/shop';
 import { makePerson } from '../sim/gen';
+import { POSTS } from '../sim/v2/honest/data/posts';
+import { posted } from '../sim/v2/honest/posts';
 import { yearsLeft } from '../sim/v2/honest/turn';
 import { byThemselves, close, dayOn } from '../sim/v2/bigday/day';
 import { lint, report, type Slips } from './slips';
@@ -140,6 +142,23 @@ console.log(Object.entries(seen).filter(([k]) => !k.includes(':') && !k.includes
     comb('page', h.query({ q: 'ext', page: 'honest' } as never)); console.log(`a boss's shop: ${x.shops.map((s) => `${s.trade}, ${Math.round(s.custom)} homes, ${s.books.at(-1)?.net} a month`).join('; ')}`);
     x.shops[0].trade = 'ice'; w.day = Math.round((1953.5 - 1900) * 365.25); comb('page', h.query({ q: 'ext', page: 'honest' } as never)); w.player.ap = 9; const t = offer(z(), 'hs.turn', x.shops[0].id); comb('hs.turn', [t, perform(ctxOf(w), t.key, t.subs?.[0]?.key)]); if (x.shops[0].trade === 'ice') no(`it wouldn't turn: ${t.block}`);
   }
+}
+// the family, asked by name: an aunt who sews, for a tailor's; one with a grudge, one with a parish, and one in the other trade
+{
+  const h = new SimHost(); h.command({ c: 'new', opts: { seed: seed + 5, path: 'shop' } } as never); const w = h.w!, c = ctxOf(w), z = () => zOf(c), you = me(w), s = honestOf(w)!.shops[0]; w.pending = []; s.trade = 'tailor'; s.way = SHOPS.tailor.ways[0].key; you.wealth = 5000; w.player.ap = 12;
+  const mum = P(w, you.mother)!, gran = makePerson(c, { sex: 'f', age: 84, heritage: you.heritage, houseId: mum.houseId, last: 'Granmere', hood: you.hood, tier: 'full' }); mum.mother = gran.id; gran.children.push(mum.id);
+  // under another name and in another house, since she's married
+  const aunt = (role: string, first: string) => { const p = makePerson(c, { sex: 'f', age: 50, heritage: you.heritage, houseId: mum.houseId, last: 'Sewell', hood: you.hood, tier: 'full', role }); p.first = first; p.mother = gran.id; p.traits = []; p.houseId = Object.values(w.houses).find((q) => q.id !== you.houseId)!.id; gran.children.push(p.id); return p; };
+  const sews = aunt('seamstress', 'Ada'), sore = aunt('clerk', 'Bea'), judge = aunt('judge', 'Cora'), gun = aunt('clerk', 'Dot'); gun.outfitId = Number(Object.keys(w.outfits)[0]); remember(w, sore.id, you.id, { kind: 'wound', act: 'beating', w: 60 });
+  const o = offer(z(), 'hf.ask', s.id), row = (id: number) => o.subs?.find((x) => x.key === String(id))?.hint ?? ''; comb('hf.ask', o); if (process.env.READ) console.log(o.subs);
+  if (!/^Your aunt\. Knows the work already\..*Would come/.test(row(sews.id))) no(`the aunt who sews: "${row(sews.id)}"`); if (!/Would say no/.test(row(sore.id))) no(`the aunt with a grudge: "${row(sore.id)}"`); if (!/Would say no/.test(row(judge.id))) no(`the judge: "${row(judge.id)}"`); if (row(gun.id)) no('somebody in an outfit can be asked');
+  const had = s.hands.length, free_ = POSTS.filter((d) => !posted(w, s).some((x) => x.d === d)); comb('hf.ask no', perform(c, o.key, String(sore.id))); if (s.hands.length !== had) no('she said no, and came'); comb('hf.ask yes', perform(c, o.key, String(sews.id)));
+  const hand = s.hands.find((x) => x.id === sews.id); if (!hand || hand.craft < 55) no('the aunt who sews isn\'t at work, or can\'t sew'); { const best = POSTS.find((d) => row(sews.id).includes(`Best at ${d.label.toLowerCase()}`)); if (best && free_.includes(best) && posted(w, s).find((x) => x.h === hand)?.d !== best) no(`she is best at ${best.key}, nobody did it, and she was put somewhere else`); }
+  if (offer(z(), 'hf.ask', s.id).subs?.some((x) => x.key === String(sews.id))) no('she can be asked twice');
+  for (let i = 0; i < 4; i++) { const q = offer(z(), 'hf.ask', s.id), y = q.subs?.find((x) => /Would (come|want)/.test(x.hint ?? '')); if (y && q.block === undefined) comb('hf.ask yes', perform(c, q.key, y.key)); } if (s.hands.length > need(s) + 2) no('more of the family than there is room for');
+  comb('page', h.query({ q: 'ext', page: 'honest' } as never)); const run = (n: number) => { for (let i = 0; i < n; i++) { w.pending = []; w.player.talk = undefined; h.step(3); if (dayOn(w)) { byThemselves(ctxOf(w)); close(ctxOf(w)); } } };
+  s.wage = 0; run(500); console.log(`an aunt in the shop, on poor wages for ${Math.round(500 * 3 / 365)} years: ${s.hands.includes(hand!) ? `still there, glad ${Math.round(hand!.glad)}` : 'gone'}`);
+  if (hand && isAlive(sews)) { if (!s.hands.includes(hand)) s.hands.push(hand); hand.glad = 0; run(14); if (s.hands.includes(hand)) no('she had had enough, and stayed'); if (!w.rels[`${sews.id}>${you.id}`]?.mems.some((m) => m.act === 'v2_h_kin_left')) no('she walked out, and thinks no worse of him'); }
 }
 // a shop that's left to somebody: it keeps its people, does something with the money, and doesn't ask him about every sack of flour
 for (const k of ['build', 'earn', 'quiet']) {
