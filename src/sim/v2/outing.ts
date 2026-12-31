@@ -126,7 +126,7 @@ const STEP: Record<Outing['stage'], Step> = {
     if (k !== 'go') return;
     const care = o.care.map((x) => CAUTION[x]).filter(Boolean), hours = 3 + care.reduce((n, x) => n + (x.hours ?? 0), 0), cost = care.reduce((n, x) => n + cautionCost(w, job, x), 0) + (work(w).faces[job.id]?.tell === 'small' && askable(w, job) ? FEE(w) : 0), way = ways(w, job).find((a) => a.key === o.way);
     if ((w.player.ap ?? 0) < hours) return `It takes ${hours} hours, and you haven't got them today.`;
-    if (cost + (way?.cost ?? 0) > me(w).wealth) return `That comes to ${$(cost + (way?.cost ?? 0))} before you've started, and you haven't got it.`;
+    if (cost + (way?.cost ?? 0) > 0 && cost + (way?.cost ?? 0) > me(w).wealth) return `That comes to ${$(cost + (way?.cost ?? 0))} before you've started, and you haven't got it.`;
     const r = setOut(c, job, o.way, o.crew); if ('why' in r) return r.why;
     spendHours(w, hours); if (cost) { me(w).wealth -= cost; (w.ledger ??= []).push({ day: w.day, line: 'arrangements before a job', amount: -cost }); }
     job.cautions = care.length ? care.map((x) => x.key) : undefined; o.hour = 1;

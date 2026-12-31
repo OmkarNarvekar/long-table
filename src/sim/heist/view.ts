@@ -134,7 +134,7 @@ export function fileView(w: World, job: Job, look?: string): FileView {
       const left = (job.due ?? w.day) - w.day;
       return { k: l.k, label: l.label[way.t] ?? l.label.any, what: l.what, ...(cost ? { cost } : {}), ...(done ? { done: 1 as const } : {}), ...(l.role ? { role: ROLE_LABEL[l.role] } : {}),
         ...(out ? { out: { n: out.by === pl.id ? 'You' : P(w, out.by)?.first ?? '', days: Math.max(1, out.due - w.day) } } : {}),
-        no: out || done ? undefined : left < 2 ? 'There is no time left for it.' : cost > pl.wealth ? `It costs $${cost}.` : undefined,
+        no: out || done ? undefined : left < 2 ? 'There is no time left for it.' : cost > 0 && cost > pl.wealth ? `It costs $${cost}.` : undefined,
         men: out || done ? [] : canGo.map((p) => ({ id: p.id, n: p === pl ? 'You' : p.first, p: legOdds(l, p), hours: legHours(w, p.id), lv: l.role ? tradeLevel(p, l.role) : 0 })).sort((a, b) => b.p - a.p).slice(0, 7) };
     }) : [],
     notes: [...s.notes].reverse().map((n) => ({ when: fmtDate(n.day), s: n.s, ...(n.k ? { k: n.k } : {}) })), wary: s.wary, waryWord: waryWord(s.wary),
