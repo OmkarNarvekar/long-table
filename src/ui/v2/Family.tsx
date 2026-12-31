@@ -71,14 +71,14 @@ function House({ v, a }: { v: NonNullable<ReturnType<typeof usePage<Club>>>; a: 
       {on !== undefined && <Opened key={on} id={on} pick={setOn} shut={() => setOn(undefined)} />}
       {callers.length > 0 && <Section title="Who wants a word" aside={`${callers.length}`}>{callers.map((c) => v.refs[c.id] && <PersonRow key={c.id} p={v.refs[c.id]} line={c.text} end={<button type="button" className="btn" onClick={() => setOn(c.id)}>See to it</button>} />)}</Section>}
       {o && <Section title="The money">
-        <Strip items={[{ k: <T k="kickup">Kick-up</T>, v: `${o.kickup}%`, word: 'of every racket and job' }, o.cash !== undefined && { k: 'The stash', v: money(o.cash), word: `and ${money(o.clean ?? 0)} clean` }, { k: 'Places', v: o.venues }, o.kind === 'family' && { k: <T k="made">The books</T>, v: o.booksOpen ? 'Open' : 'Closed', word: o.booksOpen ? 'men can be made' : 'nobody is being made' }, !small && { k: 'Narcotics', v: o.narcotics ? 'Allowed' : 'Forbidden' }]} />
+        <Strip items={[{ k: <T k="kickup">Kick-up</T>, v: `${o.kickup}%`, word: 'of every racket and job' }, o.cash !== undefined && { k: 'The stash', v: money(o.cash), word: `and ${money(o.clean ?? 0)} clean` }, { k: 'Places', v: o.venues }, o.kind === 'family' && { k: <T k="made">The books</T>, v: o.booksOpen ? 'Open' : 'Closed', word: o.booksOpen ? 'men can be made' : 'nobody is being made' }, v.tier !== undefined && v.tier >= 3 && o.kind !== 'family' && { k: <W k="gangmade">Made men</W>, v: 'None', word: 'it takes a bigger outfit' }, !small && { k: 'Narcotics', v: o.narcotics ? 'Allowed' : 'Forbidden' }]} />
         {o.goal && <p className="fam-line">This season: {typo(o.goal)}.</p>}
         {f.business.length > 0 && <Money list={f.business} />}
         {o.oath && <p className="fam-line">{o.oath.ready ? 'Everything that the oath asks of you is there.' : `The oath still asks ${count(o.oath.checks.filter((k) => !k.ok).length, 'thing')} of you.`}{o.oath.voucher && <> <Name p={o.oath.voucher} quiet /> {o.oath.checks.find((k) => k.key === 'sponsor')?.ok ? 'speaks' : 'would have to speak'} for you.</>} {<Linked text="The list is under The Threads." />}</p>}
       </Section>}
       {o && <Sides list={o.factions} past={o.past} />}
       {o && o.ops.length > 0 && <Section title="Under way" aside={`${o.ops.length}`}><div className="fam-ops">{o.ops.map((x) => <Gauge key={x.id} label={`${x.text}${x.mine ? ' (yours)' : ''}`} n={x.progress} />)}</div></Section>}
-      {small && <><Section title={<W k="patron">Above you</W>}><Patron a={a} /></Section><Fold id="fam.runs" title="Who runs what" shut><Runs bare /></Fold></>}
+      {small && <><Section title={<W k="patron">Above you</W>}><Patron a={a} /></Section><Doors a={a} /><Fold id="fam.runs" title="Who runs what" shut><Runs bare /></Fold></>}
       <After />
     </>
   );
@@ -231,6 +231,12 @@ function Runs({ bare }: { bare?: boolean }) {
 
 // ---------------------------------------------------------------- above you
 
+/** Going in with somebody bigger. */
+function Doors({ a }: { a: NonNullable<ReturnType<typeof usePage<Above>>> }) {
+  const [on, setOn] = useState<number>();
+  if (!a.doors.length) return null;
+  return <Section title={<W k="jndoors">Go in with somebody</W>}>{a.doors.map((g) => a.refs[g.boss!] && <div key={g.gang} className="fam-court"><PersonRow p={a.refs[g.boss!]} quiet note={<OutfitName id={g.gang}>{cap(g.name)}</OutfitName>} line={`${cap(g.size)}, ${count(g.men, 'person', 'people')}.${g.yours ? ' You pay them now.' : ''}`} end={<button type="button" className="btn" aria-expanded={on === g.gang} onClick={() => setOn(on === g.gang ? undefined : g.gang)}>Talk terms</button>} />{on === g.gang && <Acts wide list={g.acts} refs={a.refs} art="table" />}</div>)}</Section>;
+}
 function Patron({ a }: { a: NonNullable<ReturnType<typeof usePage<Above>>> }) {
   const q = a.patron, p = q ? a.refs[q.who ?? -1] : undefined;
   if (!q) return <Nothing>You pay nobody, and nobody pays you. If it rains, you get wet.</Nothing>;
@@ -245,6 +251,7 @@ function Over({ a }: { a: NonNullable<ReturnType<typeof usePage<Above>>> }) {
         {a.aim && <KV rows={[{ k: 'Asked of your crew', v: `${a.aim.line}. ${cap(a.aim.so)}, until ${a.aim.until}.` }]} />}</Section>}
       {own && <OwnChair v={{ own, refs: r }} id="own" backers={false} />}
       {(a.patron || a.rank === 'boss' && !c) && <Section title={<W k="patron">Who you pay</W>}><Patron a={a} /></Section>}
+      <Doors a={a} />
       {c && <Section title={<T k="commission">The Commission</T>} aside={`since ${c.formed}`}>
         <KV rows={[{ k: 'Seats', v: c.seats.map((s, i) => <span key={s.id}>{i ? ', ' : ''}<OutfitName id={s.id}>{i ? s.name : cap(s.name)}</OutfitName>{s.chair ? ' (the chair)' : ''}</span>) }, { k: 'Its books', v: c.booksOpen ? 'Open: a family may make men, if it likes' : 'Closed: no family may make men' }, { k: 'Narcotics', v: c.narcotics === 'banned' ? 'Forbidden to the families' : 'Tolerated' }]} />
         {c.votes.length > 0 && <Fold id="fam.votes" title="How they voted" aside={`${c.votes.length}`} shut>{c.votes.map((x, i) => <div key={i} className="ledger-row"><span className="yr">{x.year}</span><span>{typo(cap(x.motion))}: {x.ayes} for, {x.nays} against.</span><span className="sz">{x.passed ? 'carried' : 'failed'}</span></div>)}</Fold>}

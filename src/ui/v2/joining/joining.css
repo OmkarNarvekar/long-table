@@ -1,0 +1,10 @@
+/* The table where a gang talks about going in with somebody bigger. */
+.jn-pts { font: 600 var(--f3)/1.2 var(--cond); color: var(--ink-2); } .jn-pts.gives { color: var(--yes); }
+.jn-step { grid-template-columns: auto minmax(0, 1fr) auto; } .jn-step b small { display: inline; }
+.jn-two { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s5); align-items: center; }
+.jn-log { list-style: none; margin: var(--s4) 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); } .jn-log li { padding-left: var(--s4); border-left: 3px solid var(--rule-2); color: var(--ink-2); }
+.jn-log li:last-child { color: var(--ink); } .jn-log li.good { border-left-color: var(--yes); } .jn-log li.bad { border-left-color: var(--blood); }
+.jn-his ul, .jn-deal { margin: var(--s3) 0; padding: 0; list-style: none; } .jn-his li, .jn-deal li { padding: var(--s2) 0; border-bottom: 1px dotted var(--rule-2); }
+.jn-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s5); }
+.jn-sums { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2) var(--s4); margin-top: var(--s5); padding-top: var(--s4); border-top: 1px solid var(--rule); } .jn-sums b { font: 600 var(--f4)/1.2 var(--cond); }
+.jn-tip { margin-top: var(--s2); } .jn-tip span { float: right; }

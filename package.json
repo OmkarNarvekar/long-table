@@ -62,6 +62,7 @@
     "check:firm": "tsx src/headless/v2firm.ts",
     "check:lives": "tsx src/headless/v2lives.ts",
     "check:dinner": "tsx src/headless/v2dinner.ts",
+    "check:joining": "tsx src/headless/v2joining.ts",
     "check:tape": "npx tsx src/headless/v2tape.ts",
     "check:cover": "tsx src/headless/v2cover.ts",
     "check:homes": "tsx src/headless/v2homes.ts 4242 2 15",

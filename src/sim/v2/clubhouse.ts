@@ -11,6 +11,7 @@ import { He, him, his, nm, rankPhrase } from '../text';
 import { sources } from '../view';
 import { patternOf } from '../view2';
 import { gangsOf, gangsView, under, contact } from './affiliates';
+import { joinView } from './joining/joining';
 import { DESKS } from './data/desks';
 import { ASKS } from './data/high';
 import { KINDS } from './data/kinds';
@@ -112,6 +113,6 @@ export function aboveView(z: Z) {
   const chart = chartOf(w, o, sources(w), patternOf(w)), crew = chart.crews.find((k) => k.yours && k.capo.id !== me.id);
   return {
     steps: chart.line.map((l) => { const p = w.people[l.ref.id]; return { id: p.id, as: l.as, note: l.note, stand: standLine(w, me, p), n: Math.round(lim(50 + loyalty(w, p.id, me.id) / 2)) }; }),
-    aim: crew?.aim, own: ownChair(z), patron: gangsView(z).patron, asked: !!askOf(w), rank: me.rank,
+    aim: crew?.aim, own: ownChair(z), patron: gangsView(z).patron, doors: joinView(z), asked: !!askOf(w), rank: me.rank,
   };
 }

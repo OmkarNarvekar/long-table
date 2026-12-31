@@ -179,7 +179,7 @@ export function fold(c: Ctx, o: Outfit, why: string, into?: Outfit) {
   const { w } = c;
   if (into && !o.dissolved) {
     for (const v of venuesOf(w, o)) claimVenue(c, v, into, true);
-    for (const p of members(w, o)) { p.outfitId = into.id; p.capo = undefined; if (p.rank !== 'associate') p.rank = into.small ? 'associate' : p.standing >= 20 ? 'soldier' : 'associate'; }
+    for (const p of members(w, o)) { const sworn = tookOath(w, p) || (orgOf(w, o).tier <= 2 && p.rank !== 'associate' && p.standing >= 20); p.outfitId = into.id; p.capo = undefined; p.rank = sworn && !into.small ? 'soldier' : 'associate'; }
     bumpGen(w); into.cash += Math.max(0, o.cash); o.cash = 0;
   }
   if (o.small && !into) { for (const v of venuesOf(w, o)) { v.owner = undefined; v.manager = undefined; v.racket = undefined; v.front = false; } for (const p of members(w, o)) leave(w, p); o.dissolved = w.day; o.boss = undefined; w.metrics.outfitsDissolved = (w.metrics.outfitsDissolved ?? 0) + 1; }
@@ -248,6 +248,28 @@ export const nextTier = (w: World, o: Outfit) => {
   return { label: T.label, rows: [{ k: 'Men', have: members(w, o).length, need: N.men }, quiet && held < N.places ? { k: 'Money put by', have: Math.min(money(w, o), purse(w, N.places)), need: purse(w, N.places), cash: true } : { k: 'Places', have: held, need: N.places }, quiet ? { k: 'Regard', have: regardOf(w), need: N.cred } : { k: 'Street cred', have: cred(g), need: N.cred }] as { k: string; have: number; need: number; cash?: boolean }[], time: Math.min(1, (g.high ?? 0) / Math.max(1, N.years * 12)), years: N.years };
 };
 
+/** Whoever was made in a proper outfit is made for good, wherever he goes after and whatever his people were. The trait is what carries it: his rank is
+ *  only a chair in the house he's in. What a street gang gave out was never the oath. */
+export const tookOath = (w: World, p: Person) => has(p, 'made') || !!p.path?.some((x) => x.k === 'made' && x.of !== undefined && !!w.outfits[x.of] && w.outfits[x.of].kind !== 'gang');
+function keepOath(w: World) {
+  for (const p of Object.values(w.people)) if (p.path && !has(p, 'made') && (p.outfitId === null || w.outfits[p.outfitId]?.small) && isAlive(p) && tookOath(w, p)) p.traits.push('made');
+}
+
+/** Nobody is made in a street gang. A book from before that was so has men in it who were: they go back to being friends of the house, and lose
+ *  nothing else by it. A gang that was bigger once keeps the ones it made then, and so does anybody with the oath from somewhere else. */
+export function unmade(c: Ctx) {
+  const { w } = c; keepOath(w);
+  for (const o of orgs(w, 3, 4)) {
+    if (o.kind !== 'gang') continue;
+    const were = members(w, o).filter((p) => p.rank === 'soldier' && !has(p, 'made')); if (!were.length) continue;
+    for (const p of were) { p.rank = 'associate'; p.capo = o.boss; }
+    for (const x of w.words ?? []) if (x.done === undefined && x.want === 'button' && x.by === o.boss) { x.done = w.day; x.end = 'void'; }
+    const his = were.filter((p) => p.path?.some((x) => x.k === 'made'));
+    if (hands(w, o) && his.length) tell(c, 'Nobody is made in a street gang', `Somebody who'd know has told you how it works. The oath belongs to the bigger outfits, and what you gave ${his.length === 1 ? nm(his[0]) : `${his.length} of your men`} doesn't count anywhere but here. ${his.length === 1 ? 'It changes nothing between you' : 'It changes nothing between you and them'}. If you grow into an outfit you can do it properly, or you can go in with somebody bigger and ask for it there.`);
+    bumpGen(w);
+  }
+}
+
 /** The player names it, however small it is. The street may take a while to learn it. */
 export function rename(c: Ctx, name: string): string {
   const { w } = c, o = mine(w), n = name.replace(/[<>{}\n]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -275,7 +297,7 @@ export const gangs: Part = {
     }
     for (const o of orgs(w, 2, 3, 4)) { const m = members(w, o); if (rng.chance(0.4)) o.founded = w.day - rng.int(60, 2400); for (const p of m) p.joined = o.founded; }
   },
-  month: (c) => { adopt(c); const youth = streetYouth(c.w); for (const o of orgs(c.w, 3, 4)) live(c, o, youth); const next = inLine(c.w, 1); if (next) live(c, next, youth); endings(c); births(c); settle(c); for (const o of allOutfits(c.w)) measure(c, o); },
+  month: (c) => { unmade(c); adopt(c); const youth = streetYouth(c.w); for (const o of orgs(c.w, 3, 4)) live(c, o, youth); const next = inLine(c.w, 1); if (next) live(c, next, youth); endings(c); births(c); settle(c); for (const o of allOutfits(c.w)) measure(c, o); },
   quarter: (c) => { for (const o of orgs(c.w, 2, 3)) { seats(c, o); if (o.small && venuesOf(c.w, o).length) assignCrews(c, o); } },
   keep: (w) => orgs(w, 2, 3).map((o) => o.boss).filter((x): x is number => x !== undefined),
 };

@@ -114,6 +114,8 @@ export interface Rules {
   address(w: World, p: Person): string | undefined;
   /** How often a war gets as far as the player's own door, against the usual 1: less, with men asleep behind it. */
   atTheDoor(w: World): number;
+  /** Is this an outfit that can make men? */
+  mayMake(w: World, o: Outfit): boolean;
   /** People the yearly tidy-up must keep in detail. */
   keep(w: World): Iterable<number>;
 }
@@ -151,6 +153,7 @@ export const RULE_DEFAULTS: Rules = {
   elsewhere: () => [],
   address: () => undefined,
   atTheDoor: () => 1,
+  mayMake: () => true,
   keep: () => [],
 };
 export const rules: Rules = { ...RULE_DEFAULTS };

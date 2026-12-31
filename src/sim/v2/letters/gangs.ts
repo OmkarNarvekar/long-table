@@ -2,7 +2,8 @@
 import { addWords, speak } from '../../cards/say';
 import { He, he, him, rankPhrase } from '../../text';
 import { isAlive, remember } from '../../world';
-import { bringIn, contact, drop, strike, under } from '../affiliates';
+import { contact, drop, strike, under } from '../affiliates';
+import { sitDown } from '../joining/talk';
 import { gameOf } from '../small';
 import { boss, cred, era, has, known, lim, me, members, mine, nid, noise, orgOf, skill, teach, v2 } from '../kit';
 import { Later, SumPart } from '../../directors/parts';
@@ -21,12 +22,8 @@ const explain = (s: Stage) => {
 const lunched = [sent, explain];
 const onRecord = (cut: number, leash: number) => (s: Stage) => { const p = s.p('who')!; strike(s.c, mine(s.w)!, s.w.outfits[s.n('from')], { capo: p.rank === 'capo' ? p.id : undefined, depth: 'record', cut, leash }); };
 const goodTerms = (s: Stage) => lim(0.25 + cred(orgOf(s.w, mine(s.w)!)) / 90 + skill(s.you, 'presence') * 0.015, 0.1, 0.85);
-const takeUsIn = (s: Stage) => {
-  const { w } = s, p = s.p('who')!, o = mine(w)!, mePl = me(w), strong = cred(orgOf(w, o)) > 38, friends = members(w, o).filter((q) => q.id !== mePl.id), yrs = bringIn(s.c, o, w.outfits[s.n('from')], p);
-  mePl.rank = 'associate'; mePl.capo = p.rank === 'capo' ? p.id : undefined; mePl.standing = Math.max(mePl.standing, strong ? 19 : 6); mePl.joined = w.day;
-  for (const q of friends) { q.rank = 'associate'; q.sponsor = undefined; if (strong) q.sponsor = mePl.id; }
-  s.x.strong = strong ? 'yes' : 'no'; s.x.yrs = yrs === 1 ? 'a year' : `${yrs === 2 ? 'two' : 'three'} years`;
-};
+/** They talk terms there and then: what comes of it is in joining/. */
+const talkTerms = (s: Stage) => { sitDown(s.c, s.w.outfits[s.n('from')], 'lunch', s.p('who')!); };
 const LUNCH = `The boy who brought the message said your name properly, both halves of it. So on Tuesday you're in the back of a restaurant in a borrowed tie, and {who.full}, {rank} in {from}, is cutting up a sole for the two of you. {who.He} talks about the sole.`;
 
 // ---- somebody else would like you
@@ -70,7 +67,6 @@ export const GANG_LETTERS = [
       who: person(), from: named(), kind: new NotePart(() => 'price'),
       rank: new NotePart((c, so) => rankPhrase(c.w, c.w.people[Number(so.who)])),
       tribute: new SumPart(({ w }) => { const o = mine(w); return era(w, 40 + (o ? members(w, o).length : 0) * 6); }),
-      strong: new NotePart(() => '', true), yrs: new NotePart(() => 'a year'),
     },
     title: ['Lunch', '{who.He} got your name right', 'You are to have the fish'],
     words: [
@@ -99,8 +95,8 @@ export const GANG_LETTERS = [
         ends: `{who.He} nodded for some time. "That's a shame," {who.he} said, "because I was going to say yes to the pudding." You had the bus fare, and you walked anyway.`,
       },
       join: {
-        say: '"Take us in. All of us."', hint: [[(s) => !!mine(s.w) && cred(orgOf(s.w, mine(s.w)!)) > 38, 'You go in as somebody, with your own men and your own places.'], [(s) => !mine(s.w) || cred(orgOf(s.w, mine(s.w)!)) <= 38, 'You go in at the bottom, with your friends beside you.']],
-        does: [...lunched, takeUsIn], ends: `{who.He} put down the fork and shook your hand with the fish still on {who.his} fingers. You are with {from} now, all of you. [strong:yes?You keep your places and your own few men, and you answer to him.|You start where everybody starts, by the door, holding coats.] It'll be {yrs} before any of you has a say in anything.`,
+        say: '"What if all of us came in?"', hint: 'You\'d talk terms over the fish, and settle what they\'d call you and what you\'d keep. You can still get up and leave.',
+        does: [...lunched, talkTerms], ends: `{who.He} stopped with the fork halfway. "All of you," {who.he} said, and moved the salt out of the way, to make room.`,
       },
     },
   }),
