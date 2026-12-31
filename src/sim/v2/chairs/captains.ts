@@ -1,5 +1,6 @@
 // Captains with a policy of their own. Each wants something for himself, and it need not suit his boss. Two on a border may have a quiet
 // deal that neither boss knows about. One who earns on those streets is slow in a war there, and one who is too well liked is sent to the worst of it.
+import { beside } from '../homes/ground';
 import { warsOf } from '../../ops';
 import { diary } from '../../war';
 import { nm, him } from '../../text';
@@ -20,7 +21,7 @@ function wants(c: Ctx, o: Outfit, p: Person): Captain {
   const { w, rng } = c, t = (k: string, n: number) => (has(p, k) ? n : 0), worst = P(w, p.vendetta?.target), foe = isAlive(worst) ? worst : undefined;
   const child = p.children.some((id) => isAlive(P(w, id)));
   const out: [PolicyKind, number][] = [['chair', 0.5 + t('ambitious', 1.2) + (p.ambition.kind === 'chair' ? 1 : 0) + p.standing / 120], ['own', 0.4 + t('proud', 0.5) + t('ambitious', 0.4) + (loyalty(w, p.id, o.boss ?? -1) < 0 ? 0.6 : 0)], ['safe', 0.4 + t('shy', 0.7) + t('coward', 0.9) + Math.max(0, age(w, p) - 52) / 14], ['son', child ? 0.5 + t('devout', 0.5) + (p.ambition.kind === 'legit' ? 1 : 0) : 0], ['dead', foe ? 1.6 : 0], ['street', 0.5 + t('greedy', 0.8)]];
-  const k = rng.weighted(out, (x) => x[1])?.[0] ?? 'safe'; return { of: o.id, k, who: k === 'dead' ? foe!.id : undefined, hood: k === 'street' ? rng.pick(w.hoods.filter((h) => !o.turf.includes(h.id) && o.turf.some((q) => w.hoods[q].borough === h.borough))) ?.id ?? p.hood : undefined, since: w.day };
+  const k = rng.weighted(out, (x) => x[1])?.[0] ?? 'safe'; return { of: o.id, k, who: k === 'dead' ? foe!.id : undefined, hood: k === 'street' ? rng.pick(w.hoods.filter((h) => !o.turf.includes(h.id) && o.turf.some((q) => beside(w, q).has(h.id))))?.id ?? p.hood : undefined, since: w.day };
 }
 /** What a war against that one is to him: above nothing he gains, below nothing he loses. */
 /** What his boss has said to him about it, when the boss is the player (high/line.ts). */

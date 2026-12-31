@@ -55,13 +55,14 @@ function chooseGoal(c: Ctx, o: Outfit, boss: Person): { kind: OrgGoal; target?: 
   return { kind: pick, target: pick === 'avenge' ? avengeTarget : undefined };
 }
 
-function capoFor(c: Ctx, o: Outfit, prefer: 'nerve' | 'cunning' | 'acumen'): Person | undefined {
+function capoFor(c: Ctx, o: Outfit, prefer: 'nerve' | 'cunning' | 'acumen', hood?: number): Person | undefined {
   const { w, rng } = c;
   const m = members(w, o).filter((p) => p.id !== w.player.charId && !(p.prisonUntil && p.prisonUntil > w.day) && (p.rank === 'capo' || p.rank === 'soldier' || p.rank === 'underboss'));
   if (!m.length) return undefined;
   // a coward has a reason he cannot go, and it is a new one each time
   const willing = prefer === 'nerve' ? m.filter((p) => !has(p, 'coward')) : m;
-  return (willing.length ? willing : m).sort((a, b) => skill(b, prefer) + b.standing / 10 - (skill(a, prefer) + a.standing / 10) + (rng.next() - 0.5) * 6)[0];
+  const near = (p: Person) => (hood === undefined ? 0 : rules.local(w, p, hood));
+  return (willing.length ? willing : m).sort((a, b) => skill(b, prefer) + b.standing / 10 + near(b) - (skill(a, prefer) + a.standing / 10 + near(a)) + (rng.next() - 0.5) * 6)[0];
 }
 
 /** Turn the goal into work. */
@@ -72,7 +73,7 @@ function plan(c: Ctx, o: Outfit, boss: Person) {
   switch (o.goal?.kind) {
     case 'expand': {
       const target = expansionTarget(c, o);
-      const leader = capoFor(c, o, 'nerve');
+      const leader = capoFor(c, o, 'nerve', target?.hood);
       if (target && leader) startOp(c, o, target.owner === undefined ? 'shakedown' : 'takeover', leader, { venue: target.id });
       if (rng.chance(0.25)) { const l = capoFor(c, o, 'cunning'); if (l && w.venues.some((v) => (v.kind === 'pier' || v.kind === 'garage') && o.turf.includes(v.hood))) startOp(c, o, 'hijack', l); }
       break;
@@ -159,7 +160,8 @@ export function expansionTarget(c: Ctx, o: Outfit): Venue | undefined {
     if (w.hoodState[v.hood].heat > 70) s -= 5;
     // a steel door and a man on it are seen from across the road, and there is always another bar
     if (v.owner !== undefined) { if (leaveAlone(w, v)) continue; s -= hardness(w, v) * 0.6; }
-    s += rules.covets(w, o, v);
+    const fit = rules.ground(w, o, v); if (fit === undefined) continue;
+    s += rules.covets(w, o, v) + fit;
     if (s > bestScore) { bestScore = s; best = v; }
   }
   return best;

@@ -87,6 +87,7 @@ function Facts({ d, v }: { d: Dossier; v: Voice }) {
   const rows: (Fact | false | undefined)[] = [
     !!born && v.live && { k: 'Born', v: born },
     { k: v.live ? 'Lives in' : 'Lived in', v: <HoodLink name={d.hood} /> },
+    !!d.address && v.live && { k: <Hover tip="Everybody has a front door of their own. Men move to be near their captain, or the place they run, or away from a street that has been lost. A man counts for more in a war over the neighbourhood that he lives in.">Front door</Hover>, v: d.address },
     d.work && { k: v.live ? 'Work' : 'Worked as', v: <Hover className="term" tip={<><h5>{cap1(d.work.label)}</h5><div>{typo(d.work.does)}</div></>}>{d.work.label}</Hover> },
     { k: 'House', v: <button type="button" className="plink" onClick={() => nav.go('house', p.houseId)}>{p.house}</button> },
     { k: <T k="standing">Standing</T>, v: p.standing },

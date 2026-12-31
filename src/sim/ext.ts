@@ -100,12 +100,20 @@ export interface Rules {
   allies(w: World, o: Outfit, against: Outfit): number;
   /** What somebody else's place is worth to him beyond its takings. */
   covets(w: World, o: Outfit, v: Venue): number;
+  /** How well a place fits with the ground an outfit stands on, added to what it's worth to them. Nothing: it's out of their way, and they leave it. */
+  ground(w: World, o: Outfit, v: Venue): number | undefined;
+  /** How much better, or worse, a man is for work in that neighbourhood for living where he does. */
+  local(w: World, p: Person, hood: number): number;
   /** What an office is worth to him beyond its use to himself. */
   seatWorth(w: World, s: Seat, o: Outfit): number;
   /** What bends his vote at the Commission: added to what he would have said. */
   sway(w: World, m: { kind: string; outfit?: number; killer?: number; war?: number }, o: Outfit): number;
   /** Pages of the shop that he buys from elsewhere, and that the ledger leaves out. */
   elsewhere(w: World): readonly string[];
+  /** His front door, in a few words, where the edition gives everybody one. */
+  address(w: World, p: Person): string | undefined;
+  /** How often a war gets as far as the player's own door, against the usual 1: less, with men asleep behind it. */
+  atTheDoor(w: World): number;
   /** People the yearly tidy-up must keep in detail. */
   keep(w: World): Iterable<number>;
 }
@@ -136,9 +144,13 @@ export const RULE_DEFAULTS: Rules = {
   grudge: (_w, _o, _other, n) => n,
   allies: () => 0,
   covets: () => 0,
+  ground: () => 0,
+  local: () => 0,
   seatWorth: () => 0,
   sway: () => 0,
   elsewhere: () => [],
+  address: () => undefined,
+  atTheDoor: () => 1,
   keep: () => [],
 };
 export const rules: Rules = { ...RULE_DEFAULTS };

@@ -129,7 +129,7 @@ export function assignCrews(c: Ctx, o: Outfit) {
     for (const p of pool) {
       const l = load.get(p.id) ?? 0;
       if (l >= mindCap(skill(p, 'acumen'), capRank(w, p))) continue;
-      const s = skill(p, 'acumen') * 2 - l * 10 + (p.hood === v.hood ? 6 : 0) + p.standing * 0.1 - (upstairs(p) && m.length >= 8 ? 16 : 0) + rng.next() * 3;
+      const s = skill(p, 'acumen') * 2 - l * 10 + (p.hood === v.hood ? 6 : 0) + rules.local(w, p, v.hood) + p.standing * 0.1 - (upstairs(p) && m.length >= 8 ? 16 : 0) + rng.next() * 3;
       if (s > bestScore) { bestScore = s; best = p; }
     }
     if (!best && boss && isAlive(boss)) best = boss;

@@ -63,6 +63,7 @@
     "check:dinner": "tsx src/headless/v2dinner.ts",
     "check:tape": "npx tsx src/headless/v2tape.ts",
     "check:cover": "tsx src/headless/v2cover.ts",
+    "check:homes": "tsx src/headless/v2homes.ts 4242 2 15",
     "check:own": "tsx src/headless/v2own.ts 4242 4 6",
     "check:honest": "tsx src/headless/v2honest.ts 4242 3 7",
     "check:court": "tsx src/headless/v2court.ts 4242 60",

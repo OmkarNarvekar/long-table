@@ -41,7 +41,7 @@ const LOOKED_AT: RegExp[] = [
   // the table
   /^He says that it's the wear\./, /found four hundred dollars in your ledger/, /got ink on his cuffs/,   // the barman, and somebody's cousin with a cardboard suitcase
   /^She was more ashamed of him than of anything/, /moved to the docks\.$/, /bringing her coffee in the mornings/,
-  /never cooked/, /out for bread on Tuesday/, /come and sit by it/, /her roof was dangerous/, /she has mentioned it again/, /scratching, and he's nineteen/, /in the side chapel/, /in a pawn shop between/, /travelled in linoleum/, /boy has come home without his shoes/, /He's in the Pacific/, /He's sold the television/, /two wills and another family/, /called you something else/, /ask if you've seen her/, /he's being tested/, /the little one's books/, /worst plumber|He's a plumber|your place on Monday|kissed the floor/,
+  /never cooked/, /out for bread on Tuesday/, /come and sit by it/, /her roof was dangerous/, /she has mentioned it again/, /scratching, and he's nineteen/, /in the side chapel/, /in a pawn shop between/, /travelled in linoleum/, /boy has come home without his shoes/, /He's in the Pacific/, /He's sold the television/, /he can wait until Christmas/, /^He ate the fruit/, /^He may say no\b/, /^He is her son, and he's \d+/, /^He went to look at it, and they said/, /^He didn't say which one/, /counted them twice, to be fair/, /two wills and another family/, /called you something else/, /ask if you've seen her/, /he's being tested/, /the little one's books/, /worst plumber|He's a plumber|your place on Monday|kissed the floor/,
 ];
 
 // ---------------------------------------------------------------- the gate: there is one way on to the desk, and one way to cast a scene

@@ -9,12 +9,13 @@ import { Face, Faces, Name, PersonCard, PersonRow } from '../../people';
 import type { Act } from '../../../sim/v2/kit';
 import { Acts, cap, Gauge, KV, Nothing, Notice, PageHead, Section, Tabs, usePage, useTab, W } from '../bits';
 import { Glyph, RoomGlyph } from './Glyph';
+import { Where } from './Where';
 import './own.css';
 
 type V = Page<OwnView>;
 type Thing = V['sorts'][number]['things'][number];
 type Dealer = V['shops'][number];
-type Tab = 'things' | 'home' | 'shops';
+type Tab = 'things' | 'home' | 'where' | 'shops';
 const Quals = ({ list }: { list: (keyof typeof QUALS)[] }) => (list.length ? <p className="own-quals">{list.map((q) => <Hover key={q} tip={<><h5>{QUALS[q].label}</h5><div>{QUALS[q].tip}</div></>}>{QUALS[q].label}</Hover>)}</p> : null);
 
 /** A ticket. Shut, it is what the thing is; open, its story and what can be done with it. */
@@ -59,7 +60,7 @@ function Things({ v, shop }: { v: V; shop: () => void }) {
 // ---------------------------------------------------------------- where he lives
 
 const FLOORS: string[][] = [['up'], ['front', 'back', 'small'], ['gate', 'yard'], ['cellar']];
-function Home({ v }: { v: V }) {
+function Home({ v, move }: { v: V; move: () => void }) {
   const h = v.home, [at, setAt] = useTab<string>('own-room', 'front'), s = h.spots.find((x) => x.key === at) ?? h.spots[0], home = [v.me, ...v.kin.map((k) => k.id)].filter((id) => v.refs[id]);
   return <>
     <figure className={`own-house at${h.at}`} aria-label={`${h.label}, cut open`}>
@@ -68,7 +69,7 @@ function Home({ v }: { v: V }) {
         <Hover key={x.key} as="div" className="cell" tip={<><h5>{x.label}</h5><div>{x.use ? typo(x.use.label) : 'Nothing in it yet'}.</div></>}>
           <button type="button" aria-label={`${x.label}. ${x.use ? x.use.label : 'Nothing in it'}`} aria-pressed={x === s} className={`room${x.use ? '' : ' empty'}`} onClick={() => setAt(x.key)}>
             <RoomGlyph k={x.use?.key} />
-            {(x.key === 'back' || x.who !== undefined) && <span className="who">{x.key === 'back' && home.map((id) => <Face key={id} p={v.refs[id]} size="s" still />)}{x.who !== undefined && <Face p={v.refs[x.who]} size="s" still />}</span>}
+            {(x.key === 'back' || x.who !== undefined || x.use?.key === 'bunk') && <span className="who">{x.key === 'back' && home.map((id) => <Face key={id} p={v.refs[id]} size="s" still />)}{x.who !== undefined && <Face p={v.refs[x.who]} size="s" still />}{x.use?.key === 'bunk' && h.bunk.map((b) => v.refs[b.id] && <Face key={b.id} p={v.refs[b.id]} size="s" still />)}</span>}
           </button>
         </Hover>))}</div> : null; })}
     </figure>
@@ -88,6 +89,7 @@ function Home({ v }: { v: V }) {
         <Section title={h.label} tip="More rooms are more uses, and more for people to look at.">
           <p className="line">{typo(h.line)}</p>
           {h.extras.length > 0 && <KV rows={h.extras.map((e) => ({ k: e.label, v: e.does }))} />}
+          <p className="own-none"><W k="hmhome">{typo(h.address)}</W>, in {h.hood}. <button type="button" className="plink" onClick={move}>Move to another neighbourhood</button></p>
           <Acts list={h.acts} refs={v.refs} art="door" />
         </Section>
       </div>
@@ -151,11 +153,12 @@ export function V2Own() {
   if (v === null) return null;
   return (
     <div className="v2-own">
-      <PageHead line={v.corner.t} art="vault" tabs={<Tabs label="What you own" on={tab} set={setTab} list={[{ key: 'things', label: 'Your things' }, { key: 'home', label: 'Where you live' }, { key: 'shops', label: 'The shops' }]} />} />
-      <div className="own-two"><Shows v={v} /><Says v={v} /></div>
+      <PageHead line={v.corner.t} art="vault" tabs={<Tabs label="What you own" on={tab} set={setTab} list={[{ key: 'things', label: 'Your things' }, { key: 'home', label: 'Where you live' }, { key: 'where', label: 'Who lives where' }, { key: 'shops', label: 'The shops' }]} />} />
+      {tab !== 'where' && <div className="own-two"><Shows v={v} /><Says v={v} /></div>}
       {v.say.n > 35 && <Notice>People have started to ask where it comes from.</Notice>}
       {tab === 'things' && <Things v={v} shop={() => setTab('shops')} />}
-      {tab === 'home' && <Home v={v} />}
+      {tab === 'home' && <Home v={v} move={() => setTab('where')} />}
+      {tab === 'where' && <Where house={() => setTab('home')} />}
       {tab === 'shops' && <Dealers v={v} />}
       {tab === 'things' && <p className="own-none">Who owes you, and who you owe, is all in <button type="button" className="plink" onClick={() => nav.go('ledger', undefined, ['owed'])}>The Ledger</button>.</p>}
     </div>

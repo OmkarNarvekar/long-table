@@ -174,7 +174,7 @@ export function dossier(w: World, id: number): Dossier | undefined {
     traits: visibleTraits.map((t) => ({ key: t, label: TRAITS[t]?.label ?? t, desc: TRAITS[t]?.desc ?? '', group: TRAITS[t]?.group ?? '', does: traitDoes(t, p.id === w.player.charId), from: traitFrom(w, p, t) })),
     hiddenTraits: p.traits.length - visibleTraits.length,
     rep: { honour: Math.round(p.rep.honour), menace: Math.round(p.rep.menace), generosity: Math.round(p.rep.generosity), cunning: Math.round(p.rep.cunning) },
-    family: [], favours: [], actions: [], bio: bio(w, p), hood: w.hoods[p.hood]?.name ?? '', chronicle: [], likeness: L >= 1 ? likeness(w, p) : undefined,
+    family: [], favours: [], actions: [], bio: bio(w, p), hood: w.hoods[p.hood]?.name ?? '', address: p.died === undefined && L >= 1 ? rules.address(w, p) : undefined, chronicle: [], likeness: L >= 1 ? likeness(w, p) : undefined,
     outfit: p.outfitId !== null ? w.outfits[p.outfitId]?.name : undefined,
     work: (p.rank === 'none' || p.rank === 'associate') && ROLES[p.role]?.does ? { label: ROLES[p.role].label, does: ROLES[p.role].does! } : undefined,
   };

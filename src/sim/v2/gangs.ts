@@ -3,6 +3,7 @@
 // Everybody in them is a person who was born, lives on a street and can die on it.
 import { crewWork, crooked, livingOf } from '../livings';
 import { yearOf } from '../calendar';
+import { ground } from './homes/ground';
 import { HOODS } from '../data/places';
 import type { Heritage, OutfitKind } from '../types';
 import { allOutfits, assignCrews, dissolveOutfit, newHouseFor, outfitName, outfitStrength } from '../family';
@@ -147,7 +148,9 @@ function live(c: Ctx, o: Outfit, youth: Map<number, Person[]>) {
   if (o.cash > 500 + ms.length * 40) { const cut = o.cash * 0.3; for (const p of ms) p.wealth += cut / ms.length; o.cash -= cut; }
   const places = venuesOf(w, o);
   if (places.length < Math.min(T.places[1], Math.ceil(ms.length / 3)) && org.presence > 9 && rng.chance(next ? 0.4 : org.tier === 4 ? 0.02 : 0.045)) {
-    const v = rng.pick(w.venues.filter((x) => (x.hood === org.hood || (next && o.turf.includes(x.hood))) && x.owner === undefined && x.kind !== 'track'));
+    // its own streets first, and then whatever is round the corner from them
+    const open = w.venues.filter((x) => (x.hood === org.hood || (next && ground(w, o, x) !== undefined)) && x.owner === undefined && x.kind !== 'track'), home = open.filter((x) => x.hood === org.hood);
+    const v = rng.pick(home.length ? home : open);
     if (v) { claimVenue(c, v, o, true); v.manager = b?.id; org.home ??= v.id; known(w, o, 3); noise(w, o, 'rackets', 4); }
   }
   if (ms.length < T.men[1] && rng.chance((next ? 0.7 : org.tier === 4 ? 0.05 : 0.11) * (0.6 + org.word / 90))) {
