@@ -66,7 +66,7 @@ export function PersonTip({ p, why }: { p: PersonRef; why?: string }) {
       <Portrait p={p} size={64} />
       <div>
         <h5>{fullName(p)}</h5>
-        <div className="muted">{p.alive ? `${p.age}, ${p.role}` : `Died ${p.died}. ${cap(p.role)}`}{ties && `. ${cap(ties)}`}.</div>
+        <div className="muted">{p.alive ? `${p.age}, ${p.post}` : `Died ${p.died}. ${cap(p.post)}`}{ties && `. ${cap(ties)}`}.</div>
         {p.nick && <div className="muted">{p.nickWhy ? `“${typo(p.nick)}” since ${typo(p.nickWhy)}.` : `“${typo(p.nick)}”: a name the street gave, and kept.`}</div>}
         {p.alive && <Stands id={p.id} />}
         {p.intel <= 0 && <div className="muted">You know what the street knows.</div>}

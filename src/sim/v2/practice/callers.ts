@@ -13,7 +13,7 @@ import { foeOf, practiceOf, rung } from './state';
 import type { CallerV2, FoeV2 } from './types';
 
 export const NEVER = ['child', 'priest', 'bishop', 'judge', 'prosecutor', 'patrolman', 'sergeant', 'detective', 'captain', 'agent', 'warden', 'guard', 'official', 'lawyer', 'editor'];
-const PLAIN = ['shopkeeper', 'clerk', 'baker', 'teacher', 'dockworker', 'seamstress', 'landlord', 'mechanic', 'teamster', 'laborer', 'factory', 'retired', 'homemaker'];
+const PLAIN = ['shopkeeper', 'clerk', 'baker', 'teacher', 'dockworker', 'seamstress', 'landlord', 'mechanic', 'teamster', 'laborer', 'factory', 'driver', 'carpenter', 'bricklayer', 'butcher', 'grocer', 'tailor', 'barber', 'hairdresser', 'waiter', 'waitress', 'cook', 'nurse', 'retired', 'homemaker'];
 const busy = (w: World) => { const b = practiceOf(w)!; return [...b.waiting.flatMap((x) => [x.who, x.other]), ...b.deals.flatMap((d) => [d.client, d.other]), ...(w.v2?.court?.docket ?? []).map((d) => d.matter.who)]; };
 const plain = (w: World, also?: (p: Person) => boolean) => (p: Person) => !NEVER.includes(p.role) && p.houseId !== w.player.houseId && (also?.(p) ?? true);
 /** Somebody for the part. If nobody in the city does that for a living this year, somebody does something near it. */

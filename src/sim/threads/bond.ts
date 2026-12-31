@@ -20,7 +20,7 @@ const dice = (c: Ctx, p: number) => c.rng.chance(p / 100);
 const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const KIN = new Set(['brother', 'sister', 'cousin', 'nephew', 'niece', 'son', 'daughter', 'father', 'mother', 'uncle', 'aunt']);
 const MASS = new Set(['italian', 'irish', 'puertorican', 'dominican', 'colombian']), SAINT = new Set(['italian', 'puertorican', 'dominican', 'colombian']);
-const HOME = new Set(['homemaker', 'child', 'student', 'retired', 'idle']), NO_SCHOOL = new Set(['homemaker', 'dockworker', 'seamstress', 'baker', 'enforcer', 'retired', 'idle']);
+const HOME = new Set(['homemaker', 'child', 'student', 'retired', 'idle']), NO_SCHOOL = new Set(['homemaker', 'dockworker', 'laborer', 'factory', 'teamster', 'mechanic', 'carpenter', 'bricklayer', 'watchman', 'cook', 'maid', 'seamstress', 'baker', 'enforcer', 'retired', 'idle']);
 const warm = (t: Thread) => num(t, 'warm');
 /** A number in words, as far as anybody's age goes. */
 const count = (n: number) => (n <= 20 ? numberWord(n) : n > 99 ? String(n) : `${['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'][Math.floor(n / 10) - 2]}${n % 10 ? `-${numberWord(n % 10)}` : ''}`);

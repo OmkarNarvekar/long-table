@@ -100,7 +100,7 @@ export function lineOf(w: World, p: Person, depth = 0): Line {
   return out;
 }
 
-const SUIT_ROLES = new Set(['prosecutor', 'lawyer', 'politician', 'official', 'editor', 'wardheeler', 'fixer', 'warden', 'bishop']);
+const SUIT_ROLES = new Set(['prosecutor', 'lawyer', 'politician', 'official', 'editor', 'wardheeler', 'fixer', 'warden', 'bishop', 'undertaker']);
 
 /** How this person looks today (or looked, the day they died). */
 export function faceOf(w: World, p: Person): FaceView {
@@ -156,7 +156,7 @@ export function faceOf(w: World, p: Person): FaceView {
   else if (p.role === 'judge') dress = 'robe';
   else if (SUIT_ROLES.has(p.role)) dress = 'suit';
   else if (p.role === 'clerk' || p.role === 'teacher' || p.role === 'student' || p.role === 'retired') dress = 'clerk';
-  else if (['dockworker', 'unionman', 'baker', 'shopkeeper', 'runner', 'enforcer', 'earner'].includes(p.role)) dress = 'work';
+  else if (['dockworker', 'laborer', 'factory', 'teamster', 'mechanic', 'carpenter', 'bricklayer', 'unionman', 'baker', 'shopkeeper', 'runner', 'enforcer', 'earner'].includes(p.role)) dress = 'work';
   else dress = p.wealth > 20000 ? 'suit' : 'work';
   // taste stops moving somewhere in the thirties
   const style = Math.round(year - Math.max(0, Math.min(28, (a - 32) * 0.55)));

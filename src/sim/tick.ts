@@ -2,7 +2,8 @@
 import { dateOf, yearOf } from './calendar';
 import { ensureProprietors } from './proprietors';
 import type { Person, World } from './types';
-import { age, ensureIndex, has, houseMembers, isAlive, pruneRels, writing, type Ctx } from './world';
+import { livingOf, workMoves } from './livings';
+import { age, ensureIndex, has, houseMembers, isAlive, P, pruneRels, writing, type Ctx } from './world';
 import { comingOfAge, immigration, lifeTick, marriageTick } from './life';
 import { think } from './mind';
 import { tickSchemes, tickSecrets } from './schemes';
@@ -67,7 +68,8 @@ export function monthly(c: Ctx, month: number) {
     for (const id of idx.alive) { const p = w.people[id]; if (p.tier === 'light') light.push(p); }
     lifeTick(c, light, 3, Math.max(0.35, Math.min(1.3, rules.lightTarget(w) / Math.max(1, light.length))));
     marriageTick(c, light, 3);
-    for (const p of light) if (p.role === 'child' && age(w, p) >= 16) p.role = p.sex === 'f' ? rng.pick(['seamstress', 'clerk', 'homemaker']) : rng.pick(['dockworker', 'clerk', 'shopkeeper', 'baker']);
+    for (const p of light) if (p.role === 'child' && age(w, p) >= 16) p.role = livingOf(c, p, P(w, p.father));
+    workMoves(c);
     immigration(c, rules.lightTarget(w));
   }
   // birthdays, schooling and growing up, once a year per person (spread across the year)

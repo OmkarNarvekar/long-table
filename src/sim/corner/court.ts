@@ -137,7 +137,7 @@ export const suits = (w: World, ...words: string[]) => suitsHim(w, words.join(' 
 /** Everything a case might say, but for its answers: those are looked at one by one, in `options`. */
 const wordsOf = (d: (typeof CASES)[number]) => [...d.tells, d.gone, d.well ?? '', d.ill ?? ''];
 const okYear = (w: World, from?: number, to?: number) => (from === undefined || yr(w) >= from) && (to === undefined || yr(w) <= to);
-const SHOP = new Set(['shopkeeper', 'baker', 'landlord']), WORK = new Set(['dockworker', 'clerk', 'idle', 'baker', 'guard']), NOT = new Set(['patrolman', 'sergeant', 'detective', 'captain', 'agent', 'prosecutor', 'judge', 'politician', 'official', 'bishop', 'priest', 'warden', 'child', 'editor']);
+const SHOP = new Set(['shopkeeper', 'baker', 'landlord', 'grocer', 'butcher', 'barber', 'tailor']), WORK = new Set(['dockworker', 'laborer', 'factory', 'teamster', 'mechanic', 'carpenter', 'bricklayer', 'driver', 'waiter', 'cook', 'clerk', 'idle', 'baker', 'guard']), NOT = new Set(['patrolman', 'sergeant', 'detective', 'captain', 'agent', 'prosecutor', 'judge', 'politician', 'official', 'bishop', 'priest', 'warden', 'child', 'editor']);
 function fits(w: World, p: Person, k: Who): boolean {
   const a = age(w, p);
   switch (k) {

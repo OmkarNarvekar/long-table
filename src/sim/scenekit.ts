@@ -1,5 +1,6 @@
 // What the scenes and the mechanics behind them have in common: the player's people (his capo, his boss, his crew, the neighbours), what a
 // thing costs this year and what would be asked of a man in his place, and the short ways of leaving a memory.
+import { crooked, livingOf } from './livings';
 import { fmtMonth, YEAR, yearOf } from './calendar';
 import type { DecisionOption, Outfit, Person, World } from './types';
 import { age, bumpGen, chron, has, houseMembers, isAlive, isJailed, P, remember, siblings, type Ctx } from './world';
@@ -96,7 +97,7 @@ export const mark = (w: World, k: string) => { (w.player.marks ??= {})[k] = w.da
 /** Somebody leaves the life with the outfit's blessing (only ever an associate: a made man does not leave). */
 export function leaveLife(c: Ctx, q: Person, legit = true) {
   q.outfitId = null; q.rank = 'none'; q.capo = undefined; q.faction = undefined;
-  if (['runner', 'enforcer', 'earner', 'bookmaker', 'fixer'].includes(q.role)) q.role = 'clerk';
+  if (crooked(q.role)) q.role = livingOf(c, q);
   if (legit) q.legit = true;
   bumpGen(c.w);
 }

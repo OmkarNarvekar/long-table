@@ -1,5 +1,6 @@
 // Going straight. It isn't one decision. There's a list of places that have to be shut or given away, and a list of people who have only ever
 // done one thing, and each of them has to be found something else to do in the mornings. And the telephone goes on ringing.
+import { crooked } from '../../livings';
 import { director } from '../../director';
 import { Caller, type Offer } from '../../directors/caller';
 import { dissolveOutfit } from '../../family';
@@ -55,7 +56,7 @@ export const STRAIGHT_CALLS = new Caller('the ones who are going straight with h
   },
 });
 export function finish(c: Ctx, name: string): void {
-  const { w } = c, s = straight(w)!, o = mine(w)!, all = folk(w); s.rest = rest(w); s.done = w.day; s.name = name; for (const p of all) { if (['enforcer', 'gun', 'muscle', 'runner', 'soldier'].includes(p.role)) p.role = 'clerk'; p.legit = true; remember(w, p.id, me(w).id, { kind: 'debt', act: 'v2_s_place', w: 22 }); }
+  const { w } = c, s = straight(w)!, o = mine(w)!, all = folk(w); s.rest = rest(w); s.done = w.day; s.name = name; for (const p of all) { if (crooked(p.role) && !['fixer', 'boss'].includes(p.role)) p.role = 'clerk'; p.legit = true; remember(w, p.id, me(w).id, { kind: 'debt', act: 'v2_s_place', w: 22 }); }
   dissolveOutfit(c, o, 'went into business'); me(w).legit = true; me(w).ambition = { kind: 'legit', since: w.day }; me(w).heat = Math.max(0, (me(w).heat ?? 0) * 0.3); side(w, 'street', 8); note(w, `${o.name} has stopped. There's a firm there now, called ${name}, and it has ${all.length} people in it, and a bell.`, [me(w)], 5, true, `They've put a name over the door`); jot(w, `${name}. It's painted on the glass.`);
 }
 const on = (z: Z) => (going(z.w) ? undefined : ''), man = (z: Z, id: number) => folk(z.w).find((p) => p.id === id);

@@ -1,5 +1,7 @@
 // The parts that a scene can have in it: a person, a place, a paper or an object, a reason. Each says who or what would do, and the casting
 // office (director/casting.ts) picks one that is free.
+import { LIVINGS } from '../data/livings';
+import { ROLES } from '../data/places';
 import { Part, type Cast, type Ref } from '../director';
 import { VENUE_KINDS } from '../data/rackets';
 import { known } from '../somebody';
@@ -30,7 +32,7 @@ const FORMS: Record<string, (p: Person, c: Ctx) => string> = {
   brother: (p) => (p.sex === 'm' ? 'brother' : 'sister'), wife: (p) => (p.sex === 'm' ? 'husband' : 'wife'), spouse: (p) => (p.sex === 'm' ? 'wife' : 'husband'),
   /** What he is to the player: nephew, sister's husband, man, friend. */
   kin: (p, c) => tieWord(c.w, c.w.people[c.w.player.charId], p),
-  age: (p, c) => String(Math.floor(age(c.w, p))), role: (p) => `${an(p.role)} ${p.role}`, hood: (p, c) => c.w.hoods[p.hood]?.name ?? 'the neighbourhood', station: (p, c) => (c.w.hoods[p.hood]?.name ?? 'local').replace(/^The /, ''),
+  age: (p, c) => String(Math.floor(age(c.w, p))), role: (p) => { const r = LIVINGS[p.role] && p.role !== 'homemaker' && p.role !== 'idle' ? ROLES[p.role].label : p.role; return `${an(r)} ${r}`; }, hood: (p, c) => c.w.hoods[p.hood]?.name ?? 'the neighbourhood', station: (p, c) => (c.w.hoods[p.hood]?.name ?? 'local').replace(/^The /, ''),
   outfit: (p, c) => (p.outfitId === null ? 'nobody' : c.w.outfits[p.outfitId].name),
 };
 export const personForms = () => Object.keys(FORMS);

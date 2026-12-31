@@ -69,7 +69,7 @@ export const PORT = new Story('v2_a_port', {
   cast: {
     contact: new Contact({ optional: false }),
     girl: new Close([RING.grandchildren, RING.children, RING.nephews, RING.matesNephews, RING.siblings, RING.cousins, RING.childrensMates, RING.friends, RING.men, RING.mates, neighbours], { age: [18, 44], also: notIn('contact'), better: (p) => (p.sex === 'f' ? 2 : 1) }),
-    checker: new PersonPart({ roles: ['dockworker', 'unionman', 'driver', 'labourer', 'mechanic', 'clerk'], life: false, age: [24, 70], also: (p, c, so) => stranger(c.w, p) && notIn('contact', 'girl')(p, c, so), better: (p) => (p.role === 'dockworker' ? 200 : p.role === 'unionman' ? 40 : 1) }),
+    checker: new PersonPart({ roles: ['dockworker', 'unionman', 'driver', 'laborer', 'mechanic', 'clerk'], life: false, age: [24, 70], also: (p, c, so) => stranger(c.w, p) && notIn('contact', 'girl')(p, c, so), better: (p) => (p.role === 'dockworker' ? 200 : p.role === 'unionman' ? 40 : 1) }),
   },
   later: {
     month: new NotePart((c) => (c.w.day >= dayOf(2001, 8, 12) && c.w.day < dayOf(2002, 8, 1) ? 'yes' : 'no')),

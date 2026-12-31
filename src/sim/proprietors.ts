@@ -12,7 +12,7 @@ export const SHOP_KINDS = new Set<Venue['kind']>(['bakery', 'candy_store', 'bar'
 /** What the keeper of this kind of place is, for his trade. */
 const TRADE = (v: Venue) => (v.kind === 'bakery' ? 'baker' : 'shopkeeper');
 /** Trades that can be given up for a counter when the neighbourhood has no shopkeeper to spare. */
-const SPARE = new Set(['clerk', 'dockworker', 'seamstress', 'retired', 'homemaker']);
+const SPARE = new Set(['clerk', 'dockworker', 'laborer', 'factory', 'teamster', 'mechanic', 'carpenter', 'bricklayer', 'driver', 'waiter', 'waitress', 'cook', 'grocer', 'butcher', 'seamstress', 'maid', 'retired', 'homemaker']);
 const POSSESSIVE = /^(.*)'s (bakery|candy store)$/;
 
 /** Can this person still keep this shop: alive, grown, of the street it is on, and not in the life. */

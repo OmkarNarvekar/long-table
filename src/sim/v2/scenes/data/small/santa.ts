@@ -21,7 +21,7 @@ import { Jailed, Joins } from '../../results';
 
 // ---------------------------------------------------------------- what a child could ask for, and whose child
 
-const HONEST = ['shopkeeper', 'baker', 'dockworker', 'patrolman', 'sergeant', 'detective', 'reporter', 'editor', 'lawyer', 'clerk', 'teacher', 'judge', 'prosecutor', 'politician', 'warden', 'guard', 'accountant'];
+const HONEST = ['laborer', 'factory', 'teamster', 'driver', 'mechanic', 'carpenter', 'bricklayer', 'grocer', 'butcher', 'barber', 'waiter', 'shopkeeper', 'baker', 'dockworker', 'patrolman', 'sergeant', 'detective', 'reporter', 'editor', 'lawyer', 'clerk', 'teacher', 'judge', 'prosecutor', 'politician', 'warden', 'guard', 'accountant'];
 const kids = (w: World) => [...ensureIndex(w).alive].map((id) => w.people[id]).filter((p) => age(w, p) >= 5 && age(w, p) < 11 && stranger(w, p));
 const father = (w: World, k: Person) => { const p = P(w, k.father); return isAlive(p) ? p : undefined; };
 /** The parent who keeps a shop, and has borrowed from the club. */

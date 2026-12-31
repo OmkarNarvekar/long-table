@@ -29,7 +29,7 @@ import { crewLine } from './crewnames';
 import { powersLeft } from './fearedletters';
 import { age, ctxOf, ensureIndex, getRel, grudgeLevel, hatred, houseMembers, isAlive, kindVec, kinLabel, loyalty, P, skill, masked } from './world';
 import { dayHours } from './kit';
-import { feelingWord, memoryLine, nm, isSenior, roleLabel, rankName } from './text';
+import { feelingWord, memoryLine, nm, isSenior, postLabel, roleLabel, rankName } from './text';
 import { bookOf, debtLine } from './viewfavours';
 import { feudsOf } from './hostility';
 import { FREE_WORDS, freeEvening, playerActions } from './player';
@@ -101,7 +101,7 @@ export function ref(w: World, p: Person, src?: Set<number>, intel?: number): Per
   const traits = lvl >= 1 ? p.traits.filter((t) => (TRAITS[t]?.group === 'earned' || lvl >= 2) && (lvl >= 3 || p.id === pl?.id || !!w.player.marks?.[`face${p.id}`] || !masked(p, t))) : [];
   return {
     id: p.id, name: nm(p), first: p.first, last: p.last, nick: p.nick, nickWhy: p.nickWhy, sex: p.sex, age: age(w, p), alive: isAlive(p),
-    house: w.houses[p.houseId]?.name ?? p.last, houseId: p.houseId, rank: p.rank, role: roleLabel(p, w), intel: lvl,
+    house: w.houses[p.houseId]?.name ?? p.last, houseId: p.houseId, rank: p.rank, role: roleLabel(p, w), post: postLabel(p, w), intel: lvl,
     died: p.died !== undefined ? fmtDate(p.died) : undefined, heritage: p.heritage, standing: Math.round(p.standing),
     portraitSeed: p.id * 7919 + p.born, traits,
     kin: pl && pl.id !== p.id ? kinLabel(w, pl, p) : undefined,
@@ -176,6 +176,7 @@ export function dossier(w: World, id: number): Dossier | undefined {
     rep: { honour: Math.round(p.rep.honour), menace: Math.round(p.rep.menace), generosity: Math.round(p.rep.generosity), cunning: Math.round(p.rep.cunning) },
     family: [], favours: [], actions: [], bio: bio(w, p), hood: w.hoods[p.hood]?.name ?? '', chronicle: [], likeness: L >= 1 ? likeness(w, p) : undefined,
     outfit: p.outfitId !== null ? w.outfits[p.outfitId]?.name : undefined,
+    work: (p.rank === 'none' || p.rank === 'associate') && ROLES[p.role]?.does ? { label: ROLES[p.role].label, does: ROLES[p.role].does! } : undefined,
   };
   // what a man has to be alive for: a chair, a crew, places to mind, a course to finish, his health and his money
   const here = isAlive(p);
