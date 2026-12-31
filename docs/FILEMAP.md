@@ -826,7 +826,7 @@ sim/v2/mywars.ts [181] A man's own wars. A capo fights another capo with his own
 sim/v2/named.ts [22] The pages of v2 name people by number. Before a page leaves, everybody on it is looked up once, so that the screens can draw
 sim/v2/night.ts [236] A night. The clock stops at dusk, there are three leads, somebody has to say who is in, and then it is two to four quick
 sim/v2/oddsword.ts [2] How likely a thing is, in words: the game never shows a player a percentage for this. Shared with the screens.
-sim/v2/office.ts [221] The Office: a consigliere with a book of favours, a Pencil who runs the Upstairs, and the men at the desks. It is where a
+sim/v2/office.ts [223] The Office: a consigliere with a book of favours, a Pencil who runs the Upstairs, and the men at the desks. It is where a
 sim/v2/openly.ts [7] Money that comes in at the front door. Whatever pays him openly says so here, by the month, and nobody who reads it asks who th...
 sim/v2/outing.ts [304] A job, done by the player himself, tonight. The clock stops. Who comes and which way in, then whatever was waiting for him there,
 sim/v2/parts.ts [80] The systems of the second edition, in the order the month runs them.
@@ -1126,6 +1126,15 @@ sim/v2/honest/data/posts.ts [20] The jobs in an honest shop. Each goes by someth
 sim/v2/honest/data/stand.ts [64] The witness chair. He saw a face, and he's going to say so. He's telling the truth, and somebody clever is paid to make it look...
 sim/v2/honest/data/trades.ts [3] The honest trades. Each is a sheet of its own in the base game (src/sim/data/shops/), so that a crook can keep one as well.
 sim/v2/honest/data/words.ts [20] What is said in and about an honest shop.
+
+## src/sim/v2/joining
+sim/v2/joining/joining.ts [65] Going in with somebody bigger, on terms: who can be asked, what can be pressed at the table, and the table as he sees it.
+sim/v2/joining/talk.ts [125] A gang sits down with a bigger outfit and bargains over what it goes in as. He puts his terms, the man across the table says ye...
+sim/v2/joining/types.ts [41] What a save keeps about a gang that has sat down with a bigger outfit to talk about going in with it.
+sim/v2/joining/worth.ts [115] What a gang brings to a bigger outfit, what each thing that it asks for costs, and what he would offer instead. Only sums: nothing
+
+## src/sim/v2/joining/data
+sim/v2/joining/data/lines.ts [66] What is said when a gang sits down with a bigger outfit. {n} is whoever talks for them, {he} {him} {his} are that person, {x} i...
 
 ## src/sim/v2/letters
 sim/v2/letters/bail.ts [117] The bonds that have gone wrong: a man who wasn't there, and a paper that somebody else has bought.
@@ -1505,6 +1514,10 @@ ui/v2/honest/Market.tsx [32] What things cost: two years of every price that he 
 ui/v2/honest/Shop.tsx [46] The page for somebody who keeps a shop: the shop with its window lit, its people, its books, what it has grown into, and what i...
 ui/v2/honest/honest.css [23] What only a shop has: the steps that it grows by, the wall, and the price of flour.
 
+## src/ui/v2/joining
+ui/v2/joining/Table.tsx [80] The table where a gang talks about going in with somebody bigger. What he'd ask for is on the left and what it comes to is on t...
+ui/v2/joining/joining.css [10] The table where a gang talks about going in with somebody bigger.
+
 ## src/ui/v2/ledger
 ui/v2/ledger/Ledger.tsx [74] What the second edition adds to The Ledger (screens/Ledger.tsx): the book that faces the true one, the lending, and going strai...
 
@@ -1723,6 +1736,7 @@ npm run check:high | headless/v2high.ts [110] The top of the ladder and the bott
 npm run check:homes | headless/v2homes.ts [84] Who lives where (sim/v2/homes). Lets a city run by itself, and looks at who moved and why, and at where the outfits have grown;...
 npm run check:honest | headless/v2honest.ts [172] Honest lives, played by somebody sensible who never crosses the line: the shop, Sundays, the envelope, and whatever turns up. E...
 npm run check:v2jobs | headless/v2jobs.ts [71] The work in v2: is every part of it well made, and does the board repeat itself?
+npm run check:joining | headless/v2joining.ts [112] Gangs that go in with somebody bigger: the same gang, of each size, taken to the table by people of different sorts. Whoever ba...
 npm run check:lives | headless/v2lives.ts [81] The honest trades, one after another: does playing well beat playing badly, does playing badly hurt, and is every word that goe...
 npm run check:storynames | headless/v2names.ts [120] Every story and every night by the hour, read without playing it: a name that nothing answers to is a chapter that never comes,...
 npm run check:nights | headless/v2nights.ts [139] The nights in v2: every kind of job, played by hand from the first question to the morning, and what comes home afterwards.
