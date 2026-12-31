@@ -100,7 +100,7 @@ export function heeds(w: World, who: Person, leader: Person): number {
 export interface Z { c: Ctx; w: World; rng: Rng; me: Person; o?: Outfit; v: V2 }
 export const zOf = (c: Ctx): Z => ({ c, w: c.w, rng: c.rng, me: me(c.w), o: mine(c.w), v: v2(c.w) });
 
-export interface Sub { key: string; label: string; hint?: string }
+export interface Sub { key: string; label: string; hint?: string; /** What this one costs, when the choices differ: the act's own price is then the cheapest. */ price?: number }
 /** One thing to press, as the page shows it. */
 export interface Act { key: string; label: string; hint: string; hours: number; price?: number; odds?: string; block?: string; hard?: boolean; subs?: Sub[]; tip?: string }
 type By<T> = T | ((z: Z, t: number) => T);
@@ -123,7 +123,7 @@ export function offer(z: Z, key: string, t = 0): Act {
   const d = ACTS.get(key);
   if (!d) throw new Error(`no such act: ${key}`);
   const why = d.can?.(z, t); if (why === '') return { key: `${key}:${t}`, label: '', hint: '', hours: 0, block: '' };
-  const price = d.price ? by(d.price, z, t) : undefined, hours = d.hours ?? 0, subs = why ? undefined : d.subs?.(z, t);
+  const hours = d.hours ?? 0, subs = why ? undefined : d.subs?.(z, t), priced = subs?.filter((x) => x.price !== undefined).map((x) => x.price!), price = priced?.length ? Math.min(...priced) : d.price ? by(d.price, z, t) : undefined;
   const block = !d.anywhere && !free(z.w, z.me) ? 'Not from where you are.' : why ?? (subs && !subs.length ? 'There is nobody and nothing for it now.' : undefined) ?? ((z.w.player.ap ?? 0) < hours ? `Not enough hours left today (${hours} needed).` : undefined) ?? (price && z.me.wealth < price ? `You haven't got ${$(price)}.` : undefined);
   return { key: `${key}:${t}`, label: by(d.label, z, t), hint: by(d.hint, z, t), hours, price, odds: d.odds && !why ? oddsWord(d.odds(z, t)) : undefined, block, hard: d.hard, subs, tip: d.tip };
 }
@@ -137,8 +137,10 @@ export function perform(c: Ctx, id: string, arg = ''): string {
   if (a.subs && !a.subs.some((s) => s.key === arg)) return 'Not possible.';
   const no = d.can?.(z, t, arg);
   if (no !== undefined) return no;
+  const cost = a.subs?.find((s) => s.key === arg)?.price ?? a.price;
+  if (cost && z.me.wealth < cost) return `You haven't got ${$(cost)}.`;
   if (a.hours) spendHours(c.w, a.hours);
-  if (a.price) pay(c.w, -a.price, a.label.toLowerCase());
+  if (cost) pay(c.w, -cost, a.label.toLowerCase());
   return d.run(z, t, arg);
 }
 
