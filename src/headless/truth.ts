@@ -79,12 +79,13 @@ export function mix(w: World, rnd: () => number, done: Set<number>) {
 
 export interface Seen extends Finding { where: string; rank: string; n: number }
 /** Listens to everything from here on. The same sentence about other people is kept once. */
+// (a favour that went into the paper is about two people: "Rosa went to Tyrone about a burglary. Tyrone bought her a new overcoat")
 export function watch(opts: { mixed?: boolean } = {}): Map<string, Seen> {
   const seen = new Map<string, Seen>(), done = new WeakMap<World, Set<number>>(); let seed = 7, now: World | undefined, day = -1;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const read = (w: World, where: string, text: string, ids: number[] = []) => {
     now = w;
-    for (const f of audit(w, text, ids, where.startsWith('table'))) { const k = `${f.what}|${f.why.replace(/^\S+ is/, '')}|${shape(w, f.text)}`, h = seen.get(k); if (h) h.n++; else seen.set(k, { ...f, where, rank: w.people[w.player.charId]?.rank ?? '', n: 1 }); }
+    for (const f of audit(w, text, ids, where.startsWith('table') || where === 'chron:favour')) { const k = `${f.what}|${f.why.replace(/^\S+ is/, '')}|${shape(w, f.text)}`, h = seen.get(k); if (h) h.n++; else seen.set(k, { ...f, where, rank: w.people[w.player.charId]?.rank ?? '', n: 1 }); }
     // only now that these words are read, because they were written with the old names
     if (opts.mixed && w.day - day > 15 || w.day < day) { day = w.day; if (opts.mixed) { if (!done.has(w)) done.set(w, new Set()); mix(w, rnd, done.get(w)!); } }
   };

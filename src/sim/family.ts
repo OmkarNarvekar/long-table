@@ -1,5 +1,6 @@
 // The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
 // of outfits. Layer 2.
+import { crewWork } from './livings';
 import { ext, rules } from './ext';
 import { shakyStart } from './schism';
 import { keepShare, mindCap } from './minding';
@@ -189,7 +190,7 @@ export function enlist(c: Ctx, o: Outfit, p: Person, vouch?: Person, light = fal
   { const fa = P(w, p.father); step(w, p, 'in', `associate of ${o.name}`, vouch ? `${nm(vouch)} vouched for him.` : fa && fa.outfitId === o.id ? `He followed his father, ${nm(fa)}, into it.` : 'He came in off the street, with nobody speaking for him.', { rank: 'associate', of: o.id, by: vouch?.id }); }
   bumpGen(w);
   if (p.sex === 'f') w.metrics.womenInLife = (w.metrics.womenInLife ?? 0) + 1;
-  p.role = rng.pick(['runner', 'enforcer', 'earner', 'runner']);
+  p.role = crewWork(c, p);
   const capos = members(w, o).filter((q) => q.rank === 'capo');
   // a man you vouch for works beside you, and stands under your name if you are the one who found him
   const beside = vouch && vouch.outfitId === o.id ? (vouch.rank === 'capo' ? vouch : P(w, vouch.capo)) : undefined;

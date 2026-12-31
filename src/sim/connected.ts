@@ -3,6 +3,7 @@
 // 'none', which is what keeps them off the chart and out of every count of men. `Person.conn` says where one stands, and the place's
 // own book (`HouseBook.posts`) is the truth of it. Who says yes is worked out from what he needs and what sort of man he is, the
 // trade, and the work; it uses no random numbers, so the page and the hiring always agree. The letters are in connletters.ts.
+import { LIVINGS } from './data/livings';
 import { yearOf, YEAR } from './calendar';
 import { POST, POSTS, type Post } from './data/houses';
 import { ROLES } from './data/places';
@@ -77,7 +78,7 @@ export function willing(w: World, v: Venue, x: Person, k: Post): { yes: boolean;
   if (x.role === 'idle') add(1.5);
   else if (x.role === 'teacher') add(-3, `${he(x)} teaches school, and would like to go on teaching it`);
   else if (x.role === 'shopkeeper' || x.role === 'baker') add(-0.8, `${he(x)} has ${his(x)} own counter to stand behind`);
-  else if (x.role === 'dockworker' || x.role === 'student') add(0.5);
+  else if (x.role === 'student' || LIVINGS[x.role]?.wage && x.role !== 'nurse' && x.role !== 'clerk') add(0.5);
   t('honest', -4, `${he(x)} is honest, and tells people so`); t('devout', -2.5, `${he(x)} would have to tell the priest`); t('just', -1.8, `${he(x)} thinks it's wrong`);
   t('content', -1.8, `${he(x)} likes ${his(x)} life the way it is`); t('coward', k === 'door' ? -4 : -1.8, `${he(x)} is afraid of who might come through the door`);
   t('familyman', x.children.length ? -1.5 : -0.5, `${he(x)} has a family to think of`); t('humble', -0.7, `${he(x)} doesn't care to be looked at`);

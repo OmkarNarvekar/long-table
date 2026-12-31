@@ -10,6 +10,7 @@ import type { AmbitionKind, FearKind, Heritage, House, Outfit, OutfitKind, Perso
 import { claimVenue, refreshTurf, seedHoldings, seedStreet } from './street';
 import { ensureProprietors } from './proprietors';
 import { assignCrews, outfitName } from './family';
+import { crewWork, livingFor, livingOf } from './livings';
 import { age, chron, ensureIndex, newMetrics, nid, P, rel, remember, type Ctx } from './world';
 
 export interface PersonOpts {
@@ -193,7 +194,7 @@ function makeFamily(c: Ctx, house: House, headAge: number, tier: 'full' | 'light
     const k = makePerson(c, { age: kidAge, heritage: house.heritage, houseId: house.id, last: house.name, hood: house.seat, tier, father: head.id, mother: wife.id });
     if (k.sex === 'm' && kidAge >= 17 && outfit) k.outfitId = outfit.id;
     k.rank = kidAge >= 17 ? rankOf(k, 1) : 'none';
-    k.role = kidAge < 16 ? 'child' : k.sex === 'f' ? rng.pick(['homemaker', 'seamstress', 'clerk', 'teacher']) : roleOf(k);
+    k.role = kidAge < 16 ? 'child' : k.sex === 'f' ? livingOf(c, k) : roleOf(k);
     out.push(k);
     if (kidAge >= 22 && k.sex === 'm' && rng.chance(0.7)) {
       const kw = makePerson(c, { sex: 'f', age: kidAge - rng.int(1, 5), heritage: house.heritage, houseId: house.id, hood: house.seat, tier, role: 'homemaker' });
@@ -203,7 +204,7 @@ function makeFamily(c: Ctx, house: House, headAge: number, tier: 'full' | 'light
         const ga = kidAge - rng.int(20, 32);
         if (ga < 0) continue;
         const g = makePerson(c, { age: ga, heritage: house.heritage, houseId: house.id, last: house.name, hood: house.seat, tier, father: k.id, mother: kw.id });
-        g.role = ga < 16 ? 'child' : roleOf(g);
+        g.role = ga < 16 ? 'child' : g.sex === 'f' ? livingOf(c, g) : roleOf(g);
         out.push(g);
       }
     }
@@ -289,7 +290,7 @@ export function newWorld(opts: NewGameOpts): World {
   const surname = (h: Heritage) => { let n = rng.pick(LAST[h]); for (let i = 0; i < 20 && usedNames.has(n); i++) n = rng.pick(LAST[h]); usedNames.add(n); return n; };
 
   // ---- the outfits and their houses
-  const crimeRole = (p: Person) => p.rank === 'boss' ? 'boss' : rng.pick(['earner', 'enforcer', 'bookmaker', 'runner', 'fixer']);
+  const crimeRole = (p: Person) => p.rank === 'boss' ? 'boss' : p.outfitId === null ? livingOf(c, p) : crewWork(c, p);
   for (const plan of OUTFIT_PLANS) {
     const turf = plan.hoods.map(hoodIdx);
     const o: Outfit = {
@@ -321,7 +322,7 @@ export function newWorld(opts: NewGameOpts): World {
   // ---- civilian houses that matter: a cop's family, a reporter's, a ward boss's
   for (const plan of CIVILIAN_PLANS) {
     const h = newHouse(c, surname(plan.heritage), plan.heritage, hoodIdx(plan.hood), true, rng.int(1870, 1910));
-    makeFamily(c, h, rng.int(38, 60), 'full', null, () => 'none', (p) => (p.sex === 'm' ? (rng.chance(0.6) ? plan.role : rng.pick(['clerk', 'dockworker', 'shopkeeper'])) : 'homemaker'));
+    makeFamily(c, h, rng.int(38, 60), 'full', null, () => 'none', (p) => (p.sex === 'm' ? (rng.chance(0.6) ? plan.role : livingOf(c, p)) : 'homemaker'));
   }
 
   // ---- the player's house: small, Italian, on the Kingsferry piers, attached as associates to the first outfit
@@ -338,7 +339,7 @@ export function newWorld(opts: NewGameOpts): World {
   hero.standing = 8;
   hero.joined = w.day;
   hero.ambition = { kind: 'rise', since: 0 };
-  const sib1 = makePerson(c, { sex: 'm', age: 16, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', role: 'runner', father: father.id, mother: mother.id });
+  const sib1 = makePerson(c, { sex: 'm', age: 16, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', role: livingFor(c, { sex: 'm', age: 16, hood: ph.seat }), father: father.id, mother: mother.id });
   const sib2 = makePerson(c, { sex: 'f', age: 23, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', role: 'seamstress', father: father.id, mother: mother.id });
   const uncle = makePerson(c, { sex: 'm', age: 52, heritage: 'italian', houseId: ph.id, last: ph.name, hood: ph.seat, tier: 'full', role: 'baker' });
   void sib1; void sib2;
@@ -355,7 +356,7 @@ export function newWorld(opts: NewGameOpts): World {
     const her = rng.chance(0.85) ? rng.pick(H.heritage) : rng.pick(['italian', 'irish', 'jewish', 'anglo'] as Heritage[]);
     const h = newHouse(c, rng.pick(LAST[her]), her, hood, true, rng.int(1880, 1915));
     const fam = makeFamily(c, h, rng.int(30, 62), 'light', null, () => 'none',
-      (p) => (p.sex === 'f' ? rng.pick(['homemaker', 'seamstress', 'clerk']) : rng.pick(['dockworker', 'shopkeeper', 'baker', 'clerk', 'patrolman', 'dockworker'])));
+      (p) => livingOf(c, p));
     made += fam.length;
   }
 

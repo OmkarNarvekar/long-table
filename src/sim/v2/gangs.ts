@@ -1,6 +1,7 @@
 // The four sizes of outfit in one city: making them, naming them, their lean living, and how one becomes the next size up or
 // slips back. The two small sizes run entirely here; the base game's systems never see them (`Outfit.small`, `liveOutfits`).
 // Everybody in them is a person who was born, lives on a street and can die on it.
+import { crewWork, crooked, livingOf } from '../livings';
 import { yearOf } from '../calendar';
 import { ground } from './homes/ground';
 import { HOODS } from '../data/places';
@@ -8,7 +9,7 @@ import type { Heritage, OutfitKind } from '../types';
 import { allOutfits, assignCrews, dissolveOutfit, newHouseFor, outfitName, outfitStrength } from '../family';
 import { makePerson, promote } from '../gen';
 import { claimVenue, streetYouth } from '../street';
-import { age, bumpGen, isPlayer, remember } from '../world';
+import { age, bumpGen, ctxOf, isPlayer, remember } from '../world';
 import { he, nm } from '../text';
 import { ALIAS, smallNames, YOURS } from './data/names';
 import { TIER_LIST, TIERS } from './data/tiers';
@@ -52,7 +53,7 @@ export function foundGang(c: Ctx, g: GangOpts): Outfit {
   const lead = g.boss ?? men.sort((a, b) => skill(b, 'nerve') + skill(b, 'presence') - skill(a, 'nerve') - skill(a, 'presence')).shift() ?? hand(c, her, g.hood, pool);
   const o: Outfit = { id: nid(w), name: '', heritage: her, boss: lead.id, turf: [], founded: w.day, kind: small ? 'gang' : KIND_OF[her] ?? 'crew', cash: g.cash ?? [0, 6000, 1600, 260, 40][g.tier] * (0.7 + rng.next() * 0.6), clean: 0, kickup: 0.25, narcotics: false, ...(small ? { small: true } : {}) };
   w.outfits[o.id] = o;
-  for (const p of [lead, ...men]) { p.outfitId = o.id; p.rank = 'associate'; p.capo = lead.id; p.joined = w.day; p.faction = undefined; if (!isPlayer(w, p.id)) p.role = rng.pick(['runner', 'enforcer', 'earner', 'runner']); }
+  for (const p of [lead, ...men]) { p.outfitId = o.id; p.rank = 'associate'; p.capo = lead.id; p.joined = w.day; p.faction = undefined; if (!isPlayer(w, p.id)) p.role = crewWork(c, p); }
   lead.rank = 'boss'; lead.capo = undefined; lead.standing = Math.max(lead.standing, [0, 80, 55, 24, 8][g.tier]);
   if (g.tier <= 3) promote(c, lead);
   bumpGen(w);
@@ -160,8 +161,8 @@ function live(c: Ctx, o: Outfit, youth: Map<number, Person[]>) {
   if (org.tier === 4) for (const p of ms) if (p.id !== o.boss && !isPlayer(w, p.id) && age(w, p) > 24 && rng.chance(0.012)) leave(w, p);
   if (org.presence > 6 && rng.chance(0.3)) known(w, o, rng.chance(0.55 + (b ? skill(b, 'presence') * 0.012 : 0)) ? 1 : -1, rng.chance(0.5 + (b && has(b, 'just') ? 0.1 : 0)) ? 1 : -1);
 }
-export function join(c: Ctx, o: Outfit, p: Person, rank: Person['rank'] = 'associate') { const { w } = c; p.outfitId = o.id; p.rank = rank; p.capo = o.boss; p.joined = w.day; if (p.role === 'child' || p.role === 'clerk') p.role = 'runner'; bumpGen(w); const b = boss(w, o); if (b) remember(w, p.id, b.id, { kind: 'bond', act: 'vouched', w: 9 }); }
-export function leave(w: World, p: Person) { p.outfitId = null; p.rank = 'none'; p.capo = undefined; p.role = 'dockworker'; bumpGen(w); }
+export function join(c: Ctx, o: Outfit, p: Person, rank: Person['rank'] = 'associate') { const { w } = c; p.outfitId = o.id; p.rank = rank; p.capo = o.boss; p.joined = w.day; if (!isPlayer(w, p.id)) { if (!crooked(p.role)) p.role = crewWork(c, p); } else if (p.role === 'child' || p.role === 'clerk') p.role = 'runner'; bumpGen(w); const b = boss(w, o); if (b) remember(w, p.id, b.id, { kind: 'bond', act: 'vouched', w: 9 }); }
+export function leave(w: World, p: Person) { p.outfitId = null; p.rank = 'none'; p.capo = undefined; p.role = livingOf(ctxOf(w), p); bumpGen(w); }
 
 function endings(c: Ctx) {
   const { w, rng } = c;

@@ -52,7 +52,7 @@ export const BROUGHT: Record<string, Bring> = {
   },
   work_taken: (c, p, n) => {
     const lead = P(c.w, leadOf(p)), k = capos(c, p).find((q) => q.id !== lead?.id);
-    if (!lead || !k) return undefined;
+    if (!isAlive(lead) || !k) return undefined;
     poached(c, k, lead, n);
     return { taker: k.id, job: 'pawnshop', hood: p.hood };
   },

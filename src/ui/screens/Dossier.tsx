@@ -55,7 +55,7 @@ function File({ d }: { d: Dossier }) {
   // a dead man he never had anything to do with has only what he was, and his file
   const us = v.live || !!d.favours.length || !!d.stories?.length || !nought(d.towardYou) || !nought(d.youToward);
   const [tab, setTab] = useTab<Page>(`dossier${p.id}`, us ? 'you' : 'file');
-  const place = d.outfit && !p.role.toLowerCase().includes(d.outfit.replace(/^the /, '').toLowerCase()) ? `${cap1(p.role)}${/of the |of /.test(p.role) ? '' : ` of ${d.outfit}`}` : cap1(p.role);
+  const place = cap1(p.post);
   const to = [p.kin && `your ${p.kin}`, p.tie && `your ${p.tie}`].filter(Boolean).join(p.tie === 'rival' ? ', and ' : ' and ');
   const line = v.live ? `${place}, ${p.age}.${to ? ` ${cap1(to)}.` : ''}` : d.bio;
   return (
@@ -88,6 +88,7 @@ function Facts({ d, v }: { d: Dossier; v: Voice }) {
     !!born && v.live && { k: 'Born', v: born },
     { k: v.live ? 'Lives in' : 'Lived in', v: <HoodLink name={d.hood} /> },
     !!d.address && v.live && { k: <Hover tip="Everybody has a front door of their own. Men move to be near their captain, or the place they run, or away from a street that has been lost. A man counts for more in a war over the neighbourhood that he lives in.">Front door</Hover>, v: d.address },
+    d.work && { k: v.live ? 'Work' : 'Worked as', v: <Hover className="term" tip={<><h5>{cap1(d.work.label)}</h5><div>{typo(d.work.does)}</div></>}>{d.work.label}</Hover> },
     { k: 'House', v: <button type="button" className="plink" onClick={() => nav.go('house', p.houseId)}>{p.house}</button> },
     { k: <T k="standing">Standing</T>, v: p.standing },
     d.wealth !== undefined && !v.you && { k: 'Money', v: money(d.wealth) },

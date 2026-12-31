@@ -26,12 +26,12 @@ export interface TradeDef {
 export const TRADE: Record<Role, TradeDef> = {
   wheelman: {
     key: 'wheelman', name: 'Driving', use: 'Gets the crew there and gets them home. Trucks, getaways, whisky runs.', from: 'driving on jobs, or minding a garage, a truck yard or a parking lot',
-    skill: 'cunning', leans: { nerve: 0.5, cunning: 0.5 }, traits: { orphan: 2, excop: 2, robust: 1, veteran: 1 }, jobs: ['runner'],
+    skill: 'cunning', leans: { nerve: 0.5, cunning: 0.5 }, traits: { orphan: 2, excop: 2, robust: 1, veteran: 1 }, jobs: ['runner', 'driver', 'teamster', 'hijacker'],
     school: { label: 'Nights with a man who races stock cars', hint: 'He lost his licence in two states. He says that was politics.', cost: 180, done: 'He put a full glass of water on the dashboard and made you take the river road. By the last night most of the water was still in it.' },
   },
   muscle: {
     key: 'muscle', name: 'Muscle', use: 'Stands in the doorway. Collections, strikes, lessons, holding a corner.', from: 'muscle work, prison, or minding a protection or docks racket',
-    skill: 'nerve', leans: { nerve: 1 }, traits: { robust: 3, hotblooded: 2, raisedinside: 2, hardened: 2, scarred: 1, cruel: 1, sickly: -3 }, jobs: ['enforcer', 'dockworker'],
+    skill: 'nerve', leans: { nerve: 1 }, traits: { robust: 3, hotblooded: 2, raisedinside: 2, hardened: 2, scarred: 1, cruel: 1, sickly: -3 }, jobs: ['enforcer', 'collector', 'dockworker', 'laborer', 'bricklayer'],
     school: { label: 'Three months at the gym on the avenue', hint: 'An old middleweight with one good ear. He charges by the week and hits for free.', cost: 120, done: 'You were knocked down eleven times the first week and twice the last. The old man said twice was plenty for an amateur.' },
   },
   gun: {
@@ -41,12 +41,12 @@ export const TRADE: Record<Role, TradeDef> = {
   },
   talker: {
     key: 'talker', name: 'Talking', use: 'Talks a man into it, or out of it. Cons, card games, guards who ask questions.', from: 'hustles, or minding a club, a card game or an after-hours place',
-    skill: 'presence', leans: { presence: 0.8, cunning: 0.2 }, traits: { handsome: 3, collegeman: 1, humble: -1, plain: -2 }, jobs: ['shopkeeper', 'priest', 'wardheeler', 'earner'],
+    skill: 'presence', leans: { presence: 0.8, cunning: 0.2 }, traits: { handsome: 3, collegeman: 1, humble: -1, plain: -2 }, jobs: ['shopkeeper', 'priest', 'wardheeler', 'earner', 'barber', 'waiter'],
     school: { label: 'An actor between engagements', hint: 'He has been between engagements for nine years. He teaches vowels, hats, and how to enter a room.', cost: 150, done: 'He made you order a steak in four different voices. The waiter believed three of them.' },
   },
   mechanic: {
     key: 'mechanic', name: 'Locks and cards', use: 'Safes, alarms, doors, a marked deck. Most big scores want one.', from: 'burglaries and heists, prison, or minding a counterfeiting shop',
-    skill: 'cunning', leans: { cunning: 1 }, traits: { patient: 3, sharp: 2, didtime: 2, orphan: 1, hotblooded: -2 }, jobs: ['locksmith'],
+    skill: 'cunning', leans: { cunning: 1 }, traits: { patient: 3, sharp: 2, didtime: 2, orphan: 1, hotblooded: -2 }, jobs: ['locksmith', 'burglar'],
     school: { label: 'A locksmith who drinks', hint: 'Mornings only. After lunch his hands are no use to anybody.', cost: 260, done: 'He locked you in his own cellar with a bent wire and went to lunch. You were out before the soup.' },
   },
   books: {
@@ -56,7 +56,7 @@ export const TRADE: Record<Role, TradeDef> = {
   },
   inside: {
     key: 'inside', name: 'Contacts', use: 'Knows a clerk, a checker, a cousin at the plant. Finds out what is in the truck.', from: 'smuggling and theft, prison, or minding a pier, an airport or a union racket',
-    skill: 'presence', leans: { presence: 0.5, cunning: 0.5 }, traits: { connected: 4, excop: 3, offtheboat: 1, didtime: 1, lonewolf: -3 }, jobs: ['dockworker', 'baker', 'detective', 'earner'],
+    skill: 'presence', leans: { presence: 0.5, cunning: 0.5 }, traits: { connected: 4, excop: 3, offtheboat: 1, didtime: 1, lonewolf: -3 }, jobs: ['dockworker', 'baker', 'detective', 'earner', 'doorman', 'watchman'],
     school: { label: 'A season of buying lunch', hint: 'Clerks, checkers, a girl at the telephone exchange. Everybody eats, and you pay.', cost: 240, done: 'You bought forty lunches and gained nine pounds, and now somebody picks up when you telephone the freight office.' },
   },
   fixer: {
@@ -66,7 +66,7 @@ export const TRADE: Record<Role, TradeDef> = {
   },
   eyes: {
     key: 'eyes', name: 'Lookout', use: 'Watches the street and is never remembered. Keeps a quiet job quiet.', from: 'lookout work and tailing, or minding a street racket',
-    skill: 'discretion', leans: { discretion: 0.7, cunning: 0.3 }, traits: { plain: 3, paranoid: 2, patient: 1, drinker: -2, hotblooded: -1 }, jobs: ['runner', 'reporter', 'detective', 'patrolman'],
+    skill: 'discretion', leans: { discretion: 0.7, cunning: 0.3 }, traits: { plain: 3, paranoid: 2, patient: 1, drinker: -2, hotblooded: -1 }, jobs: ['runner', 'reporter', 'detective', 'patrolman', 'watchman'],
     school: { label: 'A private detective with bad feet', hint: 'Divorce work. He sits down, and you do the walking.', cost: 160, done: 'You followed a dentist for five weeks. He never saw you, and neither did his wife, who was also following him.' },
   },
 };

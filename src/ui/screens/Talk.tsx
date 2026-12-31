@@ -67,7 +67,7 @@ export function TalkCard() {
         <Sitter p={v.who} size={132} live />
         <div>
           <h2><Name p={v.who} /></h2>
-          <p className="small ink2">{v.who.age}, {v.who.role}{v.who.kin ? `, your ${v.who.kin}` : ''}</p>
+          <p className="small ink2">{v.who.age}, {v.who.post}{v.who.kin ? `, your ${v.who.kin}` : ''}</p>
           <LookLine p={v.who} />
           <p className="small ink2">{typo(v.stand)}</p>
         </div>

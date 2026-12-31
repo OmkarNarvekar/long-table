@@ -22,7 +22,7 @@ function relatives(w: World): Person[] {
   return [...all].filter((p) => p !== you && isAlive(p) && !!kinTo(w, p));
 }
 /** Work that somebody might leave to stand in a shop. Nobody gives up a parish or a bench for it. */
-const LEAVES = new Set(['homemaker', 'idle', 'retired', 'student', 'clerk', 'shopkeeper', 'baker', 'seamstress', 'dockworker', 'mechanic', 'undertaker', 'driver', 'waiter', 'teacher']);
+const LEAVES = new Set(['homemaker', 'idle', 'retired', 'student', 'clerk', 'shopkeeper', 'baker', 'seamstress', 'dockworker', 'mechanic', 'undertaker', 'driver', 'waiter', 'teacher', 'laborer', 'factory', 'teamster', 'carpenter', 'bricklayer', 'waitress', 'cook', 'grocer', 'butcher', 'tailor', 'barber', 'hairdresser', 'doorman', 'watchman', 'maid', 'operator', 'nurse']);
 const does = (p: Person) => (ROLES[p.role]?.label ?? p.role);
 
 /** How good they'd be on the first day: years at the same trade count, and nothing else does much. */

@@ -1,6 +1,7 @@
 // Marriages between houses in the life, and what they are worth. A union holds two families to each other: it cools the
 // grudges between their outfits, makes a war harder to start and easier to stop, and can be asked for men, a word or money.
 // It is worn down by every injury between them, and it is worth as much as the smaller of the two men at the head of it.
+import { crooked, livingOf } from './livings';
 import { YEAR } from './calendar';
 import { raise } from './events';
 import { grantFavour } from './favours';
@@ -354,7 +355,7 @@ export const promised = (w: World, id: number): boolean => !!w.matches?.some((x)
 /** When a man leaves the life because his family put him out of it. */
 export function putOut(c: Ctx, x: Person) {
   x.outfitId = null; x.rank = 'none'; x.capo = undefined; x.faction = undefined; x.pledge = undefined; x.sponsor = undefined;
-  if (['runner', 'enforcer', 'earner'].includes(x.role)) x.role = 'dockworker';
+  if (crooked(x.role)) x.role = livingOf(c, x);
   for (const v of c.w.venues) if (v.manager === x.id) v.manager = undefined;
   bumpGen(c.w);
 }

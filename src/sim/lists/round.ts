@@ -9,7 +9,7 @@ import { lim, me, mix, People, type Why } from './list';
 import type { Payer } from './types';
 
 /** Somebody who keeps a shop that the city has no place for. */
-const KEEPS = new Set(['shopkeeper', 'baker']);
+const KEEPS = new Set(['shopkeeper', 'baker', 'grocer', 'butcher', 'barber', 'tailor']);
 const ADD = [
   '{n} listened to all of it, and then asked what would happen if there weren\'t anybody to pay. You said that you had wondered about that yourself.',
   'You admired the window. {n} said that it had been dear. You said you could see that.',
