@@ -18,7 +18,8 @@ import { acts, anew, another, era, free, hands, has, isAlive, lean, leads, lim, 
 
 export const consOf = (w: World, o: Outfit): Person | undefined => members(w, o).find((p) => p.rank === 'consigliere');
 export const underOf = (w: World, o: Outfit): Person | undefined => members(w, o).find((p) => p.rank === 'underboss');
-export const pencilOf = (w: World, o: Outfit): Person | undefined => { const p = P(w, officeOf(w, o).pencil); return isAlive(p) && p.outfitId === o.id ? p : undefined; };
+/** The Pencil is a soldier of the house. A man who has gone up to underboss, capo or consigliere has left the pencil behind. */
+export const pencilOf = (w: World, o: Outfit): Person | undefined => { const p = P(w, officeOf(w, o).pencil); return isAlive(p) && p.outfitId === o.id && (p.rank === 'soldier' || p.rank === 'associate') ? p : undefined; };
 export const upstairs = (w: World, o: Outfit): Person[] => Object.keys(officeOf(w, o).up).map((id) => w.people[Number(id)]).filter((p) => isAlive(p) && p.outfitId === o.id);
 export const isUp = (w: World, p: Person): boolean => { const o = p.outfitId !== null ? w.outfits[p.outfitId] : undefined; if (!o || !w.v2) return false; const f = w.v2.offices[o.id]; return !!f && (f.up[p.id] !== undefined || f.pencil === p.id); };
 export const isStandup = (w: World, p: Person) => v2(w).standup?.[p.id] !== undefined;
@@ -103,6 +104,7 @@ function monthly(c: Ctx) {
   for (const o of orgs(w, 1, 2, 3)) {
     const f = officeOf(w, o), g = orgOf(w, o), yours = hands(w, o), cons = consOf(w, o), ub = underOf(w, o);
     for (const id of Object.keys(f.up)) { const p = w.people[Number(id)]; if (!isAlive(p) || p.outfitId !== o.id || !['soldier', 'associate'].includes(p.rank)) delete f.up[Number(id)]; }
+    if (f.pencil !== undefined && !pencilOf(w, o)) { f.pencil = undefined; f.pencilHow = undefined; }
     f.counts.grade = grade(w, o);
     f.book = lim(f.book + (cons ? skill(cons, 'cunning') / 26 : 0.1) * { 1: 1, 2: 0.6, 3: 0.3, 4: 0 }[g.tier] + (f.plays?.man ? 0.4 : 0), 0, g.tier === 1 ? 14 : 7);
     f.schemes = f.schemes.filter((s) => s.until > w.day);
