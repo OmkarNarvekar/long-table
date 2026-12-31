@@ -7,6 +7,7 @@ import type { Outfit, Person, Venue, World } from './types';
 import type { ActionView } from './viewtypes';
 import { age, chron, hoursFor, isAlive, isInside, isLawman, loyalty, noHours, P, remember, skill, spendHours, type Ctx } from './world';
 import { members } from './outfits';
+import { rules } from './ext';
 import { aiRuling, booksOpen, crewOf, enlist, loansBack, makeMan, petitionsForYou, rulePetition } from './family';
 import { atWar, declareWar, startOp, warsOf } from './ops';
 import { autoParts, MOVES, planMove } from './moves';
@@ -70,7 +71,7 @@ function openBusinessActions(w: World): BizView[] {
   const running = w.venues.filter((v) => v.manager === p.id);
   if (!running.length && p.rank !== 'boss') add('ask_racket', 'Ask for something to run', (p.rank !== 'associate' && p.rank !== 'soldier' ? 'The boss decides.' : 'Your capo decides.') + ' A man with a racket earns, and is seen to earn.', o.id);
   add('kickup', 'Kick up something extra ($500)', 'Money nobody asked for. The men above you notice who brings it.', o.id, p.wealth >= 500, 'You do not have it.');
-  if (o.kind === 'family' && p.rank === 'associate') add('ask_made', 'Ask to be made', booksOpen(w, o) ? 'The boss rules at the table. Ask too early and you will be remembered for asking.' : 'The books are closed. You can ask. You will be told no.', o.id);
+  if (o.kind === 'family' && p.rank === 'associate' && rules.mayMake(w, o)) add('ask_made', 'Ask to be made', booksOpen(w, o) ? 'The boss rules at the table. Ask too early and you will be remembered for asking.' : 'The books are closed. You can ask. You will be told no.', o.id);
   if (p.rank === 'boss') {
     add('kickup_up', 'Raise the kick-up', `Now ${Math.round(o.kickup * 100)}%. More for the family's stash; the capos will do their own arithmetic.`, o.id, o.kickup < 0.6, 'It cannot go higher.');
     add('kickup_down', 'Lower the kick-up', `Now ${Math.round(o.kickup * 100)}%. Rich, loyal capos, for a while. Rich, independent capos, after that.`, o.id, o.kickup > 0.1, 'It cannot go lower.');
@@ -242,7 +243,7 @@ export function personBusiness(w: World, pl: Person, t: Person, hours?: number, 
     const sanctioned = w.commission?.sanctioned.includes(t.id);
     add('order_hit', 'Give the contract to your men', `Your crew does it; you are insulated. ${made && !sanctioned && w.commission?.seats.includes(t.outfitId) ? 'He is a made man of a Commission family. Killing him without the table\'s say is a crime against all of them.' : 'His people will want to know who.'}`, !w.ops.some((x) => !x.done && x.target === t.id && x.outfit === o.id), 'Your men already have that contract.');
   }
-  if (senior && o.kind === 'family' && t.outfitId === pl.outfitId && t.rank === 'associate' && age(w, t) >= 19) add('propose_made', pl.rank === 'boss' ? 'Make him' : 'Put him up to be made', booksOpen(w, o) ? 'The oath. A made man cannot be touched without the table\'s say.' : 'The books are closed.', booksOpen(w, o), 'The books are closed.');
+  if (senior && o.kind === 'family' && rules.mayMake(w, o) && t.outfitId === pl.outfitId && t.rank === 'associate' && age(w, t) >= 19) add('propose_made', pl.rank === 'boss' ? 'Make him' : 'Put him up to be made', booksOpen(w, o) ? 'The oath. A made man cannot be touched without the table\'s say.' : 'The books are closed.', booksOpen(w, o), 'The books are closed.');
   return out;
 }
 

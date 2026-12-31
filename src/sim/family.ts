@@ -227,7 +227,8 @@ export function makeMan(c: Ctx, o: Outfit, p: Person, boss: Person) {
   w.metrics.madeMen++;
 }
 
-export const booksOpen = (w: World, o: Outfit) => o.kind !== 'family' || !w.commission || !w.commission.seats.includes(o.id) || w.commission.booksOpen;
+export const booksOpen = (w: World, o: Outfit) => rules.mayMake(w, o) && booksOpenAt(w, o);
+const booksOpenAt = (w: World, o: Outfit) => o.kind !== 'family' || !w.commission || !w.commission.seats.includes(o.id) || w.commission.booksOpen;
 
 // ---------------------------------------------------------------- the Sunday table
 
@@ -292,6 +293,7 @@ export function petitionsFor(c: Ctx, o: Outfit, n: number): Petition[] {
       return { kind: 'widow', a: wd.id, b: wd.spouse };
     },
     () => {   // an associate asks to be made
+      if (!rules.mayMake(w, o)) return;
       // a man who has the boss's word on it does not ask again
       const told = (x: Person) => (w.words ?? []).some((y) => y.done === undefined && y.by === o.boss && y.to === x.id && y.want === 'button');
       const p = rng.pick(m.filter((x) => x.rank === 'associate' && x.standing >= 12 && age(w, x) >= 21 && !told(x)));
@@ -319,9 +321,10 @@ export function petitionsFor(c: Ctx, o: Outfit, n: number): Petition[] {
 
 /** A month's envelope for a widow, and what goes in it when the stash is thin. */
 const WIDOW = 1500, THIN = 500;
+export const GANG_BOOKS = 'A street gang can\'t make anybody. It takes a bigger outfit.';
 /** Why the boss can't say yes to it, however much he would like to. */
 export function petitionBar(w: World, o: Outfit, pet: Petition): string | undefined {
-  if (pet.kind === 'made') return booksOpen(w, o) ? undefined : 'The books are shut.';
+  if (pet.kind === 'made') return !rules.mayMake(w, o) ? GANG_BOOKS : booksOpen(w, o) ? undefined : 'The books are shut.';
   const need = pet.kind === 'loan' ? (pet.amount ?? 1000) + 1 : pet.kind === 'widow' ? WIDOW : 0;
   return need > 0 && o.cash < need ? (o.cash >= 50 ? `There is $${Math.floor(o.cash).toLocaleString('en-US')} in the stash.` : 'There is nothing in the stash.') : undefined;
 }
@@ -712,6 +715,7 @@ const COMES: Record<PetitionKind, Finder> = {
     return x && { kind: 'widow', a: x.id, b: x.spouse };
   },
   made: (c, o, m, fresh) => {
+    if (!rules.mayMake(c.w, o)) return undefined;
     const { w } = c, told = (x: Person) => (w.words ?? []).some((y) => y.done === undefined && y.by === o.boss && y.to === x.id && y.want === 'button');
     const p = one(c, m.filter((x) => x.rank === 'associate' && x.standing >= 12 && age(w, x) >= 21 && !told(x) && fresh(x.id)));
     return p && { kind: 'made', a: p.id };

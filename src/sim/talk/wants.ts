@@ -7,7 +7,8 @@ import { stoodLong } from '../connected';
 import type { Outfit, Person, Venue, Want, World } from '../types';
 import { YEAR } from '../calendar';
 import { age, chron, closeKin, ensureIndex, feel, getRel, has, hatred, houseMembers, isAlive, isInside, isJailed, isLawman, kinLabel, loyalty, P, remember, siblings, skill, type Ctx } from '../world';
-import { booksOpen, enlist, makeMan } from '../family';
+import { booksOpen, enlist, GANG_BOOKS, makeMan } from '../family';
+import { rules } from '../ext';
 import { capoWant, fillSeat, members, rankValue, womenRun } from '../outfits';
 import { crewMen, isOwn } from '../crews';
 import { friendsOf, rivalsOf } from '../ties';
@@ -56,14 +57,14 @@ const button: WantDef = {
   kind: 'button', size: 30,
   gen: (w, x) => {
     const o = outfitFor(w, x);
-    if (!o || x.rank !== 'associate' || isLawman(w, x) || (x.sex !== 'm' && !womenRun(w, o))) return undefined;
+    if (!o || x.rank !== 'associate' || isLawman(w, x) || (x.sex !== 'm' && !womenRun(w, o)) || !rules.mayMake(w, o)) return undefined;
     const a = age(w, x);
     if (a < 20 || a > 56 || (o.kind === 'family' && x.heritage !== o.heritage) || (x.noMakeUntil ?? 0) > w.day + 2 * YEAR) return undefined;
     return { bad: 1 + Number(yearsIn(w, x) >= 3) + Number(keen(x)) };
   },
   weight: (_w, x) => (keen(x) ? 3.2 : 1.8),
   met: (_w, x) => isMade(x),
-  gone: (w, x) => !outfitFor(w, x) || x.rank === 'none',
+  gone: (w, x) => !outfitFor(w, x) || x.rank === 'none' || !rules.mayMake(w, outfitFor(w, x)!),
   what: () => 'to be made',
   line: (w, x) => {
     const n = yearsIn(w, x);
@@ -74,7 +75,7 @@ const button: WantDef = {
     ]);
   },
   givers: (w, x) => [outfitFor(w, x)?.boss],
-  bar: (w, _g, x) => { const o = outfitFor(w, x); return !o || !booksOpen(w, o) ? 'The Commission has the books shut.' : (x.noMakeUntil ?? 0) > w.day ? `${He(x)} came in from outside. Not before ${yearOfDay(x.noMakeUntil!)}.` : age(w, x) < 21 ? `Nobody is made under twenty-one.` : undefined; },
+  bar: (w, _g, x) => { const o = outfitFor(w, x); return o && !rules.mayMake(w, o) ? GANG_BOOKS : !o || !booksOpen(w, o) ? 'The Commission has the books shut.' : (x.noMakeUntil ?? 0) > w.day ? `${He(x)} came in from outside. Not before ${yearOfDay(x.noMakeUntil!)}.` : age(w, x) < 21 ? `Nobody is made under twenty-one.` : undefined; },
   how: (w, me, x) => { const o = outfitFor(w, x); return o && o.boss === me.id && !booksOpen(w, o) ? { n: 1, text: 'The books are shut. The Commission votes on them every year, and you have a chair there.' } : undefined; },
   giveLabel: (_w, x) => `Make ${him(x)}`,
   give: (c, g, x) => {
@@ -471,7 +472,8 @@ export function crossOver(c: Ctx, x: Person, to: Person) {
   for (const v of w.venues) if (v.manager === x.id) v.manager = undefined;
   x.capo = undefined; x.sponsor = undefined; x.faction = undefined; x.pledge = undefined; x.rank = 'none'; x.outfitId = null;
   enlist(c, o, x, to);
-  if (rank === 'soldier') x.rank = 'soldier';
+  // whoever was made before he came is made still, even in a place that couldn't have done it
+  if (rank === 'soldier') { x.rank = 'soldier'; if (rules.mayMake(w, from) && !rules.mayMake(w, o) && !x.traits.includes('made')) x.traits.push('made'); }
   for (const q of old) if (q) remember(w, q.id, x.id, { kind: 'betrayal', act: 'left_him', w: 22 });
   for (const q of members(w, from).slice(0, 8)) remember(w, q.id, x.id, { kind: 'slight', act: 'turncoat', w: 6 });
   (from.grudges ??= {})[o.id] = (from.grudges[o.id] ?? 0) + 8;
