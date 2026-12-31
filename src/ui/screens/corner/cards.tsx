@@ -19,11 +19,11 @@ const chanceTip = (s?: string) => (s && Number.isFinite(parseFloat(s)) ? `About 
 /** Sends a deed, and what came of it is a letter. Without a title nothing is said. */
 export function useSend(cmd: Cmd) {
   const nav = useNav(), [busy, setBusy] = useState(false);
-  const send = async (key: string, title?: string, arg?: string, art = 'bar') => {
+  const send = async (key: string, title?: string, arg?: string, art = 'bar', seat?: number) => {
     if (busy) return '';
     setBusy(true);
     try {
-      const r = await sim.command<string>({ c: cmd, key, arg });
+      const r = await sim.command<string>({ c: cmd, key, seat, arg });
       nav.refresh();
       if (r && title) nav.letter({ title, text: r, art, stamp: 'THE CORNER' });
       return r;
@@ -36,9 +36,9 @@ const deed = (x: Choice, go: Deed['go']): Deed => ({
   subs: x.subs?.map((s) => ({ key: s.key, label: s.label, hint: s.hint })),
 });
 
-export function Do({ list, title, cmd = 'corner', off }: { list: Choice[]; title: string; cmd?: Cmd; off?: boolean }) {
+export function Do({ list, title, cmd = 'corner', off, seat }: { list: Choice[]; title: string; cmd?: Cmd; off?: boolean; seat?: number }) {
   const { send } = useSend(cmd);
-  return off ? null : <Deeds list={list.map((x) => deed(x, (arg) => send(x.key, title, arg)))} />;
+  return off ? null : <Deeds list={list.map((x) => deed(x, (arg) => send(x.key, title, arg, undefined, seat)))} />;
 }
 
 interface WhoProps { cmd?: Cmd; off?: boolean; open?: boolean }
@@ -48,7 +48,7 @@ export function Who({ d, cmd = 'corner', off, open }: WhoProps & { d: Card }) {
   return (
     <div id={`desk-${d.id}`} className="who-card">
       <PersonCard p={d.who} top={d.house} name={d.who ? undefined : d.called} line={d.side} flag={flag} soon={d.flag?.soon} open={open} press={d.flag ? 'See to it' : 'What to do'} quirk={d.quirk || undefined}
-        rows={d.rows.map((r) => ({ k: r.tip ? <Hover tip={r.tip}>{r.k}</Hover> : r.k, v: r.v, tone: r.tone }))} deeds={all.length ? <Do list={all} title={d.called} cmd={cmd} /> : undefined}>
+        rows={d.rows.map((r) => ({ k: r.tip ? <Hover tip={r.tip}>{r.k}</Hover> : r.k, v: r.v, tone: r.tone }))} deeds={all.length ? <Do list={all} title={d.called} cmd={cmd} seat={d.id} /> : undefined}>
         <WhosIn cast={d.cast?.filter((x) => x.ref.id !== d.who?.id)} />
         {d.trust && <Gauge label="With you" n={d.trust.n} word={d.trust.word} tip={d.trust.tip} />}
         {d.notes.map((n, i) => <p key={i} className="who-note">{typo(n)}</p>)}
