@@ -1,4 +1,4 @@
-// The Work: what somebody has told you about, what is under way, what the last jobs left behind, and how good you all are at it.
+// The Work: what somebody has told you about, what is under way, what the last jobs left behind, how good you all are at it, and what you're known for.
 import { useEffect, useState } from 'react';
 import type { WorkView } from '../../sim/view3';
 import type { workView } from '../../sim/v2/workpage';
@@ -11,11 +11,12 @@ import { Acts, cap, count, Gauge, Log, Nothing, Notice, PageHead, Section, Tabs,
 import { Craft, Regard, TheTrades } from './Craft';
 import { deedOf, Deeds } from '../Deeds';
 import { Ladders } from './High';
-import { LeadCard, LeadSheet, ofFind, ofJob, type V } from './Lead';
+import { Known } from './Known';
+import { FindLead, Idea, JobLead, type V } from './Lead';
 import { Cases, LooseCard, Robbed } from './Trail';
 import './work.css';
 
-type Tab = 'heard' | 'on' | 'trail' | 'crew';
+type Tab = 'heard' | 'on' | 'trail' | 'crew' | 'trades' | 'remarks';
 /** Parts of the third tab that a link can name by themselves. */
 const LEFT = ['after', 'robbed'];
 const NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
@@ -30,8 +31,8 @@ export function V2Work() {
   return (
     <div className="wk">
       <PageHead art="truck" line={line} tip="Everything here came from somebody, and takes something from somebody. Go yourself, send a man, or leave it alone. It can be anywhere in the city, whoever holds it."
-        tabs={<Tabs label="The work" on={tab} set={setTab} list={[{ key: 'heard', label: 'Leads' }, { key: 'on', label: 'Under way' }, { key: 'trail', label: 'Loose ends', n: owed?.n, soon: owed?.soon }, { key: 'crew', label: 'The crew' }]} />} />
-      {tab === 'heard' ? <Leads b={b} v={v} /> : tab === 'on' ? <UnderWay b={b} v={v} /> : tab === 'trail' ? <Left v={v} /> : <Crew b={b} v={v} />}
+        tabs={<Tabs label="The work" on={tab} set={setTab} list={[{ key: 'heard', label: 'Leads' }, { key: 'on', label: 'Under way' }, { key: 'trail', label: 'Loose ends', n: owed?.n, soon: owed?.soon }, { key: 'crew', label: 'The crew' }, { key: 'trades', label: 'Trades' }, { key: 'remarks', label: 'Remarks' }]} />} />
+      {tab === 'heard' ? <Leads b={b} v={v} /> : tab === 'on' ? <UnderWay b={b} v={v} /> : tab === 'trail' ? <Left v={v} /> : tab === 'crew' ? <Crew b={b} v={v} /> : <Known part={tab} />}
     </div>
   );
 }
@@ -39,31 +40,33 @@ export function V2Work() {
 // ---------------------------------------------------------------- what somebody told you
 
 function Leads({ b, v }: { b: WorkView; v: V }) {
-  const nav = useNav(), r = v.refs, [plan, setPlan] = useState<number>(), [more, setMore] = useState<number>();
-  const jobs = b.board.map((j) => ({ x: ofJob(j, v.faces[j.id], r, b.you), j })), finds = v.finds.map((find) => ({ x: ofFind(find, r), find }));
-  const all: { x: ReturnType<typeof ofJob>; j?: WorkView['board'][number]; find?: V['finds'][number] }[] = [...jobs, ...finds].sort((p, q) => Number(!!q.x.score) - Number(!!p.x.score));
-  const offs = all.map((q) => q.x.off).filter((o): o is string => !!o), once = offs.find((o) => offs.filter((y) => y === o).length >= 2);
-  const planning = b.board.find((j) => j.id === plan && !j.score), open = all.find((q) => q.x.id === more);
+  const nav = useNav(), r = v.refs, [plan, setPlan] = useState<number>(), [fresh, setFresh] = useState<number>();
+  const n = b.board.length + v.finds.length, jobs = [...b.board].sort((p, q) => Number(!!q.score) - Number(!!p.score)), planning = b.board.find((j) => j.id === plan && !j.score);
   const idea = async (key: string, hood: number) => {
     const x = await sim.command<string | { job: number; score?: boolean }>({ c: 'job_own', key, hood });
     nav.refresh();
-    if (typeof x === 'string') nav.letter({ title: 'Not this one', text: x, art: 'alley' }); else if (x.score) nav.score(x.job); else setMore(x.job);
+    if (typeof x === 'string') nav.letter({ title: 'Not this one', text: x, art: 'alley' }); else if (x.score) nav.score(x.job); else setFresh(x.job);
   };
+  const barred = !b.you.canLead ? b.you.why ?? 'Not now.' : b.you.hours < 1 ? 'Not enough hours left today.' : undefined;
   return <>
-    <Section title="What you’ve heard" aside={all.length ? count(all.length, 'lead') : undefined}>
-      {all.length === 0 && <Nothing>Nothing yet. Somebody has to go and ask.</Nothing>}
-      {once && <Notice tone="calm">{once}</Notice>}
-      <div className="wk-leads">{all.map(({ x }) => <LeadCard key={x.id} x={x} r={r} once={once} onPlan={() => setPlan(x.id)} onMore={() => setMore(x.id)} />)}</div>
+    <Section title="What you’ve heard" aside={n ? count(n, 'lead') : undefined}>
+      {n === 0 && <Nothing>Nothing yet. Somebody has to go and ask.</Nothing>}
+      <div className="wk-leads">
+        {jobs.map((j) => <JobLead key={j.id} j={j} f={v.faces[j.id]} r={r} you={b.you} fresh={fresh === j.id} onPlan={() => setPlan(j.id)} />)}
+        {v.finds.map((f) => <FindLead key={f.id} f={f} r={r} />)}
+      </div>
     </Section>
-    <Section title={<W k="lookwork">Look for more</W>}>
-      {v.looking.map((l) => <p key={l.hood} className="wk-line">You’re asking about in {l.hood}. You should hear something in {count(l.days, 'day')} or so.</p>)}
-      <div className="wk-look"><Acts list={v.look} art="street" wide /></div>
-      {v.known.length > 0 && <p className="wk-line">You <W k="knowing">know your way</W> about {v.known.map((h, i) => <span key={h.name}>{i === 0 ? '' : i === v.known.length - 1 ? ' and ' : ', '}<Hover tip={`${h.n} of 100. The better you know the streets, the better every night there goes.`}>{h.name}</Hover></span>)}.</p>}
-    </Section>
-    {b.ideas.length > 0 && <Section title="Your own ideas"><div className="wk-ideas">
-      <Deeds wide run={(k) => { const [key, hood] = k.split('@'); return idea(key, Number(hood)); }} list={b.ideas.map((x) => ({ key: `${x.key}@${x.hoodId}`, label: x.label, hint: x.blurb, hours: 1, odds: x.hood, off: !b.you.canLead ? b.you.why : b.you.hours < 1 ? 'Not enough hours left today.' : undefined }))} />
-    </div></Section>}
-    {open && <LeadSheet x={open.x} j={open.j} f={open.j && v.faces[open.j.id]} find={open.find} r={r} you={b.you} onClose={() => setMore(undefined)} onPlan={() => { setMore(undefined); setPlan(open.x.id); }} />}
+    <div className="columns">
+      <Section title={<W k="lookwork">Look for more</W>}>
+        {v.looking.map((l) => <p key={l.hood} className="wk-line">You’re asking about in {l.hood}. You should hear something in {count(l.days, 'day')} or so.</p>)}
+        <div className="wk-look"><Acts list={v.look} art="street" /></div>
+      </Section>
+      {v.known.length > 0 && <Section title={<W k="knowing">Where you know your way</W>}><div className="wk-ways">{v.known.map((h) => <Gauge key={h.name} label={h.name} n={h.n} />)}</div></Section>}
+    </div>
+    {b.ideas.length > 0 && <Section title="Your own ideas" aside={barred ? undefined : 'an hour to put together'}>
+      {barred && <Notice tone="calm">{barred}</Notice>}
+      <div className="wk-ideas">{b.ideas.map((x) => <Idea key={`${x.key}@${x.hoodId}`} x={x} off={barred} run={() => void idea(x.key, x.hoodId)} />)}</div>
+    </Section>}
     {planning && <PlanJob j={planning} onClose={() => setPlan(undefined)} />}
   </>;
 }

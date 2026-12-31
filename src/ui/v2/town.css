@@ -1,4 +1,4 @@
-/* The Talk (Town.tsx). */
+/* The Talk (Town.tsx), and the Trades and Remarks tabs of The Work (Known.tsx). */
 .tw-q { border-bottom: 1px solid var(--rule-2); }
 .tw-q .tw-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s1) var(--s5); align-items: baseline; width: 100%; min-height: 44px; padding: var(--s4) 0; border: 0; background: none; color: inherit; text-align: left; }
 .tw-in > .tw-head { padding-bottom: 0; }
