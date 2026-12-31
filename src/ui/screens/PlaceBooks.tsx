@@ -12,6 +12,7 @@ import { Gauge, Nothing, Notice, Section, Seg, Sub, Tabs } from '../kit';
 import { Name, PersonRow, PickPeople } from '../people';
 import { chanceOf, Foot, Sheet } from '../sheet';
 import { cap, Do, Past, useSend, Who, Whos } from './corner/cards';
+import { OnTheLine } from './corner/Lines';
 import { NightCard } from './corner/Night';
 import { Deeds } from './house/Deeds';
 import { Names } from './Names';
@@ -117,6 +118,8 @@ function Run({ h, off, act, c, p, r, mine, go }: P & Rest & { mine: boolean; go:
   const pace = async (value: string) => { const x = await sim.command<string>({ c: 'place', id: h.id, set: 'pace', value }); if (x) nav.toast(x); nav.refresh(); };
   const full = h.hands.used >= h.hands.max;
   return (
+    <>
+    <OnTheLine id={h.id} go={go} />
     <div className="columns">
       <div>
         <Section title="What it takes" aside={h.lines.length ? `${h.pct}% of an ordinary place` : 'like any other'}>
@@ -129,7 +132,7 @@ function Run({ h, off, act, c, p, r, mine, go }: P & Rest & { mine: boolean; go:
           {h.time && <p className="rk-hint"><Hover tip={`A place in hand is run closely enough to feel the time of year: ${h.time.n}% up in the good months and down in the bad ones. ${h.time.line}`}>The season</Hover>: good in {months(h.time.up)}. Slow in {months(h.time.down)}.</p>}
           <p className="rk-hint"><Hover tip="How much notice it draws against an ordinary place. Half of whatever a place makes above the ordinary comes back as heat, before the door, the beat cop and the pace.">Heat</Hover>: {h.heat}% of ordinary.</p>
         </Section>
-        <Section title="What feeds it" tip="A trade that goes with this one, run by the same crew or in hand as well, in this neighbourhood or the next. Each is worth 6%, up to three.">
+        <Section title="Good neighbours" tip="A trade that goes with this one, run by the same crew or in hand as well, in this neighbourhood or the next. Each is worth 6% just for being near, up to three. Joined up in a supply line, it’s worth far more.">
           {h.links.map((l) => <p key={l.id} className="rk-line"><button type="button" className="plink" onClick={() => go(l.id)}>{typo(l.name)}</button>, {l.hood}. {l.line}.</p>)}
           {h.could.length > 0 && h.links.length < 3 ? <p className="rk-hint">It would go well with {h.could.map((x, i) => <span key={i}>{i > 0 ? ', ' : ''}<Hover tip={`${x.line}.`}>{x.label.toLowerCase()}</Hover></span>)}.</p> : !h.links.length && <Nothing>Nothing yet.</Nothing>}
         </Section>
@@ -162,6 +165,7 @@ function Run({ h, off, act, c, p, r, mine, go }: P & Rest & { mine: boolean; go:
         </Section>}
       </div>
     </div>
+    </>
   );
 }
 

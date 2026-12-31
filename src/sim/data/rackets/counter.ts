@@ -45,7 +45,7 @@ export const protection = new Counter({
   key: 'protection', label: 'protection', from: 1920, to: 2019,
   blurb: 'The envelope by the register. Squeeze too hard and the street turns.',
   is: [], minds: ['muscle', 'eyes'],
-  list: 'round',
+  list: 'round', covers: true,
   hosts: ['restaurant', 'bakery', 'bar', 'storefront', 'candy_store', 'laundromat'],
   income: 200, heat: 1.2, street: -2, standing: -1.5, rough: true,
   taste: { crew: 1.6, gang: 1.8 },

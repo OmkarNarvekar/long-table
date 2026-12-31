@@ -5,6 +5,7 @@ import { nm } from '../text';
 import type { Person, Venue } from '../types';
 import { age, ensureIndex, isInside, P, remember, type Ctx } from '../world';
 import { anew } from '../again';
+import { close } from '../house';
 import { lim, me, mix, People, type Why } from './list';
 import type { Payer } from './types';
 
@@ -20,7 +21,7 @@ const DROP = ['{n} counted it back to you, thinking that it was a mistake, and t
 export class Round extends People {
   readonly kind = 'round';
   readonly title = 'WHO PAYS'; readonly line = 'The ones on the round';
-  readonly tip = 'A few shopkeepers with names. They make up about a third of what a place like this takes. The rest is small change from people whom nobody has written down.';
+  readonly tip = 'The shopkeepers with names. The first few make up about a third of what an ordinary place like this takes. Every one past those is a fifth of an ordinary month on top, more if the shop does well, and less if they come up short. You can call on shops here and in the next neighbourhood. A long round of shops that are looked after is worth twice a short one.';
   readonly asks = [
     { label: 'Something small', hint: 'Six tenths of the usual. They think better of you every month that it stays there, and a shop that is left some money grows.' },
     { label: 'The usual', hint: 'What everybody pays, and grumbles about.' },
@@ -28,25 +29,31 @@ export class Round extends People {
   ] as const;
   readonly words = {
     add: 'Call on them', addTip: 'You go in and admire the window. They pay from the next month.', drop: 'Take them off it', dropTip: 'They pay nothing from now on, for years at least, and they\'ll remember that you let them.',
-    off: 'Let them off', offTip: 'Nothing for two months. It clears what they\'re behind with, and they\'ll think better of you.', none: 'Nobody in this neighbourhood keeps a shop that isn\'t on it already, or somebody else\'s.',
+    off: 'Let them off', offTip: 'Nothing for two months. It clears what they\'re behind with, and they\'ll think better of you.', none: 'Nobody here or in the next neighbourhood keeps a shop that isn\'t on it already, or somebody else\'s.',
   };
+  /** This trade is nothing but its shops, so there is room for more of them, and each one counts in full. */
+  get most(): number { return 6 + this.v.tier * 2; }
+  protected get past(): number { return 0.2; }
+  protected get best(): number { return 3; }
   private shop(x: Payer): Venue | undefined { const v = this.w.venues.find((q) => q.id === x.spot); return v?.proprietor === x.who ? v : undefined; }
   worth(x: Payer) { return x.can * [0.6, 1, 1.45][x.ask]; }
   protected also(x: Payer): Why[] {
     const v = this.shop(x), taken = v && v.owner !== undefined && v.owner !== me(this.w)?.outfitId;
     return [...(taken ? [{ t: 'They pay somebody else as well', n: -0.22, tip: 'Another outfit has its hand on the same shop. Nobody can feed two.' }] : []), ...(x.can < 0.8 ? [{ t: 'The shop is poorer than it was', n: -0.06, tip: 'You can only pick a pocket so many times. Ask for less, and it comes back slowly.' }] : []), ...(x.can > 1.2 ? [{ t: 'A shop that does well', n: 0.05, tip: 'The money is there. It\'s only a matter of asking.' }] : [])];
   }
-  about(x: Payer) { const v = this.shop(x), p = this.person(x); return v ? `Keeps ${v.name}${v.name.includes(v.street) ? '' : `, on ${v.street}`}` : p?.role === 'baker' ? 'Has a bakery round the corner' : 'Has a shop round the corner'; }
+  about(x: Payer) { const v = this.shop(x), p = this.person(x); return v ? `Keeps ${v.name}${v.name.includes(v.street) ? '' : `, on ${v.street}`}` : `Has a ${p?.role === 'baker' ? 'bakery' : 'shop'} ${p && p.hood !== this.v.hood ? `in ${this.w.hoods[p.hood].name}` : 'round the corner'}`; }
   could(): Payer[] {
     const { w, v } = this, had = this.not(), mine = me(w), out: Payer[] = [], add = (p: Person | undefined, spot?: Venue) => {
       if (!p || had.has(p.id) || p.outfitId !== null || p.died !== undefined || p.houseId === mine?.houseId || p.conn || isInside(w, p) || age(w, p) < 21) return;
       had.add(p.id); out.push({ who: p.id, since: w.day, like: 36, fear: 38, ask: 1, late: 0, can: Math.round((spot ? 0.75 + spot.tier * 0.25 : 0.75 + (mix(w, 3) + p.id) % 5 * 0.08) * 100) / 100, ...(spot ? { spot: spot.id } : {}) });
     };
-    for (const q of w.venues) if (q !== v && q.hood === v.hood && SHOP_KINDS.has(q.kind) && !q.book?.on && (q.owner === undefined || q.owner === mine?.outfitId)) add(P(w, q.proprietor), q);
+    for (const q of w.venues) if (q !== v && close(w, q.hood, v.hood) && SHOP_KINDS.has(q.kind) && !q.book?.on && (q.owner === undefined || q.owner === mine?.outfitId)) add(P(w, q.proprietor), q);
     // the rest have a shop that the city has no page for
     const keeps = new Set(w.venues.map((q) => q.proprietor));
-    if (out.length < this.most) for (const id of ensureIndex(w).alive) { const p = w.people[id]; if (p.hood === v.hood && KEEPS.has(p.role) && !keeps.has(id)) add(p); }
-    return out.sort((a, b) => mix(w, a.who) - mix(w, b.who));
+    if (out.length < this.most) for (const id of ensureIndex(w).alive) { const p = w.people[id]; if (close(w, p.hood, v.hood) && KEEPS.has(p.role) && !keeps.has(id)) add(p); }
+    // his own streets first, and then the ones next to them
+    const far = (x: Payer) => Number((this.shop(x)?.hood ?? P(w, x.who)?.hood) !== v.hood);
+    return out.sort((a, b) => far(a) - far(b) || mix(w, a.who) - mix(w, b.who));
   }
   protected wears(x: Payer) { if (x.ask === 2) x.can = Math.max(0.45, x.can * 0.975); else if (x.ask === 0) x.can = Math.max(x.can, Math.min(1.5, x.can + 0.014)); else if (x.can < 1) x.can = Math.min(1, x.can + 0.005); }
   protected paid() { /* it is in the take already */ }

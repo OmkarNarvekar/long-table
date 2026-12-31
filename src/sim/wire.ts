@@ -34,6 +34,7 @@ import { wireHouses } from './houseletters';
 import { CONN_CALLS, wireConnected } from './connletters';
 import { wireFronts } from './places/front';
 import { wireLists } from './lists';
+import { wireSupply } from './supply/line';
 import { wireCorner } from './corner/letters';
 import { PLACE_CALLS, wireFeared } from './fearedletters';
 import { wireGripes } from './gripeletters';
@@ -122,6 +123,7 @@ export function wire() {
   wireConnected();
   wireFronts(raise);
   wireLists(raise);
+  wireSupply();
   wireCorner();
   wireFeared();
   wireSchism();

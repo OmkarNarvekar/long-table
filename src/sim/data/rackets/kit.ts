@@ -84,6 +84,8 @@ export interface Sheet<K extends string = string> {
   standing: number;
   /** Nobody asks a woman of the neighbourhood to stand in it, except at the front. */
   rough?: boolean;
+  /** On a supply line, what is built into it is worth more to every other place there than it is to itself. */
+  covers?: boolean;
   /** The sporting crowd comes out for it. */
   sporting?: boolean;
   /** How much more or less each kind of outfit goes in for it, and how much more everybody does. */

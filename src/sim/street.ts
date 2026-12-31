@@ -191,7 +191,7 @@ function grossOf(w: World, v: Venue, o: Outfit, mgr: Person | undefined, spike: 
   const warF = o.mattresses !== undefined && o.mattresses > w.day ? 0.6 : 1;
   const s = w.hoodState[v.hood].sent[o.id];
   const streetF = s ? 1 + Math.max(-0.2, Math.min(0.2, (s.respect + s.fear * 0.5) / 400)) : 1;
-  return d.income * TIER_MULT[v.tier] * (0.7 + w.hoods[v.hood].wealth * 0.15) * skillF * heatF * warF * spike * streetF * racketBoost(w, o.id, v.racket!, v.hood) * eraRacket(w, o.id, v.racket!) * placeFactors(w, v, mgr).take;
+  return d.income * TIER_MULT[v.tier] * (0.7 + w.hoods[v.hood].wealth * 0.15) * skillF * heatF * warF * spike * streetF * racketBoost(w, o.id, v.racket!, v.hood) * eraRacket(w, o.id, v.racket!) * undercut(w, v) * placeFactors(w, v, mgr).take;
 }
 const minding = (w: World, p: Person | undefined): p is Person => !!p && isAlive(p) && !(p.prisonUntil && p.prisonUntil > w.day) && !(p.away && p.away.until > w.day);
 /** What it ought to make in an ordinary month, minded as it is minded: the figure a man checks the envelope against. */
@@ -489,6 +489,7 @@ export const yearsHeld = (w: World, v: Venue) => (w.day - v.since) / YEAR;
 import { houseMonth } from './house';
 import { clearPlace, paceOfPlace, placeFactors, SKIM, skims } from './ground';
 import { outNow, UNMINDED } from './out';
+import { undercut } from './supply/line';
 import { racketBoost } from './seats';
 import { civicDebts } from './favours';
 import { moodOf } from './mood';
