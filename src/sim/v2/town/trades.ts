@@ -96,7 +96,7 @@ export function hired(c: Ctx, job: Job, came: boolean, loud: boolean): string[] 
   out.push(anew(c, `v2:hired:${h.k}:${came ? 1 : 0}`, came ? TRADE[h.k].done : TRADE[h.k].bad)); const more = did(w, h.k, came ? (loud ? 9 : 17) : h.k === 'peace' ? -24 : -13); if (more) out.push(more);
   if (line !== 'quick') { rate(w, who, came ? (loud ? 8 : 15) : -12, line, 'paid for something to be done, and it was done, and that was the end of it.'); const e = P(w, outfitAt(w, h.against)?.boss); if (came && h.k === 'peace') rate(w, e, 11, line, 'sat in your room for five hours, and got home.'); }
   if (h.o !== undefined) { const m = works(c, { k: h.k, o: h.o, against: h.against, war: h.war }, came, mine(w)); if (m) out.push(m); } if (h.k === 'peace') story(c, { k: came ? 'peace' : 'spoiled', what: `the talks with ${o?.name ?? 'somebody'}`, hood: job.hood, saw: h.for });
-  if (came) teach(c, 'trades', 'You\'re known for something', `People who need this done have begun to say your name. There are six trades that a crew can live by, and you don't need a street for any of them. You get better known for one by doing it, and you can lose it in a night. It's all on The Talk page, under Trades.`); return out;
+  if (came) teach(c, 'trades', 'You\'re known for something', `People who need this done have begun to say your name. There are six trades that a crew can live by, and you don't need a street for any of them. You get better known for one by doing it, and you can lose it in a night. It's all on The Work page, under Trades.`); return out;
 }
 
 // ------------------------------------------------------------------ what can be pressed
