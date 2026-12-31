@@ -1,4 +1,5 @@
 // People age, marry, have children, sicken and die. Every death opens a seat, a grudge or an inheritance.
+import { crewWork, livingFor, livingOf } from './livings';
 import { rules } from './ext';
 import { gatherHooks } from './gather/hooks';
 import { bump, leadOf } from './crews';
@@ -261,12 +262,11 @@ export function comingOfAge(c: Ctx, p: Person) {
     }
     if (p.legit) p.role = p.upbringing === 'seminary' ? (p.sex === 'f' ? 'teacher' : 'priest') : rng.pick(p.sex === 'f' ? ['teacher', 'clerk', 'student', 'teacher'] : ['student', 'clerk', 'teacher', 'student']);
     else if (p.sex === 'm' && crimeHouse && p.upbringing !== 'college' && p.upbringing !== 'seminary' && rng.chance(0.8)) {
-      p.outfitId = father!.outfitId; p.rank = 'associate'; p.role = rng.pick(['runner', 'enforcer', 'runner']); p.standing = 5;
+      p.outfitId = father!.outfitId; p.rank = 'associate'; p.role = crewWork(c, p); p.standing = 5;
       bumpGen(w);
     } else if (p.upbringing === 'college') p.role = rng.pick(['lawyer', 'clerk', 'teacher', 'student']);
     else if (p.upbringing === 'seminary') p.role = p.sex === 'f' ? 'teacher' : 'priest';
-    else if (house.civilian && father) p.role = rng.chance(0.5) ? father.role : rng.pick(['clerk', 'dockworker', 'shopkeeper', 'patrolman']);
-    else p.role = p.sex === 'f' ? rng.pick(['seamstress', 'clerk', 'teacher', 'homemaker']) : rng.pick(['dockworker', 'clerk', 'shopkeeper']);
+    else p.role = livingOf(c, p, father);
     if (p.role === 'child') p.role = 'clerk';
     if (p.sex === 'm' && crimeHouse && !p.legit) fathersTrade(c, p);
     p.ambition = rollAmbition(rng, p, w.day);
@@ -428,7 +428,7 @@ export function immigration(c: Ctx, target: number) {
     const house: House = { id: nid(w), name: rng.pick(LAST[her]), heritage: her, founded: w.day, seat: hood, telling: true, civilian: true };
     w.houses[house.id] = house;
     const a = rng.int(18, 34);
-    const m = makePerson(c, { sex: 'm', age: a, heritage: her, houseId: house.id, last: house.name, hood, tier: 'light', role: rng.pick(['dockworker', 'shopkeeper', 'clerk', 'baker']) });
+    const m = makePerson(c, { sex: 'm', age: a, heritage: her, houseId: house.id, last: house.name, hood, tier: 'light', role: livingFor(c, { sex: 'm', age: a, hood }) });
     if (!m.traits.includes('offtheboat') && rng.chance(0.5)) gainTrait(w, m, 'offtheboat', `landed in ${yearOf(w.day)}`);
     house.head = m.id;
     if (rng.chance(0.6)) {

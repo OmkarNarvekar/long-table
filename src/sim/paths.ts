@@ -1,6 +1,7 @@
 // Every way into the life. Each entry path builds the player's first house, first relationships and first debts in
 // the city as it stands (1920, or a later bookmark), and opens with a short prologue: a letter or two that sets who
 // the player is before the clock starts. Any heritage the city holds is playable.
+import { livingFor } from './livings';
 import { dayOf, YEAR, yearOf } from './calendar';
 import { ensureProprietors } from './proprietors';
 import { LAST } from './data/names';
@@ -125,7 +126,7 @@ const BUILD: Record<PathKey, Builder> = {
     const hero = makePerson(c, { sex: 'm', age: 20, heritage: s.heritage, houseId: h.id, last: h.name, hood, tier: 'full', outfitId: out?.id ?? null, rank: out ? 'associate' : 'none', role: 'runner', father: father.id, mother: mother.id, first: maleFirst(c, s.heritage, s.firstName) });
     hero.standing = 8; hero.wealth = 140 + rng.int(0, 60);
     const kids = [hero,
-      makePerson(c, { sex: 'm', age: 16, heritage: s.heritage, houseId: h.id, last: h.name, hood, tier: 'full', role: 'runner', father: father.id, mother: mother.id }),
+      makePerson(c, { sex: 'm', age: 16, heritage: s.heritage, houseId: h.id, last: h.name, hood, tier: 'full', role: livingFor(c, { sex: 'm', age: 16, hood }), father: father.id, mother: mother.id }),
       makePerson(c, { sex: 'f', age: 23, heritage: s.heritage, houseId: h.id, last: h.name, hood, tier: 'full', role: 'seamstress', father: father.id, mother: mother.id })];
     const uncle = makePerson(c, { sex: 'm', age: 52, heritage: s.heritage, houseId: h.id, last: h.name, hood, tier: 'full', role: 'baker' });
     const house = [father, mother, ...kids, uncle];
@@ -155,7 +156,7 @@ const BUILD: Record<PathKey, Builder> = {
     for (let i = 0; i < 3; i++) {
       const fh = newHouse(c, surname(c, s.heritage), s.heritage, hood, yearOf(w.day) - 25);
       fh.civilian = true;
-      const f = makePerson(c, { sex: 'm', age: rng.int(15, 17), heritage: s.heritage, houseId: fh.id, last: fh.name, hood, tier: 'full', role: 'runner' });
+      const f = makePerson(c, { sex: 'm', age: rng.int(15, 17), heritage: s.heritage, houseId: fh.id, last: fh.name, hood, tier: 'full', role: livingFor(c, { sex: 'm', age: 17, hood }) });
       fh.head = f.id;
       friends.push(f);
     }
@@ -397,7 +398,7 @@ const BUILD: Record<PathKey, Builder> = {
     while (mates.length < 3) {
       const mh = newHouse(c, surname(c, rng.pick([s.heritage, s.heritage, 'irish', 'italian', 'black'] as Heritage[])), s.heritage, hood, yearOf(w.day) - 30);
       mh.civilian = true;
-      const m = makePerson(c, { sex: 'm', age: rng.int(24, 45), heritage: mh.heritage, houseId: mh.id, last: mh.name, hood, tier: 'full', role: 'runner' });
+      const m = makePerson(c, { sex: 'm', age: rng.int(24, 45), heritage: mh.heritage, houseId: mh.id, last: mh.name, hood, tier: 'full', role: rng.pick(['burglar', 'hijacker', 'enforcer']) });
       mh.head = m.id;
       sendToPrison(c, m, 'coldwater', w.day + Math.round(rng.int(1, 6) * YEAR), rng.pick(['burglary', 'assault', 'hijacking']));
       mates.push(m);

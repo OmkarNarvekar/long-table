@@ -97,6 +97,13 @@ export function roleLabel(p: Person, w?: World): string {
   return `${ROLES[p.role]?.label ?? p.role}${at ? `, with a post at ${at.name}` : ''}`;
 }
 
+/** The same, and who it is with: a list of names should say whose man each of them is. */
+export function postLabel(p: Person, w: World): string {
+  const o = p.outfitId !== null && p.rank !== 'none' ? w.outfits[p.outfitId] : undefined;
+  if (!o) return roleLabel(p, w);
+  return `${p.rank === 'associate' && isSenior(p) ? 'senior ' : ''}${rankName(w, p)} of ${o.name}${p.rank === 'associate' ? `, ${ROLES[p.role]?.label ?? p.role}` : ''}`;
+}
+
 export function numberWord(n: number): string {
   const W = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
   return n <= 20 ? W[n] : String(n);

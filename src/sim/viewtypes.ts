@@ -13,6 +13,8 @@ export interface PersonRef {
   id: number; name: string; first: string; last: string; nick?: string; nickWhy?: string; sex: 'm' | 'f'; age: number; alive: boolean;
   house: string; houseId: number; rank: Rank; role: string; intel: number; died?: string; heritage: string;
   standing: number; portraitSeed: number; traits: string[]; kin?: string;
+  /** The same with whose outfit it is: "associate of the DeMarco family, numbers runner". */
+  post: string;
   /** Your sworn friend, or your named rival, wherever he appears. */
   tie?: 'friend' | 'rival';
   face?: FaceView;
@@ -93,6 +95,8 @@ export interface Dossier {
   bio: string;
   likeness?: string;            // "He has his father's nose and his mother's eyes."
   health?: number; wealth?: number; kills?: number; outfit?: string; hood: string;
+  /** What he does for a living, or for the outfit he hangs about with, and what that is. */
+  work?: { label: string; does: string };
   /** Everyone this man killed, newest first (his own page: the whole count and names; others: only what you know). */
   killed?: DeadRow[];
   /** Killings he was party to without pulling the trigger himself. */

@@ -154,7 +154,7 @@ export function PersonPicker({ value, onPick, me }: { value?: PersonRef; onPick:
   return (
     <div className="br-pick">
       <div className="search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={value ? `Working on ${value.first} ${value.last}` : 'Somebody in the city'} aria-label="Who it is for" />{me && <button type="button" className="btn" onClick={() => pick(me)}>Me</button>}</div>
-      {res.length > 0 && <div className="br-found">{res.map((p) => <PersonRow key={p.id} p={p} line={`${p.age}, ${p.role}, the ${p.house} house`} onPick={() => pick(p)} />)}</div>}
+      {res.length > 0 && <div className="br-found">{res.map((p) => <PersonRow key={p.id} p={p} line={`${p.age}, ${p.post}, the ${p.house} house`} onPick={() => pick(p)} />)}</div>}
     </div>
   );
 }

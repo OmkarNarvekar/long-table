@@ -205,7 +205,7 @@ export function lenderOn(w: World, hood: number, salt: number, not: Person): Per
   return list.length ? pick(list, salt) : undefined;
 }
 
-const LETS = new Set(['shopkeeper', 'clerk', 'baker', 'retired', 'lawyer', 'homemaker', 'dockworker']);
+const LETS = new Set(['shopkeeper', 'clerk', 'baker', 'retired', 'lawyer', 'homemaker', 'dockworker', 'laborer', 'factory', 'teamster', 'mechanic', 'carpenter', 'bricklayer', 'driver', 'grocer', 'butcher', 'tailor', 'barber', 'cook']);
 /** Who owns the building. Each neighbourhood has one landlord worth cursing, and it is a real person with a door of his own. */
 export function landlordOf(w: World, hood: number): Person | undefined {
   const ls = (w.landlords ??= {});

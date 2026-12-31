@@ -261,7 +261,7 @@ export function newConvict(c: Ctx, key: PrisonKey) {
   const hood = rng.int(0, w.hoods.length - 1);
   const her = rng.pick(w.hoods[hood].heritage);
   const house = newHouseFor(c, her, hood);
-  const p = makePerson(c, { sex: 'm', age: rng.int(19, 33), heritage: her, houseId: house.id, last: house.name, hood, tier: 'full', role: rng.pick(['enforcer', 'runner', 'earner']) });
+  const p = makePerson(c, { sex: 'm', age: rng.int(19, 33), heritage: her, houseId: house.id, last: house.name, hood, tier: 'full', role: rng.pick(['enforcer', 'burglar', 'hijacker', 'collector', 'runner']) });
   house.head = p.id;
   p.skills.nerve = Math.min(20, p.skills.nerve + rng.int(1, 4));
   p.standing = 4;

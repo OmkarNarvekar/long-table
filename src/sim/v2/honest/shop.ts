@@ -69,8 +69,8 @@ export const worth = (w: World, s: ShopV2) => Math.max(260, settled(w, { ...s, r
 /** Somebody to work there, from the street if there is anybody. */
 export function hire(c: Ctx, s: ShopV2, years: [number, number] = [18, 52]): Person {
   const { w, rng } = c, t = tradeOf(s), busy = new Set(honestOf(w)!.shops.flatMap((x) => x.hands.map((h) => h.id)));
-  const p = somebody(c, { age: years, also: (q) => q.hood === s.hood && q.outfitId === null && !busy.has(q.id) && ['clerk', 'shopkeeper', 'baker', 'seamstress', 'dockworker', 'idle', 'homemaker', t.role].includes(q.role) }, { hood: s.hood, not: [me(w).id] }) ?? newcomer(c, { role: t.role, heritage: rng.pick(w.hoods[s.hood].heritage), years: rng.int(...years), hood: s.hood });
-  if (p.role === 'idle' || p.role === 'dockworker') p.role = t.role; s.hands.push({ id: p.id, craft: rng.int(28, 58), glad: 55 }); return p;
+  const p = somebody(c, { age: years, also: (q) => q.hood === s.hood && q.outfitId === null && !busy.has(q.id) && ['clerk', 'shopkeeper', 'baker', 'seamstress', 'dockworker', 'laborer', 'factory', 'waiter', 'waitress', 'maid', 'cook', 'idle', 'homemaker', t.role].includes(q.role) }, { hood: s.hood, not: [me(w).id] }) ?? newcomer(c, { role: t.role, heritage: rng.pick(w.hoods[s.hood].heritage), years: rng.int(...years), hood: s.hood });
+  if (['idle', 'dockworker', 'laborer', 'factory', 'waiter', 'waitress', 'maid', 'cook'].includes(p.role)) p.role = t.role; s.hands.push({ id: p.id, craft: rng.int(28, 58), glad: 55 }); return p;
 }
 export function meetRegular(c: Ctx, s: ShopV2): Person | undefined {
   const { w, rng } = c, had = new Set([...s.regulars.map((r) => r.id), ...s.hands.map((h) => h.id)]), p = somebody(c, { age: [19, 84], also: (q) => q.hood === s.hood && !had.has(q.id) && q.houseId !== me(w).houseId }, { hood: s.hood, not: [me(w).id] });
