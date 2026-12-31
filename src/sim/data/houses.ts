@@ -106,6 +106,8 @@ export const FULL_KEEP = 0.06;
 /** What improvements add to the take counts in full up to here. Past it, each adds less than the one before. It never stops adding. */
 export const FIT_FULL = 0.3;
 export const fitWorth = (t: number): number => { const x = t - FIT_FULL; return x <= 0 ? t : FIT_FULL + x / (1 + x); };
+/** What an improvement costs is for a trade that makes this much. A cheaper trade needs less of one, down to this share of the price. */
+export const FIT_FOR = 420, FIT_LEAST = 0.45;
 /** However many there are, improvements never keep off more than this share of the heat. */
 export const FIT_HEAT_LEAST = 0.4;
 /** What the walls are still worth when nobody is making the most of them. */
@@ -115,35 +117,7 @@ for (const [k, x] of Object.entries(SPECIAL)) FITS[`rm_${k}` as Fit] = { group: 
 export const FIT_KEYS = Object.keys(FITS) as Fit[];
 
 /** Trades that feed one another when the same crew has both, in the same neighbourhood or the next one. */
-export const LINKS: { a: RacketKind; b: RacketKind; line: string }[] = [
-  { a: 'bookmaking', b: 'loansharking', line: 'The book makes the debtors, and the lender is round the corner' },
-  { a: 'gambling', b: 'loansharking', line: 'A man who loses at cards needs fifty dollars before he goes home' },
-  { a: 'numbers', b: 'bookmaking', line: 'The runners carry both slips in the same pocket' },
-  { a: 'numbers', b: 'protection', line: 'The man who collects the envelope collects the slips' },
-  { a: 'bootlegging', b: 'afterhours', line: 'The whisky comes in at one door and is sold at the other' },
-  { a: 'bootlegging', b: 'gambling', line: 'Men bet more when the whisky is good' },
-  { a: 'afterhours', b: 'gambling', line: 'The bar shuts, and the card room opens' },
-  { a: 'afterhours', b: 'narcotics', line: 'The late crowd wants to stay awake' },
-  { a: 'vending', b: 'cigarettes', line: 'The machines sell the cartons that never saw a tax stamp' },
-  { a: 'vending', b: 'protection', line: 'Whoever pays the envelope takes the jukebox too' },
-  { a: 'docks', b: 'hijacking', line: 'Somebody on the pier knows which truck' },
-  { a: 'docks', b: 'fish', line: 'One gang unloads for both' },
-  { a: 'docks', b: 'labour', line: 'The local says who works, and the pier pays to hear it' },
-  { a: 'hijacking', b: 'garment', line: 'Stolen dresses go out on our own racks' },
-  { a: 'hijacking', b: 'chop', line: 'The load is sold on Tuesday, and the truck by Thursday' },
-  { a: 'airport', b: 'hijacking', line: 'What goes missing at the airfield is sold with the rest' },
-  { a: 'airport', b: 'cigarettes', line: 'The cartons ride in with the night freight' },
-  { a: 'chop', b: 'parking', line: 'The lot sees a lot of cars, and nobody counts them' },
-  { a: 'construction', b: 'labour', line: 'The builder pays for the concrete, and then he pays for the quiet' },
-  { a: 'construction', b: 'carting', line: 'We pour it, and we haul away what it was poured over' },
-  { a: 'construction', b: 'realestate', line: 'We know what is going up before the owner does' },
-  { a: 'fraud', b: 'realestate', line: 'The paper company buys the building' },
-  { a: 'blackmarket', b: 'garment', line: 'Ration stamps go out sewn into the linings' },
-  { a: 'counterfeit', b: 'gambling', line: 'Nobody holds a twenty up to the light at a card table' },
-  { a: 'counterfeit', b: 'parking', line: 'A dollar in change out of a bad twenty, all day long' },
-];
-export const LINK_TAKE = 0.06;
-export const MAX_LINKS = 3;
+export { LINKS, LINK_TAKE, MAX_LINKS } from './links';
 
 export type NameKind = 'straight' | 'money' | 'blind';
 export const NAMES: Record<NameKind, { label: string; hint: string; take: number; heat: number }> = {

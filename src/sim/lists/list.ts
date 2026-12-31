@@ -86,11 +86,17 @@ export abstract class People {
   }
   will(x: Payer, ask = x.ask): number { return this.isOff(x) || isInside(this.w, P(this.w, x.who)!) ? 0 : lim(this.why(x, ask).reduce((n, y) => n + y.n, 0), 0.05, 0.98); }
   /** What one of them adds to an ordinary place's take, as a share of it. */
-  adds(x: Payer): number { return (NAMED * this.worth(x) * this.will(x)) / this.usual; }
+  adds(x: Payer): number { const on = this.xs.includes(x), one = this.worth(x) * this.will(x), rest = this.brings() - (on ? one : 0); return this.sums(rest + one) - this.sums(rest); }
+  /** What the whole list brings, in ordinary payers. */
+  private brings(): number { return this.xs.reduce((n, x) => n + this.worth(x) * this.will(x), 0); }
+  /** What each one past an ordinary list is worth, as a share of an ordinary place's take, and the most that a list can come to. */
+  protected get past(): number { return NAMED / this.usual; }
+  protected get best(): number { return BEST; }
+  private sums(n: number): number { return lim(1 - NAMED + NAMED * Math.min(1, n / this.usual) + this.past * Math.max(0, n - this.usual), 1 - NAMED, this.best); }
   /** What an ordinary list here comes to. A neighbourhood with two shops in it can't be asked for five. */
   get usual(): number { return Math.max(1, this.v.names?.norm ?? this.plain) * 0.8; }
   /** What the whole list does to the take. An ordinary list comes to 1. */
-  get factor(): number { return this.v.names && (this.xs.length || this.v.names.norm !== 0) ? lim(1 - NAMED + this.xs.reduce((n, x) => n + this.adds(x), 0), 1 - NAMED, BEST) : 1; }
+  get factor(): number { return this.v.names && (this.xs.length || this.v.names.norm !== 0) ? this.sums(this.brings()) : 1; }
 
   // ---- the month
 

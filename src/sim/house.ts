@@ -9,9 +9,10 @@ import type { HouseBook, Outfit, Person, RacketKind, SkillKey, Venue, World } fr
 import { dateOf, fmtMonth, YEAR, yearOf } from './calendar';
 import { RACKETS } from './data/rackets';
 import { LABELS, WORDS, type Racket, type TradeSort } from './data/rackets/kit';
+import { CARRY_PAY } from './data/links';
 import { UNIONS } from './data/seats';
 import {
-  BACK, CROWD, CROWDS, FIT_KEYS, FITS, GROW, FIT_FULL, FIT_GROUPS, FIT_HEAT_LEAST, FIT_IDLE, fitWorth, FULL_COST, FULL_FROM, FULL_KEEP, grown, HIS_WAY, LINK_TAKE, OVER_COST, ORDERS, RIVAL_MOST, RIVAL_TRADE, SPECS, LINKS, MAX_LINKS, NAME_NEEDS, NAMES, POST, POST_PAY, CONN_PAY, DRILL, POSTS, STEWARD_LEVELS, WAYS,
+  BACK, CROWD, CROWDS, FIT_KEYS, FITS, GROW, FIT_FULL, FIT_GROUPS, FIT_HEAT_LEAST, FIT_IDLE, FIT_FOR, FIT_LEAST, fitWorth, FULL_COST, FULL_FROM, FULL_KEEP, grown, HIS_WAY, LINK_TAKE, OVER_COST, ORDERS, RIVAL_MOST, RIVAL_TRADE, SPECS, LINKS, MAX_LINKS, NAME_NEEDS, NAMES, POST, POST_PAY, CONN_PAY, DRILL, POSTS, STEWARD_LEVELS, WAYS,
   type Crowd, type Fit, type FitGroup, type NameKind, type Orders, type Setup, type SpecDef, type Post, type Way,
 } from './data/houses';
 import { AGAINST, BEAT_DAYS, does, NIGHT_KEYS, NIGHT_REST, nightFits, NIGHTS, SIDE_CROWD, SIDE_KEYS, sideFits, SIDES, SIDES_FREE, termsFor, TRY_REST, type After, type Against, type Effect, type Night, type Side, type Term } from './data/houses2';
@@ -27,6 +28,7 @@ import { first, He, nm } from './text';
 import { ref } from './view';
 import { listAct, listLine, listView, peopleOf } from './lists/list';
 import { frontAct, frontShows, frontView, type FrontAct } from './places/front';
+import { attention, carrier, carries, comesOut, coverWorth, lineAt, onLine, supplyMonthly, type OnLine } from './supply/line';
 import type { HouseLine, HousePlan, HouseRow, HousesView, InHandView } from './viewtypes';
 
 const me = (w: World): Person => w.people[w.player.charId];
@@ -135,10 +137,14 @@ const built = (b: HouseBook | undefined): number => b?.fit.filter((k) => !FITS[k
 /** What it costs to put one in, or to do it over better if it is there already. */
 export function fitCost(w: World, v: Venue, k: Fit): number {
   const n = gradeOf(v.book, k), full = n ? 1 : 1 + FULL_COST * Math.max(0, built(v.book) - FULL_FROM);
-  return Math.round((FITS[k].cost * (0.5 + v.tier * 0.5) * infl(w) * OVER_COST ** n * full) / 10) * 10;
+  // a counting room for a cheap trade is a table and a lamp: it has to pay for itself out of less
+  const size = FITS[k].step || !v.racket ? 1 : lim(RACKETS[v.racket].income / FIT_FOR, FIT_LEAST, 1);
+  return Math.max(10, Math.round((FITS[k].cost * size * (0.5 + v.tier * 0.5) * infl(w) * OVER_COST ** n * full) / 10) * 10);
 }
 /** The figures on an improvement that has been done `n` times. */
 const fitEffect = (k: Fit, n: number): Effect => { const f = FITS[k], g = grown(n); return { take: f.take && (f.take > 0 ? f.take * g : f.take), heat: f.heat && f.heat ** g, wear: f.wear && f.wear ** g, gain: f.grow && f.grow * g }; };
+/** What the improvements in a place add to its take, all told, with nothing off for there being a lot of them. */
+export const builtInto = (v: Venue, b: HouseBook): number => b.fit.reduce((n, k) => n + (fits(v, k) ? Math.max(0, fitEffect(k, gradeOf(b, k)).take ?? 0) : 0), 0);
 const allGrades = (b: HouseBook): number => b.fit.reduce((n, k) => n + (FITS[k].step ? 0 : gradeOf(b, k)), 0);
 const termOf = (v: Venue, b: HouseBook): Term | undefined => (v.racket && b.term ? termsFor(v.racket).find((t) => t.key === b.term) : undefined);
 const sidesOf = (v: Venue, b: HouseBook): Side[] => (b.sides ?? []).filter((k) => sideFits(v.racket, v.kind, k));
@@ -155,7 +161,7 @@ export const watched = (w: World, v: Venue): boolean => !!v.book && (v.book.fit.
 
 const NEXT_DOOR = 80;
 /** Is it the same neighbourhood, or the next one over? */
-const close = (w: World, a: number, b: number) => a === b || Math.hypot(w.hoods[a].x - w.hoods[b].x, w.hoods[a].y - w.hoods[b].y) <= NEXT_DOOR;
+export const close = (w: World, a: number, b: number) => a === b || Math.hypot(w.hoods[a].x - w.hoods[b].x, w.hoods[a].y - w.hoods[b].y) <= NEXT_DOOR;
 /** Whose places count as run together: the crew of the man who minds it, by its captain. */
 const crewKey = (w: World, v: Venue): number | undefined => { const m = P(w, v.manager); return m ? (m.rank === 'capo' || m.rank === 'underboss' || m.rank === 'consigliere' || m.rank === 'boss' ? m.id : m.capo) : undefined; };
 /** The places that feed this one: a trade that goes with its own, close by, in the same crew or in hand as well. One of each trade counts. */
@@ -172,12 +178,12 @@ export function linksOf(w: World, v: Venue, racket = v.racket): { v: Venue; line
 }
 
 /** What the neighbourhood and the other places do to it. Looked up once, however many months are being worked out. */
-interface Around { named?: ReturnType<typeof listLine>; out: Set<number>; links: { v: Venue; line: string }[]; rivals: number; month: number }
+interface Around { named?: ReturnType<typeof listLine>; out: Set<number>; links: { v: Venue; line: string }[]; rivals: number; month: number; /** The supply line it is on, for a book and a state that may not be the real ones. */ line?: (b: HouseBook, reg: number) => OnLine | undefined }
 /** The other places in the neighbourhood in the same trade that are still in its way. */
 export const rivalsOf = (w: World, v: Venue): Venue[] => w.venues.filter((q) => q.id !== v.id && q.hood === v.hood && q.racket === v.racket && q.owner !== undefined && !((q.closedUntil ?? 0) > w.day));
 const beaten = (w: World, b: HouseBook | undefined, q: Venue): boolean => (b?.beat?.[q.id] ?? 0) > w.day;
 function around(w: World, v: Venue, out = outNow(w)): Around {
-  return { out, named: v.book?.on ? listLine(w, v) : undefined, links: v.book?.on ? linksOf(w, v) : [], rivals: v.book?.on ? rivalsOf(w, v).filter((q) => !beaten(w, v.book, q)).length : 0, month: dateOf(w.day).m };
+  return { out, named: v.book?.on ? listLine(w, v) : undefined, links: v.book?.on ? linksOf(w, v) : [], rivals: v.book?.on ? rivalsOf(w, v).filter((q) => !beaten(w, v.book, q)).length : 0, month: dateOf(w.day).m, line: v.book?.on && lineAt(w, v.id) ? (b, reg) => onLine(w, v, out, { id: v.id, b, reg }) : undefined };
 }
 function setupOf(w: World, v: Venue, b: HouseBook, mgr: Person | undefined, at: State, a: Around, pace: number): Setup {
   const n = (k: Post) => { const p = atPost(w, b, k, a.out); return p ? skill(p, POST[k].skill) : 0; };
@@ -251,14 +257,18 @@ export function houseCalc(w: World, v: Venue, b: HouseBook, mgr: Person | undefi
     if (s) { extra += s.take; heat *= s.heat ?? 1; lines.push({ label: s.label, pct: Math.round(s.take * 100), tip: s.desc }); }
     if (a.rivals) { const n = Math.min(RIVAL_MOST, a.rivals * RIVAL_TRADE); extra -= n; lines.push({ label: a.rivals === 1 ? 'Another in the same trade nearby' : 'Others in the same trade nearby', pct: -Math.round(n * 100), tip: 'Each place in this neighbourhood that runs the same trade costs 5%, whoever owns it, up to 15%.' }); }
   }
-  take *= 1 + extra;
+  const sl = on && !b.auto ? a.line?.(b, at.reg) : undefined, usual = take * (1 + extra);
+  if (sl) { heat *= sl.heat; lines.push({ label: sl.name, pct: Math.round(sl.share * 100), tip: 'The supply line that it is on. What the line makes is shared out evenly between the places on it, in dollars, so on a cheap trade it looks like a great deal, and on a dear one it looks like less.' }); }
+  take *= 1 + extra + (sl?.share ?? 0);
+  if (sl?.cover) { take *= 1 + sl.cover.n; lines.push({ label: `Looked after by ${sl.cover.name}`, pct: Math.round(sl.cover.n * 100), tip: 'Twice what is built into the place that looks after this line. It comes on top of everything else here, whatever that is.' }); }
+  const over = take / Math.max(0.01, usual);
   if (on && b.auto && take > 1) { const was = take; take = 1 + (take - 1) * HIS_WAY[level]; lines.push({ label: mgr ? `${first(mgr)} runs it, not you` : 'Nobody runs it', pct: Math.round((take / was - 1) * 100), tip: 'A man gets between 35% and 65% of the extra out of a place, going by how good he is at running one. You would get all of it.' }); }
   const t = on && v.racket ? RACKETS[v.racket].season : undefined;
   if (t && t.up.includes(a.month)) mul('A good time of year', 1 + t.n, t.line);
   else if (t && t.down.includes(a.month)) mul('A slow time of year', 1 - t.n, t.line);
   if (pace.take > 1) { wear *= 1.8; loss += 3.5; } else if (pace.take < 1) { wear *= 0.6; gain += 0.8; }
   // money attracts notice: half of whatever it makes above the ordinary comes back as heat
-  heat *= 1 + Math.max(0, take - 1) * 0.5;
+  heat *= 1 + Math.max(0, take / over - 1) * 0.5;   // a line has its own heat, which is in it already
   return { take, heat, wear, care, gain: Math.max(0, gain), loss, upkeep: 0.05 * (1 + FULL_KEEP * Math.max(0, allGrades(b) - FULL_FROM)) * (way === 'tightfist' ? 0.5 : 1), respect, lines };
 }
 /** What it does to the month, for the street's own sum. A place nobody ever touched is exactly 1. */
@@ -317,6 +327,8 @@ export function houseMonth(c: Ctx, v: Venue, o: Outfit, mgr: Person | undefined,
     drill(c, p, v, key, !!mgr && stewardOf(mgr) >= 3);
   }
   if (mgr) learn(c, mgr, 1, v.name);
+  const sl = lineAt(w, v.id), at = sl ? sl.v.indexOf(v.id) - 1 : -1, by = sl && at >= 0 ? carrier(w, sl, at, out) : undefined;
+  if (by) { const n = Math.round(gross * CARRY_PAY); by.wealth += n; left -= n; }
   const put = Math.round(gross * BACK[b.back].share);
   left -= put; b.till += put;
   // a till with more in it than there is anything to buy is a temptation: the rest goes round the table like any other money
@@ -357,6 +369,7 @@ export function housesMonthly(c: Ctx) {
     if (!v.racket || (v.closedUntil ?? 0) > w.day || (v.turning ?? 0) > w.day) { b.reg = Math.max(regFloor(b), b.reg - 3); b.cond = Math.max(0, b.cond - 1); b.best = 0; continue; }
     if (b.auto) { if (dateOf(w.day).m % 3 === v.id % 3) hisWay(c, v); continue; }
   }
+  supplyMonthly(c);
 }
 /** What comes up in the places he runs himself. */
 export const HOUSE_CALLS = new Caller('the places he runs', {
@@ -398,6 +411,7 @@ function hisWay(c: Ctx, v: Venue) {
 function letGo(w: World, b: HouseBook) { for (const k of POSTS) dropPost(w, b, k); b.on = false; b.posts = {}; b.at = undefined; b.name = undefined; b.best = 0; b.till = 0; b.auto = undefined; b.goal = undefined; b.sides = undefined; b.term = undefined; }
 /** It has gone to somebody else. The walls stay, and so does whatever was built into them. */
 export function houseLost(w: World, v: Venue) {
+  comesOut(w, v.id);
   const p = P(w, v.pit); if (p) dropMan(w, v, p); v.pit = undefined; v.ask = undefined; v.names = undefined;
   const b = v.book;
   if (!b) return;
@@ -412,7 +426,7 @@ export type HouseAct = FrontAct | 'name' | 'take' | 'leave' | 'back' | 'crowd' |
 /** It is his to run from now on, on these orders. The posts, the till and whatever is built into it stay as they are. */
 function handOver(c: Ctx, v: Venue, k: Orders) {
   v.book = v.book ? { ...v.book, on: true } : blank(c.w);
-  v.book.auto = k; v.book.name = undefined; v.book.best = 0; v.book.goal = undefined;
+  comesOut(c.w, v.id); v.book.auto = k; v.book.name = undefined; v.book.best = 0; v.book.goal = undefined;
   hisWay(c, v);
 }
 /** The same word to every man who minds a place for him and has not had one: they run their own. `undefined` calls it off. */
@@ -441,9 +455,19 @@ export function postBar(w: World, v: Venue, x: Person, k?: Post): string | undef
   if (isInside(w, x)) return `${He(x)} is locked up.`;
   if (!(top || x.capo === pl.id || isOwn(w, x) || (w.player.guys ?? []).includes(x.id))) return `${He(x)} does not answer to you.`;
   if (w.venues.some((q) => q.manager === x.id)) return `${He(x)} has a place of his own to mind.`.replace('his own', x.sex === 'f' ? 'her own' : 'his own');
+  if (carries(w, x.id)) return `${He(x)} takes things across for you, on a supply line.`;
   if (w.venues.some((q) => q.id !== v.id && q.book?.on && !q.book.auto && Object.values(q.book.posts).includes(x.id))) return `${He(x)} stands at a post somewhere else.`;
   return undefined;
 }
+/** It ticks over by itself from now on. What it had put by goes to the house. */
+export function letTick(w: World, v: Venue): number { const b = v.book, o = w.outfits[v.owner!]; if (!b) return 0; const till = Math.round(b.till); if (o) o.cash += till; comesOut(w, v.id); letGo(w, b); return till; }
+/** Takes a place in hand because of what it is joined to: whoever joined it has paid for that already. */
+export function takeUp(c: Ctx, v: Venue) {
+  if (v.book?.on && !v.book.auto) return;
+  v.book = v.book ? { ...v.book, on: true, auto: undefined, since: c.w.day, ...(v.book.on ? {} : { back: 1, crowd: 'any' as Crowd }) } : blank(c.w);
+  peopleOf(c.w, v)?.begin(c);
+}
+takeUp.blank = (w: World): HouseBook => blank(w);
 const blank = (w: World): HouseBook => ({ on: true, since: w.day, cond: PLAIN.cond, reg: PLAIN.reg, till: 0, back: 1, crowd: 'any', posts: {}, fit: [], hist: [] });
 
 function whyNot(w: World, v: Venue | undefined): string | undefined {
@@ -469,11 +493,10 @@ export function houseAct(c: Ctx, id: number, act: HouseAct, key?: string, who?: 
     if (v.book?.on && !v.book.auto) return '';
     if (!v.racket) return 'There is no trade there to run yet.';
     const n = handsFor(pl);
-    if (handsUsed(w).length >= n) return `You have ${n} places in hand, and that is as many as you can keep your eye on. Let one of them tick over first.`;
+    if (attention(w) >= n) return `You have ${n} places in hand, and that is as many as you can keep your eye on. Let one of them tick over first.`;
     if ((w.player.ap ?? 0) < hoursFor('take_over_running')) return noHours(hoursFor('take_over_running'));
     spendHours(w, hoursFor('take_over_running'));
-    v.book = v.book ? { ...v.book, on: true, auto: undefined, since: w.day, ...(v.book.on ? {} : { back: 1, crowd: 'any' as Crowd }) } : blank(w);
-    peopleOf(w, v)?.begin(c);
+    takeUp(c, v);
     return say(`You went through ${v.name} with a pencil, from the roof to the drains. It's in hand now.`);
   }
   const b = v.book;
@@ -482,7 +505,7 @@ export function houseAct(c: Ctx, id: number, act: HouseAct, key?: string, who?: 
   switch (act) {
     case 'shop': case 'shopway': case 'shopshut': return frontAct(c, v, act, say, key);
     case 'name': return listAct(c, v, key, say);
-    case 'leave': { const till = Math.round(b.till), o = w.outfits[v.owner!]; o.cash += till; letGo(w, b); return say(`${cap(v.name)} can look after itself.${till ? ` The $${till.toLocaleString('en-US')} it had put by went to the house.` : ''}`); }
+    case 'leave': { const till = letTick(w, v); return say(`${cap(v.name)} can look after itself.${till ? ` The $${till.toLocaleString('en-US')} it had put by went to the house.` : ''}`); }
     case 'back': { const n = Number(key); if (!BACK[n]) return 'Not possible.'; b.back = n; return ''; }
     case 'crowd': if (!CROWDS.includes(key as Crowd)) return 'Not possible.'; if (b.crowd !== key) { b.crowd = key as Crowd; b.reg = Math.max(regFloor(b), b.reg - 8); } return '';
     case 'post': {
@@ -691,7 +714,9 @@ export function inHandView(w: World, id: number): InHandView | undefined {
   // a place that ticks over is shown as it would be the day it was taken in hand
   const a = around(w, { ...v, book: live }, out), k = houseCalc(w, v, b, mgr, b, a);
   const now = forecast(w, v, live, mgr, base, a);
-  const worth = (plan: HousePlan) => near10(forecast(w, v, planned(live, plan), mgr, base, a).net - now.net);
+  // a place that looks after its line is worth building up for what it does to the others
+  const ln = on ? lineAt(w, v.id) : undefined, others = (x: HouseBook) => (ln && RACKETS[v.racket!].covers ? coverWorth(w, ln, (q) => usualGross(w, q), { id: v.id, b: x, reg: x.reg }) : 0), rest = others(live);
+  const worth = (plan: HousePlan) => near10(forecast(w, v, planned(live, plan), mgr, base, a).net - now.net + (plan.fit ? others(planned(live, plan)) - rest : 0));
   const set = setupOf(w, v, live, mgr, live, a, pace.take), best = specOf(v, set);
   const his = mgr && mgr.id !== pl.id;
   const mineNow = on && !b.auto;
@@ -706,7 +731,7 @@ export function inHandView(w: World, id: number): InHandView | undefined {
   return {
     id: v.id, name: v.name, hood: w.hoods[v.hood].name, racket: RACKETS[v.racket].label, told: toldOf(w, v.racket), tier: v.tier, on, locked: whyNot(w, v),
     shut: (v.closedUntil ?? 0) > w.day ? `It is padlocked, for about ${weeks(v.closedUntil! - w.day)}. The sums are for when it opens.` : (v.turning ?? 0) > w.day ? `Nothing comes in for about ${weeks(v.turning! - w.day)}, while the work is done. The sums are for after that.` : undefined,
-    hands: { used: handsUsed(w).length, max: handsFor(pl) },
+    hands: { used: attention(w), max: handsFor(pl) },
     base: near10(base), take: near10(usual), pct: Math.round(k.take * 100), heat: Math.round(k.heat * pace.heat * frontShows(w, v) * 100), front: frontView(w, v), names: listView(w, v, base), nameRefs: Object.fromEntries((peopleOf(w, v)?.shown() ?? []).map((p) => [p.id, ref(w, p)])), frontKeeper: v.shop?.who !== undefined && P(w, v.shop.who) ? ref(w, P(w, v.shop.who)!) : undefined, lines: k.lines, pace: v.pace ?? 'steady',
     cond: Math.round(b.cond), reg: Math.round(b.reg), regLabel: words.regulars, till: Math.round(b.till), upkeep: near10(base * k.upkeep),
     trend: { cond: now.cond, reg: now.reg }, year: now.take, net: near10(now.net), past: b.hist.slice(),
@@ -769,7 +794,7 @@ export function houseRows(w: World): HousesView | undefined {
     }
     return { id: v.id, name: v.name, hood: w.hoods[v.hood].name, hoodId: v.hood, racket: RACKETS[v.racket!].label, told: toldOf(w, v.racket!), on: !!b?.on && !b.auto, auto: b?.auto ? ORDERS[b.auto].label : undefined, spec: b?.on && !b.auto ? specOf(v, setupOf(w, v, b, m, b, around(w, v, out), paceOfPlace(v).take))?.label : undefined, take: near10(usualGross(w, v)), cond: Math.round(b?.cond ?? PLAIN.cond), reg: Math.round(b?.reg ?? PLAIN.reg), links: linksOf(w, v).length, mgr: m ? ref(w, m) : undefined, known: b?.name ? NAMES[b.name].label : undefined, want };
   }).sort((a, b) => Number(b.on) - Number(a.on) || b.take - a.take || a.id - b.id);
-  return { rows: rows.slice(0, 14), more: Math.max(0, rows.length - 14), hands: { used: handsUsed(w).length, max: handsFor(pl) }, orders: (Object.keys(ORDERS) as Orders[]).map((x) => ({ key: x, label: ORDERS[x].label, hint: ORDERS[x].hint, on: w.player.orders === x })), theirs: all.filter((v) => v.manager !== undefined && v.manager !== pl.id).length };
+  return { rows: rows.slice(0, 14), more: Math.max(0, rows.length - 14), hands: { used: attention(w), max: handsFor(pl) }, orders: (Object.keys(ORDERS) as Orders[]).map((x) => ({ key: x, label: ORDERS[x].label, hint: ORDERS[x].hint, on: w.player.orders === x })), theirs: all.filter((v) => v.manager !== undefined && v.manager !== pl.id).length };
 }
 
 /** What a man would tell you about a racket: what it is, who looks after it, who comes for it, and the union it needs. */

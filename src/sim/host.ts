@@ -27,6 +27,8 @@ import { ownWords } from './text';
 import { forgetStanding, governStanding } from './standing';
 import { CONSOLE_HELP, parseConsole, runCheat, type CheatCmd, type CheatResult } from './cheats';
 import type { Summary } from './viewtypes';
+import { supplyAct } from './supply/acts';
+import { placeLine, supplyView } from './supply/view';
 import { ordersAll, houseAct, inHandView, type HouseAct } from './house';
 import { familyView, ledgerView, mapView, venueDetail } from './view2';
 import { orgView } from './orgview';
@@ -118,6 +120,8 @@ export type Query =
   | { q: 'book'; level?: 'front' | 'news' | 'all'; noJobs?: boolean }
   | { q: 'kept' }
   | { q: 'inhand'; id: number }
+  | { q: 'supply' }
+  | { q: 'onaline'; id: number }
   // between two people (talk/)
   | { q: 'places'; id: number }
   | { q: 'talk' }
@@ -174,6 +178,7 @@ export type Command =
   | { c: 'kin'; key: string; target: number }
   | { c: 'heir'; key: string; target: number }
   | { c: 'orders'; key?: string }
+  | { c: 'supply'; key: string; arg?: string }
   | { c: 'house'; id: number; act: HouseAct; key?: string; who?: number }
   | { c: 'place'; id: number; set: PlaceSetting; value?: string | number }
   | { c: 'war'; key: string; target: number; arg?: number }
@@ -290,6 +295,8 @@ export class SimHost {
       case 'family': return familyView(w);
       case 'org': return orgView(w, q.id);
       case 'inhand': return inHandView(w, q.id);
+      case 'supply': return supplyView(w);
+      case 'onaline': return placeLine(w, q.id);
       case 'ledger': return ledgerView(w);
       case 'spend': { const v = spendView(w); const pl = w.people[w.player.charId]; if (pl) v.living = livingCost(w, pl); return v; }
       case 'venue': return venueDetail(w, q.id);
@@ -410,6 +417,7 @@ export class SimHost {
       case 'kin': return cmdKin(this.c, cmd.key, cmd.target);
       case 'heir': return cmdHeir(this.c, cmd.key, cmd.target);
       case 'orders': return ordersAll(this.c, cmd.key);
+      case 'supply': return supplyAct(this.c, cmd.key, cmd.arg);
       case 'house': return houseAct(this.c, cmd.id, cmd.act, cmd.key, cmd.who);
       case 'place': return setPlace(this.c, cmd.id, cmd.set, cmd.value);
       case 'war': return cmdWar(this.c, cmd.key, cmd.target, cmd.arg);
