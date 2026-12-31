@@ -426,7 +426,7 @@ export function PlacedText({ text }: { text: string }) {
   if (!BLANK.test(text)) return <Pages text={text} />;
   return <>{text.split(/(_{4,})/).map((s, i) => (i % 2 ? <T key={i} k="blank">{s}</T> : <Pages key={i} text={s} />))}</>;
 }
-/** A page is meant only where the writing says so ("on The Work", "The Talk page, under Trades"): the Department is also a lot of policemen. */
+/** A page is meant only where the writing says so ("on The Work", "The Work page, under Trades"): the Department is also a lot of policemen. */
 function Pages({ text }: { text: string }) {
   const { pages, go } = useNav();
   const re = useMemo(() => (pages?.length ? new RegExp(`(?<=\\b(?:on|under|see|of|called|at) )(${pages.map((p) => escRe(p.name)).join('|')})(?![\\p{L}])(?! (?:of|has|had|is|was)\\b)|(${pages.map((p) => escRe(p.name)).join('|')})(?= page\\b)`, 'gu') : undefined), [pages]);

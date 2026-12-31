@@ -1421,19 +1421,19 @@ ui/v2/Seats.tsx [5] Seats of Power in v2: the same board, and on each card what 
 ui/v2/Start.tsx [32] The ways in, for v2: the three that begin with nothing, the ones with a trade, and the ones with a family behind them.
 ui/v2/Street.tsx [109] The Corner in v2. It is the base game's own page, with one more tab while you are small: the step, your few, the beat cop, and...
 ui/v2/Table.tsx [37] A table with people round it, for anything that they have to be brought to agree on: a question in The Talk, or a table that ha...
-ui/v2/Town.tsx [214] The Talk: what the city is arguing about, the tables that have been called, what has been promised over it, the trades that a c...
+ui/v2/Town.tsx [173] The Talk: what the city is arguing about, the tables that have been called, what has been promised over it, and what nine counc...
 ui/v2/Trail.tsx [59] What they have on him: each job that somebody is still looking into, who is looking, which trails are warm, and the list that a
-ui/v2/Work.tsx [140] The Work: what somebody has told you about, what is under way, what the last jobs left behind, and how good you all are at it.
-ui/v2/bits.tsx [86] The small pieces that every v2 page is made of: fetching a page, a person's card, a list of things to press, a gauge.
+ui/v2/Work.tsx [141] The Work: what somebody has told you about, what is under way, what the last jobs left behind, how good you all are at it, and...
+ui/v2/bits.tsx [87] The small pieces that every v2 page is made of: fetching a page, a person's card, a list of things to press, a gauge.
 ui/v2/family.css [97] The Family: the house cut open, the card under it, and the lists behind the other tabs.
 ui/v2/high.css [9] The top of the ladder and the bottom of it (High.tsx).
 ui/v2/index.tsx [30] The second edition's screens. What is not listed here is the base game's own page.
-ui/v2/menu.ts [63] The side menu of v2, in the order that a day asks for it. To add a page, add a row.
+ui/v2/menu.ts [65] The side menu of v2, in the order that a day asks for it. To add a page, add a row.
 ui/v2/odds.ts [1] (no description)
 ui/v2/office.tsx [30] What the talk of the town knows about somebody in office, and what can be done with it, for their card on Seats of Power and Th...
 ui/v2/outfits.css [68] Who's Who: the room (Outfits.tsx), the chairs (Chairs.tsx) and the sheet on one outfit.
 ui/v2/table.css [37] A table with people round it (Table.tsx).
-ui/v2/town.css [37] The Talk (Town.tsx).
+ui/v2/town.css [37] The Talk (Town.tsx), and the Trades and Remarks tabs of The Work (Known.tsx).
 ui/v2/v2.css [36] The second edition. The same paper and ink; the dark rooms are the street scene's own palette.
 ui/v2/words.ts [348] The words that v2 adds, explained. They join the base game's glossary, so <T k="cred"> works on any page.
 ui/v2/work.css [130] The Work: a lead, a case, a trade (Work.tsx, Lead.tsx, Trail.tsx, Craft.tsx).

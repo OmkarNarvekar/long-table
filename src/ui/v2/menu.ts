@@ -16,6 +16,8 @@ export const MOVED: Partial<Record<Screen, { key: Screen; at: string }>> = {
 /** Two tabs of The Long Run went to other pages. */
 const FIRM: Record<string, { key: Screen; at: string }> = { law: { key: 'town', at: 'council' }, straight: { key: 'ledger', at: 'straight' } };
 export function moved(key: Screen, at?: string[]): Moved | undefined {
+  // what he's known for and what's said about him went from The Talk to The Work
+  if (key === 'town' && at?.some((x) => x === 'trades' || x === 'remarks')) return { key: 'work', at };
   const m = MOVED[key]; if (!m) return undefined;
   if (key === 'chairs' && at?.includes('own')) return { key: 'family', at: ['above', ...at] };
   const part = key === 'firm' ? at?.map((x) => FIRM[x]).find(Boolean) : undefined, to = part ?? m;

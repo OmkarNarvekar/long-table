@@ -1,4 +1,4 @@
-// The Work: what somebody has told you about, what is under way, what the last jobs left behind, and how good you all are at it.
+// The Work: what somebody has told you about, what is under way, what the last jobs left behind, how good you all are at it, and what you're known for.
 import { useEffect, useState } from 'react';
 import type { WorkView } from '../../sim/view3';
 import type { workView } from '../../sim/v2/workpage';
@@ -11,11 +11,12 @@ import { Acts, cap, count, Gauge, Log, Nothing, Notice, PageHead, Section, Tabs,
 import { Craft, Regard, TheTrades } from './Craft';
 import { deedOf, Deeds } from '../Deeds';
 import { Ladders } from './High';
+import { Known } from './Known';
 import { FindLead, Idea, JobLead, type V } from './Lead';
 import { Cases, LooseCard, Robbed } from './Trail';
 import './work.css';
 
-type Tab = 'heard' | 'on' | 'trail' | 'crew';
+type Tab = 'heard' | 'on' | 'trail' | 'crew' | 'trades' | 'remarks';
 /** Parts of the third tab that a link can name by themselves. */
 const LEFT = ['after', 'robbed'];
 const NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
@@ -30,8 +31,8 @@ export function V2Work() {
   return (
     <div className="wk">
       <PageHead art="truck" line={line} tip="Everything here came from somebody, and takes something from somebody. Go yourself, send a man, or leave it alone. It can be anywhere in the city, whoever holds it."
-        tabs={<Tabs label="The work" on={tab} set={setTab} list={[{ key: 'heard', label: 'Leads' }, { key: 'on', label: 'Under way' }, { key: 'trail', label: 'Loose ends', n: owed?.n, soon: owed?.soon }, { key: 'crew', label: 'The crew' }]} />} />
-      {tab === 'heard' ? <Leads b={b} v={v} /> : tab === 'on' ? <UnderWay b={b} v={v} /> : tab === 'trail' ? <Left v={v} /> : <Crew b={b} v={v} />}
+        tabs={<Tabs label="The work" on={tab} set={setTab} list={[{ key: 'heard', label: 'Leads' }, { key: 'on', label: 'Under way' }, { key: 'trail', label: 'Loose ends', n: owed?.n, soon: owed?.soon }, { key: 'crew', label: 'The crew' }, { key: 'trades', label: 'Trades' }, { key: 'remarks', label: 'Remarks' }]} />} />
+      {tab === 'heard' ? <Leads b={b} v={v} /> : tab === 'on' ? <UnderWay b={b} v={v} /> : tab === 'trail' ? <Left v={v} /> : tab === 'crew' ? <Crew b={b} v={v} /> : <Known part={tab} />}
     </div>
   );
 }
