@@ -11,6 +11,7 @@ import { addHeat as hoodHeat, claimVenue, hoodShares, moveSentiment } from './st
 import { recordLoss, startOp } from './ops';
 import { delegated, raise } from './events';
 import { civicDebts } from './favours';
+import { rules } from './ext';
 import { owns } from './kit';
 import { closeBook, placeTakenBy } from './warbook';
 
@@ -321,7 +322,7 @@ function warOffers(c: Ctx): Offer[] {
       out.push({ kind, weight, with: { war: war.id, ...x }, matters: 0.8, taken: () => { w.metrics.warLetters++; rest(w, kind, days); if (x.target !== undefined) rest(w, `alone:${x.target}`, 365); } });
     };
     const senior = pl.rank === 'capo' || pl.rank === 'underboss' || pl.rank === 'consigliere' || boss;
-    if (!isHiding(w, pl)) add('war_ambush', (0.6 + (pl.standing > 30 ? 0.4 : 0) + (pl.rank === 'capo' ? 0.4 : 0)) * (owns(w, 'shutters') ? 0.45 : 1), 80);   // iron shutters, a dog and a cousin on the porch
+    if (!isHiding(w, pl)) add('war_ambush', (0.6 + (pl.standing > 30 ? 0.4 : 0) + (pl.rank === 'capo' ? 0.4 : 0)) * (owns(w, 'shutters') ? 0.45 : 1) * rules.atTheDoor(w), 80);   // iron shutters, a dog and a cousin on the porch
     // (the same one isn't found by himself twice in a year)
     const targets = members(w, them).filter((m) => (m.rank === 'capo' || m.rank === 'soldier') && !isInside(w, m) && !isHiding(w, m) && !resting(w, `alone:${m.id}`)).sort((x, y) => y.standing - x.standing);
     if (!boss && targets.length) add('war_chance', 1.2, 50, { target: targets[rng.int(0, Math.min(2, targets.length - 1))].id });

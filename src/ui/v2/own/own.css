@@ -60,3 +60,20 @@
   .own-house .room { min-height: 96px; flex-direction: column; align-items: center; justify-content: flex-end; }
   .own-house .who > :nth-child(n+4) { display: none; }
 }
+
+/* Who lives where (Where.tsx): the plan of the city, a mark for each neighbourhood, as big as the number of men in it. */
+.own-plan { display: block; width: 100%; height: auto; background: var(--card); border: 1px solid var(--rule-2); }
+.own-plan g { cursor: pointer; outline: none; }
+.own-plan .hit { fill: transparent; }
+.own-plan .dot { fill: var(--paper); stroke: var(--rule-2); stroke-width: 1.5; }
+.own-plan .ours .dot { fill: var(--ink-2); stroke: var(--ink); }
+.own-plan .home .dot { fill: var(--brass); stroke: var(--ink); }
+.own-plan .war .dot { stroke: var(--blood); stroke-width: 4; }
+.own-plan .on .dot, .own-plan g:focus-visible .dot { stroke: var(--ink); stroke-width: 5; }
+.own-plan text { fill: var(--card); font: 600 var(--f4)/1 var(--cond); text-anchor: middle; pointer-events: none; }
+.own-plan .name { fill: var(--ink); font-size: var(--f6); paint-order: stroke; stroke: var(--card); stroke-width: 5px; }
+@media (max-width: 700px) { .own-plan text { font-size: var(--f6); } .own-plan .name { font-size: var(--f7); } }
+.own-pick { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; margin: var(--s3) 0 var(--s4); font-size: var(--f3); }
+.own-pick select { flex: 1; min-width: 0; min-height: var(--h); font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--rule-2); }
+.own-folk { margin-bottom: var(--s4); }
+.own-moved li { grid-template-columns: 84px minmax(0, 1fr); }

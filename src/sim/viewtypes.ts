@@ -92,7 +92,7 @@ export interface Dossier {
   freeEvening?: string;         // why this person makes time for you: everything with them costs an hour less
   bio: string;
   likeness?: string;            // "He has his father's nose and his mother's eyes."
-  health?: number; wealth?: number; kills?: number; outfit?: string; hood: string;
+  health?: number; wealth?: number; kills?: number; outfit?: string; hood: string; address?: string;
   /** Everyone this man killed, newest first (his own page: the whole count and names; others: only what you know). */
   killed?: DeadRow[];
   /** Killings he was party to without pulling the trigger himself. */

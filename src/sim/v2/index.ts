@@ -27,6 +27,9 @@ import { jobLapsed, jobMade, knows } from './heard';
 import { rulesOfChairs } from './chairs/page';
 import { castNow, named as namedScene } from './casting';
 import { answered } from './outing';
+import { atTheDoor } from './homes/homes';
+import { ground, local } from './homes/ground';
+import { addressOf } from './homes/where';
 import { PARTS, brief, mayTake } from './parts';
 import { roadIncome } from './road/road';
 
@@ -84,6 +87,8 @@ export function installV2() {
   TRAITS.blinded = { key: 'blinded', label: 'Blind', group: 'earned', desc: 'Drank something at a party. Knows everybody by their feet.', skills: { discretion: 1, nerve: -2 } };
   installWork();
   extend(second, {
+    ground: (w, o, v) => (w.v2 ? ground(w, o, v) : 0), local: (w, p, hood) => (w.v2 ? local(w, p, hood) : 0),
+    address: (w, p) => (w.v2 ? addressOf(w, p) : undefined), atTheDoor: (w) => (w.v2?.homes ? atTheDoor(w) : 1),
     elsewhere: (w) => (w.v2 ? ['kit', 'home'] : []),
     // nothing on the board or on his plate is counted for him: hours, hurt men and people are the only limits
     boardMost: Infinity, carry: (w) => (w.v2 ? 999 : undefined), follows: (w, job) => (w.v2 ? follows(w, job) : 1), trespass: (w, job) => !w.v2 || !!w.player.auto || !w.v2.work?.faces[job.id],

@@ -383,12 +383,12 @@ export function sitDown(c: Ctx, war: War, forced?: string): string {
   const terms: string[] = [];
   // ceded venues
   const contested = venuesOf(w, loser).filter((v) => winner.turf.includes(v.hood));
-  const cede = rng.shuffle(contested.length ? contested : venuesOf(w, loser)).slice(0, rng.int(1, 3));
+  const asked = rng.shuffle(contested.length ? contested : venuesOf(w, loser)).slice(0, rng.int(1, 3)), cede = asked.filter((v) => rules.ground(w, winner, v) !== undefined);
   for (const v of cede) claimVenue(c, v, winner);
   placesCeded(w, war, cede);
   if (cede.length) terms.push(`${cede.map((v) => v.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} ${cede.length === 1 ? 'goes' : 'go'} to ${winner.name}`);
   // reparations
-  const rep = Math.round(Math.max(0, loser.cash) * 0.25);
+  const rep = Math.round(Math.max(0, loser.cash) * (asked.length && !cede.length ? 0.4 : 0.25));   // ground that's no use to them is paid for instead
   if (rep > 500) { loser.cash -= rep; winner.cash += rep; terms.push(`$${rep.toLocaleString()} changes hands`); }
   // a man handed over, sometimes
   const culprits = members(w, loser).filter((p) => p.kills > 0 && p.rank !== 'boss' && p.id !== w.player.charId);

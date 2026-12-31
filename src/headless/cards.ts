@@ -39,7 +39,7 @@ const second = mode === 'v2' || only.some((o) => o.startsWith('v2_')); if (secon
 const h = new SimHost(); h.newGame({ seed });
 // the second edition's letters (v2/letters/) and live cards. Its honest shops and its set pieces have checks of their own
 const own = new Set<unknown>(V2_LETTERS);
-const cards = director.names().map((n) => director.scene(n)).filter((s): s is Card => s instanceof Card && only.some((o) => s.id.startsWith(o)) && (mode !== 'v2' || own.has(s) || s.id.startsWith('v2_o_') || (s instanceof Live && s.id.startsWith('v2_') && !s.id.startsWith('v2_h_'))));
+const cards = director.names().map((n) => director.scene(n)).filter((s): s is Card => s instanceof Card && only.some((o) => s.id.startsWith(o)) && (mode !== 'v2' || own.has(s) || s.id.startsWith('v2_o_') || s.id.startsWith('v2_hm_') || (s instanceof Live && s.id.startsWith('v2_') && !s.id.startsWith('v2_h_'))));
 
 // ---------------------------------------------------------------- as written
 const lines = new Set([...readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../sim/text.ts'), 'utf8').matchAll(/^\s{4}([a-z_]+): /gm)].map((m) => m[1]));

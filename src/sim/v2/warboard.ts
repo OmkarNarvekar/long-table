@@ -1,6 +1,7 @@
 // The war board. The base game fights the war month by month: fronts, hunts, men in hiding. This lays the whole of it out so that
 // it can be played: everything of theirs that can be gone for, everything of yours that can be, and one job a week for each crew.
 // You see what somebody has found out, and no more. What you may order depends on the chair you sit in.
+import { ground } from './homes/ground';
 import { did } from './town/trades';
 import { beating, failedHit, murder } from '../acts';
 import { addHeat as hoodHeat, claimVenue } from '../street';
@@ -218,7 +219,7 @@ function money(c: Ctx, b: Board, o: Outfit, e: Outfit) {
   b.weeks = { ours: fog(Math.max(0, o.cash) / cost(o), 0.6), theirs: fog(Math.max(0, e.cash) / cost(e), 1.6) };
 }
 function vultures(c: Ctx, war: War, o: Outfit, e: Outfit, lines: string[]) {
-  const { w, rng } = c; if (!rng.chance(0.035)) return; const weak = o.cash < e.cash ? o : e, th = rng.pick(orgs(w, 1, 2).filter((x) => x !== o && x !== e && !hands(w, x) && patronOf(w, x) !== weak && !atWar(w, x.id, weak.id))), v = rng.pick(venuesOf(w, weak).filter((q) => q.tier <= 2 && q.id !== orgOf(w, weak).home));
+  const { w, rng } = c; if (!rng.chance(0.035)) return; const weak = o.cash < e.cash ? o : e, v = rng.pick(venuesOf(w, weak).filter((q) => q.tier <= 2 && q.id !== orgOf(w, weak).home)), th = v && rng.pick(orgs(w, 1, 2).filter((x) => ground(w, x, v) !== undefined && x !== o && x !== e && !hands(w, x) && patronOf(w, x) !== weak && !atWar(w, x.id, weak.id)));
   if (!th || !v) return; claimVenue(c, v, th, true); (weak.grudges ??= {})[th.id] = (weak.grudges[th.id] ?? 0) + 16; lines.push(`While everybody was looking the other way, ${th.name} walked into ${v.name} and changed the locks.`); diary(war, w.day, `${cap(th.name)} helped themselves to ${v.name}.`);
 }
 function reached(w: World, b: Board, war: War, o: Outfit, e: Outfit): boolean { const a = b.aim; if (!a) return false; if (a.kind === 'street') return !venuesOf(w, e).some((v) => v.hood === a.target) || (war.fronts ?? []).some((f) => f.hood === a.target && f.won === o.id); if (a.kind === 'man') return !isAlive(w.people[a.target]); if (a.kind === 'debt') return e.cash < era(w, 500); return !!e.dissolved || members(w, e).length < 6; }
@@ -275,7 +276,7 @@ function wire() { director.add(terms()); director.hire(BOARD_CALLS); }
 export function standing(w: World, war: War, o: Outfit): number { const s = sideOf(war, o.id)!, t = s === 'a' ? 'b' : 'a', e = foe(w, war, o); return (war.losses[t] - war.losses[s]) * 5 + (war.leaders[t] - war.leaders[s]) * 9 + (war.fronts ?? []).reduce((n, f) => n + (f.won === o.id ? 12 : f.won !== undefined ? -12 : (f.p * sign(war, o)) / 9), 0) + (o.cash > 0 && e.cash <= 0 ? 10 : 0) - (o.cash <= 0 ? 10 : 0); }
 function peace(c: Ctx, war: War, o: Outfit, k: string): string {
   const { w } = c, e = foe(w, war, o), lb = boss(w, e), terms: string[] = [], win = k === 'yield' ? e : o, los = win === o ? e : o, line = (x: 'yield' | 'streets' | 'man' | 'sorry' | 'gang' | 'nothing') => anew(c, `v2:table:${x}`, TABLE[x]); let t = '';
-  if (k === 'streets' || k === 'yield') { const vs = venuesOf(w, los).filter((v) => v.id !== orgOf(w, los).home).sort((a, b) => (win.turf.includes(b.hood) ? 1 : 0) - (win.turf.includes(a.hood) ? 1 : 0)).slice(0, 2); for (const v of vs) claimVenue(c, v, win, true); terms.push(vs.length ? `${list(vs.map((v) => v.name))} ${vs.length === 1 ? 'goes' : 'go'} to ${win.name}` : 'ground that neither of them had'); t = line(k); }
+  if (k === 'streets' || k === 'yield') { const vs = venuesOf(w, los).filter((v) => v.id !== orgOf(w, los).home).map((v) => ({ v, n: ground(w, win, v) ?? -99 })).filter((x) => win === o || x.n > -99).sort((a, b) => b.n - a.n).slice(0, 2).map((x) => x.v); for (const v of vs) claimVenue(c, v, win, true); terms.push(vs.length ? `${list(vs.map((v) => v.name))} ${vs.length === 1 ? 'goes' : 'go'} to ${win.name}` : 'ground that neither of them had'); t = line(k); }
   else if (k === 'money') { const n = Math.round(Math.max(0, e.cash) * 0.25); e.cash -= n; o.cash += n; terms.push(n ? `${$(n)} changes hands` : 'nothing that anybody could find'); t = n ? another(c, 'v2:table:money', [`${$(n)}, in a cake box, tied up with string.`, `${$(n)}. One of them carried it in, and the other one said that it was all there.`]) : 'They turned the box upside down to show you. There is no money left over there.'; }
   else if (k === 'man') { const m = members(w, e).filter((p) => p.rank !== 'boss' && p.kills > 0).sort((a, b) => b.kills - a.kills)[0]; if (m && lb) { terms.push(`${nm(m)} is given up`); murder(c, lb, m, { reason: 'the peace', sanctioned: true }); (e.grudges ??= {})[o.id] = (e.grudges[o.id] ?? 0) + 30; t = say(line('man'), m); } else t = 'They said that there was nobody left who fitted.'; }
   else if (k === 'sorry') { terms.push('an apology, in front of people'); if (lb) remember(w, lb.id, me(w).id, { kind: 'humiliation', act: 'v2_apology', w: 18 }); known(w, o, 4, 4); t = line('sorry').replace('{n}', lb ? nm(lb) : 'Their boss'); }
