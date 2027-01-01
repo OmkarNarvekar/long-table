@@ -35,6 +35,8 @@ export interface FaceView {
   mood?: Mood;      // the look on the face
   toYou?: boolean;  // the look is meant for the player, and not only how the face sits
   frame?: Frame;    // where the picture came from
+  on?: string[];    // what he has on him that somebody bought, by the key of each thing: it's drawn in every portrait
+  taste?: string[]; // what a person like him would have on, when nobody has said: only drawn where the portraits are in colour
   marks: string[];  // scar, nose, glasses, stubble, gaunt, heavy, inside, mourning, pearls, pocket, cross, hiding, fresh (a recent beating)
 }
 

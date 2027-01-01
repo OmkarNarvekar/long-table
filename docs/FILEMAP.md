@@ -34,8 +34,8 @@ sim/epilogue.ts [508] The last chapter, and the Chronicle bound as a book. Both 
 sim/era.ts [62] How the era, and each outfit's stance toward it, bends the rules. Pure lookups with no side effects, so that the
 sim/eras.ts [664] The century turns. The era engine keeps which era the city is in and how every outfit chose to meet it, writes
 sim/events.ts [165] Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
-sim/ext.ts [197] The seam for a version of the game built on top of this one. An extension registers here once, at startup, and the
-sim/face.ts [270] Faces. What a person looks like comes from the blood and from the life.
+sim/ext.ts [200] The seam for a version of the game built on top of this one. An extension registers here once, at startup, and the
+sim/face.ts [272] Faces. What a person looks like comes from the blood and from the life.
 sim/facegenes.ts [4] The order of a face's genes, shared by the simulation (which works them out) and the screens (which draw them).
 sim/factionview.ts [78] What a man in the outfit is told about its factions. The street hears what a faction says it is about, whose crowd it is,
 sim/family.ts [1411] The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
@@ -249,7 +249,7 @@ ui/mapops.tsx [33] What the player can do about something he has heard of, from 
 ui/people.css [258] Everybody in the game (people.tsx), and the pages that are only about people: The Dossier and The Threads.
 ui/people.tsx [163] Everybody in the game is drawn by one of these (docs/UI.md, "People"). A name or a face opens the file and has the same hover c...
 ui/plan.tsx [304] The plan of a place, drawn the way a careful man would ink it from memory: walls, doors, what is locked and what is worth
-ui/portrait.tsx [1738] Engraved portraits.
+ui/portrait.tsx [1774] Engraved portraits.
 ui/room.css [73] An evening (screens/Room.tsx): the room as a caterer would draw it, with the people standing in it, and the list before the doo...
 ui/save.ts [111] Saves live in the browser's IndexedDB, with export and import as a file.
 ui/sheet.css [147] The sheet, the letter and the answer (sheet.tsx).
@@ -1218,10 +1218,12 @@ sim/v2/owed/data/tins.ts [55] Why somebody would leave their money with him, and
 
 ## src/sim/v2/own
 sim/v2/own/cards.ts [147] The letters that come of having things, and of not having them. Which of them there's a reason for is worked out here; whether...
-sim/v2/own/dealers.ts [91] Buying and selling. The money goes to somebody. A good customer is shown things first; one who beats people down is shown last...
+sim/v2/own/cards2.ts [62] The letters that come of a picture, an animal and a place to go: a race that somebody would like lost, a bird that repeats thin...
+sim/v2/own/dealers.ts [92] Buying and selling. The money goes to somebody. A good customer is shown things first; one who beats people down is shown last...
 sim/v2/own/home.ts [73] The house: where it is, what each room is for, and what the family lives on. And dinner, when somebody comes to look at all of it.
 sim/v2/own/levers.ts [28] The Back Room's levers for what he owns.
 sim/v2/own/own.ts [83] What he owns, month by month: the part that plugs into the second edition, and the sub-director for the letters that come of it.
+sim/v2/own/pastimes.ts [66] What the things are for that aren't worn or driven: a bottle that's opened with somebody, a day out of town, an animal that has...
 sim/v2/own/show.ts [51] The two figures that everybody carries: what people can see him spending, and how much of it he could explain. Every other rule...
 sim/v2/own/state.ts [69] What he owns: finding it, adding to it, writing down what happens to it, and telling the base game, which knows only a car, a g...
 sim/v2/own/things.ts [88] What can be done with a thing once it's his: worn, given, cleaned up, got rid of. And what a night's work does to it.
@@ -1230,12 +1232,14 @@ sim/v2/own/view.ts [44] What the page about his own things shows.
 
 ## src/sim/v2/own/data
 sim/v2/own/data/company.ts [42] Who might come to dinner, what each would like to see when they do, and what comes of it. Everybody is found in the city.
-sim/v2/own/data/dealers.ts [27] Who sells it. Each is a real person in the city with a small stock that changes by the month. Good customers get the first look.
+sim/v2/own/data/dealers.ts [32] Who sells it. Each is a real person in the city with a small stock that changes by the month. Good customers get the first look.
 sim/v2/own/data/eyes.ts [39] What people make of it. Each kind of person looks at one thing, says something about it, and does something small because of it.
 sim/v2/own/data/homes.ts [63] Where he lives, and what the rooms can be used for. There are always more uses than rooms. `base` is what the base game knows i...
+sim/v2/own/data/keep.ts [100] Everything that isn't worn, driven or carried: what hangs on the wall, what is poured, what has to be fed, where he goes to get...
 sim/v2/own/data/quals.ts [23] What a thing is like, in a word, and what that does. Nothing is only a percentage.
+sim/v2/own/data/row.ts [13] What one thing is, as a row in a table. The tables are things.ts (worn, driven and carried) and keep.ts (everything else).
 sim/v2/own/data/stories.ts [27] What can be said about money that nobody saw arrive. Each covers so much, costs something, and wears out if it's used too often.
-sim/v2/own/data/things.ts [223] Everything that can be bought, worn, driven, given away and left to somebody. One row for each. Rules ask a thing what it is like
+sim/v2/own/data/things.ts [231] Everything that can be bought, worn, driven, given away and left to somebody. One row for each. Rules ask a thing what it is like
 sim/v2/own/data/wants.ts [29] What the family would like. It's asked for once, on paper, and it's never only about the thing. A new one is a new row.
 
 ## src/sim/v2/plays
@@ -1567,7 +1571,7 @@ ui/v2/owed/Owed.tsx [38] Who has the player's money, who has lent him some, and 
 ui/v2/owed/owed.css [5] Who owes what (Owed.tsx), a part of The Ledger.
 
 ## src/ui/v2/own
-ui/v2/own/Glyph.tsx [80] One ink drawing for each sort of thing, as a shop would put it on a bill, and a few for things that don't look like the rest of...
+ui/v2/own/Glyph.tsx [85] One ink drawing for each sort of thing, as a shop would put it on a bill, and a few for things that don't look like the rest of...
 ui/v2/own/Own.tsx [166] What You Own: what he shows and what he can't explain, and then his things, the house cut open, and the shops. A thing is the s...
 ui/v2/own/Where.tsx [70] Who lives where: a plan of the city with a mark for each neighbourhood, the one that's been picked close up, and the player's o...
 ui/v2/own/own.css [79] What You Own (Own.tsx): tickets, the house cut open, and the shops.

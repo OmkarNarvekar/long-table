@@ -1,7 +1,7 @@
 // What the player owns, as the save keeps it (`w.v2.own`).
 import type { Act } from '../kit';
 
-export type Sort = 'coat' | 'suit' | 'hat' | 'watch' | 'ring' | 'room' | 'car' | 'gun' | 'art' | 'drink' | 'beast' | 'place' | 'tool' | 'gift';
+export type Sort = 'coat' | 'suit' | 'hat' | 'watch' | 'ring' | 'room' | 'car' | 'gun' | 'art' | 'drink' | 'beast' | 'place' | 'tool' | 'gift' | 'neck' | 'lapel' | 'eyes' | 'smoke' | 'hair';
 export type Quality = 'plain' | 'known' | 'fine' | 'warm' | 'fast' | 'roomy' | 'hidden' | 'quiet' | 'rises' | 'races' | 'company' | 'talks' | 'away' | 'public' | 'masks' | 'opens' | 'listens' | 'child' | 'love';
 /** One thing, with everything that has happened to it. */
 export interface Item {

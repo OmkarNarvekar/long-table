@@ -2,11 +2,12 @@
 // (`quals`, `show`) and never go by its name. `kit` is what the base game takes it for when it reckons up a night's work.
 import type { Sort } from '../types';
 import { KEEP } from './keep';
+import { MORE } from './more';
 import { row, type ThingDef } from './row';
 export type { ThingDef };
 
 
-const coat = row('coat'), suit = row('suit'), hat = row('hat'), watch = row('watch'), ring = row('ring'), room = row('room'), car = row('car'), gun = row('gun');
+const coat = row('coat'), suit = row('suit'), hat = row('hat'), watch = row('watch'), ring = row('ring'), room = row('room'), car = row('car'), gun = row('gun'), neck = row('neck'), lapel = row('lapel'), eyes = row('eyes');
 const m = { sex: 'm' as const }, f = { sex: 'f' as const };
 
 export const THINGS: ThingDef[] = [
@@ -97,24 +98,24 @@ export const THINGS: ThingDef[] = [
   watch('solid', 'solid gold watch with a gold strap', 900, 14, 'It slides down when you wave. You\'ve taken to waving.', { from: 1956, quals: ['fine', 'known'] }),
   watch('wrist', 'watch that counts your steps', 75, 3, 'It tells you to stand up. It did it in front of a grand jury.', { from: 2014, quals: ['plain'] }),
 
-  ring('medal', 'saint\'s medal on a chain', 6, 1, 'It\'s Saint Jude. He does the hard ones.', { quals: ['plain'] }),
+  neck('medal', 'saint\'s medal on a chain', 6, 1, 'It\'s Saint Jude. He does the hard ones.', { quals: ['plain'] }),
   ring('band', 'plain gold ring', 12, 2, 'It could be anybody\'s.', { quals: ['plain'] }),
   ring('signet', 'heavy signet ring', 60, 5, 'It leaves a mark on a table, and on other things.', { quals: ['known'] }),
   ring('lighter', 'gold lighter', 75, 5, 'It lights first time. People who don\'t smoke ask to see it.', { from: 1926, quals: ['fine'] }),
   ring('sapphire', 'sapphire ring', 260, 9, 'It looks black indoors.', { quals: ['fine'] }),
   ring('stone', 'ring with a diamond in it', 380, 11, 'It goes round to the inside of your hand by itself, on a tram.', { quals: ['fine', 'known'] }),
-  ring('horn', 'coral horn on a chain', 9, 1, 'It\'s against the evil eye. You touch it when certain people say how well you look.', { quals: ['plain'] }),
+  neck('horn', 'coral horn on a chain', 9, 1, 'It\'s against the evil eye. You touch it when certain people say how well you look.', { quals: ['plain'] }),
   ring('links', 'gold cufflinks', 32, 4, 'There are two of them, for as long as you can manage it.', { quals: ['fine'] }),
-  ring('pin', 'pearl tie pin', 48, 5, 'It\'s a real one. You\'ve seen a man try it with his teeth.', { ...m, to: 1965, quals: ['fine'] }),
+  lapel('pin', 'pearl tie pin', 48, 5, 'It\'s a real one. You\'ve seen a man try it with his teeth.', { ...m, to: 1965, quals: ['fine'] }),
   ring('case', 'silver cigarette case', 38, 4, 'There\'s a dent in it. You let people think what they like about the dent.', { to: 1985, quals: ['fine'] }),
   ring('stick', 'walking stick with a silver dog\'s head', 42, 5, 'There\'s nothing wrong with your leg. There\'s something else inside the stick.', { quals: ['known', 'fine'] }),
   ring('umbrella', 'black umbrella', 6, 1, 'It\'s your fourth this year. Somewhere there\'s a man with all of yours.', { quals: ['plain'] }),
   ring('clip', 'gold money clip', 55, 5, 'It looks thicker with the small ones on the inside.', { quals: ['known'] }),
-  ring('glasses', 'dark glasses', 12, 3, 'You\'ve walked into two doors, and both times it looked deliberate.', { from: 1937, quals: ['known'] }),
-  ring('chain', 'heavy gold chain', 180, 8, 'It gets caught in your hair, and nobody says anything.', { from: 1966, quals: ['known'] }),
+  eyes('glasses', 'dark glasses', 12, 3, 'You\'ve walked into two doors, and both times it looked deliberate.', { from: 1937, quals: ['known'] }),
+  neck('chain', 'heavy gold chain', 180, 8, 'It gets caught in your hair, and nobody says anything.', { from: 1966, quals: ['known'] }),
   ring('pinky', 'ring with a black stone, for the little finger', 95, 6, 'You hold a cup differently now.', { quals: ['known', 'fine'] }),
-  ring('spectacles', 'gold-rimmed spectacles', 24, 3, 'It\'s plain glass. People stop swearing in front of you.', { quals: ['fine', 'plain'] }),
-  ring('necklace', 'necklace that came out of a bank', 1400, 18, 'It went back in every Monday when it was somebody else\'s.', { ...f, quals: ['fine', 'known', 'rises'] }),
+  eyes('spectacles', 'gold-rimmed spectacles', 24, 3, 'It\'s plain glass. People stop swearing in front of you.', { quals: ['fine', 'plain'] }),
+  neck('necklace', 'necklace that came out of a bank', 1400, 18, 'It went back in every Monday when it was somebody else\'s.', { ...f, quals: ['fine', 'known', 'rises'] }),
   ring('mobile', 'telephone the size of a brick', 260, 7, 'It works near windows. You\'ve conducted a great deal of business in windows.', { from: 1985, to: 1996, quals: ['known'] }),
 
   room('phono', 'gramophone with a horn', 45, 3, 'It has one record. By March everybody can sing it.', { to: 1952 }),
@@ -182,7 +183,7 @@ export const THINGS: ThingDef[] = [
   gun('polymer', 'black pistol made of plastic', 260, 0, 'You keep thinking that you\'ve left it somewhere.', { from: 1986, quals: ['plain'], kit: 'automatic', upkeep: 2 }),
   gun('mac', 'very small machine gun', 1100, 0, 'It\'s empty in a second and a half. So is the room.', { from: 1972, quals: ['known'], kit: 'tommy', upkeep: 6 }),
 
-  ...KEEP,
+  ...KEEP, ...MORE,
 ];
 export const THING: Record<string, ThingDef> = Object.fromEntries(THINGS.map((t) => [t.key, t]));
 /** What is true of everything of one sort. Rules ask the sort, and never go by its name. */
@@ -202,6 +203,8 @@ export interface SortDef {
   waits?: true;
   /** Another one just like it is no trouble: he can have several. */
   again?: true;
+  /** It's part of him: it can't be given, sold, pawned or left to anybody. */
+  self?: true;
   /** It's for the work, and can't be given to anybody. */
   work?: true;
 }
@@ -219,5 +222,10 @@ export const SORTS: Record<Sort, SortDef> = {
   car: { label: 'What you drive', one: 'car', tip: 'It goes with you on a night\'s work. People remember some cars, and forget others.', put: 'Drive this one', back: 'Leave it at home', out: 'Outside the door', inside: true },
   gun: { label: 'What you carry', one: 'gun', tip: 'It counts for a night\'s work, and for nothing at all at a christening. What it has done stays with it.', put: 'Carry this one', out: 'You\'ve got it on you', work: true },
   tool: { label: 'For the work', one: 'useful thing', tip: 'You can take two with you on a night\'s work. Some hide your face, some open doors, and some tell you who\'s coming.', most: () => 2, put: 'Take it along', out: 'It comes with you on a night\'s work', work: true, again: true },
+  neck: { label: 'Round your neck', one: 'thing for the neck', tip: 'A tie, a scarf, a chain or a string of pearls. It\'s in the middle of every photograph of you.', worn: true, inside: true },
+  lapel: { label: 'On the lapel', one: 'thing for the lapel', tip: 'A flower, a pin, a ribbon. Anybody who shakes your hand is looking straight at it.', worn: true, inside: true },
+  eyes: { label: 'Over your eyes', one: 'pair', tip: 'Glasses, dark or plain. People remember those, and not what was behind them.', worn: true, inside: true },
+  smoke: { label: 'In the corner of your mouth', one: 'smoke', tip: 'A pipe, a holder, a cigar that\'s never lit. It gives you something to do while the other person talks.', worn: true, inside: true },
+  hair: { label: 'At the barber\'s', one: 'cut', tip: 'How your hair is done, and what\'s on your lip. It\'s kept up for you until you ask for something else.', worn: true, inside: true, self: true, put: 'Have it done that way again', back: 'Let it grow out', out: 'It\'s on your head' },
   gift: { label: 'To give away', one: 'present', tip: 'It\'s in a cupboard, in its paper. It means more to somebody that it suits: a child, or whoever you married.', most: () => 0, again: true },
 };

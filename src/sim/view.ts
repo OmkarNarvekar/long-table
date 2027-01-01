@@ -106,7 +106,7 @@ export function ref(w: World, p: Person, src?: Set<number>, intel?: number): Per
     portraitSeed: p.id * 7919 + p.born, traits,
     kin: pl && pl.id !== p.id ? kinLabel(w, pl, p) : undefined,
     tie: pl && pl.id !== p.id ? tieOf(w, pl.id, p.id) : undefined,
-    face: lvl > 0 ? { ...faceOf(w, p), ...moodOf(w, p, lvl, traits), frame: frameOf(w, p, lvl) } : undefined,
+    face: lvl > 0 ? { ...faceOf(w, p), ...rules.wears(w, p), ...moodOf(w, p, lvl, traits), frame: frameOf(w, p, lvl) } : undefined,
   };
 }
 

@@ -10,6 +10,7 @@ import { memo, useId, type ReactElement, type SVGProps } from 'react';
 import type { FaceView, Mood } from '../sim/face';
 import { GENES, type GeneKey } from '../sim/facegenes';
 import type { PersonRef } from '../sim/viewtypes';
+import { blend, Pen, propOf, type Body, type Layer, type Prop } from './props/kit';
 
 type Pt = [number, number];
 export type PortraitPerson = Pick<PersonRef, 'portraitSeed' | 'sex' | 'age' | 'alive' | 'intel'> & { face?: FaceView };
@@ -243,7 +244,7 @@ const LOOK: Record<Mood, Look> = {
   grief: { ...L0, bin: -1.7, bout: 0.9, lid: 0.7, gy: 0.35, mc: 1.6, mw: 0.92, sad: true },
 };
 
-export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: string, live = false, bare = false): { defs: ReactElement[]; items: ReactElement[] } {
+export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: string, live = false, bare = false, colour = false): { defs: ReactElement[]; items: ReactElement[] } {
   const G = genesOf(f);
   const lod = lodOf(size);
   const S = new Plate(lod, CROP[lod].w / size, uid);
@@ -333,6 +334,19 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
     }
   }
   if (bare && male) hat = null;
+
+  // ---------------------------------------------------------- what somebody bought
+  const worn = [...(f.on ?? []), ...(colour ? f.taste ?? [] : [])].map(propOf).filter((x): x is Prop => !!x);
+  const pen = new Pen(`${uid}w`, lod, colour, S.U);
+  const wears = (l: Layer): Prop | undefined => ((l === 'hat' && bare && male) || (l === 'mouth' && bare) || (l === 'room' && (live || !hi)) || (l === 'front' && !hi) ? undefined : worn.find((x) => x.on?.[l]));
+  /** Draw that layer, if he has anything for it. True if it takes the place of the engraver's own. */
+  const put = (l: Layer): boolean => {
+    const all = l === 'front' || l === 'room' ? worn.filter((x) => x.on?.[l] && wears(l)) : [wears(l)].filter((x): x is Prop => !!x);
+    for (const x of all) { pen.items = []; x.on![l]!(pen, body()); S.items.push(<g key={`w${l}${S.items.length}`} className={`w-${l}`}>{pen.items}</g>); }
+    return all.length > 0;
+  };
+  const ownHat = wears('hat');
+  if (ownHat) hat = null;
   const brimY = hat === 'cloche' ? browY - 1.2 : hat === 'cap' || hat === 'police' ? top + H * 0.17 : top + H * 0.2;
 
   // hair
@@ -419,6 +433,8 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
     outfit.nlW = outfit.neck === 'boat' ? sh * 0.62 : outfit.neck === 'square' ? neckW * 1.7 : outfit.neck === 'round' ? neckW * 1.45 : neckW * 1.3;
     outfit.nlB = nb + deep;
   }
+  const cut_ = wears('clothes')?.open;
+  if (wears('clothes')) { outfit.neck = cut_?.kind ?? 'closed'; if (cut_) { outfit.nlW = cut_.w ?? (cut_.kind === 'boat' ? sh * 0.62 : cut_.kind === 'square' ? neckW * 1.7 : neckW * 1.4); outfit.nlB = nb + cut_.deep; } }
   const open = outfit.neck === 'v' || outfit.neck === 'round' || outfit.neck === 'boat' || outfit.neck === 'square';
 
   // ---------------------------------------------------------- the ground
@@ -427,15 +443,18 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
 
   const frame = hi && !live ? f.frame : undefined;
   if (hi && !live) drawSetting();
+  put('room');
+  put('back');
 
   // ---------------------------------------------------------- hair behind
   const hairTone = (shift = 0) => S.tone(clamp(hairLevel + shift, 1, 4), 'v');
-  if (spec.back > 0 && !spec.bald) {
+  const ownHair = wears('hair');
+  if (spec.back > 0 && !spec.bald && !ownHair) {
     const bw = spec.backW;
     const R: Pt[] = [[cx + hwCheek + bw * 0.6, eyeY - H * 0.12], [cx + hwJaw + bw + 1.5, lerp(eyeY, spec.back, 0.55)], [cx + neckW + bw * 0.9 + 2.5, spec.back]];
     S.path(curve([...mir(R).reverse(), ...R, [cx + neckW * 0.4, spec.back - 1], [cx - neckW * 0.4, spec.back - 1]], true), { ...hairTone(1), stroke: INK, strokeWidth: f1(ow * 0.6) });
   }
-  if (spec.bun && hat !== 'cloche' && hat !== 'pillbox') {
+  if (spec.bun && hat !== 'cloche' && hat !== 'pillbox' && !ownHair && ownHat?.sits !== 'low') {
     const [bx, by, br] = spec.bun;
     S.path(ellipse(bx, by, br * 1.15, br * 0.85), { ...hairTone(), stroke: INK, strokeWidth: f1(ow * 0.8) });
     if (!lo) S.path(curve([[bx - br * 0.7, by + 0.2], [bx - br * 0.2, by - br * 0.5], [bx + br * 0.5, by - br * 0.2], [bx + br * 0.3, by + br * 0.35]]), S.stroke(S.w(0.3), { stroke: PAPER, opacity: 0.8 }));
@@ -462,7 +481,10 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
   S.path(curve(neckR.slice(0, 3)), S.stroke(ow * 0.8));
 
   // ---------------------------------------------------------- clothes
-  drawClothes();
+  if (!put('clothes')) drawClothes();
+  put('neck');
+  put('coat');
+  put('lapel');
 
   // ---------------------------------------------------------- ears
   for (const g of [-1, 1] as const) {
@@ -547,16 +569,30 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
   drawMouth();
   drawLines();
   drawMarks();
-  drawBeard();
+  if (!put('beard')) drawBeard();
 
   // ---------------------------------------------------------- hair
-  drawHair();
-  drawHat();
-  drawGlasses();
+  // under a hat there is only the hair below the brim
+  const under = ownHat && ownHat.sits !== 'perch' ? S.clip('uh', `M0 ${f1(brimY - 1)}H100V120H0Z`) : undefined;
+  S.group({ clipPath: under }, () => { if (!put('hair')) drawHair(); });
+  if (!put('hat')) drawHat();
+  if (!put('eyes')) drawGlasses();
 
-  if (hi) drawProp();
+  if (!put('mouth') && hi) drawProp();
+  put('front');
   if (frame) drawFrame();
-  return { defs: S.defs, items: S.items };
+  return { defs: [...S.defs, ...(pen.defs.length ? [<g key="wd">{pen.defs}</g>] : [])], items: S.items };
+
+  /** Where everything is, for whoever draws the things he bought. */
+  function body(): Body {
+    const c = CROP[lod];
+    return {
+      cx, top, H, browY, eyeY, noseY, mouthY, jawY, chinY, temple: hwTemple, cheek: hwCheek, jaw: hwJaw, eyeDX, ew, eh, mw, nb, neck: neckW, sh, hair: spec.vol, wide: spec.wide, ears: spec.cover, ends: spec.ends, brimY,
+      tied: worn.some((x) => x.tie), coated: !!wears('coat'), hatted: !!(ownHat ?? hat), pin: [cx + sh * 0.42, nb + 13],
+      male, child, old: ea > 60, heavy, year: f.year, ...flesh(), view: { x0: c.x, x1: c.x + c.w, y0: c.y, y1: c.y + c.w * 1.2 }, side: rr(97) < 0.5 ? -1 : 1, r: (i) => rr(700 + i),
+    };
+  }
+  function flesh() { return { skin: blend('#f0c9a4', '#5b3423', G.skin), skin2: blend('#cf8f6c', '#3a2018', G.skin), locks: blend(blend('#d9b06a', '#1f1713', Math.min(1, G.hairTone * 1.1)), '#cfc9c0', grey) }; }
 
   // ============================================================ the parts
 
@@ -1645,13 +1681,13 @@ function silhouette(p: PortraitPerson, size: number, uid: string): { defs: React
 
 /** `live`: the person is in front of the player, so there is no frame round them and no other room behind them.
  *  `bare`: it is a place where a man takes his hat off, and nobody smokes. */
-interface Props { p: PortraitPerson; size?: number; x?: number; y?: number; live?: boolean; bare?: boolean }
+interface Props { p: PortraitPerson; size?: number; x?: number; y?: number; live?: boolean; bare?: boolean; /** Printed in colour. Left out, it goes by the setting. */ colour?: boolean }
 
-function PortraitImpl({ p, size = 64, x, y, live, bare }: Props) {
+function PortraitImpl({ p, size = 64, x, y, live, bare, colour }: Props) {
   const uid = 'pt' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const known = p.intel > 0 && !!p.face;
   const c = CROP[lodOf(size)];
-  const { defs, items } = known ? engrave(p, p.face!, size, uid, live, bare) : silhouette(p, size, uid);
+  const { defs, items } = known ? engrave(p, p.face!, size, uid, live, bare, colour) : silhouette(p, size, uid);
   return (
     <svg className="portrait" x={x} y={y} width={size} height={size * 1.2} viewBox={`${c.x} ${c.y} ${c.w} ${f1(c.w * 1.2)}`} aria-hidden="true" style={{ filter: p.alive ? undefined : 'sepia(.45) contrast(.9)' }}>
       {defs.length > 0 && <defs>{defs}</defs>}
@@ -1661,9 +1697,9 @@ function PortraitImpl({ p, size = 64, x, y, live, bare }: Props) {
   );
 }
 
-const faceKey = (f?: FaceView) => (f ? `${f.year}|${f.style}|${f.mood}|${f.frame}|${f.dress}|${f.wear}|${f.marks.join(',')}|${f.g.join(',')}` : '');
+const faceKey = (f?: FaceView) => (f ? `${f.year}|${f.style}|${f.mood}|${f.frame}|${f.dress}|${f.wear}|${f.marks.join(',')}|${f.on?.join(',')}|${f.taste?.join(',')}|${f.g.join(',')}` : '');
 export const Portrait = memo(PortraitImpl, (a, b) =>
-  a.size === b.size && a.live === b.live && a.bare === b.bare && a.x === b.x && a.y === b.y && a.p.portraitSeed === b.p.portraitSeed && a.p.sex === b.p.sex && a.p.age === b.p.age &&
+  a.size === b.size && a.colour === b.colour && a.live === b.live && a.bare === b.bare && a.x === b.x && a.y === b.y && a.p.portraitSeed === b.p.portraitSeed && a.p.sex === b.p.sex && a.p.age === b.p.age &&
   a.p.alive === b.p.alive && (a.p.intel > 0) === (b.p.intel > 0) && faceKey(a.p.face) === faceKey(b.p.face));
 
 // ---------------------------------------------------------------- the patterns, defined once for every portrait

@@ -119,6 +119,8 @@ export interface Rules {
   atTheDoor(w: World): number;
   /** Is this an outfit that can make men? */
   mayMake(w: World, o: Outfit): boolean;
+  /** What somebody is seen to have on, by the key of each thing, for the portraits. */
+  wears(w: World, p: Person): { on?: string[]; taste?: string[] } | undefined;
   /** People the yearly tidy-up must keep in detail. */
   keep(w: World): Iterable<number>;
 }
@@ -157,6 +159,7 @@ export const RULE_DEFAULTS: Rules = {
   address: () => undefined,
   atTheDoor: () => 1,
   mayMake: () => true,
+  wears: () => undefined,
   keep: () => [],
 };
 export const rules: Rules = { ...RULE_DEFAULTS };
