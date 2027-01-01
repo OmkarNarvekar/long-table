@@ -5,7 +5,7 @@ import { an, nm } from '../../text';
 import { parents, siblings } from '../../world';
 import { cap, isAlive, me, nid, P, v2, type Person, type World } from '../kit';
 import { EXTRAS, PLACES, USE, USES } from './data/homes';
-import { THING, THINGS, type ThingDef } from './data/things';
+import { SORTS, THING, THINGS, type ThingDef } from './data/things';
 import type { Item, OwnV2, SpotKey } from './types';
 
 export const def = (x: { k: string }): ThingDef => THING[x.k];
@@ -14,6 +14,13 @@ export const the = (x: { k: string }) => `the ${def(x).n}`;
 export const A = (k: string) => cap(a(k));
 export const thing = (w: World, id: number): Item | undefined => ownOf(w).things.find((x) => x.id === id);
 export const wearing = (w: World) => ownOf(w).things.filter((x) => x.on && !x.pawn);
+export const sortOf = (x: { k: string }) => SORTS[def(x).sort];
+/** How many of one sort he can have out at once, in the house that he lives in. */
+export const most = (w: World, sort: ThingDef['sort']) => SORTS[sort].most?.(place(w)) ?? 1;
+/** There's no wall left, or no floor. One of a kind is no trouble: it takes the other one's place. */
+export const full = (w: World, k: string) => { const s = THING[k].sort, n = most(w, s); return n > 1 && wearing(w).filter((x) => def(x).sort === s).length >= n; };
+/** Nobody at dinner is looking at a cabin on a lake. */
+export const indoors = (w: World) => wearing(w).filter((x) => sortOf(x).inside);
 export const inUse = (w: World, sort: string) => wearing(w).find((x) => def(x).sort === sort);
 export const place = (w: World) => { const h = w.player.spend?.home ?? []; return h.includes('address3') ? 3 : h.includes('address2') ? 2 : h.includes('address1') ? 1 : 0; };
 export const useOf = (w: World, key: string): SpotKey | undefined => (Object.entries(ownOf(w).rooms) as [SpotKey, string][]).find(([, u]) => u === key)?.[0];
@@ -35,11 +42,12 @@ export function ownOf(w: World): OwnV2 {
 export const fits = (w: World, k: string) => !THING[k].sex || THING[k].sex === me(w).sex;
 export function add(w: World, k: string, x: { on?: boolean; paid?: number; whose?: number; say: string; from?: string }): Item {
   const o = ownOf(w), it: Item = { id: nid(w), k, paid: x.paid ?? 0, had: [me(w).id], log: [], ...(x.whose !== undefined ? { whose: x.whose } : {}) };
-  if (x.from) it.log.push({ d: w.day, t: x.from }); wrote(w, it, x.say); o.things.push(it); if (fits(w, k) && (x.on || !inUse(w, THING[k].sort))) use(w, it); return it;
+  if (x.from) it.log.push({ d: w.day, t: x.from }); wrote(w, it, x.say); o.things.push(it); const s = SORTS[THING[k].sort]; if (fits(w, k) && !s.waits && (x.on || s.always || !inUse(w, THING[k].sort))) use(w, it); return it;
 }
-/** One of each at a time, but for what stands in the front room. */
+/** One of each at a time, but for the sorts that there can be several of. Where there's no room for another, it stays in its paper. */
 export function use(w: World, x: Item, on = true) {
-  if (on && def(x).sort !== 'room') for (const y of ownOf(w).things) if (y !== x && def(y).sort === def(x).sort) y.on = false;
+  if (on && most(w, def(x).sort) < 1) return; if (on && !x.on && full(w, x.k)) return;
+  if (on && most(w, def(x).sort) === 1) for (const y of ownOf(w).things) if (y !== x && def(y).sort === def(x).sort) y.on = false;
   x.on = on; tellBase(w);
 }
 export function gone(w: World, x: Item, t: string) { const o = ownOf(w); o.things = o.things.filter((y) => y !== x); o.lost.push({ d: w.day, t: `${cap(the(x))}: ${t}` }); if (o.lost.length > 12) o.lost.shift(); tellBase(w); }

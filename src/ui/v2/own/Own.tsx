@@ -37,8 +37,8 @@ const History = ({ rows }: { rows: { y: number; t: string }[] }) => <ol classNam
 
 function Mine({ x, sort, v }: { x: Thing; sort: Thing['sort']; v: V }) {
   return (
-    <Tag sort={sort} k={x.k} name={x.n} show={x.show} on={x.on} under={x.pawn ? 'At the pawnbroker’s' : x.on ? (sort === 'room' ? 'Out where people see it' : sort === 'car' ? 'Outside the door' : 'You’ve got it on') : 'Put away'}
-      flag={(x.hot || x.seen) && <>{x.hot && <><W k="ownhot">It was somebody else’s</W>. </>}{x.seen && <><W k="ownseen">{x.seen}</W>.</>}</>}>
+    <Tag sort={sort} k={x.k} name={x.n} show={x.show} on={x.on} under={typo(x.state)}
+      flag={(x.hot || x.seen || x.fake) && <>{x.fake && <><W k="owncopy">It’s a copy</W>. </>}{x.hot && <><W k="ownhot">It was somebody else’s</W>. </>}{x.seen && <><W k="ownseen">{x.seen}</W>.</>}</>}>
       <p className="line">{typo(x.line)}</p><Quals list={x.quals} />
       <KV rows={[!!x.pawn && { k: <W k="ownpawn">On the ticket</W>, v: `${money(x.pawn.owed)}, by ${x.pawn.due}` }, x.owners.length > 1 && { k: <W k="ownhad">Who has had it</W>, v: x.owners.map((o) => o.n).join(', then ') }, { k: <W k="ownworth">It would fetch</W>, v: `about ${money(x.worth)}` }]} />
       {x.past.length > 0 && <History rows={x.past} />}

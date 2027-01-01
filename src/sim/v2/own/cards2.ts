@@ -1,0 +1,62 @@
+// The letters that come of a picture, an animal and a place to go: a race that somebody would like lost, a bird that repeats things, a neighbour
+// by the water, and a copy. The rest of them are in cards.ts, and whether this is the month for one is the Director's business.
+import { Card } from '../../cards/card';
+import { Bond, Dread, Esteem, Heat, Slight, Standing } from '../../cards/results';
+import type { Stage } from '../../cards/stage';
+import type { Pitch } from '../../director';
+import { PersonPart, SumPart } from '../../directors/parts';
+import { era, lim, pay, skill, type Ctx, type World } from '../kit';
+import { it, named } from './cards';
+import { def, gone, ownOf, thing, wearing, wrote } from './state';
+import type { Item, Quality } from './types';
+
+const having = (q: Quality) => (w: World): Item | undefined => wearing(w).filter((x) => def(x).quals?.includes(q)).sort((a, b) => def(b).price - def(a).price)[0];
+const runner = having('races'), talker = having('talks'), lake = (w: World) => wearing(w).filter((x) => def(x).sort === 'place' && def(x).quals?.includes('away') && def(x).price >= 100)[0];
+const copied = (w: World) => wearing(w).find((x) => x.fake === 1);
+const marked = (t: string) => (s: Stage) => { const x = it(s); if (x) wrote(s.w, x, t.replace('{who}', s.p('who')?.first ?? 'Somebody')); };
+/** What a race is worth to whoever has money on it. */
+const purse = (part: number) => new SumPart(({ w }, so) => { const x = thing(w, Number(so.thing)); return Math.max(5, Math.round((era(w, 100) / 100) * (x ? def(x).price : 100) * part)); });
+const told = (s: Stage) => { const x = it(s); if (x) { x.fake = 2; wrote(s.w, x, `${s.p('who')?.first ?? 'Somebody'} told you that it's a copy.`); } };
+
+export const HORSE = new Card('v2_o_race', {
+  cast: { who: new PersonPart({ roles: ['bookmaker', 'fixer', 'collector', 'earner'], age: [22, 75] }), ...named(runner), sum: purse(0.3), prize: purse(0.25) }, stamp: 'BEFORE SATURDAY', art: 'street', mood: 'plain', size: 0.45, title: ['{who} would like you to lose', 'Somebody has been looking at the {what}'],
+  words: [`{who.name} bought you a coffee, and put three sugars in it without asking. Everybody fancies the {what} on Saturday, {who.he} said. {who.He} has taken a great deal of money from people who fancy it.\n\n"It could have a cold," said {who}. "They get colds." There's an envelope under the saucer, with {sum} in it.`, `"How does it eat?" said {who.name}. {who.He} meant the {what}. "Does it eat well, the night before?"\n\nYou said that it ate very well. {who.He} was sorry to hear that. There'd be {sum} in it, {who.he} said, if on Friday it had two dinners.`],
+  auto: 'run', answers: {
+    lose: { say: `"It does look tired."`, hint: `You'd have {sum}. People who like you will have money on it.`, does: [(s) => pay(s.w, s.n('sum'), 'a cold, on a Saturday'), new Bond('who', 'v2_o_thrown', 9), new Standing(-1), marked('It came in fifth, on a full stomach.')], ends: [`It came in fifth, and was sick behind the stand. Your barber had four dollars on it. He has been very careful with the razor, and very quiet.`, `It ran like something that had been told. {who} took {who.his} hat off to it as it went by. Half your street walked home that night to save the tram.`] },
+    run: { say: `"It doesn't know how to."`, hint: `It'd run. It might even win, and {who} would remember either.`, does: [new Slight('who', 'v2_o_ran', 6)], goes: [{ odds: 0.4, does: [(s) => { pay(s.w, s.n('prize'), 'the race on Saturday'); ownOf(s.w).loud = Math.max(0, ownOf(s.w).loud - s.n('prize')); }, new Standing(2), marked('It won on a Saturday, when it had been asked not to.')], ends: `It won by the length of a bus. You had {prize} for it, and the whole street had something. {who} paid all of them out of {who.his} own pocket, one at a time, and looked at each of them.` }, { ends: `It came third. It had tried its best, and nobody could say otherwise. {who} had kept {who.his} money, and {who.his} envelope, and {who.he} still won't look at you.` }] },
+    sell: { say: `"You can have it. Then it's yours to talk to."`, hint: `You'd get {sum} and {prize} for it, and it'd be gone.`, does: [(s) => { const x = it(s); pay(s.w, s.n('sum') + s.n('prize'), 'something that used to win'); if (x) gone(s.w, x, `sold to ${s.p('who')?.first}, before a Saturday`); }, new Bond('who', 'v2_o_thrown', 4)], ends: `{who.He} hadn't been expecting that. {who.He} stood in the road holding the papers, and asked you what it likes to be called.` },
+  },
+});
+export const PARROT = new Card('v2_o_talks', {
+  cast: { who: new PersonPart({ roles: ['patrolman', 'sergeant', 'detective'], life: false, age: [21, 66] }), ...named(talker) }, stamp: 'IN THE FRONT ROOM', art: 'door', mood: 'light', size: 0.35, title: ['The {what} has said something', '{who} came about a noise'],
+  words: `{who.name} only came about a noise. {who.He} had {who.his} hat on {who.his} knee and was on the point of going. Then the {what} put its head on one side, and said, in your voice, "Not on the telephone."\n\n{who} looked at it. "Put it in the cellar," it said. "How much do they want?"\n\n{who.He} sat down again.`,
+  auto: 'captain', answers: {
+    captain: { say: `"It belonged to a sea captain."`, hint: `It's true. It goes by your presence whether anybody would care.`, goes: [{ odds: (s) => lim(0.35 + (skill(s.you, 'presence') - 9) * 0.04, 0.15, 0.85), ends: `"They were a rough lot," said {who}. {who.He} gave it a piece of biscuit. It bit {who.him}, and called {who.him} something that only a sea captain would.` }, { does: [new Heat(8)], ends: `"Was there a cellar?" said {who}. "On the ship?" {who.He} wrote it down, and the bird told {who.him} how to spell it.` }] },
+    give: { say: `"Would you like a parrot?"`, hint: `It'd be gone. It knows a good deal to be giving to a policeman.`, does: [new Bond('who', 'v2_o_bird', 10), (s) => { const x = it(s); if (x) gone(s.w, x, `${s.p('who')?.first} has it now`); }], goes: [{ odds: 0.7, does: [new Heat(-3)], ends: `{who.He} carried it home on the tram. It lives at the station house, on top of the filing. All it says now is "Next, please."` }, { does: [new Heat(7)], ends: `{who.He} carried it home on the tram. {who.He} came back on the Thursday and asked if you knew anybody who owns a cellar, because it does.` }] },
+    teach: { say: `Cover it up, and teach it a hymn.`, hint: `It'd take all night. It would look worse before it looked better.`, does: [new Heat(3), marked('You taught it a hymn, in one night, with a cloth over the two of you.')], ends: `By six in the morning it had the first verse, and so did everybody on the stairs. It still does the cellar. It does it to the tune.` },
+  },
+});
+export const LAKE = new Card('v2_o_lake', {
+  cast: { who: new PersonPart({ roles: ['judge', 'official', 'politician', 'captain', 'lawyer'], life: false, age: [35, 85] }), ...named(lake) }, stamp: 'OUT OF TOWN', art: 'street', mood: 'warm', size: 0.4, title: ['{who} has the place next to yours', 'Somebody you know, in short trousers'],
+  words: [`You'd been at the {what} for an hour before you looked properly at whoever was next door. It was {who.name}. {who.He}'s {who.role}, and you've only ever seen {who.him} in a collar. {who.He} had a straw hat on, and no shoes, and {who.he} was swearing at a knot.\n\n{who.He} looked up, and {who.he} knew you as well. Neither of you had anywhere to go.`, `There was a smell of burning from next door to the {what}. {who.name} was standing over it in an apron. {who.He}'s {who.role}, in the city. Here {who.he} had a fork.\n\n"I don't suppose that you've got any onions," {who.he} said. Then {who.he} saw who you were, and held on to the fork.`],
+  auto: 'fish', answers: {
+    fish: { say: `Sit down, and talk about anything else.`, hint: `{who.He}'d remember it, on some day when it mattered.`, does: [new Bond('who', 'v2_o_fished', 14), new Heat(-3)], ends: [`You talked about knots, and then about knees. When it got cold {who.he} lent you a jersey. In the city, on the Tuesday, {who.he} went past you on some steps and didn't know you at all, and had the same burnt nose.`, `It was mostly onions, with something black in the middle. {who} told you a story about a goat. {who.He} has never told it to anybody in town, {who.he} said, and you can see why.`] },
+    ask: { say: `Say that there's something {who.he} could help you with.`, hint: `It goes by your presence. {who.He} came here to get away from people like you.`, goes: [{ odds: (s) => lim(0.35 + (skill(s.you, 'presence') - 9) * 0.045, 0.1, 0.85), does: [new Heat(-14), new Esteem('who', 'v2_o_fished', 4)], ends: `{who.He} listened to all of it, looking at the water. "I never heard that," {who.he} said. "I'd have to do something about it, if I'd heard it." On the Monday somebody had done something about it.` }, { does: [new Slight('who', 'v2_o_pressed', 9), new Heat(4)], ends: `{who.He} put {who.his} shoes on, one and then the other, and did up the laces. "I'm on holiday," said {who}. The place was shut up by the evening.` }] },
+    keys: { say: `Give {who.him} a key to yours.`, hint: `{who.He} has a large family and a small roof. You'd find things moved.`, does: [new Bond('who', 'v2_o_keys', 20), new Dread('who', 'v2_o_keys', 2), new Heat(-5), marked('{who} has a key to it.')], ends: `{who.He} said that {who.he} couldn't possibly, and put it in {who.his} pocket. Every time you go there's a jar of something on the step, and no note. You've both been careful about the note.` },
+  },
+});
+export const COPY = new Card('v2_o_copy', {
+  cast: { who: new PersonPart({ roles: ['teacher', 'priest', 'clerk', 'student', 'carpenter', 'reporter'], life: false, age: [18, 85] }), ...named(copied), back: new SumPart(({ w }, so) => Math.round((thing(w, Number(so.thing))?.paid ?? 0) * 0.7)) }, stamp: 'IN FRONT OF IT', art: 'papers', mood: 'plain', size: 0.4, title: ['{who} has gone very close to the {what}', 'There\'s something about the {what}'],
+  words: [`{who.name} had come about something else, and asked if {who.he} could look at the {what}. {who.He} went up to it until {who.his} nose was on it. {who.He} went round the side.\n\n"It's very good," {who.he} said. "I saw the other one, in a museum. It was very good too."`, `"Who sold you this?" said {who.name}, and then {who.he} wished that {who.he} hadn't. {who.He} pointed at a corner of the {what}. You couldn't see anything. That was the trouble, {who.he} said. There ought to have been something.\n\nIt's a copy. You could hear the clock.`],
+  auto: 'keep', answers: {
+    keep: { say: `"I like it just as much."`, hint: `You know now. Nobody else has to.`, does: [told, new Esteem('who', 'v2_o_learned', 5)], ends: `You found that it was true. {who} told you which bits whoever did it had enjoyed, and you've been looking at those.` },
+    back: { say: `Take it back to whoever sold it.`, hint: `You paid for a real one. {back} of it might come back, and it might not.`, does: [told], goes: [{ odds: (s) => lim(0.4 + (skill(s.you, 'presence') - 9) * 0.045, 0.15, 0.9), does: [(s) => { const x = it(s); pay(s.w, s.n('back'), 'for something that wasn\'t real'); if (x) gone(s.w, x, 'taken back, in a loud voice'); }], ends: `You stood it on the counter, and didn't say anything, and a customer left. {back} was counted out in small notes. Everybody was as surprised as you were. Everybody said so.` }, { ends: `Nobody there could remember it. Nobody could remember you. There was a new notice on the wall about things that have left the shop, and the paint was wet. You carried it home again.` }] },
+    hush: { say: `Ask {who} who else {who.he}'s told.`, hint: `You could still sell it as the real thing, if nobody hears. It'd frighten {who.him}.`, does: [told, new Dread('who', 'v2_o_learned', 8)], ends: `{who.He} hadn't told anybody. {who.He} said it three times. {who.He} said that {who.he}'d never been any good at pictures, and went home without {who.his} umbrella.` },
+  },
+});
+
+export const MORE = [HORSE, PARROT, LAKE, COPY];
+export function moreReasons({ w }: Ctx): Pitch[] {
+  const o = ownOf(w), out: Pitch[] = [], add = (scene: Card, weight: number, matters: number, years: number) => { if (w.day - (o.had[scene.id] ?? -99999) > years * 365) out.push({ scene, weight, matters }); };
+  if (runner(w)) add(HORSE, 2.2, 0.5, 2.5); if (talker(w)) add(PARROT, 2, 0.4, 8); if (lake(w)) add(LAKE, 1.8, 0.5, 5); if (copied(w)) add(COPY, 2, 0.5, 2); return out;
+}

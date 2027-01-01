@@ -10,7 +10,7 @@ import { boardCost, guests, SPOT_KEYS } from './home';
 import { STORIES } from './data/stories';
 import { corner, due, LOUD, loudness, over, seenOf, show, SHOW, showOf, shows, wordAt } from './show';
 import { standWord, worth } from './dealers';
-import { def, ownOf, place } from './state';
+import { def, ownOf, place, sortOf } from './state';
 import { addressOf, homesOf } from '../homes/where';
 import type { Item, ThingRow } from './types';
 
@@ -19,8 +19,8 @@ const SEEN = (n: number) => (n > 60 ? 'Somebody has drawn a picture of it' : n >
 const line = (w: World, x: Item) => x.had.map((id) => ({ n: w.people[id] ? `${w.people[id].first} ${w.people[id].last}` : 'Somebody' }));
 const row = (z: Z, x: Item): ThingRow => {
   const { w } = z, d = def(x);
-  return { id: x.id, k: x.k, sort: d.sort, n: cap(d.n), line: d.line, on: !!x.on, show: shows(x), worth: worth(w, x), quals: d.quals ?? [], past: x.log.map((l) => ({ y: yearOf(l.d), t: l.t })), owners: line(w, x), hot: x.whose !== undefined, seen: x.seen ? SEEN(x.seen) : undefined, pawn: x.pawn && { owed: x.pawn.owed, due: fmtMonth(x.pawn.due) },
-    acts: offers(z, x.id, 'os.use', 'os.off', 'os.back', 'os.give', 'os.name', 'os.paint', 'os.sell', 'os.pawn', 'os.sink') };
+  return { id: x.id, k: x.k, sort: d.sort, n: cap(d.n), line: d.line, on: !!x.on, state: x.pawn ? 'At the pawnbroker\'s' : x.on ? sortOf(x).out ?? 'You\'ve got it on' : sortOf(x).most?.(place(w)) === 0 ? 'In its paper' : 'Put away', fake: x.fake === 2, show: shows(x), worth: worth(w, x), quals: (d.quals ?? []).filter((q) => q !== 'rises' || x.fake !== 2), past: x.log.map((l) => ({ y: yearOf(l.d), t: l.t })), owners: line(w, x), hot: x.whose !== undefined, seen: x.seen ? SEEN(x.seen) : undefined, pawn: x.pawn && { owed: x.pawn.owed, due: fmtMonth(x.pawn.due) },
+    acts: offers(z, x.id, 'os.open', 'os.go', 'os.use', 'os.off', 'os.back', 'os.give', 'os.pass', 'os.name', 'os.paint', 'os.sell', 'os.pawn', 'os.sink') };
 };
 export function ownView(z: Z) {
   const { w } = z, o = ownOf(w), p = me(w), s = show(w), l = loudness(w), at = place(w), d = PLACES[at], up = over(w), all = Object.values(o.dealers);

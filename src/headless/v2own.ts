@@ -4,8 +4,11 @@ import { SimHost } from '../sim/host';
 import { installV2 } from '../sim/v2';
 import { bumpGen, ctxOf, isAlive } from '../sim/world';
 import { me, offer, perform, yearOf, zOf } from '../sim/v2/kit';
+import { SORTS, THINGS } from '../sim/v2/own/data/things';
+import { DEALERS } from '../sim/v2/own/data/dealers';
+import { QUALS } from '../sim/v2/own/data/quals';
 import { boardCost, SPOT_KEYS } from '../sim/v2/own/home';
-import { def, ownOf, wearing } from '../sim/v2/own/state';
+import { def, most, ownOf, wearing } from '../sim/v2/own/state';
 import { corner, loudness, show } from '../sim/v2/own/show';
 import { STORIES } from '../sim/v2/own/data/stories';
 import { EXTRAS } from '../sim/v2/own/data/homes';
@@ -28,7 +31,20 @@ function comb(where: string, x: unknown): void {
 const HOW = ['rich', 'careful', 'crook', 'poor'];
 const GIVEN: Record<string, number> = { rich: 900, crook: 600, careful: 150, poor: 0 };
 /** What is done with a thing, by the month. */
-const CHORES: Record<number, string> = { 1: 'os.give', 2: 'os.off', 3: 'os.pawn', 4: 'os.use', 5: 'os.back', 7: 'os.paint', 9: 'os.name', 11: 'os.sink', 13: 'os.sell' };
+const CHORES: Record<number, string> = { 1: 'os.give', 2: 'os.off', 3: 'os.pawn', 6: 'os.open', 8: 'os.go', 10: 'os.pass', 4: 'os.use', 5: 'os.back', 7: 'os.paint', 9: 'os.name', 11: 'os.sink', 13: 'os.sell' };
+
+// the table itself: every thing has a name of its own, somebody sells it, and there's plenty of every sort in any year
+const LEAST: Partial<Record<keyof typeof SORTS, number>> = { beast: 5, gun: 3 };
+for (const t of THINGS) {
+  comb('a thing', [`${t.line}`, ...(t.go ?? [])]);
+  if (THINGS.filter((q) => q.key === t.key).length > 1) no(`two things are called ${t.key}`);
+  if (THINGS.filter((q) => q.n === t.n).length > 1) no(`two things are "${t.n}"`);
+  if (!DEALERS.some((d) => d.sorts.includes(t.sort))) no(`nobody sells ${t.n}`);
+  if (t.sort === 'place' && !(t.go && t.go.length > 1)) no(`nobody can say what a day at the ${t.n} was like`);
+  if (t.sort === 'beast' && !t.lives) no(`the ${t.n} would live for ever`);
+  for (const q of t.quals ?? []) if (!QUALS[q]) no(`nobody can say what "${q}" is`);
+}
+for (const y of [1920, 1935, 1950, 1970, 1990, 2010]) for (const sex of ['m', 'f'] as const) for (const k of Object.keys(SORTS) as (keyof typeof SORTS)[]) { const n = THINGS.filter((t) => t.sort === k && (t.from ?? 0) <= y && (t.to ?? 9999) >= y && (!t.sex || t.sex === sex)).length; if (n < (LEAST[k] ?? 6)) no(`in ${y} there are only ${n} under "${SORTS[k].label}" (${sex})`); }
 
 for (let n = 0; n < lives; n++) {
   const h = new SimHost(), how = HOW[n % 4];
@@ -77,7 +93,7 @@ for (let n = 0; n < lives; n++) {
       if (month % 4 === 2) act('oh.lay');
       act('oh.dinner');
       if (loudness(w) > 25 && !process.env.SILENT) STORIES.forEach((x, t) => (x.who ? act('oe.sign') : act('oe.say', t)));
-      for (const x of wearing(w)) if (def(x).sort !== 'room' && wearing(w).filter((y) => def(y).sort === def(x).sort).length > 1) no(`he has two of them on: ${def(x).sort}`);
+      for (const x of wearing(w)) if (wearing(w).filter((y) => def(y).sort === def(x).sort).length > Math.max(1, most(w, def(x).sort))) no(`he has too many of them out: ${def(x).sort}`);
       if (process.env.YEARS && month % 12 === 0) console.log(`   ${how} ${yearOf(w.day)}: $${Math.round(p.wealth)}, shows ${show(w)}, unexplained ${Math.round(o.loud)} (${Math.round(loudness(w))}), ${corner(w).key}, ${o.things.length} things, table ${boardCost(w)}`);
     }
     if (n === 0 && !passed && day > years * 280) { passed = true; die(ctxOf(w), me(w), 'his heart'); bumpGen(w); }

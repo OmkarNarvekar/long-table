@@ -3,19 +3,23 @@ import { He, he, nm } from '../../text';
 import { newcomer, somebody } from '../../somebody';
 import { has, isAlive, acts, anew, era, free, lim, me, nid, P, pay, skill, yearOf, type Ctx, type World, type Z, $ } from '../kit';
 import { DEALER, DEALERS, SAID, STANDING } from './data/dealers';
-import { THING, THINGS } from './data/things';
-import { a, A, add, def, gone, ownOf, the, thing, wrote, tellBase, inUse, fits } from './state';
+import { SORTS, THING, THINGS } from './data/things';
+import { a, A, add, def, full, gone, most, ownOf, sortOf, the, thing, wrote, tellBase, inUse, fits } from './state';
 import { spent } from './show';
 import type { Dealer, Item, Offer } from './types';
 
 export const standing = (d: Dealer) => (d.good >= 70 ? 3 : d.good >= 40 ? 2 : d.good >= 15 ? 1 : 0);
 export const standWord = (d: Dealer) => STANDING[standing(d)];
-export const worth = (w: World, x: Item) => Math.max(1, Math.round(THING[x.k].price * (0.45 + Math.min(0.75, (x.had.length - 1) * 0.25)) * (x.seen ? 0.7 : 1) * (era(w, 1000) / 1000)));
+/** What the years have done for it. */
+const grown = (w: World, x: Item) => (def(x).quals?.includes('rises') ? Math.min(4, 1 + ((w.day - (x.log[0]?.d ?? w.day)) / 365.25) * 0.06) : 1);
+/** An animal that's getting on is worth less, and so is a copy that everybody knows about. */
+const faded = (w: World, x: Item) => (x.fake === 2 ? 0.06 : def(x).lives ? Math.max(0.1, 1 - (w.day - (x.log[0]?.d ?? w.day)) / 365.25 / def(x).lives!) : 1);
+export const worth = (w: World, x: Item) => Math.max(1, Math.round(THING[x.k].price * grown(w, x) * faded(w, x) * (0.45 + Math.min(0.75, (x.had.length - 1) * 0.25)) * (x.seen ? 0.7 : 1) * (era(w, 1000) / 1000)));
 const sold = (w: World, k: string) => { const t = THING[k], y = yearOf(w.day); return (t.from ?? 0) <= y && (t.to ?? 9999) >= y; };
 /** What has come in this month. */
 export function restock(c: Ctx, key: string) {
   const { w, rng } = c, o = ownOf(w), d = DEALER[key], x = o.dealers[key]!, s = standing(x), p = me(w), year = yearOf(w.day);
-  const all = rng.shuffle(THINGS.filter((t) => d.sorts.includes(t.sort) && sold(w, t.key) && (!t.sex || t.sex === p.sex || rng.chance(0.25)) && !o.things.some((y) => y.k === t.key && !y.pawn)));
+  const all = rng.shuffle(THINGS.filter((t) => d.sorts.includes(t.sort) && sold(w, t.key) && (!t.sex || t.sex === p.sex || rng.chance(0.25)) && (SORTS[t.sort].again || !o.things.some((y) => y.k === t.key && !y.pawn))));
   // somebody with nothing in his pocket is always shown something that he could pay for
   const cheap = all.filter((t) => t.price <= 40).slice(0, 1), rest = all.filter((t) => !cheap.includes(t)).slice(0, d.most - 1 + (s >= 2 ? 1 : 0));
   x.day = w.day; x.haggled = undefined;
@@ -41,11 +45,12 @@ function take(z: Z, id: number, price: number, how: 'paid' | 'tick'): string {
   const { w, c } = z, [k, d, f] = at(w, id)!, p = by(z, k), t = THING[f.k]; d.stock = d.stock.filter((s) => s !== f); p.wealth += how === 'paid' ? price : 0;
   if (t.show) spent(w, price); d.good = lim(d.good + Math.min(16, 3 + Math.log10(1 + price / era(w, 5)) * 6));
   const x = add(w, f.k, { on: true, paid: price, whose: f.whose, from: f.log, say: `You bought it from ${nm(p)}, for ${$(price)}.` });
+  if (t.sort === 'art' && t.quals?.includes('rises') && z.rng.chance(DEALER[k].copies ?? 0)) x.fake = 1;
   return `${A(x.k)}. ${t.line}\n\n${anew(c, 'own:bought', [`${nm(p)} wrapped it in brown paper, and tied it, and then cut off a second piece of string for you to keep.`, `${nm(p)} counted it, and gave you back a dollar of it. "For the first drink," ${he(p)} said.`, `You took it with you. ${nm(p)} held the door, and watched you as far as the corner.`, `${nm(p)} wrote it down in the book. ${He(p)} asked you how your name was spelled, and then ${he(p)} spelled it right without waiting.`])}`;
 }
 const BEATEN = 0.78;
 acts('ob', {
-  buy: { label: 'Buy it', hint: (z, t) => { const f = at(z.w, t), s = f && THING[f[2].k].sort, had = s && s !== 'room' && inUse(z.w, s); return f && !fits(z.w, f[2].k) ? 'To give to somebody. It wouldn\'t fit you.' : had ? `It would take the place of the ${def(had).n}. You'd keep that.` : 'You could have it today.'; }, price: (z, t) => at(z.w, t)?.[2].price ?? 0, can: (z, t) => (at(z.w, t) ? undefined : ''), run: (z, t) => take(z, t, at(z.w, t)![2].price, 'paid') },
+  buy: { label: 'Buy it', hint: (z, t) => { const f = at(z.w, t), s = f && THING[f[2].k].sort, had = s && !SORTS[s].waits && most(z.w, s) === 1 && inUse(z.w, s), rent = f && THING[f[2].k].upkeep && !THING[f[2].k].kit ? THING[f[2].k].upkeep! : 0; return rent ? `It would cost ${$(Math.max(1, Math.round(era(z.w, 100) / 100 * rent)))} a month to keep.` : f && s && full(z.w, f[2].k) ? 'You\'d have nowhere to put it, until you move something.' : f && !fits(z.w, f[2].k) ? 'To give to somebody. It wouldn\'t fit you.' : had ? `It would take the place of the ${def(had).n}. You'd keep that.` : 'You could have it today.'; }, price: (z, t) => at(z.w, t)?.[2].price ?? 0, can: (z, t) => (at(z.w, t) ? undefined : ''), run: (z, t) => take(z, t, at(z.w, t)![2].price, 'paid') },
   tick: {
     label: 'Pay for it later', hint: (z, t) => { const f = at(z.w, t); return f ? `${$(Math.round(f[2].price * 1.1))}, in three months.` : ''; }, tip: 'Anybody who knows you will let you have it now. If you don\'t pay when it\'s due you\'ll be asked, in front of people.',
     can: (z, t) => { const f = at(z.w, t); return !f ? '' : standing(f[1]) < 1 ? 'They don\'t know you well enough.' : f[1].tick ? 'You still owe for the last thing.' : f[2].price < era(z.w, 20) ? '' : undefined; },
@@ -68,12 +73,12 @@ acts('ob', {
 // ---------------------------------------------------------------- getting rid of it
 
 const buyer = (z: Z, x: Item) => { const d = DEALERS.find((q) => q.sorts.includes(def(x).sort) && q.key !== 'pawn') ?? DEALER.pawn; return [d, ownOf(z.w).dealers[d.key], by(z, d.key)] as const; };
-const pawnable = (x: Item) => ['watch', 'ring', 'coat', 'room', 'suit'].includes(def(x).sort);
+const pawnable = (x: Item) => ['watch', 'ring', 'coat', 'room', 'suit', 'art', 'drink'].includes(def(x).sort);
 const loan = (w: World, x: Item) => Math.max(1, Math.round(worth(w, x) * 0.6));
 acts('os', {
-  sell: { label: 'Sell it', hint: (z, t) => { const x = thing(z.w, t); return x ? `${$(worth(z.w, x))}, to ${DEALERS.find((q) => q.sorts.includes(def(x).sort) && q.key !== 'pawn')?.label.toLowerCase() ?? 'the pawnbroker'}.` : ''; }, tip: 'It goes for about half of what it cost. One with names in it goes for more.', can: (z, t) => { const x = thing(z.w, t); return !x || x.pawn || x.k === 'cap' ? '' : undefined; },
-    run: (z, t) => { const { w } = z, x = thing(w, t)!, n = worth(w, x), [, , p] = buyer(z, x), old = x.had.length > 1; pay(w, n, `${the(x)}, sold`); p.wealth = Math.max(0, p.wealth - n); gone(w, x, `sold to ${nm(p)}`); return old ? `${nm(p)} opened it, and read the names, and asked if you were sure. You said that you were. It's in the window already.` : `${nm(p)} gave you ${$(n)} for it, and found something wrong with it that you'd never noticed.`; } },
-  pawn: { label: 'Pawn it', hint: (z, t) => { const x = thing(z.w, t); return x ? `${$(loan(z.w, x))} today. ${$(Math.round(loan(z.w, x) * 1.2))} to have it back, inside a year.` : ''; }, tip: 'It\'s yours until the year is up. After that it\'s in the window.', can: (z, t) => { const x = thing(z.w, t); return !x || x.pawn || !pawnable(x) || !def(x).show ? '' : undefined; },
+  sell: { label: 'Sell it', hint: (z, t) => { const x = thing(z.w, t); return x ? `${$(worth(z.w, x))}, to ${DEALERS.find((q) => q.sorts.includes(def(x).sort) && q.key !== 'pawn')?.label.toLowerCase() ?? 'the pawnbroker'}.` : ''; }, tip: 'It goes for about half of what it cost. One with names in it goes for more.', can: (z, t) => { const x = thing(z.w, t); return !x || x.pawn || x.k === 'cap' ? '' : buyer(z, x)[2] ? undefined : 'Nobody is buying them this month.'; },
+    run: (z, t) => { const { w } = z, x = thing(w, t)!, n = worth(w, x), [, , p] = buyer(z, x), old = x.had.length > 1 && !!sortOf(x).worn; if (x.fake === 1) { x.fake = 2; wrote(w, x, `${nm(p)} looked at the back of it, and told you that it's a copy.`); return `${nm(p)} turned it round, and smelled it, and turned it back. It's a copy, ${he(p)} said. It's a good one. ${He(p)} could give you ${$(worth(w, x))} for the frame. You've still got it.`; } pay(w, n, `${the(x)}, sold`); p.wealth = Math.max(0, p.wealth - n); gone(w, x, `sold to ${nm(p)}`); return old ? `${nm(p)} opened it, and read the names, and asked if you were sure. You said that you were. It's in the window already.` : `${nm(p)} gave you ${$(n)} for it, and found something wrong with it that you'd never noticed.`; } },
+  pawn: { label: 'Pawn it', hint: (z, t) => { const x = thing(z.w, t); return x ? `${$(loan(z.w, x))} today. ${$(Math.round(loan(z.w, x) * 1.2))} to have it back, inside a year.` : ''; }, tip: 'It\'s yours until the year is up. After that it\'s in the window.', can: (z, t) => { const x = thing(z.w, t); return !x || x.pawn || !pawnable(x) || !def(x).show ? '' : by(z, 'pawn') ? undefined : 'The pawnbroker is shut this month.'; },
     run: (z, t) => { const { w } = z, x = thing(w, t)!, n = loan(w, x), p = by(z, 'pawn'); pay(w, n, `${the(x)}, pawned`); x.pawn = { owed: Math.round(n * 1.2), due: w.day + 365 }; x.on = false; wrote(w, x, `It went to ${nm(p)}, for ${$(n)}, and you went out by the side door.`); tellBase(w); return `${nm(p)} wrote out a ticket. ${He(p)} has seen you before, on the other side of the road. The ticket's in your shoe.`; } },
   back: { label: 'Get it back', hint: 'From the pawnbroker.', price: (z, t) => thing(z.w, t)?.pawn?.owed ?? 0, can: (z, t) => (thing(z.w, t)?.pawn ? undefined : ''), run: (z, t) => { const { w } = z, x = thing(w, t)!, p = by(z, 'pawn'); p.wealth += x.pawn!.owed; x.pawn = undefined; wrote(w, x, 'You went back for it.'); return `It was in a box with a number on it. ${nm(p)} had wound it, or brushed it, or done whatever you do. "I knew you'd come," ${he(p)} said. ${He(p)} says it to all of them.`; } },
 });

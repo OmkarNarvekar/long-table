@@ -8,17 +8,17 @@ import { NotePart, PersonPart, SumPart, type AsksPerson } from '../../directors/
 import { era, free, isAlive, lim, loyalty, me, P, pay, skill, type Ctx, type Person, type World } from '../kit';
 import { WANTS, askers, type WantDef } from './data/wants';
 import { corner, loudness, over, show, showOf } from './show';
-import { def, family, gone, ownOf, the, thing, use, useOf, wearing, wrote } from './state';
+import { def, family, gone, indoors, ownOf, sortOf, the, thing, use, useOf, wearing, wrote } from './state';
 import { give } from './things';
 import type { Item } from './types';
 
 /** One of a few people, whom the mechanic can name. */
-class OneOf extends PersonPart {
+export class OneOf extends PersonPart {
   constructor(private readonly few: (w: World) => (Person | undefined)[], want: AsksPerson = {}) { super({ age: [0, 120], ...want }); }
   protected pool({ w }: Ctx) { return this.few(w).filter((p): p is Person => !!p); }
 }
-const it = (s: Stage) => thing(s.w, s.n('thing')), loses = (t: string) => (s: Stage) => { const x = it(s); if (x) gone(s.w, x, t.replace('{who}', s.p('who')?.first ?? 'somebody')); };
-const named = (of: (w: World, so: Cast) => Item | undefined) => ({ thing: new NotePart(({ w }, so) => of(w, so)?.id ?? 0), what: new NotePart(({ w }, so) => { const x = of(w, so); return x ? def(x).n : 'coat'; }) });
+export const it = (s: Stage) => thing(s.w, s.n('thing')), loses = (t: string) => (s: Stage) => { const x = it(s); if (x) gone(s.w, x, t.replace('{who}', s.p('who')?.first ?? 'somebody')); };
+export const named = (of: (w: World, so: Cast) => Item | undefined) => ({ thing: new NotePart(({ w }, so) => of(w, so)?.id ?? 0), what: new NotePart(({ w }, so) => { const x = of(w, so); return x ? def(x).n : 'coat'; }) });
 const quiet = (part: number) => (s: Stage) => { ownOf(s.w).loud *= part; };
 const note = () => new NotePart(() => '');
 
@@ -41,7 +41,7 @@ export const WANT_CARDS = WANTS.map((d) => new Want(d));
 
 const nice = (w: World) => wearing(w).filter((x) => ['coat', 'hat', 'watch', 'ring'].includes(def(x).sort) && def(x).show >= 3 && !x.whose).sort((p, q) => def(q).show - def(p).show)[0];
 const friends = (w: World) => [...(w.v2?.small?.friends ?? []).map((f) => P(w, f.id)), ...(w.player.guys ?? []).map((id) => P(w, id))];
-const taken = (w: World) => wearing(w).filter((x) => x.whose !== undefined && isAlive(P(w, x.whose)) && free(w, P(w, x.whose)) && def(x).sort !== 'room');
+const taken = (w: World) => wearing(w).filter((x) => x.whose !== undefined && isAlive(P(w, x.whose)) && free(w, P(w, x.whose)) && sortOf(x).worn);
 
 export const ADMIRE = new Card('v2_o_admire', {
   cast: { who: new OneOf(friends, { age: [15, 80] }), ...named(nice) }, stamp: 'YOUR OWN BACK', art: 'door', mood: 'warm', size: 0.3, title: ['{who} can\'t stop looking at the {what}', 'It\'s only the {what}'],
@@ -81,7 +81,7 @@ export const SEEN = new Card('v2_o_seen', {
   },
 });
 export const TAX = new Card('v2_o_tax', {
-  cast: { who: new PersonPart({ roles: ['official', 'clerk', 'detective'], life: false, age: [24, 66] }), sum: new SumPart(({ w }) => ownOf(w).loud), cost: new SumPart(({ w }) => ownOf(w).loud * 0.35), what: new NotePart(({ w }) => { const x = wearing(w).sort((p, q) => def(q).show - def(p).show)[0]; return x && def(x).show >= 4 ? the(x) : 'the house'; }) }, stamp: 'TWO O\'CLOCK, WEDNESDAY', art: 'papers', waits: null, mood: 'tense', size: 0.6,
+  cast: { who: new PersonPart({ roles: ['official', 'clerk', 'detective'], life: false, age: [24, 66] }), sum: new SumPart(({ w }) => ownOf(w).loud), cost: new SumPart(({ w }) => ownOf(w).loud * 0.35), what: new NotePart(({ w }) => { const x = indoors(w).filter((y) => def(y).sort !== 'drink').sort((p, q) => def(q).show - def(p).show)[0]; return x && def(x).show >= 4 ? the(x) : 'the house'; }) }, stamp: 'TWO O\'CLOCK, WEDNESDAY', art: 'papers', waits: null, mood: 'tense', size: 0.6,
   title: ['{who} has been adding you up', 'Somebody has been asking what you paid for it'],
   words: [`{who.name} is from the tax office. {who.He} has a cold, and a briefcase, and a list. {who.He} has been to your tailor, and the garage, and the butcher, and {who.he} hopes that you don't mind. It comes to {sum} more than anybody can think of a reason for.\n\n{who.He} blew {who.his} nose. "I expect that it's quite simple," {who.he} said.`, `They sent {who.name}, who is very polite. {who.He} admired {what}. {who.He} wondered what a thing like that costs, and you told {who.him}, and {who.he} already had it written down.\n\nThere's {sum}, {who.he} said, that {who.he} would like to understand.`],
   auto: 'pay', answers: {

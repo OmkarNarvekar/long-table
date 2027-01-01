@@ -256,6 +256,7 @@ export const WORDS = {
   ownseen: w('Somebody saw it', 'It was with you on a night\'s work, and it has been described. If a policeman sees it, he may know it. You can have it painted, or lose it, or not take it out.'),
   ownhot: w('It was somebody else\'s', 'It was cheap, and that\'s why. Whoever lost it lives in this city, and rides the same trams.'),
   ownworth: w('What it would fetch', 'What somebody in the trade would give you for it today. An old name in it helps, and so does being known in the shop.'),
+  owncopy: w('It\'s a copy', 'Somebody else painted it, and not long ago. It\'s worth next to nothing to anybody who knows. You can hang it up all the same, or find somebody who doesn\'t know.', 'The auction rooms sell one now and then, and the pawnbroker sells more.'),
   ownpawn: w('At the pawnbroker\'s', 'You\'ve had money for it. Pay it back by the day on the ticket, or it goes in the window.'),
   ownrooms: w('What the rooms are for', 'There are always more uses than rooms. You say what each is for. You can change your mind, and you won\'t get the money back.'),
   ownboard: w('What the family lives on', 'You pay it every month, for everybody in the house. They remember it. So does the butcher, and people ask him.'),

@@ -8,7 +8,7 @@ import { age, houseMembers, remember } from '../../world';
 import { acts, anew, cap, era, free, has, isAlive, lim, me, P, pay, yearOf, type Ctx, type Person, type World, type Z, $ } from '../kit';
 import { BOARD, EXTRAS, LAY, PLACES, SPOTS, USE, USES, type UseDef } from './data/homes';
 import { COMPANY, type CompanyDef } from './data/company';
-import { ownOf, place, tellBase, useOf, wearing, def, the } from './state';
+import { gone, indoors, ownOf, place, tellBase, useOf, wearing, def, the } from './state';
 import { due, seenOf, show, showOf, spent } from './show';
 import type { SpotKey } from './types';
 
@@ -46,10 +46,11 @@ export function guests(w: World): [Person, CompanyDef][] {
 }
 function dine(c: Ctx, p: Person): string {
   const { w, rng } = c, o = ownOf(w), d = guests(w).find(([q]) => q.id === p.id)?.[1] ?? COMPANY[COMPANY.length - 1], [lo, hi] = d.likes(w, p).at, s = lim(show(w) + LAY[o.lay].by + (useOf(w, 'kitchen') ? 3 : 0)), you = me(w); o.dined = w.day;
-  const how = s < lo ? 'poor' : s > hi ? 'rich' : 'right', best = wearing(w).filter((x) => def(x).show >= 4).sort((q, r) => def(r).show - def(q).show)[0], saw = o.lay && best ? the(best) : seenOf(w)[0]?.t.toLowerCase() ?? 'the wallpaper';
-  const first = anew(c, 'own:dinner', [`There was soup, and then there was lamb. ${nm(p)} asked for the recipe, which nobody has ever done.`, `${nm(p)} came at seven with a cake in a box, and held on to it until somebody took it.`, `It was veal. Somebody's elbow went in the butter, and ${nm(p)} was very kind about it.`, `${nm(p)} was early. You could hear ${p.sex === 'f' ? 'her' : 'him'} on the stairs, waiting for it to be seven.`]);
+  const how = s < lo ? 'poor' : s > hi ? 'rich' : 'right', best = indoors(w).filter((x) => def(x).show >= 4).sort((q, r) => def(r).show - def(q).show)[0], saw = o.lay && best ? the(best) : seenOf(w)[0]?.t.toLowerCase() ?? 'the wallpaper';
+  const bottle = wearing(w).find((x) => def(x).sort === 'drink'), drunk = bottle ? ` ${cap(the(bottle))} went round the table, and came back empty.` : ''; if (bottle) gone(w, bottle, `finished, the night that ${nm(p)} came`);
+  const first = anew(c, 'own:dinner', [`There was soup, and then there was lamb. ${nm(p)} asked for the recipe, which nobody has ever done.`, `${nm(p)} came at seven with a cake in a box, and held on to it until somebody took it.`, `It was veal. Somebody's elbow went in the butter, and ${nm(p)} was very kind about it.`, `${nm(p)} was early. You could hear ${p.sex === 'f' ? 'her' : 'him'} on the stairs, waiting for it to be seven.`]) + drunk;
   const said = d.says[how], last = Array.isArray(said) ? anew(c, `own:dinner:${d.key}:${how}`, said) : said, told = last.replace(/\{saw\}/g, saw).replace(/\{n\}/g, nm(p)).replace(/\{he\}/g, he(p)).replace(/\{He\}/g, He(p)).replace(/\{his\}/g, his(p)).replace(/\{him\}/g, him(p));
-  if (how === 'right') { remember(w, p.id, you.id, { kind: 'bond', act: 'v2_o_dined', w: 9 }); d.good(c, p); return `${first}\n\n${told}`; }
+  if (how === 'right') { remember(w, p.id, you.id, { kind: 'bond', act: 'v2_o_dined', w: bottle ? 13 : 9 }); d.good(c, p); return `${first}\n\n${told}`; }
   if (how === 'rich') { remember(w, p.id, you.id, { kind: 'slight', act: 'v2_o_outdone', w: has(p, 'proud') || has(p, 'greedy') ? 8 : 5 }); d.rich?.(c, p); } else { d.poor?.(c, p); if (rng.chance(0.4)) you.standing = lim(you.standing - 1); }
   return `${first}\n\n${told}`;
 }
