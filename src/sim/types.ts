@@ -961,7 +961,7 @@ export interface EraState {
 
 /** The Director: the storyteller that spaces out the letters, so that quiet stretches exist. It never changes an outcome. */
 export interface DirectorState {
-  held: { kind: string; ctx: Record<string, number | string>; day: number; urgency: number }[];
+  held: { kind: string; ctx: Record<string, number | string>; day: number; urgency: number; /** Not before this day: it follows another one. */ from?: number; /** It was chosen, and didn't just arrive. */ picked?: boolean }[];
   shown: number[];                       // days on which a letter reached the desk, most recent last
   quietSince: number;                    // the day the desk was last cleared
   longestQuiet: number;                  // in days, for the record
@@ -975,6 +975,8 @@ export interface DirectorState {
   told?: { kind: string; day: number; tone: number; size: number; like?: string[]; who?: number[] }[];
   why?: { kind: string; day: number; because: string[] };
   moved?: { what: string; day: number; from: number; to: number };
+  /** The last two that were worked together, and who is in both. */
+  woven?: { a: string; b: string; who: number; day: number };
 }
 
 /** A paper or an object that lasts, with an owner and a past (things.ts). */

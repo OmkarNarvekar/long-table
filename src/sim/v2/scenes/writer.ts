@@ -3,7 +3,7 @@
 // It names no story: they are in `data/`, and shelves.ts has the list.
 import { director, SubDirector, type Pitch, type Scene } from '../../director';
 import { free, me, type Ctx, type Part } from '../kit';
-import { canBegin, moveOn, scenesNow } from './kit';
+import { canBegin, moveOn, scenesNow, STORIES } from './kit';
 import { SET_PIECES } from './shelves';
 
 export { SET_PIECES };
@@ -21,7 +21,7 @@ class Screenwriter extends SubDirector {
     const { w } = c; if (!w.v2 || !free(w, me(w))) return false;
     const x = scenesNow(w); x.since ??= w.day;
     // one that sleeps for years doesn't keep the others out
-    const quiet = !x.open.some((r) => r.next === undefined || r.day - w.day < 150) && w.day - x.since >= SETTLE, big = w.day - (x.last ?? -1e6), small = w.day - (x.small ?? -1e6), last = Math.min(big, small);
+    const quiet = !x.open.some((r) => !STORIES.get(r.story)?.def.beside && (r.next === undefined || r.day - w.day < 150)) && w.day - x.since >= SETTLE, big = w.day - (x.last ?? -1e6), small = w.day - (x.small ?? -1e6), last = Math.min(big, small);
     const may = (p: typeof PACE.big, since: number) => quiet && since >= p.rest && last >= p.quiet && c.rng.chance(p.chance);
     this.now = { big: may(PACE.big, big), small: may(PACE.small, small) }; return this.now.big || this.now.small;
   }

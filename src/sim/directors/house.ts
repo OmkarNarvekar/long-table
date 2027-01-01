@@ -22,6 +22,6 @@ export const HOUSE: House = {
   lying: (w) => (LYING.length === 1 ? LYING[0](w) : LYING.flatMap((f) => f(w))),
   between: (c, a, b) => Math.min(1, TIES.reduce((n, f) => (n >= 1 ? n : Math.max(n, f(c, a, b))), 0)),
 };
-export const PACE = new Pace({ gap: 9, afterCrisis: 4, afterBig: 21, held: 8, desk: 3, flat: 40, steer: 150, shift: 40, round: 2, fades: 75, rises: 240, loud: 0.65 });
+export const PACE = new Pace({ gap: 9, afterCrisis: 4, afterBig: 21, held: 8, desk: 3, flat: 40, steer: 150, dull: 420, shift: 40, round: 2, fades: 75, rises: 240, loud: 0.65 });
 export const TASTE = { pace: PACE, between: HOUSE.between };
 export const OPEN = { house: HOUSE, pace: PACE, chooser: new BestOffer(TASTE) };

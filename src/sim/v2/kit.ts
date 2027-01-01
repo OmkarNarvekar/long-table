@@ -9,7 +9,7 @@ import { infl } from '../kit';
 import type { Rng } from '../rng';
 import { members } from '../outfits';
 import { raise } from '../events';
-import type { Investigation, Job, Outfit, Person, World } from '../types';
+import type { Decision, Investigation, Job, Outfit, Person, World } from '../types';
 import { chron, has, isAlive, isInside, isAway, loyalty, nid, P, skill, spendHours, type Ctx } from '../world';
 import { venuesOf } from '../street';
 import type { NewGameOpts } from '../gen';
@@ -162,6 +162,9 @@ export interface Part {
   leaned?(c: Ctx, who: number, size: number, what: string): void;
   /** Work that the player was on is over. What comes back is said in the morning. */
   jobOver?(c: Ctx, job: Job): string[];
+  /** A letter is about to be put in front of him, and he has answered one. */
+  lettered?(c: Ctx, d: Decision): void;
+  lettersAnswered?(c: Ctx, d: Decision, label: string): void;
   /** The clock waits for this. */
   holding?(w: World): boolean;
 }

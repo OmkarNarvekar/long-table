@@ -30,7 +30,7 @@ function Between2({ a, b, pull, tone, tip }: { a: PersonRef; b: PersonRef; pull:
   );
 }
 
-function Story({ left, title, note, waiting, id, children }: { left?: ReactNode; title: ReactNode; note?: ReactNode; waiting?: boolean; id?: number; children: ReactNode }) {
+export function Story({ left, title, note, waiting, id, children }: { left?: ReactNode; title: ReactNode; note?: ReactNode; waiting?: boolean; id?: number; children: ReactNode }) {
   return (
     <article className={`pe-story${left ? '' : ' alone'}`} data-story={id}>
       {left && <div className="who-in">{left}</div>}
@@ -42,7 +42,7 @@ function Story({ left, title, note, waiting, id, children }: { left?: ReactNode;
   );
 }
 /** The last thing that happened, and the rest behind a word. */
-function Log({ log, line }: { log: { when: string; text: string }[]; line?: string }) {
+export function Log({ log, line }: { log: { when: string; text: string }[]; line?: string }) {
   const [all, setAll] = useState(false), rows = log.filter((l) => l.text !== line);
   if (!rows.length) return null;
   const more = rows.length - 1;
@@ -97,7 +97,7 @@ function Saga({ s }: { s: SagaView }) {
   );
 }
 
-function Stories({ v }: { v: ThreadsView }) {
+function Stories({ v, extra }: { v: ThreadsView; extra?: ReactNode }) {
   const nav = useNav(), me = sim.latest?.player;
   const plan = async (id: number, name: string) => {
     const r = await sim.command<string>({ c: 'plan', target: id });
@@ -107,6 +107,7 @@ function Stories({ v }: { v: ThreadsView }) {
   const alone = v.schemes.filter((s) => !v.plots?.some((x) => x.id === s.id)), mine = [...v.mine].sort((a, b) => Number(b.waiting) - Number(a.waiting));
   return (
     <>
+      {extra}
       {(alone.length > 0 || !!v.plots?.length) && <Section title="Set moving">{v.plots?.map((x) => <PlotCard key={x.id} p={x} />)}{alone.map((s) => <Scheme key={s.id} s={s} me={me} />)}</Section>}
       <Section title="Yours">{mine.length ? mine.map((t) => <ThreadStory key={t.id} t={t} />) : <Nothing>Nothing touches you directly. It won’t stay that way.</Nothing>}</Section>
       {v.sagas.map((s) => <Saga key={s.key} s={s} />)}
@@ -130,7 +131,8 @@ function Stories({ v }: { v: ThreadsView }) {
 }
 
 const NUMBER = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
-export function ThreadsScreen() {
+/** `extra` is what an edition has to say before the rest of them. */
+export function ThreadsScreen({ extra }: { extra?: ReactNode } = {}) {
   const v = useQuery<ThreadsView>({ q: 'threads' });
   const [tab, setTab] = useTab<'stories' | 'board'>('threads', 'stories');
   if (!v) return <Loading what="Reading the room" />;
@@ -139,7 +141,7 @@ export function ThreadsScreen() {
   return (
     <div className="pe-threads">
       <PageHead art="telephone" line={line} tabs={<Tabs label="The Threads" on={tab} set={setTab} list={[{ key: 'stories', label: 'Stories', n, soon: true }, { key: 'board', label: 'The Board' }]} />} />
-      {tab === 'stories' ? <Stories v={v} /> : <Wall gone={v.gone} />}
+      {tab === 'stories' ? <Stories v={v} extra={extra} /> : <Wall gone={v.gone} />}
     </div>
   );
 }

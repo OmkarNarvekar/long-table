@@ -21,6 +21,8 @@ export abstract class Scene {
   get like(): readonly string[] { return []; }
   /** The most days it can wait for a quiet morning. Without it the scene is news, and is told at once. */
   get waits(): number | undefined { return undefined; }
+  /** The post: something to be read and put away, or somebody waiting downstairs. It takes no part in how the story is paced, unless it was chosen. */
+  get post(): boolean { return false; }
   /** Written over another scene of the same name on purpose. */
   get replaces(): boolean { return false; }
   /** It stays open after it has been handed over, until it reports. */

@@ -16,6 +16,8 @@ export interface PaceRules {
   desk: number;
   /** Days with nothing at all before what is brewing is hurried along, and the fewest between one such push and the next. */
   flat: number; steer: number;
+  /** Days without a loud one that come to the same thing. */
+  dull: number;
   /** Days that such a push moves it by. */
   shift: number;
   /** The most scenes that are chosen in one month. */

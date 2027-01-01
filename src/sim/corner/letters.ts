@@ -82,7 +82,7 @@ function evening(c: Ctx, waiting: readonly Waiting[]): string {
 
 /** Whoever is waiting to be seen. The chairs may be empty by the time that it is read. */
 class Table extends Live<Waiting[]> {
-  constructor(id: string, def: LiveDef<Waiting[]>) { super(id, { stamp: 'YOUR TABLE', art: 'table', waits: 25, auto: 'usual', ...def }); }
+  constructor(id: string, def: LiveDef<Waiting[]>) { super(id, { stamp: 'YOUR TABLE', art: 'table', waits: 25, auto: 'usual', post: true, ...def }); }
   protected matter(s: Stage) { return cornerOf(s.w).waiting; }
 }
 /** To go there, to have it done the usual way, or the third thing. With nobody waiting there is only home. */

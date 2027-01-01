@@ -5,22 +5,29 @@
 import type { World } from '../types';
 import type { Ctx } from '../world';
 import { CastingOffice } from './casting';
-import type { Chooser } from './chooser';
+import type { CastIt, Chooser } from './chooser';
 import type { House } from './house';
 import { notes, type Dir, type Pace } from './pace';
-import type { Cast, Report, Scene, StandIn, SubDirector, Word } from './scene';
+import type { Cast, Pitch, Report, Scene, StandIn, SubDirector, Word } from './scene';
+import { partner, type Weaver } from './weave';
 
 export class Director {
   private readonly byName = new Map<string, Scene>();
   private readonly subs: SubDirector[] = [];
   private readonly standIns: StandIn[] = [];
   private asking = false;
+  private weaver?: Weaver;
+  /** What is being brought was chosen for the story, and didn't just arrive. */
+  private picked = false;
   /** Names that two scenes have used without either saying so: one has written over the other. */
   readonly clashes: string[] = [];
   readonly office = new CastingOffice((c) => this.inUse(c));
   private house!: House; private chooser!: Chooser; pace!: Pace;
   /** The house that it plays in, how much quiet there is to be, and how it makes up its mind. Before anything else. */
   open(x: { house: House; pace: Pace; chooser: Chooser }) { this.house = x.house; this.pace = x.pace; this.chooser = x.chooser; return this; }
+
+  /** Somebody who works two offers together, and remembers whom the story is about (weave.ts). Without one, every scene stands alone. */
+  weave(by: Weaver) { this.weaver = by; return this; }
 
   hire(...subs: SubDirector[]) {
     for (const s of subs) { if (this.subs.includes(s)) continue; this.subs.push(s); this.add(...s.scenes()); this.standIns.push(...s.standIns()); }
@@ -53,25 +60,36 @@ export class Director {
     if (!this.room(w)) return;
     this.steer(c);
     const willing = this.subs.filter((s) => s.ready(c));
-    for (let i = 0; i < this.pace.rules.round && willing.length && this.room(w); i++) { const by = this.play(c, willing); if (!by) return; willing.splice(willing.indexOf(by), 1); }
+    for (let i = 0; i < this.pace.rules.round && willing.length && this.room(w); i++) { const by = this.play(c, willing); if (!by) return; for (const s of by) willing.splice(willing.indexOf(s), 1); if (notes(w).woven?.day === w.day) return; }
   }
   /** Asks only these, and plays what is chosen. `now`: it isn't held for a quiet morning. False if they had nothing. */
   ask(c: Ctx, of: SubDirector[], now = false): boolean { return !!this.play(c, of.filter((s) => s.ready(c)), now); }
-  private play(c: Ctx, of: SubDirector[], now = false): SubDirector | undefined {
-    const x = this.chooser.choose(c, of, (by, pitch) => (by.cast ? by.cast(c, pitch) : this.office.fill(c, pitch.scene, pitch.given, true)));
-    if (!x) return undefined;
+  /** Who was played: one, or two who were worked together. */
+  private play(c: Ctx, of: SubDirector[], now = false): SubDirector[] | undefined {
+    const weaver = this.weaver?.on(c) ? this.weaver : undefined, cast: CastIt = (by, pitch, wish) => (by.cast ? by.cast(c, pitch) : this.office.fill(c, pitch.scene, pitch.given, true, wish));
+    const faces = weaver?.faces(c) ?? [];
+    const best = this.chooser.choose(c, of, (by, pitch) => cast(by, pitch, weaver && c.rng.chance(weaver.again) ? faces : undefined));
+    if (!best) return undefined;
+    const y = weaver && !now ? partner(c, weaver, best, of, cast) : undefined, x = y?.first ?? best;
     this.office.keep(c, x.pitch.scene, x.cast, x.pitch.given);
     if (x.why) notes(c.w).why = { kind: x.pitch.scene.id, day: c.w.day, because: x.why };
     x.by.chosen(c, x.pitch);
-    this.bring(c, x.pitch.scene.id, x.cast, now);
-    return x.by;
+    this.picked = true; const told = this.bring(c, x.pitch.scene.id, x.cast, now); this.picked = false;
+    if (!y || !told || !weaver) return [x.by];
+    const { then, who } = y, d = notes(c.w), from = c.w.day + c.rng.int(5, 16);
+    this.office.keep(c, then.pitch.scene, then.cast, then.pitch.given); then.by.chosen(c, then.pitch);
+    d.held.push({ kind: then.pitch.scene.id, ctx: then.cast, day: c.w.day, urgency: from + 14, from }); c.w.metrics.directorHeld++;
+    d.woven = { a: x.pitch.scene.id, b: then.pitch.scene.id, who, day: c.w.day };
+    weaver.joined(c, x, then, who);
+    return [...new Set([x.by, then.by])];
   }
   /** Once a month it looks at what is on its way already. In flat years the nearest of them comes sooner, and after too much the next one waits.
    *  It adds nothing and settles nothing: the trouble was coming, and how it ends is up to the people in it. One at a time, and seldom. */
   private steer(c: Ctx) {
     const { w } = c, d = notes(w), { rules } = this.pace, arc = this.pace.arc(w, d);
     if (w.day - (d.moved?.day ?? -999) < rules.steer) return;
-    const flat = arc.phase === 'breaking' && w.day - d.quietSince >= rules.flat && !d.held.length, full = arc.phase === 'resting';
+    const loud = (d.told ?? []).reduce((n, t) => (t.size >= rules.loud ? Math.max(n, t.day) : n), d.since ?? w.day);
+    const flat = arc.phase === 'breaking' && !d.held.length && (w.day - d.quietSince >= rules.flat || w.day - loud >= rules.dull), full = arc.phase === 'resting';
     if (!flat && !full) return;
     const all = this.subs.flatMap((s) => s.brewing(c)), gap = rules.shift;
     const x = flat ? all.filter((b) => b.day - w.day > gap / 2).sort((a, b) => a.day - b.day || b.size - a.size)[0] : all.filter((b) => b.day - w.day <= gap / 2).sort((a, b) => b.size - a.size)[0];
@@ -112,12 +130,14 @@ export class Director {
     const d = notes(w);
     if (d.forPlayer !== w.player.charId) { d.held = []; d.forPlayer = w.player.charId; }
     if (d.held.length >= this.pace.rules.held || (this.clear(w) && this.pace.quiet(w, d))) return false;
-    d.held.push({ kind: scene.id, ctx: cast, day: w.day, urgency: w.day + scene.waits });
+    d.held.push({ kind: scene.id, ctx: cast, day: w.day, urgency: w.day + scene.waits, ...(this.picked ? { picked: true } : {}) });
     w.metrics.directorHeld++;
     return true;
   }
   private shown(w: World, scene: Scene, cast: Cast) {
     const d = notes(w);
+    // the post is not the story: a notice, or somebody waiting downstairs, is read and put away, and the next scene needn't keep clear of it
+    if (scene.post && !this.picked) { d.shown.push(w.day); if (d.shown.length > 24) d.shown.shift(); return; }
     if (scene.waits !== undefined) d.lastFlavour = w.day; else d.lastCrisis = w.day;
     d.longestQuiet = Math.max(d.longestQuiet, w.day - d.quietSince);
     d.quietSince = w.day;
@@ -136,13 +156,13 @@ export class Director {
     if (d.forPlayer !== w.player.charId) { d.held = []; d.forPlayer = w.player.charId; return; }
     if (seat === 'gone') return;
     d.held.sort((a, b) => a.urgency - b.urgency);
-    const next = d.held[0];
+    const next = d.held.find((h) => (h.from ?? 0) <= w.day); if (!next) return;
     if (!this.pace.quiet(w, d) && w.day < next.urgency) return;
-    d.held.shift();
+    d.held = d.held.filter((h) => h !== next);
     const scene = this.byName.get(next.kind);
     if (scene && !scene.still(c, next.ctx)) return;
     w.metrics.directorReleased++;
-    this.bring(c, next.kind, next.ctx, true);
+    this.picked = !!next.picked || next.from !== undefined; this.bring(c, next.kind, next.ctx, true); this.picked = false;
   }
 
   // ---------------------------------------------------------------- afterwards
@@ -179,6 +199,6 @@ export class Director {
   /** What it is holding, and how it sees the story, for the Back Room's "see the reasoning". */
   view(w: World) {
     const d = notes(w);
-    return { held: d.held.map((h) => ({ kind: h.kind, since: h.day, by: h.urgency })), quietDays: w.day - d.quietSince, longestQuiet: d.longestQuiet, arc: this.pace.arc(w, d), why: d.why, moved: d.moved };
+    return { held: d.held.map((h) => ({ kind: h.kind, since: h.day, by: h.urgency })), quietDays: w.day - d.quietSince, longestQuiet: d.longestQuiet, arc: this.pace.arc(w, d), why: d.why, moved: d.moved, woven: d.woven };
   }
 }

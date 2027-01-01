@@ -2,6 +2,7 @@
 // and what its answers do is up to `Card` (cards/card.ts), which every letter is. Nothing else extends this: `npm run check:letters` fails.
 import { Scene, type Cast } from '../director';
 import { ears } from '../ears';
+import { ext } from '../ext';
 import { fits, wants } from '../fits';
 import { tidy } from '../prose';
 import { realKin } from '../realkin';
@@ -40,6 +41,7 @@ export abstract class Letter extends Scene {
     const { w } = c, say = (s: string) => ownWords(w, realKin(w, s));   // nobody in a letter is a relative the player hasn't got
     const d: Decision = { id: nid(w), day: w.day, kind: this.id, title: tidy(say(this.title(c, x))), text: tidy(say(this.text(c, x))), options: this.options(c, x).map((o) => ({ ...o, label: say(o.label), ...(o.hint ? { hint: say(o.hint) } : {}) })), ctx: x };
     if (!this.passes(w, d)) return false;
+    ext.lettered(c, d);
     w.pending.push(d);
     ears.letter?.(w, d);
     return true;

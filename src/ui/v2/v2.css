@@ -34,3 +34,6 @@ pattern .dotf.c12 { fill: var(--ink-3); }
 /* the ladder of names, his own chair, and the fall */
 .v2-own h3 { margin: var(--s5) 0 var(--s3); }
 .v2-own .columns h3 { margin-top: 0; }
+
+/* the story that makes itself, on The Threads */
+.v2-asked { display: flex; gap: var(--s4); }

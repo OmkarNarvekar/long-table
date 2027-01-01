@@ -2,6 +2,7 @@
 import { director } from './director';
 import { Letter } from './directors/letter';
 import { ears } from './ears';
+import { ext } from './ext';
 import { fmtMonth, YEAR } from './calendar';
 import { blamed, tellerOf } from './memory';
 import type { Decision, DecisionOption, Delegation, Person, World } from './types';
@@ -74,6 +75,7 @@ export function resolveDecision(c: Ctx, id: number, key: string): string | void 
   const out = typeof raw0 === 'string' ? tidy(ownWords(w, realKin(w, raw0))) : raw0;
   if (typeof out === 'string') ears.answer?.(w, d, out);
   const opt = d.options.find((o) => o.key === key);
+  ext.lettersAnswered(c, d, opt?.label ?? '');
   if (opt && !letter?.ownPaper) {
     const head = d.title.replace(/[.!?]$/, '');
     const who = { people: [w.player.charId], houses: [w.player.houseId], weight: 1, public: false };

@@ -4,6 +4,14 @@ import { GLOSSARY } from '../components';
 
 const w = (title: string, ...body: string[]): { title: string; body: ReactNode } => ({ title, body: body.map((t, i) => h('p', { key: i, style: { margin: i ? '6px 0 0' : 0 } }, t)) });
 export const WORDS = {
+  lead: w('Who it\'s about', 'The few people that your life keeps coming back to: up to five or six of them, out of everybody you know. Nobody picked them. They\'re the ones who have had the most to do with you and with each other.', 'They turn up in letters before anybody else does. If one of them dies, the place stays empty for a while.'),
+  storyquestion: w('An open question', 'Something that your life has asked, and hasn\'t answered yet. It stays open for some months, and comes back in letters of its own.', 'How it ends goes by what you\'ve done for the person, or to them, in any letter at all, and not only in these. What nobody has settled when you die is left to whoever comes after you.'),
+  nearend: w('How close it is', 'How near the question is to an answer. Near the end, it can come any day, and after that it\'s too late to change their mind.'),
+  wants: w('What they want', 'What they\'d ask for, if anybody asked. It decides what they do when you aren\'t there.'),
+  hides: w('What they\'re hiding', 'Something they\'d rather nobody knew. You may hear it one day, from them or from somebody else. Once you know it, it\'s written here.'),
+  betweenyou: w('What\'s between you', 'The thing that they think of when they hear your name. It fades with the years if nothing is added to it, and it comes up again in letters about something else.'),
+  knownfor: w('What people say of you', 'What you\'ve done often enough to be known for it. Somebody will see how far it goes: one you let off, one who needs your word, or one who\'s afraid to tell you something.'),
+  answered: w('Answered', 'Questions that are over, and how each one came out. One that was never settled may be waiting for your heir.'),
   tier: w('Size', 'Four sizes: corner boys, a street gang, a street outfit, and a big outfit. An outfit goes up when the street takes it for the next size: enough people, enough places, enough street cred, and long enough for people to get used to it. It can go down again the same way.'),
   cred: w('Street cred', 'How many people know the name (presence), and whether they believe what it says (word). Being seen to do things raises the first. Doing what you said you would raises the second.', 'It opens doors and draws eyes. A gang nobody has heard of gets left alone by the police and by the families.'),
   lean: w('Office or Street', 'Where the weight sits. The Street is the underboss and the capos: men, corners and muscle. The Office is the consigliere and the people upstairs: money, friends and quiet work.', 'It moves with what the outfit does and who is good at his job. When one side is weak the family has to lean on the other.'),

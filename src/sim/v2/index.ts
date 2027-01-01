@@ -38,7 +38,7 @@ const each = (c: Ctx, on: 'day' | 'week' | 'quarter' | 'year') => { if (c.w.v2) 
 
 // News that any part of the second edition has to give, and the once that somebody explains a thing. Whoever raises them writes them.
 const titled = (s: Stage) => String(s.x.title), written = (s: Stage) => String(s.x.text);
-const note = new Notice('v2_note', { stamp: 'A NOTE', art: 'paper', domain: 'notices', title: titled, words: written, ok: 'Put it away' });
+const note = new Notice('v2_note', { post: true, stamp: 'A NOTE', art: 'paper', domain: 'notices', title: titled, words: written, ok: 'Put it away' });
 class Lesson extends Live<true> { protected matter(): true { return true; } }
 const lesson = new Lesson('v2_teach', {
   stamp: 'A WORD', art: 'paper', waits: null, title: titled, words: written, auto: 'ok',
@@ -62,7 +62,7 @@ const second: Extension = {
     for (const p of PARTS) p.found?.(c, opts);
   },
   // a later start: whoever the city was lived through before is nobody to this player, who hasn't inherited anything from him
-  begin: (c, opts, year) => { const v = c.w.v2; if (v) { delete v.was; delete v.days; delete v.owed; } return PARTS.some((p) => p.begin?.(c, opts, year)); },
+  begin: (c, opts, year) => { const v = c.w.v2; if (v) { delete v.was; delete v.days; delete v.owed; delete v.story; } return PARTS.some((p) => p.begin?.(c, opts, year)); },
   joined: (c, o, p) => { if (c.w.v2) for (const x of PARTS) x.joined?.(c, o, p); },
   day: (c) => each(c, 'day'), week: (c) => each(c, 'week'), quarter: (c) => each(c, 'quarter'), year: (c) => each(c, 'year'),
   month: (c, m) => { if (c.w.v2) for (const p of PARTS) p.month?.(c, m); },
@@ -70,6 +70,7 @@ const second: Extension = {
   charged: (c, inv) => { if (c.w.v2) for (const p of PARTS) p.charged?.(c, inv); }, leaned: (c, who, size, what) => { if (c.w.v2) for (const p of PARTS) p.leaned?.(c, who, size, what); },
   beatRaised: (c, job) => { if (c.w.v2 && job.beat) job.about = castNow(c, job, job.beat)?.id; },
   beatAnswered: (c, job, beat, key, r) => { if (!c.w.v2) return undefined; job.about = undefined; return answered(c, job, beat, key, r); },
+  lettered: (c, d) => { if (c.w.v2) for (const p of PARTS) p.lettered?.(c, d); }, lettersAnswered: (c, d, label) => { if (c.w.v2) for (const p of PARTS) p.lettersAnswered?.(c, d, label); },
   holding: (w) => !!w.v2 && PARTS.some((p) => p.holding?.(w)),
   query: (w, page, arg) => (w.v2 ? named(w, pages[page]?.(zOf(ctxOf(w)), arg)) : undefined),
   command: (c, act, arg) => {

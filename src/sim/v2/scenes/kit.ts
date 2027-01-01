@@ -66,6 +66,8 @@ export interface StoryDef {
   memories?: Record<string, string>;
   /** How it might be told years later, in one sentence in the past tense, by how it went. {you} is his name. Leave out what he'd have kept to himself. */
   after?: (s: Stage, ending: string) => string | undefined;
+  /** It goes on beside whatever else is going on, and keeps no set piece waiting. */
+  beside?: boolean;
   /** What the Back Room and the checks do first, so that there's something for it to be about. */
   arranges?: (c: Ctx) => void;
   /** What is told if it can't go on. Mostly nothing: things come to nothing. */
@@ -165,7 +167,9 @@ export function tellNext(c: Ctx, r: RunV2) {
   // somebody is away, or inside: it can wait for him for a while
   if (ch && gone(ch.own) && ch.own.with!.every((k) => r.cast[k] === undefined || isAlive(s.p(k))) && w.day - r.day < 45) return;
   const to = ch && gone(ch.own) ? story.chapters[ch.own.broken ?? ''] : ch;
-  if (!to || gone(to.own)) { if (story.def.fades && director.clear(w)) director.bring(c, 'v2_note', { title: 'Nothing came of it', text: story.def.fades }, true); finish(c, r, 'broken'); return; }
+  // the place that it was about has been pulled down since, and nobody can be met there
+  const razed = to && Object.entries(to.parts).some(([k, p]) => p.of === 'place' && r.cast[k] !== undefined && r.cast[k] !== '' && !w.venues.some((v) => v.id === Number(r.cast[k])));
+  if (!to || razed || gone(to.own)) { if (story.def.fades && director.clear(w)) director.bring(c, 'v2_note', { title: 'Nothing came of it', text: story.def.fades }, true); finish(c, r, 'broken'); return; }
   r.next = undefined; r.at = to.key;
   const cast = to.ready(c, { ...r.cast, run: r.id });
   if ((to.own.with ?? []).some((k) => cast[k] === undefined)) { finish(c, r, 'nobody for it'); return; }

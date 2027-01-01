@@ -15,11 +15,14 @@ import { VISIT } from '../sim/v2/annex/data/visit';
 import { asksFor } from '../sim/cards/say';
 import { begin, scenesNow, STORIES, type Chapter, type Story } from '../sim/v2/scenes/kit';
 import type { World } from '../sim/types';
+import { QUESTIONS } from '../sim/v2/story/asked';
 import { SET_PIECES } from '../sim/v2/scenes/shelves';
 import { lint, report, type Slips } from './slips';
 
 installV2();
 const [seed, cities, lives] = [4242, 4, 30].map((d, i) => Number(process.argv[2 + i] ?? d)), slips: Slips = new Map(), seen: Record<string, number> = {}, ends: Record<string, number> = {};
+/** The questions that the story asks (v2/story/) are played by themselves, with STORY=v2_q_: `npm run check:questions`. */
+const asked = process.env.STORY?.startsWith('v2_q_') ? QUESTIONS.map((q) => q.story) : [];
 const told = new Set<string>(); let bad = 0, short = 0; const no = (what: string) => { bad++; if (bad < 30) console.log(`  NO  ${what}`); }, count = (r: Record<string, number>, k: string) => { r[k] = (r[k] ?? 0) + 1; };
 /** The years that the cities are in, so that every story has some of its own. */
 const YEARS = (process.env.YEARS ?? '1920,1970,1943,1952,1929,1992').split(',').map(Number);
@@ -36,7 +39,7 @@ for (let n = 0; n < cities; n++) {
   if (only !== undefined && Number(only) !== n) continue;
   const h = cityIn(YEARS[n % YEARS.length], seed + n, PATHS[n % PATHS.length], HERITAGE[n % 3]);
   const start = h.w!, fresh = JSON.stringify({ ...start, idx: undefined });
-  const ours = [...SET_PIECES, ...ASKS, ...LONG_STORIES].filter((s) => { if (process.env.STORY && s.id !== process.env.STORY) return false; const y = yearOf(start.day), [a, b] = s.def.years ?? [0, 9999]; return y >= a && y <= b; }); if (!ours.length) continue;
+  const ours = [...SET_PIECES, ...ASKS, ...LONG_STORIES, ...asked].filter((s) => { if (process.env.STORY && !s.id.startsWith(process.env.STORY)) return false; const y = yearOf(start.day), [a, b] = s.def.years ?? [0, 9999]; return y >= a && y <= b; }); if (!ours.length) continue;
   const day0 = start.day, was = me(start), before = [was.id, was.rank, was.outfitId].join(), v2Before = JSON.stringify([start.v2?.scenes, start.v2?.annex]);
   for (let life = 0; life < lives; life++) {
     const now = me(h.w!); if (life % REUSE === 0 || !isAlive(now) || !free(h.w!, now) || [now.id, now.rank, now.outfitId].join() !== before) h.load(JSON.parse(fresh) as World);
@@ -44,6 +47,8 @@ for (let n = 0; n < cities; n++) {
     const w = h.w!, c = (h as unknown as { c: Ctx }).c, rng = c.rng; for (let i = 0; i < life * 3 + n; i++) rng.next();
     for (const p of Object.values(w.people)) if (p.id === me(w).id) { p.wealth = 50000; if (life % 2 === 0) p.rep.honour = 40; }
     const story: Story = ours[Math.floor(life / 2 + (life % 2) * (ours.length > 1 ? 1 : 0)) % ours.length]; if (w.pending.length) w.pending = [];
+    // one of them is about somebody under him, so he has to have somebody under him
+    if (story.id === 'v2_q_rise') { const o = mine(w); if (o) { o.boss = me(w).id; me(w).rank = 'boss'; } }
     story.def.arranges?.(c); if (!begin(c, story)) { short++; continue; } told.add(story.id);
     // half of the lives go straight to the chapter that has been told least, of those that have everybody they need
     const run = scenesNow(w).open[0]; if (!run) { short++; continue; }   // it was over at once: somebody that its first chapter needs had gone
@@ -91,7 +96,7 @@ for (let n = 0; n < cities; n++) {
     if (process.env.READ && life < Number(process.env.READ)) console.log(`\n######## city ${n} life ${life} (${me(w).first}, ${mine(w)?.name})\n${read.join('\n\n')}`);
   }
 }
-for (const s of [...SET_PIECES, ...ASKS, ...LONG_STORIES, VISIT].filter((x) => (only === undefined && !process.env.STORY && !process.env.YEARS) || told.has(x.id))) for (const ch of Object.values(s.chapters)) { if (!seen[ch.id]) no(`${ch.id} was never told`); else for (const a of Object.keys(ch.own.answers)) if (!seen[`${ch.id}:${a}`]) no(`${ch.id}:${a} was never chosen (${seen[ch.id]} tellings)`); }
+for (const s of [...SET_PIECES, ...ASKS, ...LONG_STORIES, ...asked, VISIT].filter((x) => (only === undefined && !process.env.STORY && !process.env.YEARS) || told.has(x.id))) for (const ch of Object.values(s.chapters)) { if (!seen[ch.id]) no(`${ch.id} was never told`); else for (const a of Object.keys(ch.own.answers)) if (!seen[`${ch.id}:${a}`]) no(`${ch.id}:${a} was never chosen (${seen[ch.id]} tellings)`); }
 console.log(`${cities * lives} lives, ${short} had nobody for it. ${Object.entries(ends).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 if (process.env.ALL) console.log(Object.entries(seen).map(([k, v]) => `${k} ${v}`).join('\n'));
 void v2; bad += report(slips) as unknown as number || 0; process.exit(bad ? 1 : 0);
