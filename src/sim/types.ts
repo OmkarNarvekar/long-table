@@ -1012,6 +1012,8 @@ export interface World {
   player: { seatUsed?: { month: number; n: number }; vow?: { who: number; until: number }; precautions?: string[]; houseId: number; charId: number; fog: boolean; started: number; tellingKept: boolean; cheatsUsed: boolean; hideCheats: boolean; auto?: boolean; regencyUntil?: number; path?: string; bookmark?: number; fromOutfit?: number; ironman?: boolean; ap?: number; freeUsed?: Record<number, 1>; delegate?: Delegation; insideSaved?: Delegation; rounds?: RoundsState; set?: Record<number, number>; cool?: Record<string, number>; told?: Record<string, number>; beats?: Record<string, number>; counsel?: number; marks?: Record<string, number>; line?: { id: number; from: number; to?: number }[]; stand?: { id: number; last: number; from: number; got: number; carry: number };
     /** Which of his places send to which (supply/). */
     supply?: import('./supply/types').Supply;
+    /** The names that people have for them, whether or not one is running. */
+    names?: Record<string, import('./supply/types').NameBook>;
     /** What the player owns and keeps up: guns, cars, the house, the men on his weekly, the funds, and when he last put on a table. */
     spend?: SpendState;
     /** His corner: who is waiting, what he keeps from the old man, what the street calls him (corner/). */

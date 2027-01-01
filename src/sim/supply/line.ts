@@ -4,7 +4,7 @@
 // his attention, which is what makes it possible to go deep and not wide.
 //
 // This file is the sums and what is true of a line. What the player does to one is in acts.ts, and the page is in view.ts.
-import { LINE_WAYS, linkOf, CARGO, COVER, FAME_WORTH, FAMOUS, JOINT, MOST_ON_ONE, UNDER, WAYS_FROM, type Fame, type Link } from '../data/links';
+import { LINE_WAYS, type LineWay, linkOf, CARGO, COVER, JOINT, MOST_ON_ONE, UNDER, WAYS_FROM, type Link } from '../data/links';
 import { FITS, grown, type Fit } from '../data/houses';
 import { RACKETS } from '../data/rackets';
 import { onRaid } from '../places/raided';
@@ -15,6 +15,8 @@ import { outNow } from '../out';
 import { first } from '../text';
 import type { HouseBook, Person, Venue, World } from '../types';
 import { chron, isAlive, isInside, P, skill, type Ctx } from '../world';
+import { fameOf, namesMonthly, namesOn, namesWorth, perk, shaken } from './named';
+import type { Fame } from '../data/named';
 import type { Joint, SupplyLine } from './types';
 
 const me = (w: World): Person | undefined => w.people[w.player.charId];
@@ -43,47 +45,47 @@ function room(k: Link, a: HouseBook | undefined, b: HouseBook | undefined): { fi
   for (const f of CARGO[k.sort].rooms) { const n = Math.max(gradeOf(a, f), gradeOf(b, f)); if (n > (best?.n ?? 0)) best = { fit: f, n }; }
   return best;
 }
-export const carried = (k: Link, p: Person | undefined): number => (p ? lim(skill(p, CARGO[k.sort].skill) * JOINT.point, JOINT.nobody, JOINT.most) : JOINT.nobody);
+export const carried = (k: Link, p: Person | undefined, by = 1): number => (p ? by * lim(skill(p, CARGO[k.sort].skill) * JOINT.point, JOINT.nobody, JOINT.most) : JOINT.nobody);
 /** Every reason that a joint is worth what it is. None, if nothing goes through it at the moment. */
-export function jointParts(w: World, l: SupplyLine, i: number, as?: AsIf, out = outNow(w)): Part[] {
+export function jointParts(w: World, l: SupplyLine, i: number, as?: AsIf, out = outNow(w), fs: Fame[] = namesOn(w, l)): Part[] {
   const a = place(w, l.v[i]), b = place(w, l.v[i + 1]), k = linkOf(a?.racket, b?.racket);
   if (!a || !b || !k || shut(w, a) || shut(w, b)) return [];
   const ab = as?.id === a.id ? as.b : a.book, bb = as?.id === b.id ? as.b : b.book, reg = as?.id === a.id ? as.reg : a.book?.reg ?? 40;
   const who = carrier(w, l, i, out), r = room(k, ab, bb), run = l.j[i].run, sort = CARGO[k.sort];
   const parts: Part[] = [
     { t: 'They are joined up', n: JOINT.base, tip: `${k.line}.` },
-    { t: who ? `${first(who)} takes it across` : 'Nobody in particular takes it', n: carried(k, who), tip: `${sort.tip} One man to a joint, and he is paid 2% of what the second place takes.` },
+    { t: who ? `${first(who)} takes it across` : 'Nobody in particular takes it', n: carried(k, who, perk(fs, 'carry')), tip: `${sort.tip} One man to a joint, and he is paid 2% of what the second place takes.` },
     { t: r ? `${FITS[r.fit].label}${r.n > 1 ? `, grade ${r.n}` : ''}` : 'No room made for it', n: r ? Math.min(JOINT.roomMost, JOINT.room * grown(r.n)) : 0, tip: `The best of these at either end counts, and doing it over makes it count for more: ${sort.rooms.map((f) => FITS[f].label.replace(/^(A|An) /, '').toLowerCase()).join(', ')}.` },
     { t: `${cap(a.name)} is busy`, n: JOINT.sent * lim((reg - JOINT.from) / (JOINT.full - JOINT.from), 0, 1), tip: `The more people come back to ${a.name}, the more it has to send. It counts from ${JOINT.from} upwards, and in full at ${JOINT.full}.` },
     { t: 'Worn in', n: JOINT.worn * Math.min(1, run / JOINT.months), tip: `${run >= JOINT.months ? 'It has worked for two years without a break, and nobody has to be told anything.' : `${run === 1 ? 'One month' : `${run} months`} without a break. It counts in full at ${JOINT.months}.`} A raid, a padlock or a change of trade sets it back.` },
   ];
-  if (i >= JOINT.after) parts.push({ t: 'A long way down the line', n: -parts.reduce((n, p) => n + p.n, 0) * (1 - JOINT.far), tip: 'Nobody can see both ends of a long line. From the fourth joint on, each counts for half.' });
+  if (i >= JOINT.after && !perk(fs, 'far')) parts.push({ t: 'A long way down the line', n: -parts.reduce((n, p) => n + p.n, 0) * (1 - JOINT.far), tip: 'Nobody can see both ends of a long line. From the fourth joint on, each counts for half.' });
   return parts;
 }
-export const jointWorth = (w: World, l: SupplyLine, i: number, as?: AsIf, out = outNow(w)): number => jointParts(w, l, i, as, out).reduce((n, p) => n + p.n, 0);
-/** The line that people talk about, if these trades are in it one after another and all of it works. */
-export function fameOf(w: World, l: SupplyLine): Fame | undefined {
-  const rs = l.v.map((id) => { const v = place(w, id); return shut(w, v) ? undefined : v?.racket; });
-  return FAMOUS.filter((f) => rs.some((_, i) => f.trades.every((t, k) => rs[i + k] === t))).sort((a, b) => b.trades.length - a.trades.length)[0];
-}
+export const jointWorth = (w: World, l: SupplyLine, i: number, as?: AsIf, out = outNow(w), fs: Fame[] = namesOn(w, l)): number => jointParts(w, l, i, as, out, fs).reduce((n, p) => n + p.n, 0);
 /** How many of its joints are working. */
 export const working = (w: World, l: SupplyLine): number => l.j.filter((_, i) => !shut(w, place(w, l.v[i])) && !shut(w, place(w, l.v[i + 1])) && !!linkAt(w, l, i)).length;
 export const wayOfLine = (w: World, l: SupplyLine) => (l.way && working(w, l) >= WAYS_FROM - 1 ? l.way : 'keep');
+/** What who else may buy does to what it makes, and to the heat. */
+const wayBy = (k: LineWay, fs: Fame[]) => (k === 'under' && perk(fs, 'under') ? 1 : LINE_WAYS[k].by);
+const wayHeat = (k: LineWay, fs: Fame[]) => (k === 'sell' && perk(fs, 'sells') ? 1 : LINE_WAYS[k].heat) * (perk(fs, 'heat') ?? 1);
+/** How many times over the one that looks after the others does it. */
+export const coverBy = (w: World, l: SupplyLine): number => perk(namesOn(w, l), 'cover') ?? COVER.by;
 /** What the whole line puts on an ordinary place, as a share of its month. */
 export function lineTotal(w: World, l: SupplyLine, as?: AsIf, out = outNow(w)): number {
-  const n = l.j.reduce((s, _, i) => s + jointWorth(w, l, i, as, out), 0);
+  const fs = namesOn(w, l), n = l.j.reduce((s, _, i) => s + jointWorth(w, l, i, as, out, fs), 0);
   if (n <= 0) return 0;
-  return Math.max(0, (n + (fameOf(w, l) ? FAME_WORTH : 0) + (l.mood && l.mood.until > w.day ? l.mood.n : 0)) * LINE_WAYS[wayOfLine(w, l)].by);
+  return Math.max(0, (n + namesWorth(w, fs) + (l.mood && l.mood.until > w.day ? l.mood.n : 0)) * wayBy(wayOfLine(w, l), fs));
 }
 /** What it would take with nobody minding it and nothing done: the trade, the size and the neighbourhood. */
 export const plain = (w: World, v: Venue): number => (v.racket ? RACKETS[v.racket].income : 0) * TIER_MULT[v.tier] * (0.7 + w.hoods[v.hood].wealth * 0.15);
 /** Whoever looks after the rest of the line, and what it does for each of them: twice what is built into it. Two of them don't add up. The best one counts. */
 export interface Cover { v: Venue; n: number }
 export function coverOf(w: World, l: SupplyLine, as?: AsIf): Cover | undefined {
-  let best: Cover | undefined;
+  let best: Cover | undefined; const by = coverBy(w, l);
   for (const id of l.v) {
     const v = place(w, id); if (!v?.racket || !RACKETS[v.racket].covers || shut(w, v)) continue;
-    const b = as?.id === id ? as.b : v.book, n = b ? Math.min(COVER.most, builtInto(v, b) * COVER.by) : 0;
+    const b = as?.id === id ? as.b : v.book, n = b ? Math.min(COVER.most, builtInto(v, b) * by) : 0;
     if (!best || n > best.n) best = { v, n };
   }
   return best;
@@ -94,13 +96,13 @@ export function coverWorth(w: World, l: SupplyLine, take: (v: Venue) => number, 
   return l.v.reduce((s, id) => { const v = place(w, id); return !v || shut(w, v) || v.id === then.v.id ? s : s + (take(v) / (1 + (v.id === now.v.id ? 0 : now.n))) * then.n; }, 0);
 }
 /** Something that a place needs to know about the line it is on, for its own sum (house.ts). */
-export interface OnLine { share: number; total: number; heat: number; name: string; cover?: { n: number; name: string } }
+export interface OnLine { share: number; total: number; heat: number; name: string; cover?: { n: number; name: string; by: number } }
 export function onLine(w: World, v: Venue, out: Set<number>, as?: AsIf): OnLine | undefined {
   const l = lineAt(w, v.id); if (!l || shut(w, v)) return undefined;
   const total = lineTotal(w, l, as, out); if (total <= 0) return undefined;
   const open = l.v.map((id) => place(w, id)).filter((x): x is Venue => !!x && !shut(w, x)), mean = open.reduce((n, x) => n + plain(w, x), 0) / open.length;
-  const c = coverOf(w, l), cover = c && c.v.id !== v.id && c.n > 0.004 ? { n: c.n, name: c.v.name } : undefined;
-  return { share: Math.min(MOST_ON_ONE, total * mean / Math.max(1, plain(w, v))), total, heat: 1 + (total + (cover?.n ?? 0)) * 0.35 * LINE_WAYS[wayOfLine(w, l)].heat, name: nameOf(w, l), cover };
+  const c = coverOf(w, l), cover = c && c.v.id !== v.id && c.n > 0.004 ? { n: c.n, name: c.v.name, by: coverBy(w, l) } : undefined;
+  return { share: Math.min(MOST_ON_ONE, total * mean / Math.max(1, plain(w, v))), total, heat: 1 + (total + (cover?.n ?? 0)) * 0.35 * wayHeat(wayOfLine(w, l), namesOn(w, l)), name: nameOf(w, l), cover };
 }
 const bare = (s: string) => s.replace(/^(the|a|an) /, '');
 export function nameOf(w: World, l: SupplyLine): string {
@@ -162,16 +164,15 @@ export const carries = (w: World, who: number): boolean => linesOf(w).some((l) =
 // ---------------------------------------------------------------- the month
 
 export function supplyMonthly(c: Ctx) {
-  const { w, rng } = c, s = w.player.supply; if (!s) return;
+  const { w, rng } = c, s = w.player.supply; if (!s) { if (w.player.names) namesMonthly(c); return; }
   const had = s.lines.length, gone = settleLines(w), pl = me(w);
   if (gone.length && had && pl && isAlive(pl) && !w.player.auto) say(w, `A supply line has come apart at ${gone[0]}. What it sent is standing in a yard, and somebody keeps moving it when it rains.`);
   if (!pl || !isAlive(pl)) return;
   const out = outNow(w);
   for (const l of s.lines) {
-    l.j.forEach((x, i) => { x.run = jointWorth(w, l, i, undefined, out) > 0 ? x.run + 1 : Math.max(0, x.run - 2); });
+    const fs = namesOn(w, l), by = perk(fs, 'worn') ?? 1, back = perk(namesOn(w, l, true), 'holds') ? 0 : 2;
+    l.j.forEach((x, i) => { x.run = jointWorth(w, l, i, undefined, out, fs) > 0 ? x.run + by : Math.max(0, x.run - back); });
     if (l.mood && l.mood.until <= w.day) l.mood = undefined;
-    const f = fameOf(w, l);
-    if (f && l.famed !== f.key && l.j.every((x) => x.run > 1)) { l.famed = f.key; say(w, `People have a name for how you do things: ${f.label}. ${f.desc}`); }
     const way = wayOfLine(w, l), mine = pl.outfitId;
     if (mine === null || way === 'keep') continue;
     if (way === 'sell') for (const id of nearby(w, l)) { const g = w.outfits[id]?.grudges; if (g?.[mine]) g[mine] = Math.max(0, g[mine] - 1); }
@@ -182,6 +183,7 @@ export function supplyMonthly(c: Ctx) {
       if (v) { const o = w.outfits[v.owner!]; say(w, `${cap(v.name)} has stopped paying ${o.name}. There was nothing in it any more at your prices. It belongs to nobody now, for as long as nobody notices.`, [o.boss], 3); releaseVenue(w, v); w.metrics.venueChanges++; }
     }
   }
+  namesMonthly(c);
   // places that came off a line, if there are more of them now than he can keep his eye on
   const most = handsFor(pl);
   while (s.loose?.length && attention(w) > most) {
@@ -196,12 +198,13 @@ export function supplyMonthly(c: Ctx) {
 export function wireSupply() {
   onRaid((c, v) => {
     const { w } = c, l = lineAt(w, v.id); if (!l) return;
-    const i = l.v.indexOf(v.id), next: string[] = [];
+    const i = l.v.indexOf(v.id), next: string[] = [], fs = namesOn(w, l, true), holds = perk(fs, 'holds'), quiet = perk(fs, 'quiet');
+    shaken(w, l);
     for (const k of [i - 1, i]) {
       const x = l.j[k]; if (!x) continue;
       const who = carrier(w, l, k), o = place(w, l.v[k === i ? i + 1 : i - 1]);
-      x.run = Math.floor(x.run / 2);
-      if (o && !(who && skill(who, 'discretion') >= 11)) { o.heat = Math.min(100, o.heat + 10); next.push(o.name); }
+      if (!holds) x.run = Math.floor(x.run / 2);
+      if (o && !quiet && !(who && skill(who, 'discretion') >= 11)) { o.heat = Math.min(100, o.heat + 10); next.push(o.name); }
     }
     if (l.load && l.load.at === i) { l.load = undefined; l.rest = w.day + 90; }
     if (next.length) say(w, `They found a receipt at ${v.name}, and followed it. There's a car outside ${next.join(' and another outside ')} now.`);

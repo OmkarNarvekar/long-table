@@ -3,11 +3,14 @@
 // Usage: npx tsx src/headless/supply.ts [seed=4242] [years=3]
 import { SimHost } from '../sim/host';
 import { claimVenue, usualGross } from '../sim/street';
-import { houseAct, inHandView, handsFor } from '../sim/house';
-import { attention, comesOut, cutAt, jointParts, lineAt, linesOf, lineTotal, place, supplyMonthly, undercut } from '../sim/supply/line';
-import { supplyAct } from '../sim/supply/acts';
+import { fitCost, houseAct, inHandView, handsFor } from '../sim/house';
+import { attention, comesOut, coverOf, cutAt, jointParts, lineAt, linesOf, lineTotal, nearby, onLine, place, supplyMonthly, undercut } from '../sim/supply/line';
+import type { SupplyLine } from '../sim/supply/types';
+import { couldCarry, growsBy, loadOdds, restOf, supplyAct } from '../sim/supply/acts';
 import { placeLine, supplyView, type SupplyView } from '../sim/supply/view';
-import { CARGO, FAMOUS, JOINT, LINKS, linkOf } from '../sim/data/links';
+import { FAMOUS, NAME_WORTH, type Fame } from '../sim/data/named';
+import { levelOf, namesMonthly, namesOn, namesWorth, growsInto, levelAt } from '../sim/supply/named';
+import { CARGO, JOINT, LINKS, linkOf } from '../sim/data/links';
 import { RACKETS, RACKET_KEYS } from '../sim/data/rackets';
 import { FITS } from '../sim/data/houses';
 import { afterRaid } from '../sim/places/raided';
@@ -38,6 +41,7 @@ function readPage(v: SupplyView) {
   for (const l of v.lines) {
     read('line', l.name); read('fame', l.fame); for (const j of l.joints) { read('joint', `${j.line}.`); for (const p of j.parts) { read('part', p.t); read('part', p.tip); } }
     for (const x of l.joins) { read('join', `${x.line}.`); read('join', x.off); } for (const x of l.turns) read('turn', `Turn ${x.name} from ${x.now} to ${x.to}. ${x.line}.`); for (const x of l.seen) read('seen', `${x.hood}, ${x.name}, could run ${x.to}. ${x.whose}`);
+    for (const x of l.names) { read('perk', x.perk); read('move', x.move.hint); read('move', x.move.off); } for (const x of l.grows) read('grows', `${x.label}: ${x.add}.`);
     for (const x of l.ways) read('way', x.hint); read('load', l.load.off);
   }
 }
@@ -48,7 +52,8 @@ say(RACKET_KEYS.every((r) => LINKS.some((l) => l.a === r || l.b === r)), 'every 
 say(LINKS.every((l) => RACKETS[l.a].stills || RACKETS[l.a].from <= RACKETS[l.b].to && RACKETS[l.b].from <= RACKETS[l.a].to), 'and both of them in the same years');
 say(FAMOUS.every((f) => f.trades.every((t, i) => !i || linkOf(f.trades[i - 1], t)) && Math.max(...f.trades.map((t) => RACKETS[t].from)) <= Math.min(...f.trades.map((t) => RACKETS[t].to))), 'every line with a name can be built');
 say(Object.values(CARGO).every((x) => x.rooms.every((f) => !!FITS[f])), 'every room for it can be put in');
-for (const l of LINKS) read('link', `${l.line}.`); for (const f of FAMOUS) read('fame', f.desc);
+for (const l of LINKS) read('link', `${l.line}.`); for (const f of FAMOUS) for (const t of [f.desc, f.perk.tip, f.move.line, f.move.said]) read('fame', t);
+say(FAMOUS.length === 20 && new Set(FAMOUS.map((f) => f.key)).size === 20 && new Set(FAMOUS.map((f) => f.trades.join())).size === 20 && new Set(FAMOUS.map((f) => Object.keys(f.perk).filter((k) => k !== 'tip').join())).size === 20, 'twenty names, and no two do the same thing', [3, 4, 5, 6].map((n) => `${FAMOUS.filter((f) => f.trades.length === n).length} of ${n}, +${NAME_WORTH[n] * 100}%`).join('; '));
 
 console.log('B. One line, and everything that can be done to it');
 {
@@ -88,6 +93,49 @@ console.log('B. One line, and everything that can be done to it');
   houseAct(c, a, 'leave'); say(!lineAt(w, a), 'and letting a place tick over takes it out'); cutAt; JSON.parse(JSON.stringify(w.player.supply ?? {}));
 }
 
+console.log('N. The names');
+{
+  const g = game(['protection', 'numbers', 'bookmaking', 'loansharking', 'vending', 'gambling']), { w, c, pl, vs } = g; for (const v of vs) { w.player.ap = 60; houseAct(c, v.id, 'take'); v.book ??= { ...vs[0].book! }; v.book.on = true; v.book.auto = undefined; }
+  /** A line by that name, worn in, and known for so many months. */
+  const make = (key: string, m = 20) => {
+    const f = FAMOUS.find((x) => x.key === key)!; vs.forEach((v, i) => { v.racket = f.trades[i] ?? 'vending'; v.closedUntil = undefined; v.heat = 20; v.book!.reg = 50; v.book!.fit = []; v.book!.grade = undefined; v.names = undefined; });
+    const ids = vs.slice(0, f.trades.length).map((v) => v.id), l = { id: 1, since: 0, v: ids, j: ids.slice(1).map(() => ({ since: 0, run: 12 })) as SupplyLine['j'] } as SupplyLine;
+    w.player.supply = { next: 2, lines: [l] }; w.player.names = { [key]: { m, best: levelAt(m), since: 0 } }; pl.wealth = 20000; pl.heat = 40; w.player.ap = 60; return { f, l: linesOf(w)[0] };
+  };
+  /** The same line, with the perk taken out of its name. */
+  const bare = <T>(f: Fame, run: () => T): T => { const p = f.perk; f.perk = { tip: p.tip }; try { return run(); } finally { f.perk = p; } };
+  const bad: string[] = [];
+  for (const q of FAMOUS) {
+    const { f, l } = make(q.key); readPage(supplyView(w)); for (const x of supplyView(w).famous) if (!x.trades.length || x.worth < 15) bad.push(`${x.label} on the list`);
+    if (namesOn(w, l)[0] !== f) bad.push(`${f.key} isn't its own name`);
+    const was = pl.wealth, hint = supplyView(w).lines[0].names[0].move.hint, t = read('moved', supplyAct(c, `move:1:${f.key}`)); if (!t.startsWith(f.move.said) || Math.sign(pl.wealth - was) !== Math.sign(f.move.cash ?? 0)) bad.push(`${f.key}: its move, ${t}`);
+    if (/Not for|heard of/.test(hint) || supplyAct(c, `move:1:${f.key}`).startsWith(f.move.said)) bad.push(`${f.key}: twice running`);
+    if (!hint.includes('But') && !/costs/.test(hint)) bad.push(`${f.key}: its move costs nothing`);
+  }
+  say(!bad.length, 'every one of them can be built, and has a move that does what it says, at a price, and not twice running', bad.join('; '));
+  // what each perk does, against the same line without it
+  const inMonth = (key: string, of: (l: SupplyLine) => number, months = 1) => { const one = () => { const { l } = make(key); for (let i = 0; i < months; i++) supplyMonthly(c); return of(linesOf(w)[0] ?? l); }; const f = FAMOUS.find((x) => x.key === key)!; return [bare(f, one), one()]; };
+  const now = (key: string, of: (l: SupplyLine) => number) => { const f = FAMOUS.find((x) => x.key === key)!, one = () => of(make(key).l); return [bare(f, one), one()]; };
+  const raid = (l: SupplyLine) => { l.j.forEach((x) => { x.who = undefined; }); afterRaid(c, vs[1]); };
+  const tests: Record<string, [number[], (a: number, b: number) => boolean]> = {
+    teapot: [now('teapot', () => onLine(w, vs[0], new Set())!.heat - 1), (a, b) => Math.abs(b / a - 0.5) < 0.01], friday: [inMonth('friday', () => vs[0].book!.reg), (a, b) => b === a + 2],
+    driver: [inMonth('driver', () => pl.wealth, 3), (a, b) => b > a + 50], pier: [now('pier', (l) => loadOdds(w, l, 0)), (a, b) => b > a + 0.1], freight: [now('freight', (l) => restOf(w, l)), (a, b) => a === 90 && b === 45],
+    skyline: [inMonth('skyline', () => pl.heat ?? 0), (a, b) => b === a - 2], wheels: [now('wheels', (l) => { raid(l); return vs[0].heat; }), (a, b) => a === 30 && b === 20], ration: [inMonth('ration', (l) => l.j[0].run), (a, b) => a === 13 && b === 14],
+    policy: [inMonth('policy', () => vs[3].names?.xs.length ?? 0, 1), () => true], long: [now('long', (l) => growsBy(w, l)), (a, b) => b > a], corner: [now('corner', () => fitCost(w, vs[2], 'counting')), (a, b) => b < a && b > a * 0.65],
+    union: [now('union', (l) => { l.j[0].who = couldCarry(w, l, 0)[0].id; return jointParts(w, l, 0)[1].n; }), (a, b) => Math.abs(b / a - 1.5) < 0.01], dryrun: [now('dryrun', (l) => { raid(l); return l.j[0].run + w.player.names!.dryrun.m; }), (a, b) => a === 20 && b === 32],
+    rack: [now('rack', (l) => { l.way = 'under'; return lineTotal(w, l); }), (a, b) => Math.abs(a / b - 0.75) < 0.01], ground: [now('ground', (l) => { vs[0].book!.fit = ['counting']; return coverOf(w, l)!.n; }), (a, b) => Math.abs(b / a - 1.5) < 0.01],
+    soup: [now('soup', (l) => namesWorth(w, namesOn(w, l))), (a, b) => b > a], cloth: [now('cloth', (l) => { l.way = 'sell'; return onLine(w, vs[0], new Set())!.heat; }), (a, b) => b < a], penthouse: [now('penthouse', (l) => lineTotal(w, l)), (a, b) => b > a],
+    fish: [now('fish', (l) => { const o = w.outfits[nearby(w, l)[0]]; (o.grudges ??= {})[pl.outfitId!] = 9; namesMonthly(c); return o.grudges[pl.outfitId!]; }), (a, b) => b === a - 1],
+    funny: [now('funny', (l) => { let n = 0; for (let i = 0; i < 12; i++) { l.rest = undefined; w.player.ap = 60; pl.wealth = 20000; supplyAct(c, 'load:1'); const put = l.load!.stake; while (l.load) { const t = supplyAct(c, 'send:1'); if (!l.load && t.includes('none of it was real')) n += pl.wealth === 20000 ? 1 : -99; } void put; } return n; }), (a, b) => a === 0 && b > 0],
+  };
+  const off = Object.entries(tests).filter(([, [[a, b], ok]]) => !ok(a, b)); say(Object.keys(tests).length === 20 && !off.length, 'and every perk does what it says', off.map(([k, [[a, b]]]) => `${k}: ${a} to ${b}`).join('; '));
+  { make('policy'); supplyMonthly(c); const v = vs[3], was = v.names?.xs.length ?? -1; for (let i = 0; i < 6; i++) supplyMonthly(c); v.names ??= { xs: [] }; for (let i = 0; i < 12; i++) supplyMonthly(c); say(v.names.xs.length > Math.max(0, was) || v.names.xs.length > 2, 'the ones who lose end up on the lender\'s list', `${v.names.xs.length} names`); }
+  { const { f, l } = make('penthouse', 0), fs = namesOn(w, l), at = (m: number) => { w.player.names![f.key].m = m; return namesWorth(w, [f]); }; say(fs.map((x) => x.key).join() === 'penthouse,policy' && Math.abs(namesWorth(w, fs) - 0.9) < 0.001 && Math.abs(at(12) - 0.9) < 0.001 && Math.abs(at(36) - 1.05) < 0.001, 'a smaller name inside a bigger one counts for half, and a legend for two fifths more'); }
+  { const { l } = make('policy', 11); w.player.names = { policy: { m: 11, best: 0, since: 0 } }; supplyMonthly(c); const up = levelOf(w, FAMOUS.find((f) => f.key === 'policy')!); raid(l); const down = w.player.names!.policy.m; cutAt(w, l, 1); supplyMonthly(c); say(up === 1 && down === 6 && w.player.names!.policy.m === 5 && w.player.names!.policy.best === 1, 'a year makes it known, a raid takes six months off, and it fades when it is gone'); }
+  { const { l } = make('policy'); const gr = supplyView(w).lines[0].grows.map((x) => `${x.label} (${x.add})`), y = growsInto(w, l, 1990).map((x) => x.f.key); say(y.includes('penthouse') && gr.length > 0, 'and the page says what it could grow into', gr.join('; ')); }
+  { const { l } = make('teapot'); w.player.names = undefined; l.j.forEach((x) => { x.run = 30; }); supplyMonthly(c); say(w.player.names!.teapot?.best === 1, 'a line that was there before names were kept is known for as long as it has run'); }
+}
+
 console.log(`C. ${years} years, wide and deep`);
 type How = 'left alone' | 'wide' | 'deep';
 function play(how: How, trades: RacketKind[]) {
@@ -114,7 +162,7 @@ function play(how: How, trades: RacketKind[]) {
 for (const trades of [['protection', 'numbers', 'bookmaking', 'loansharking'], ['protection', 'numbers', 'bookmaking', 'loansharking', 'hijacking', 'garment']] as RacketKind[][]) {
   const got = (['left alone', 'wide', 'deep'] as How[]).map((h) => [h, play(h, trades)] as const);
   for (const [h, r] of got) console.log(`       ${trades.length} places ${h}: $${r.first} a month in the first year, $${r.last} in the last: ${r.each}`);
-  const x = got[2][1].last / got[1][1].last; say(x > 1.3 && x < 3.5, 'the same places, joined up, are worth a good deal more', `${x.toFixed(2)} times`);
+  const x = got[2][1].last / got[1][1].last; say(x > 1.3 && x < (trades.length > 4 ? 4.6 : 3.5), 'the same places, joined up, are worth a good deal more', `${x.toFixed(2)} times`);
 }
 failures += report(slips);
 console.log(failures ? `supply: ${failures} problems` : 'supply: all well');

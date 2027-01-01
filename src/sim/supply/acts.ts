@@ -2,6 +2,7 @@
 // everything that he can get hold of down it at once.
 import { anew } from '../again';
 import { CARGO, LINE_WAYS, LOAD, LONGEST, WAYS_FROM, linkOf, type LineWay } from '../data/links';
+import { NAME_MOVES } from '../data/named';
 import { RACKETS } from '../data/rackets';
 import { close, handsFor, inHand, postBar, takeUp } from '../house';
 import { infl } from '../kit';
@@ -13,6 +14,7 @@ import { first, He, he, him, nm } from '../text';
 import type { Person, RacketKind, Venue, World } from '../types';
 import { chron, isAlive, isInside, noHours, P, skill, spendHours, type Ctx } from '../world';
 import { attention, cap, carrier, carries, cutAt, jointParts, lineAt, lineBy, linesOf, linkAt, nameOf, place, shut, stands, working } from './line';
+import { known, makeMove, namesOn, perk } from './named';
 import type { SupplyLine } from './types';
 
 const me = (w: World): Person => w.people[w.player.charId];
@@ -102,11 +104,14 @@ function carry(c: Ctx, l: SupplyLine, i: number, who?: number): string {
 
 /** What it costs to fill the truck. */
 export const stakeOf = (w: World, l: SupplyLine): number => round(l.v.reduce((n, id) => { const v = place(w, id); return n + (v ? usualGross(w, v) : 0); }, 0) * LOAD.stake);
+/** What each joint multiplies it by, and how long before there can be another. */
+export const growsBy = (w: World, l: SupplyLine): number => perk(namesOn(w, l), 'grows') ?? LOAD.grows;
+export const restOf = (w: World, l: SupplyLine): number => perk(namesOn(w, l), 'rest') ?? LOAD.rest;
 /** The chance that it gets across the joint it is at. */
 export function loadOdds(w: World, l: SupplyLine, i: number): number {
   const k = linkAt(w, l, i), to = place(w, l.v[i + 1]); if (!k || !to || shut(w, to) || shut(w, place(w, l.v[i]))) return 0;
-  const who = carrier(w, l, i), parts = jointParts(w, l, i);
-  return lim(0.46 + (who ? skill(who, CARGO[k.sort].skill) * 0.022 : 0) + parts[2].n * 0.6 + parts[4].n * 1.2 - to.heat / 260 - w.hoodState[to.hood].heat / 500, 0.2, 0.94);
+  const who = carrier(w, l, i), parts = jointParts(w, l, i), more = perk(namesOn(w, l), 'load') ?? 0;
+  return lim(0.46 + more + (who ? skill(who, CARGO[k.sort].skill) * 0.022 : 0) + parts[2].n * 0.6 + parts[4].n * 1.2 - to.heat / 260 - w.hoodState[to.hood].heat / 500, 0.2, 0.94);
 }
 export function loadBar(w: World, l: SupplyLine): string | undefined {
   if (l.load) return 'There is one on the road.';
@@ -141,11 +146,12 @@ function send(c: Ctx, l: SupplyLine): string {
   if (!k || !a || !b || !p) return 'There is no way through at the moment. Sell it where it is.';
   const who = carrier(w, l, i), ok = rng.chance(p), text = (t: string) => cap(t.replace('{who}', who ? nm(who) : 'the driver').replace('{a}', a.name).replace('{b}', b.name).replace(/\. ([a-z])/g, (_, s: string) => `. ${s.toUpperCase()}`));
   if (!ok) {
-    l.load = undefined; l.rest = w.day + LOAD.rest; l.j[i].run = Math.floor(l.j[i].run * 0.7);
+    const back = perk(namesOn(w, l), 'back') ? x.stake : 0; if (back) book(w, 'the big load that was never yours', back);
+    l.load = undefined; l.rest = w.day + restOf(w, l); l.j[i].run = Math.floor(l.j[i].run * 0.7);
     b.heat = Math.min(100, b.heat + LOAD.heat); if (who) eyesOn(who, 6);
-    return said(w, `${text(anew(c, `sup.lost.${k.sort}`, LOST[k.sort]))} It was worth ${$(x.worth)}.`);
+    return said(w, `${text(anew(c, `sup.lost.${k.sort}`, LOST[k.sort]))} It was worth ${$(x.worth)}.${back ? ` You put in ${$(back)}, and all of it came back, because none of it was real.` : ''}`);
   }
-  x.at++; x.worth = round(x.worth * LOAD.grows);
+  x.at++; x.worth = round(x.worth * growsBy(w, l));
   const line = text(anew(c, `sup.over.${k.sort}`, OVER[k.sort])); x.said.push(line);
   if (x.at < l.j.length) return `${line} It's worth ${$(x.worth)} there.`;
   return `${line} ${sell(c, l)}`;
@@ -153,7 +159,8 @@ function send(c: Ctx, l: SupplyLine): string {
 function sell(c: Ctx, l: SupplyLine): string {
   const { w } = c, x = l.load; if (!x) return 'There is nothing on the road.';
   const n = round(x.at ? x.worth : x.worth * LOAD.back), v = place(w, l.v[x.at])!, end = x.at === l.j.length;
-  l.load = undefined; l.rest = w.day + LOAD.rest; book(w, `the big load, sold at ${v.name}`, n);
+  if (end) for (const f of namesOn(w, l)) known(w, f.key, NAME_MOVES.load);
+  l.load = undefined; l.rest = w.day + restOf(w, l); book(w, `the big load, sold at ${v.name}`, n);
   return said(w, !x.at ? `You sent it all back where it came from, and they gave you ${$(n)} for it. They were very nice about it.`
     : end ? anew(c, 'sup.end', [`It went right down ${nameOf(w, l)} and out at the end, and it's ${$(n)}. You put in ${$(x.stake)}.`, `That's the whole of ${nameOf(w, l)}, from one end to the other. You put in ${$(x.stake)} and you've got ${$(n)}. Somebody is singing in the yard.`, `${$(n)}, in a box that had oranges in it. It was ${$(x.stake)} when it started.`])
       : anew(c, 'sup.early', [`You sold it at ${v.name}, for ${$(n)}, and went home. You put in ${$(x.stake)}.`, `${$(n)}, at ${v.name}, before anybody could change his mind. It was ${$(x.stake)} when it started.`]));
@@ -161,7 +168,7 @@ function sell(c: Ctx, l: SupplyLine): string {
 
 // ---------------------------------------------------------------- the way in from the page
 
-/** join:a:b, cut:line:joint, carry:line:joint, way:line, load:line, send:line, sell:line, turn:place */
+/** join:a:b, cut:line:joint, carry:line:joint, way:line, load:line, send:line, sell:line, move:line:name, turn:place */
 export function supplyAct(c: Ctx, key: string, arg?: string): string {
   const { w } = c, bar = lockedOut(w), [act, x, y] = key.split(':'), n = Number(x), i = Number(y);
   if (bar) return bar;
@@ -185,6 +192,7 @@ export function supplyAct(c: Ctx, key: string, arg?: string): string {
       l.way = arg === 'keep' ? undefined : arg as LineWay;
       return said(w, arg === 'sell' ? 'You let it be known that there might be some to spare. By Thursday there was a queue, and it was very polite.' : arg === 'under' ? 'Everything is a little cheaper at your places now. You can hear the neighbours counting.' : 'It stays between your own places from now on.');
     }
+    case 'move': { const t = makeMove(c, l, y ?? ''); return t.endsWith('.') && namesOn(w, l).some((f) => t.startsWith(f.move.said)) ? said(w, t) : t; }
     case 'load': return start(c, l);
     case 'send': return send(c, l);
     case 'sell': return sell(c, l);
