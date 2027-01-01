@@ -12,10 +12,11 @@
 import type { Ctx } from '../world';
 import type { House } from './house';
 import { notes, type Dir, type Pace } from './pace';
+import type { Ref } from './casting';
 import type { Cast, Pitch, SubDirector } from './scene';
 
 export interface Choice { by: SubDirector; pitch: Pitch; cast: Cast; /** What told in its favour, the most first. */ why?: string[] }
-export type CastIt = (by: SubDirector, p: Pitch) => Cast | undefined;
+export type CastIt = (by: SubDirector, p: Pitch, wish?: readonly Ref[]) => Cast | undefined;
 /** `subs`: the ones who have something this month. */
 export interface Chooser { choose(c: Ctx, subs: readonly SubDirector[], cast: CastIt): Choice | undefined }
 

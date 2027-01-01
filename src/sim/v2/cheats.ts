@@ -8,6 +8,7 @@ import { agree, line } from './chairs/pacts';
 import { quarter as quarterOf, reckon } from './chairs/reckon';
 import { courtLevers } from './court/levers';
 import { sceneLevers } from './scenes/levers';
+import { storyLevers } from './story/levers';
 import { vigilLevers } from './vigils/levers';
 import { honestLevers } from './honest/levers';
 import { ownLevers } from './own/levers';
@@ -184,7 +185,7 @@ const GROUPS: Group[] = [
     trust: { label: 'Clean up after the informant', hint: 'Your policeman trusts you, and nobody has noticed a thing.', can: (z) => (z.v.law.informant ? undefined : ''), run: (z) => { const i = z.v.law.informant!; i.trust = 95; i.signs = 0; i.lies = 0; return 'He believes every word, and so does everybody else.'; } },
   } },
   courtLevers,
-  ...sceneLevers, vigilLevers(),
+  storyLevers, ...sceneLevers, vigilLevers(),
   ownLevers,
   honestLevers, fiddleLevers, owedLevers,
   bookLevers,

@@ -3,7 +3,7 @@
 // every rule gives its default, so the base game plays exactly as it did. Nothing in here may import game systems.
 import type { NewGameOpts } from './gen';
 import type { CallCount } from './viewtypes';
-import type { Investigation, Job, Outfit, Person, Seat, Venue, World } from './types';
+import type { Decision, Investigation, Job, Outfit, Person, Seat, Venue, World } from './types';
 import type { JobDef, Twist } from './data/jobs';
 import type { Ctx } from './world';
 
@@ -39,6 +39,9 @@ export interface Extension {
   charged?(c: Ctx, inv: Investigation): void;
   /** Somebody in office has just done something for the player. `size` is how big a thing, 0 to 100. */
   leaned?(c: Ctx, who: number, size: number, what: string): void;
+  /** A letter is about to be put in front of him, and he has answered one. */
+  lettered?(c: Ctx, d: Decision): void;
+  lettersAnswered?(c: Ctx, d: Decision, label: string): void;
   /** The clock waits: something of the extension's is open in front of the player. */
   holding?(w: World): boolean;
   query?(w: World, page: string, arg?: unknown): unknown;
@@ -179,6 +182,8 @@ export const ext = {
   jobLapsed: (c: Ctx, job: Job) => { for (const x of list) x.jobLapsed?.(c, job); },
   charged: (c: Ctx, inv: Investigation) => { for (const x of list) x.charged?.(c, inv); },
   leaned: (c: Ctx, who: number, size: number, what: string) => { for (const x of list) x.leaned?.(c, who, size, what); },
+  lettered: (c: Ctx, d: Decision) => { for (const x of list) x.lettered?.(c, d); },
+  lettersAnswered: (c: Ctx, d: Decision, label: string) => { for (const x of list) x.lettersAnswered?.(c, d, label); },
   day: (c: Ctx) => { for (const x of list) x.day?.(c); },
   week: (c: Ctx) => { for (const x of list) x.week?.(c); },
   month: (c: Ctx, m: number) => { for (const x of list) x.month?.(c, m); },

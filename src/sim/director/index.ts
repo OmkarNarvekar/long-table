@@ -12,4 +12,5 @@ export { Director } from './core';
 export { addFacts, Fact, fact, FACTS, look, once, type Look } from './facts';
 export { type House, type Seat } from './house';
 export { Pace, type PaceRules } from './pace';
+export { type Weaver, type Woven } from './weave';
 export { Scene, SubDirector, type Brewing, type Cast, type Pitch, type Report, type StandIn, type Word } from './scene';

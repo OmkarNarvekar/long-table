@@ -21,6 +21,7 @@ import type { OwnV2 } from './own/types';
 import type { AnnexV2 } from './annex/types';
 import type { CourtV2 } from './court/types';
 import type { ScenesV2 } from './scenes/types';
+import type { StoryV2 } from './story/types';
 import type { AimKey } from './data/aims';
 import type { Way } from './data/block';
 import type { DeskKey } from './data/desks';
@@ -277,6 +278,8 @@ export interface V2 {
   court?: CourtV2;
   /** Set pieces: the stories that are going on, and when each was told (scenes/). */
   scenes?: ScenesV2;
+  /** Whom the story is about, and what it has asked and not yet answered (story/). */
+  story?: StoryV2;
   /** The office over the umbrella shop, once it has noticed him (annex/). */
   bail?: BailV2; cover?: CoverV2; slips?: SlipsV2;
   annex?: AnnexV2; honest?: HonestV2; own?: OwnV2; homes?: HomesV2; books?: BooksV2; practice?: PracticeV2; lives?: LivesV2; bigday?: BigDayV2; tape?: TapeV2; fiddle?: FiddleV2; firm?: FirmV2; purse?: PurseV2; dinner?: DinnerV2; vigil?: VigilV2; joining?: JoiningV2;

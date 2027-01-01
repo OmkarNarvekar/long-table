@@ -76,6 +76,8 @@ export interface CardDef {
   domain?: keyof Delegation;
   choice?: (s: Stage) => string | undefined;
   /** For whoever is left when there is no player; it finds him overseas; an evening, which he may have said how he likes; it writes itself up. */
+  /** The post: read and put away. It doesn't count in how the story is paced (director/scene.ts). */
+  post?: boolean;
   anybody?: boolean; overseas?: boolean; evening?: boolean; ownPaper?: boolean;
 }
 
@@ -96,6 +98,7 @@ export class Card extends Letter {
   get tone() { return MOODS[this.def.mood ?? (this.waits === undefined ? 'tense' : 'plain')]; }
   get size() { return this.def.size ?? super.size; }
   get like() { const { formula } = this.def; return [this.stamp, ...(formula && Object.keys(formula.ways).length ? [formula.name] : [])]; }
+  get post() { return !!this.def.post; }
   get domain() { return this.def.domain; }
   get anybody() { return !!this.def.anybody; }
   get overseas() { return !!this.def.overseas; }

@@ -9,8 +9,8 @@ export interface Arc { phase: Phase; wants: number; strain: number }
 
 export function arcOf(w: World, d: Dir, { fades, rises, loud: LOUD }: Pick<PaceRules, 'fades' | 'rises' | 'loud'>): Arc {
   const told = d.told ?? [];
-  // small talk is no strain: a scene counts for the square of its size
-  const strain = told.reduce((s, t) => s + t.size * t.size * Math.exp(-(w.day - t.day) / fades), 0);
+  // small talk is no strain, however much there is of it: a busy life isn't the same as a hard one. A scene counts for the cube of its size
+  const strain = told.reduce((s, t) => s + t.size ** 3 * Math.exp(-(w.day - t.day) / fades), 0);
   const loud = told.reduce((day, t) => (t.size >= LOUD ? Math.max(day, t.day) : day), d.since ?? w.day);
   const ready = 1 - Math.exp(-(w.day - loud) / rises);
   const wants = Math.max(0.15, Math.min(0.85, 0.2 + 0.7 * ready - 0.25 * Math.max(0, strain - 0.9)));

@@ -35,14 +35,16 @@ export class CastingOffice {
   constructor(private readonly inUse: (c: Ctx) => Set<string>) {}
   /** Everybody who could have the part and is free. */
   free(c: Ctx, part: Part, so: Cast = {}, busy = this.inUse(c)): [Ref, number][] { return part.fits(c, so).filter(([x, n]) => n > 0 && !(part.sole && busy.has(`${part.of}:${x}`))); }
-  /** Fills a scene. Nothing, if there is a part that nobody suits. `trying`: it may come to nothing, so nobody is told that he has a part (`keep` does that). */
-  fill(c: Ctx, scene: Scene, given: Cast = {}, trying = false): Cast | undefined {
+  /** Fills a scene. Nothing, if there is a part that nobody suits. `trying`: it may come to nothing, so nobody is told that he has a part (`keep` does that).
+   *  `wish`: whoever the story would like to see in it, the first choice first. They have to suit a part as well as anybody else, and be free. */
+  fill(c: Ctx, scene: Scene, given: Cast = {}, trying = false, wish: readonly Ref[] = []): Cast | undefined {
     const others = this.inUse(c), busy = new Set(others), cast: Cast = { ...given }, names = this.names(c);
     if (!scene.needs.every((f) => f.holds(c.w))) return undefined;
     for (const [k, part] of Object.entries(scene.parts)) {
       if (cast[k] !== undefined) { if (!part.holds(c, cast[k], cast)) return undefined; }
       else {
-        const one = this.one(c, this.apart(c, part, this.free(c, part, cast, part.shares ? others : busy), names));
+        const all = this.apart(c, part, this.free(c, part, cast, part.shares ? others : busy), names), star = part.of === 'person' ? wish.find((id) => all.some(([x]) => x === id)) : undefined;
+        const one = star !== undefined ? [star] as const : this.one(c, all);
         if (!one) { if (part.optional) continue; return undefined; }
         cast[k] = one[0];
       }

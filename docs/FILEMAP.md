@@ -17,7 +17,7 @@ sim/careerview.ts [51] The dossier's career section: what the game wrote down (c
 sim/chain.ts [310] A case that climbs. When a man who did a thing on somebody's word starts talking, he can give them one name: the man who spoke to
 sim/chainletters.ts [160] Letters about whose word it was (chain.ts, hands.ts). The player gives orders, so somebody can name him: he hears that they are
 sim/chainview.ts [79] The chain as the player sees it (chain.ts, hands.ts): the man his orders go through, who could put his name to something, whom he
-sim/cheats.ts [627] The Back Room. Bend the city; then watch how it reacts to someone it cannot stop.
+sim/cheats.ts [628] The Back Room. Bend the city; then watch how it reacts to someone it cannot stop.
 sim/commission.ts [180] The Commission: the city's major families at one table. It votes on the books, on narcotics, on seats,
 sim/connected.ts [211] Connected guys: people of the neighbourhood who stand at a post in one of the player's places for a wage. They are with him, and
 sim/connletters.ts [137] The letters about the people who stand at the player's posts (connected.ts): somebody has laid a hand on one of them, one of them
@@ -33,8 +33,8 @@ sim/ending.ts [31] How the book closes. The hundred years end on the first of Ja
 sim/epilogue.ts [508] The last chapter, and the Chronicle bound as a book. Both are written from the world as it stands: the same pages say
 sim/era.ts [62] How the era, and each outfit's stance toward it, bends the rules. Pure lookups with no side effects, so that the
 sim/eras.ts [664] The century turns. The era engine keeps which era the city is in and how every outfit chose to meet it, writes
-sim/events.ts [163] Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
-sim/ext.ts [192] The seam for a version of the game built on top of this one. An extension registers here once, at startup, and the
+sim/events.ts [165] Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
+sim/ext.ts [197] The seam for a version of the game built on top of this one. An extension registers here once, at startup, and the
 sim/face.ts [270] Faces. What a person looks like comes from the blood and from the life.
 sim/facegenes.ts [4] The order of a face's genes, shared by the simulation (which works them out) and the screens (which draw them).
 sim/factionview.ts [78] What a man in the outfit is told about its factions. The street hears what a faction says it is about, whose crowd it is,
@@ -121,7 +121,7 @@ sim/trades.ts [248] What a man can do, and how he came to be able to. Jobs ask f
 sim/traitinfo.ts [75] What a trait does, in plain words, worked out from the same tables the game plays by, so the page can never say one thing
 sim/troubles.ts [623] Troubles: what has gone wrong in somebody's life, who could put it right, and what it costs him to be helped.
 sim/turnings.ts [221] How a man changes. He is born with one or two things in his nature, mostly his parents'. Everything after that happens to him
-sim/types.ts [1407] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
+sim/types.ts [1409] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
 sim/unions.ts [363] Marriages between houses in the life, and what they are worth. A union holds two families to each other: it cools the
 sim/variety.ts [70] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
 sim/view.ts [539] What the player can see. Information is the scarce resource; this is where the fog lives.
@@ -165,14 +165,14 @@ sim/data/venues.ts [51] The kinds of place there are in the city, what each can 
 
 ## src/sim/director (the Director: asks, chooses, picks the day. Names no mechanic)
 sim/director/arc.ts [18] The shape of the story over the years. It rises to something, it breaks, and it rests. The Director doesn't decide what breaks:...
-sim/director/casting.ts [75] The casting office. Everybody who stages a scene comes here for the people, places, papers and objects in it. All of them are r...
-sim/director/chooser.ts [104] How the Director makes up its mind when it has asked round for a scene. Everybody's offers are laid side by side, and each is w...
-sim/director/core.ts [184] The Director. It asks the sub-directors what they have, chooses, picks the day and hands over. It doesn't know what a letter is...
+sim/director/casting.ts [77] The casting office. Everybody who stages a scene comes here for the people, places, papers and objects in it. All of them are r...
+sim/director/chooser.ts [105] How the Director makes up its mind when it has asked round for a scene. Everybody's offers are laid side by side, and each is w...
+sim/director/core.ts [204] The Director. It asks the sub-directors what they have, chooses, picks the day and hands over. It doesn't know what a letter is...
 sim/director/facts.ts [24] Something that is true of the player or isn't: he has men, he has a son. Whoever looks after that side of the game says what it...
 sim/director/house.ts [17] What the Director has to be told about the house that it plays in. It has no opinion of its own about who is playing, where the...
-sim/director/index.ts [15] The Director, and what is needed to work for it. Nothing in this folder may know a letter, a rank or a mechanic by name, or imp...
-sim/director/pace.ts [42] How much quiet there is between one thing and the next. A crisis reaches the player at once; what can wait waits for a quiet mo...
-sim/director/scene.ts [94] What the Director and everybody who works for it have in common. A scene is anything that can be put in front of the player: a...
+sim/director/index.ts [16] The Director, and what is needed to work for it. Nothing in this folder may know a letter, a rank or a mechanic by name, or imp...
+sim/director/pace.ts [44] How much quiet there is between one thing and the next. A crisis reaches the player at once; what can wait waits for a quiet mo...
+sim/director/scene.ts [96] What the Director and everybody who works for it have in common. A scene is anything that can be put in front of the player: a...
 
 ## src/sim/directors (who works for the Director, and the parts and facts they cast with)
 sim/directors/caller.ts [53] A mechanic that sometimes has something to say to the player: a war, a crackdown, a captain of police, the shop. It doesn't wri...
@@ -182,7 +182,7 @@ sim/directors/family.ts [10] The family's sub-director. It has the letters of th
 sim/directors/familyfacts.ts [11] What can be true of the player's family.
 sim/directors/house.ts [27] The house that the Director plays in: who is in the player's chair, what is lying in front of him, what people are to each othe...
 sim/directors/household.ts [30] The household's own callers: a child who is old enough to be sent somewhere, and a match for the player or his sons.
-sim/directors/letter.ts [59] A letter: the kind of scene that goes on the desk, has answers, and is written up in the paper when it has been answered. What...
+sim/directors/letter.ts [61] A letter: the kind of scene that goes on the desk, has answers, and is written up in the paper when it has been answered. What...
 sim/directors/longstories.ts [23] The sub-director of the long stories (threads/): quarrels, courtships, plans, the ones that run for months. They keep their own...
 sim/directors/orders.ts [19] Orders from above. A man in the life is asked for things whether or not it is a quiet month, so whoever brings them is asked fi...
 sim/directors/outfitfacts.ts [24] What can be true of the player's place in an outfit: who is over him, who answers to him.
@@ -194,7 +194,7 @@ sim/directors/subjects.ts [54] Everybody whose scenes are cards, one line each. 
 sim/directors/work.ts [25] The sub-director for the work: who comes to the player about a job. It has the tips with a story in them, the jobs that pick up...
 
 ## src/sim/cards (letters, a folder for each subject (docs/CARDS.md))
-sim/cards/card.ts [211] A card: one letter, all in one place. Who is in it, what has to be true, what it says, the answers, what each does, and how it...
+sim/cards/card.ts [214] A card: one letter, all in one place. Who is in it, what has to be true, what it says, the answers, what each does, and how it...
 sim/cards/formula.ts [127] A formula: what letters of one kind have in common, whatever they are about. A mother who asks for a lawyer and a baker who ask...
 sim/cards/live.ts [59] A live card: a letter whose answers are whatever its mechanic has going on when it is read. The yard at ten in the morning, a c...
 sim/cards/people.ts [47] Parts for the people a man knows who are no relatives (those are in family/kin.ts, and anybody by how close he is: directors/cl...
@@ -293,7 +293,7 @@ ui/screens/Seats.tsx [76] Seats of Power: the directory in the hall of a big bui
 ui/screens/Spend.tsx [64] What he spends, under the account: the evenings that he could give, and what he pays for by the month.
 ui/screens/Start.tsx [164] The start screen
 ui/screens/Talk.tsx [159] Two people at a table. The sit-down is one sheet of paper: who he is and how he is taking it on the left, what has been
-ui/screens/Threads.tsx [145] The stories he is in, drawn as people with a string between them, and The Board, which is the same strings all at once.
+ui/screens/Threads.tsx [147] The stories he is in, drawn as people with a string between them, and The Board, which is the same strings all at once.
 ui/screens/WarRoom.tsx [190] The War Room of the first edition, and the state's war on the family, which both editions show.
 ui/screens/Work.tsx [387] The Work: jobs, approach, crew and split
 ui/screens/Yard.tsx [69] The Yard. From the street: his people in there, what each is asking for, and whoever holds the keys. From inside it's Pen.tsx.
@@ -806,7 +806,7 @@ sim/troubles/word.ts [27] Word of trouble, as the paper has it: one line for who
 sim/v2/affiliates.ts [224] Who stands behind whom. A gang belongs to one capo under a deal with parts, or pays and nothing more; an outfit's real
 sim/v2/after.ts [218] What a job leaves behind. Goods sit in a cellar until somebody buys them, and a buyer is a person. Somebody saw a face, somebody
 sim/v2/casting.ts [81] The strangers in a job are people. When a job turns up, each scene that has a stranger in it is cast with somebody who really l...
-sim/v2/cheats.ts [237] What v2 adds to the Back Room. One row in a table is one button: the page is built from the table, and the base game's own
+sim/v2/cheats.ts [238] What v2 adds to the Back Room. One row in a table is one button: the page is built from the table, and the base game's own
 sim/v2/clubhouse.ts [118] The house of the player's outfit, floor by floor, with everybody in it: who has which seat, how he is about it, who wants a wor...
 sim/v2/colours.ts [21] Who wears whose colour, on the map and in Who's Who. It says one thing: which big outfit somebody belongs to or answers to.
 sim/v2/craft.ts [93] Getting good at it. Each man has his own practice at each of the five kinds of night, and knows some things by name. Only work...
@@ -817,9 +817,9 @@ sim/v2/gangs.ts [303] The four sizes of outfit in one city: making them, naming 
 sim/v2/gear.ts [8] What he has brought along on a night. Whoever keeps his things for him says here what they do to a load; the night never asks w...
 sim/v2/heard.ts [182] Where work comes from. Every lead has somebody who told you, somebody who loses by it, and a neighbourhood that you know well or
 sim/v2/hunt.ts [141] A crew that was robbed wants to know who. It gives one of its own men the job, and he has a list and a day. Trails that were
-sim/v2/index.ts [105] The second edition of the sim, put together. Each system is a `Part`; this file only lists them and passes the clock, the
+sim/v2/index.ts [106] The second edition of the sim, put together. Each system is a `Part`; this file only lists them and passes the clock, the
 sim/v2/inherit.ts [179] Handing it on, at every size. Money can be left to somebody. What is owed passes only to whoever was told about it, and the
-sim/v2/kit.ts [167] What every part of v2 shares: the state, the outfits by size, money, and the one way that anything the player can press is
+sim/v2/kit.ts [170] What every part of v2 shares: the state, the outfits by size, money, and the one way that anything the player can press is
 sim/v2/law.ts [147] The law in v2. What you do brings it, and how big you are decides how well you come through. A loud small outfit is the easiest
 sim/v2/member.ts [35] Being somebody in a small outfit without being the one who runs it: getting in, getting on, taking it over, or walking out with
 sim/v2/mywars.ts [181] A man's own wars. A capo fights another capo with his own few men, his own gangs and his own money, and both bosses watch the
@@ -829,7 +829,7 @@ sim/v2/oddsword.ts [2] How likely a thing is, in words: the game never shows a p
 sim/v2/office.ts [223] The Office: a consigliere with a book of favours, a Pencil who runs the Upstairs, and the men at the desks. It is where a
 sim/v2/openly.ts [7] Money that comes in at the front door. Whatever pays him openly says so here, by the month, and nobody who reads it asks who th...
 sim/v2/outing.ts [304] A job, done by the player himself, tonight. The clock stops. Who comes and which way in, then whatever was waiting for him there,
-sim/v2/parts.ts [80] The systems of the second edition, in the order the month runs them.
+sim/v2/parts.ts [81] The systems of the second edition, in the order the month runs them.
 sim/v2/regard.ts [115] Being known by the right six people. A buyer, a captain or a boss who can read a job sees who did it and thinks about it; he ha...
 sim/v2/robbed.ts [61] The other way about: somebody has robbed the player's own street, and he is the one with the list. He asks, and people tell him
 sim/v2/room.ts [14] Asking the room for a hand. Somebody needs a thing done tonight: a page lost, a word with a judge, a story kept out of the pape...
@@ -838,7 +838,7 @@ sim/v2/small.ts [256] The small game: a few friends, a block, a man who collects
 sim/v2/starts.ts [66] The three ways in from nothing: the corner, the boat and the prison gate. Each uses the base game's own builder for the
 sim/v2/tables.ts [146] The tables. Every community has one. The street outfits and the big ones have a voice there, and so does a street gang that the
 sim/v2/trail.ts [141] What they have on him. Every job that somebody minds about is a case: a detective who thinks about it, and the trails he can
-sim/v2/types.ts [410] The state of the second edition, kept in one place on the World (`w.v2`). Plain JSON, like everything else in a save.
+sim/v2/types.ts [413] The state of the second edition, kept in one place on the World (`w.v2`). Plain JSON, like everything else in a save.
 sim/v2/views.ts [75] What the pages of v2 that are about the whole city, or the whole outfit, ask for.
 sim/v2/waiting.ts [35] The numbers beside the pages in the menu: who is waiting for the player to say something, and how soon. One row for each page.
 sim/v2/warboard.ts [403] The war board. The base game fights the war month by month: fronts, hunts, men in hiding. This lays the whole of it out so that
@@ -1283,7 +1283,7 @@ sim/v2/road/road.ts [136] The expressway. Somebody drew a line across a borough,
 ## src/sim/v2/scenes
 sim/v2/scenes/cast.ts [95] What the set pieces share when they cast somebody or weigh something up.
 sim/v2/scenes/eightfacts.ts [19] What the story of the eight, and the ten months in it, both have to know: how old somebody is, whether there's much of a case a...
-sim/v2/scenes/kit.ts [215] A set piece: a story that was written beforehand, in chapters, with real people of the city in it. A `Story` says who it needs,...
+sim/v2/scenes/kit.ts [219] A set piece: a story that was written beforehand, in chapters, with real people of the city in it. A `Story` says who it needs,...
 sim/v2/scenes/levers.ts [28] The Back Room's levers for the set pieces and the Annex.
 sim/v2/scenes/results.ts [47] Results that a set piece can have, besides the ones that every card has (cards/results.ts): what v2 counts and the base game do...
 sim/v2/scenes/shelves.ts [67] Every set piece there is, on its shelf: by the years that it belongs to, and the small ones by themselves. The Screenwriter pic...
@@ -1450,15 +1450,15 @@ ui/v2/Work.tsx [141] The Work: what somebody has told you about, what is under w
 ui/v2/bits.tsx [87] The small pieces that every v2 page is made of: fetching a page, a person's card, a list of things to press, a gauge.
 ui/v2/family.css [97] The Family: the house cut open, the card under it, and the lists behind the other tabs.
 ui/v2/high.css [9] The top of the ladder and the bottom of it (High.tsx).
-ui/v2/index.tsx [30] The second edition's screens. What is not listed here is the base game's own page.
+ui/v2/index.tsx [31] The second edition's screens. What is not listed here is the base game's own page.
 ui/v2/menu.ts [65] The side menu of v2, in the order that a day asks for it. To add a page, add a row.
 ui/v2/odds.ts [1] (no description)
 ui/v2/office.tsx [30] What the talk of the town knows about somebody in office, and what can be done with it, for their card on Seats of Power and Th...
 ui/v2/outfits.css [68] Who's Who: the room (Outfits.tsx), the chairs (Chairs.tsx) and the sheet on one outfit.
 ui/v2/table.css [37] A table with people round it (Table.tsx).
 ui/v2/town.css [37] The Talk (Town.tsx), and the Trades and Remarks tabs of The Work (Known.tsx).
-ui/v2/v2.css [36] The second edition. The same paper and ink; the dark rooms are the street scene's own palette.
-ui/v2/words.ts [361] The words that v2 adds, explained. They join the base game's glossary, so <T k="cred"> works on any page.
+ui/v2/v2.css [39] The second edition. The same paper and ink; the dark rooms are the street scene's own palette.
+ui/v2/words.ts [369] The words that v2 adds, explained. They join the base game's glossary, so <T k="cred"> works on any page.
 ui/v2/work.css [130] The Work: a lead, a case, a trade (Work.tsx, Lead.tsx, Trail.tsx, Craft.tsx).
 
 ## src/ui/v2/annex
@@ -1744,7 +1744,7 @@ npm run check:owed | headless/v2owed.ts [26] Money between people: lending it, b
 npm run check:own | headless/v2own.ts [94] What a man owns (sim/v2/own): plays a few lives that buy, wear, give, pawn, move house, dine and explain, and one that is left...
 npm run check:plays | headless/v2plays.ts [110] The five kinds of night in v2, played for themselves, and what comes of being good at one.
 npm run check:practice | headless/v2practice.ts [106] Lives spent in a room over a bakery. First every kind of agreement is written many times, by somebody careful and by somebody w...
-npm run check:scenes | headless/v2scenes.ts [97] The set pieces, played from the first chapter to the last, with other people in them each time. Everything that is said is lint...
+npm run check:scenes | headless/v2scenes.ts [102] The set pieces, played from the first chapter to the last, with other people in them each time. Everything that is said is lint...
 npm run check:tape | headless/v2tape.ts [54] The microphone, without its story: the meeting, the Thursdays and the day in court, played well, badly and by a machine. Everyt...
 npm run check:town | headless/v2town.ts [150] The Talk (v2/town/*): what the city is arguing about.
 npm run check:trail | headless/v2trail.ts [111] What they have on him (v2/trail.ts, v2/hunt.ts, v2/robbed.ts), played by a careless crew and by a careful one.

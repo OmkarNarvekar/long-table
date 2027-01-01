@@ -53,6 +53,8 @@
     "check:economy": "tsx src/headless/economy.ts 4242",
     "check:jobs": "tsx src/headless/jobs.ts 4242",
     "check:storynames": "tsx src/headless/v2names.ts",
+    "check:story": "tsx src/headless/v2story.ts 4242 8",
+    "check:questions": "STORY=v2_q_ tsx src/headless/v2scenes.ts 4242 4 260",
     "check:scenes": "tsx src/headless/v2scenes.ts 4242 6 30",
     "check:vigils": "tsx src/headless/v2vigils.ts 4242 3 60",
     "check:books": "tsx src/headless/v2books.ts 4242 3 8 24",
