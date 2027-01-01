@@ -6,12 +6,16 @@ import { gameOf } from '../../small';
 import { age } from '../../../world';
 import { era, free, has, lim, me, P, type Ctx, type Person, type World } from '../../kit';
 import { corner, due, loudness, over, show, showOf } from '../show';
-import { def, family, inUse, ownOf, place, the, useOf, wearing } from '../state';
+import type { Item } from '../types';
+import { a, def, family, inUse, ownOf, place, sortOf, the, useOf, wearing } from '../state';
 
 export interface EyeDef { key: string; who(w: World): (Person | undefined)[]; when(w: World, p: Person): number; says: ((w: World, p: Person) => string)[]; good: boolean; does?(c: Ctx, p: Person): void }
 const street = (w: World, ...roles: string[]) => { const out: Person[] = [], hood = me(w).hood; for (const id of ensureIndex(w).alive) { const p = w.people[id]; if (p.hood === hood && p.outfitId === null && roles.includes(p.role) && p.houseId !== me(w).houseId && free(w, p)) out.push(p); if (out.length > 7) break; } return out; };
 const men = (w: World) => [...gameOf(w).friends.map((f) => P(w, f.id)), ...(w.player.guys ?? []).map((id) => P(w, id))];
-const best = (w: World) => wearing(w).filter((x) => def(x).show >= 5).sort((a, b) => def(b).show - def(a).show)[0];
+/** The best thing that he goes about in. */
+const best = (w: World) => wearing(w).filter((x) => (sortOf(x).worn || def(x).sort === 'car') && def(x).show >= 5).sort((a, b) => def(b).show - def(a).show)[0];
+const first = (w: World, f: (x: Item) => boolean | undefined) => wearing(w).filter(f).sort((p, q) => def(q).show - def(p).show)[0];
+const beast = (w: World) => first(w, (x) => def(x).quals?.includes('company')), wall = (w: World) => first(w, (x) => def(x).sort === 'art' && def(x).show >= 5), seat = (w: World) => first(w, (x) => def(x).sort === 'place' && def(x).quals?.includes('public') && def(x).show >= 8);
 const stand = (n: number) => (c: Ctx) => { const p = me(c.w); p.standing = lim(p.standing + n); }, heat = (n: number) => (c: Ctx) => addHeat(me(c.w), n);
 const short = (w: World) => due(w, me(w)) - show(w);
 export const EYES: EyeDef[] = [
@@ -28,5 +32,8 @@ export const EYES: EyeDef[] = [
   { key: 'fed', who: (w) => family(w).filter((p) => p.houseId === me(w).houseId && age(w, p) > 8), when: (w) => (ownOf(w).board === 2 ? 1.6 : 0), good: true, says: [() => 'I had to let my belt out. I\'m not saying stop.', () => 'The butcher asked how you were. He used to ask when I was going to pay.'] },
   { key: 'child', who: (w) => family(w).filter((p) => me(w).children.includes(p.id) && age(w, p) >= 7 && age(w, p) < 17), when: (w) => (corner(w).key === 'loud' ? 3 : 1), good: false, says: [(w) => (corner(w).key === 'loud' ? 'A boy at school says that you\'re a gangster. I said that you\'re in the wholesale business. What\'s the wholesale business?' : 'Everybody else has got one. I don\'t mind. I only said that they\'ve got one.')] },
   { key: 'thief', who: (w) => street(w, 'idle', 'dockworker'), when: (w) => (corner(w).key === 'miser' ? 2 : 0), good: false, says: [() => 'Somebody who buys day-old bread, and walks home the long way with a bag. I notice that sort of thing.', () => 'I\'ve got nothing against you. I only wondered which floorboard.'] },
+  { key: 'beast', who: (w) => street(w, 'homemaker', 'baker', 'grocer', 'butcher', 'clerk'), when: (w) => (beast(w) ? 1.6 : 0), good: true, says: [(w) => `Somebody who gets up at six for ${the(beast(w)!)} can't be all bad. I said so to my sister.`, (w) => `I know you. You're the one with ${the(beast(w)!)}. What is it that you do?`] },
+  { key: 'wall', who: (w) => street(w, 'teacher', 'priest', 'clerk', 'seamstress'), when: (w) => (wall(w) ? 1.4 : 0), good: true, does: stand(1), says: [(w) => `I was asked in to use the telephone, and I stood in front of ${the(wall(w)!)} until somebody coughed.`, (w) => `I don't know anything about it. I'd just like to know who dusts ${the(wall(w)!)}.`] },
+  { key: 'seenat', who: (w) => street(w, 'waiter', 'driver', 'barber', 'shopkeeper'), when: (w) => (seat(w) ? 1.6 : 0), good: true, does: stand(1), says: [(w) => `My cousin works there. He says that ${the(seat(w)!)} is yours even when you aren't in it.`, (w) => `I've never been to anything like that. I tell people that I know somebody with ${a(seat(w)!.k)}.`] },
   { key: 'priest', who: (w) => street(w, 'priest'), when: (w) => (show(w) > 45 ? 1.6 : 0.3), good: true, says: [(w) => (show(w) > 45 ? 'I look out from the pulpit, and I see that hat, and I think about the roof.' : 'I\'ve seen you at the back. There are seats at the front.')] },
 ];

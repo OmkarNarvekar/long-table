@@ -9,6 +9,12 @@ const D: Record<Sort, string> = {
   room: 'M12 44V14Q12 4 24 4t12 10v30zM24 9a7 7 0 1 0 .1 0zM24 12v4l3 2M18 26h12v14H18zM24 26v9M24 35a2 2 0 1 0 .1 0z',
   car: 'M4 32V25l8-2 5-9h14l6 9 7 2v7h-4M10 32H8M32 32H17M13.5 28a4 4 0 1 0 .1 0zM36 28a4 4 0 1 0 .1 0zM24 14v9M12 23h25',
   gun: 'M6 14h34v7H24l-2 5h-6l-4 14H5l4-16-3-3zM16 26q1-5 5-5M30 14v-2h3v2M10 17h16',
+  art: 'M5 8h38v32H5zM9 12h30v24H9zM9 32l9-10 7 7 5-5 9 9M31 15a3 3 0 1 0 .1 0M24 8l-6-5M24 8l6-5',
+  drink: 'M20 4h8v9q6 4 6 11v20H14V24q0-7 6-11zM20 8h8M14 27h20v10H14zM18 32h12',
+  beast: 'M12 44q-2-14 6-19l-1-13 6 5h6l6-5-1 13q7 6 5 19zM21 23h.5M29 23h.5M24 27l-2-1h5zM24 27v3M39 42q7-3 4-12',
+  place: 'M4 40h40M9 40V23L24 10l15 13v17M5 26 24 9l19 17M20 40V29h8v11M31 15V9h4v9M2 45q5-3 11 0t11 0 11 0 11 0',
+  tool: 'M5 17h38v10H5zM9 27v13M9 40h4V27M19 27v10h3V27M29 27v14h4V27M9 17v-5M24 17V9M38 17v-7M5 22h38',
+  gift: 'M7 20h34v23H7zM5 13h38v7H5zM21 13v30M27 13v30M24 13q-12 0-11-6 5-5 11 6 6-11 11-6 1 6-11 6',
 };
 const OWN: Record<string, string> = {
   medal: 'M10 6q14 26 28 0M24 20a10 10 0 1 0 .1 0zM24 24v12M20 28h8',
@@ -17,9 +23,38 @@ const OWN: Record<string, string> = {
   cap: 'M6 29q2-13 18-14 16 1 18 12l2 4q-10-2-16 1-12 2-22-3zM24 15v-2M28 32q8-4 15-1',
   boats: 'M5 9h38v30H5zM9 13h30v22H9zM14 29h12l-3 3h-6zM20 29V18l6 9M31 29h6M10 32h5',
   tv: 'M6 14h36v24H6zM10 18h22v16H10zM36 20v2M36 26v2M24 14 15 5M24 14l9-9M12 38v4M36 38v4',
+  parrot: 'M17 44V20q0-12 10-13 9 1 8 10l-4 4q2 10-6 15l-3 8M31 12h.5M35 15q5 1 3 7l-5-3M10 38h28M17 22q-5 8-1 16M23 24q5 3 4 9',
+  racehorse: 'M8 44V31q-1-8 7-9h13l7-11 3-3 1 4 5 6-2 4-6-1-4 10v13M14 32v12M30 32v12M8 24q-5 3-5 11M35 11q-5 3-7 10',
+  goldfish: 'M10 14h28M12 14q-10 14 2 27h20q12-13 2-27M8 22q16 5 32 0M17 30q6-6 12 0l4-3v6l-4-3q-6 6-12 0M20 30h.5',
+  pigeons: 'M8 30q10 0 13-10 2-8 8-8 5 0 6 5l5 2-5 2q0 15-14 16l-11 4 3-6zM31 16h.5M24 37v6M28 36v7M18 30q8 1 11-7',
+  cigars: 'M5 20h38v20H5zM5 20l5-10h28l5 10M10 26h28M10 31h28M10 36h28M18 20v20M30 20v20',
+  yacht: 'M4 34h40l-6 8H10zM23 34V4M23 6l14 24H23M20 12 8 30h12M2 46q5-3 11 0t11 0 11 0 11 0',
+  plot: 'M14 42V18q0-10 10-10t10 10v24M8 42h32M24 15v12M20 19h8M19 33h10M10 42q-3-5 0-8M38 42q3-5 0-8',
+  opera: 'M5 5h38M7 5q0 18-3 24M41 5q0 18 3 24M12 5q0 14-5 20M36 5q0 14 5 20M5 30h38v13H5zM13 30v13M24 30v13M35 30v13M24 17a4 4 0 1 0 .1 0M17 30q1-6 7-6t7 6',
+  bicycle: 'M12 24a9 9 0 1 0 .1 0M36 24a9 9 0 1 0 .1 0M12 33l8-15h13l3 15M20 18l5 15H12M25 33l8-15-1-5h5M17 15h7',
+  train: 'M5 16h13v20H5zM18 22h22v14H18zM8 20h7v7H8zM33 22v-9h-3l2-4h5l2 4h-3v9M11 36a4 4 0 1 0 .1 0M24 36a4 4 0 1 0 .1 0M35 36a4 4 0 1 0 .1 0M40 31l5 5',
+  pearls: 'M24 42a3 3 0 1 0 .1 0M17 38a3 3 0 1 0 .1 0M31 38a3 3 0 1 0 .1 0M11 32a3 3 0 1 0 .1 0M37 32a3 3 0 1 0 .1 0M8 24a3 3 0 1 0 .1 0M40 24a3 3 0 1 0 .1 0M8 16a3 3 0 1 0 .1 0M40 16a3 3 0 1 0 .1 0M12 9a3 3 0 1 0 .1 0M36 9a3 3 0 1 0 .1 0',
+  torch: 'M4 20h22v9H4zM26 20l8-5v19l-8-5M12 20v-3h6v3M39 24h6M38 17l5-3M38 31l5 4',
+  gloves: 'M15 44V31L8 22l3-2 6 6V9q2-3 4 0v12V6q2-3 4 0v15V8q2-3 4 0v14V12q2-3 4 0v19l-4 13zM15 38h15',
+  globe: 'M24 6a14 14 0 1 0 .1 0M10 20h28M24 6q-9 14 0 28M24 6q9 14 0 28M24 34v6M14 44q10-7 20 0z',
+  piano: 'M7 8h34v34H7zM7 24h34v6H7M12 24v6M17 24v6M22 24v6M27 24v6M32 24v6M37 24v6M13 13h22v6H13z',
+  hearse: 'M4 34V16h26l8 10h6v8h-3M32 34H17M10 34H4M8 20h9v8H8zM20 20h8l4 8H20zM13.5 30a4 4 0 1 0 .1 0M36 30a4 4 0 1 0 .1 0M12 16v-5M12 13h-2M12 13h3M26 16v-5',
+  dog: 'M10 44V30q-4-3-5-9M10 28h18l4-15 4-5 1 5 7 3-2 6h-6l-3 12v10M16 36v8M28 34v10M10 30q9 6 18 4M37 15h.5',
+  stick: 'M14 44 30 14M30 14q-2-8 5-10l2 4 6 2-2 5h-5l-3 3zM27 20l4 2M37 9h.5',
+  umbrella: 'M24 5v33q0 5 5 5t5-5M5 24Q7 8 24 8t19 16q-4-4-9 0-5-4-10 0-5-4-10 0-5-4-9 0z',
+  glasses: 'M4 20h40M6 20q0 13 8 13t8-13M26 20q0 13 8 13t8-13M22 22q2-2 4 0M4 20l3-7M44 20l-3-7',
+  lamp: 'M8 24q2-14 16-16 14 2 16 16zM24 8V4M16 10l-3 14M32 10l3 14M24 8v16M24 24v15M14 43q10-7 20 0zM8 24q4 4 8 0 4 4 8 0 4 4 8 0 4 4 8 0',
+  carpet: 'M7 9h34v30H7zM11 13h26v22H11zM24 17l8 7-8 7-8-7zM24 21l3 3-3 3-3-3zM7 9l-3 2M7 15l-3 2M7 21l-3 2M7 27l-3 2M7 33l-3 2M41 9l3 2M41 15l3 2M41 21l3 2M41 27l3 2M41 33l3 2',
+  sofa: 'M9 24v-9q0-4 4-4h22q4 0 4 4v9M4 24q5-3 7 3v4h26v-4q2-6 7-3v14H4zM24 11v20M8 38v4M40 38v4',
+  vase: 'M18 5h12M20 5v7q-9 6-8 16 1 9 7 15h10q6-6 7-15 1-10-8-16V5M13 22q11 6 22 0M13 31q11 6 22 0M24 25l3 3-3 3-3-3z',
+  head: 'M17 42v-8q-6-5-5-15Q14 7 25 7t12 13l3 7h-4v6q-1 4-7 3v6M12 42h22M16 17q5-6 12-3M31 20h2',
+  table: 'M6 22h36M9 22v20M39 22v20M9 22l-2 7 5-2 4 3 4-3 4 3 4-3 4 3 4-3 5 2-2-7M20 22v-9q0-5 4-5t4 5v9M24 8V4M13 22v-5h4v5',
+  motorbike: 'M11 28a7 7 0 1 0 .1 0M37 28a7 7 0 1 0 .1 0M11 35l8-12h12l6 12M31 23l-3-8h6M14 20h9l4 15H18',
   phono: 'M8 33h28v10H8zM18 33q-3-11 7-14L40 5q5 10 2 23L25 19M30 38h2',
 };
-export const Glyph = ({ sort, k = '', size = 48 }: { sort: Sort; k?: string; size?: number }) => <svg className="own-glyph" viewBox="0 0 48 48" width={size} height={size} aria-hidden="true"><path d={OWN[k] ?? D[sort]} /></svg>;
+/** What looks like something else that's been drawn already. */
+const LIKE: Record<string, string> = { mongrel: 'dog', bulldog: 'dog', poodle: 'dog', greyhound: 'dog', pony: 'racehorse', trotter: 'racehorse', bronze: 'racehorse', canary: 'pigeons', spectacles: 'glasses', recliner: 'sofa', bust: 'head', marble: 'head', cuban: 'cigars', case: 'cigars', flat: 'tv', video: 'tv', game: 'tv', cigarette: 'launch', ball: 'cap', necklace: 'pearls' };
+export const Glyph = ({ sort, k = '', size = 48 }: { sort: Sort; k?: string; size?: number }) => <svg className="own-glyph" viewBox="0 0 48 48" width={size} height={size} aria-hidden="true"><path d={OWN[LIKE[k] ?? k] ?? D[sort]} /></svg>;
 
 /** What a room is used for, drawn with the same pen. The floor is at 56. */
 const ROOM: Record<string, string> = {

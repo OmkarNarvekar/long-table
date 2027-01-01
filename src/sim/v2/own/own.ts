@@ -14,7 +14,9 @@ import { STORIES } from './data/stories';
 import { USE } from './data/homes';
 import { def, hearBase, ownOf, say } from './state';
 import { loudness, reckon } from './show';
-import { afterWork, gear, passed } from './things';
+import { MORE, moreReasons } from './cards2';
+import { afterWork, gear, opener, passed } from './things';
+import { pastimes } from './pastimes';
 import { keep } from './home';
 import { ownView } from './view';
 
@@ -22,9 +24,9 @@ const DAY = 30.44;
 class Belongings extends SubDirector {
   readonly name = 'what he owns';
   readonly claim = 1;
-  scenes(): Scene[] { return [...SCENES]; }
+  scenes(): Scene[] { return [...SCENES, ...MORE]; }
   ready({ w }: Ctx) { return !!w.v2?.own && free(w, me(w)) && w.day - (ownOf(w).last ?? -99) > 75; }
-  pitches(c: Ctx): Pitch[] { return reasons(c); }
+  pitches(c: Ctx): Pitch[] { return [...reasons(c), ...moreReasons(c)]; }
   chosen(c: Ctx, p: Pitch) { const o = ownOf(c.w); o.last = c.w.day; o.had[p.scene.id] = c.w.day; }
 }
 /** One or two people say what they think, and do something small about it. */
@@ -46,7 +48,7 @@ function month(c: Ctx) {
   const { w, rng } = c, p = me(w); if (!p) return; const o = ownOf(w); if (o.of !== p.id) inherit(c);
   const went = hearBase(w); if (w.player.auto) { o.loud *= 0.9; return; }
   if (went.length && free(w, p)) tell(c, anew(c, 'v2:unowned:title', ['It isn\'t there any more', 'There\'s a space where it was']), anew(c, 'v2:unowned', ['You couldn\'t keep it, or somebody has taken it: {x}. There\'s a clean patch where it used to be.', 'It went with the money, or with the police: {x}. Nobody left a receipt.', 'You still put your hand out for it, and it\'s gone: {x}.']).replace('{x}', went.map((x) => x.toLowerCase()).join(', ')));
-  dealers(c); keep(c); const { late } = ticks(c); reckon(w);
+  dealers(c); keep(c); pastimes(c); const { late } = ticks(c); reckon(w);
   if (!free(w, p)) return; heard(c, rng.chance(0.4) ? 2 : 1);
   if (late) { const d = o.dealers[late]; director.bring(c, LATE.id, { who: d.who, dealer: late, what: d.tick!.what, cost: d.tick!.owed }, true); d.tick!.due = w.day + 31; }
 }
@@ -75,7 +77,7 @@ const openly = (w: World) => {
   return out;
 };
 export const own: Part = {
-  key: 'own', wire: () => { director.hire(new Belongings(), TAX_CALLS); director.add(TAX, LATE, DRAWER); addPay(openly); addGear(gear); },
+  key: 'own', wire: () => { director.hire(new Belongings(), TAX_CALLS); director.add(TAX, LATE, DRAWER); addPay(openly); addGear(gear); addGear(opener); },
   day: (c) => { const o = c.w.v2?.own; if (o && o.of !== me(c.w)?.id && me(c.w)) inherit(c); }, month, jobOver: afterWork, pages: { own: ownView },
   keep: (w) => { const o = w.v2?.own; return o ? [...Object.values(o.dealers).map((d) => d.who), ...o.things.flatMap((x) => [...x.had, ...(x.whose !== undefined ? [x.whose] : [])]), ...(o.name ? [o.name.who] : []), ...(o.hid !== undefined ? [o.hid] : []), ...o.talk.map((t) => t.id)] : []; },
 };
