@@ -55,7 +55,7 @@ sim/hoodview.ts [99] One neighbourhood, in full: the law and whose pocket it is 
 sim/hoodwork.ts [49] What the player can do for his name in a neighbourhood: stand the street a feast, send round coal, or let it be known who is not
 sim/host.ts [480] The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
 sim/hostility.ts [213] From grudge to rival to nemesis; and blood feuds between houses.
-sim/house.ts [804] A place taken in hand. Most places tick over: a man minds them and the money comes. The player can take a few in hand and run
+sim/house.ts [806] A place taken in hand. Most places tick over: a man minds them and the money comes. The player can take a few in hand and run
 sim/houseletters.ts [196] What comes up at a place that is in hand (house.ts): the small matters that land on the man who is running it, and the day it
 sim/informants.ts [332] Informants. Anyone can flip; whether they do depends on pressure. A flipped man acts exactly as before, and leaks.
 sim/insidewhy.ts [12] The one line that closes a page to a man who is locked up. It is on its own so that the pages can have it without the whole dos...
@@ -121,7 +121,7 @@ sim/trades.ts [248] What a man can do, and how he came to be able to. Jobs ask f
 sim/traitinfo.ts [75] What a trait does, in plain words, worked out from the same tables the game plays by, so the page can never say one thing
 sim/troubles.ts [623] Troubles: what has gone wrong in somebody's life, who could put it right, and what it costs him to be helped.
 sim/turnings.ts [221] How a man changes. He is born with one or two things in his nature, mostly his parents'. Everything after that happens to him
-sim/types.ts [1409] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
+sim/types.ts [1411] Every shape in the game: Person, World, Job, Thread, Metrics and the rest
 sim/unions.ts [363] Marriages between houses in the life, and what they are worth. A union holds two families to each other: it cools the
 sim/variety.ts [70] More than one way to tell the letters that come most often: the slap in public, the beating, the offer of peace,
 sim/view.ts [539] What the player can see. Information is the scarce resource; this is where the fog lives.
@@ -150,8 +150,9 @@ sim/data/houses.ts [196] What a place that is run properly has to choose from (s
 sim/data/houses2.ts [104] The finer points of a place in hand (sim/house.ts): how each trade is worked, what is earned on the side, what can be put on for a
 sim/data/jobs.ts [385] The work: the shape of a job a crew can pull, and the things that go wrong in the middle of them. The kinds of work themselves are
 sim/data/ladders.ts [23] One special room for each kind of place, whatever is run out of it. It adds nothing to the take by itself: it opens a piece of...
-sim/data/links.ts [119] What one trade sends to another, and the numbers for a supply line (sim/supply/). Every pair is written once, from whoever send...
+sim/data/links.ts [103] What one trade sends to another, and the numbers for a supply line (sim/supply/). Every pair is written once, from whoever send...
 sim/data/livings.ts [66] What people in the city do for a living, and how common each trade is. Everybody who isn't in an outfit, and holds no
+sim/data/named.ts [125] Lines that people have a name for: these trades, one after another, anywhere in a supply line (links.ts). A longer one is worth...
 sim/data/names.ts [92] First names, surnames and nicknames by heritage
 sim/data/namesMore.ts [65] (no description)
 sim/data/paths.ts [37] The ways into the life, and the peoples a city holds in a given year. Data only, so the start screen can read it.
@@ -449,8 +450,9 @@ sim/cards/street/people.ts [158] The people of the block: a fighter, a hard wint
 sim/cards/street/shops.ts [86] The shops and the stoops: what the people of his own streets come to him about.
 
 ## src/sim/cards/supply
-sim/cards/supply/index.ts [243] What goes wrong between one place and the next, and now and then what goes right.
-sim/cards/supply/kit.ts [75] What the letters about a supply line share. A letter is about one joint of one line: the place that sends (`from`), the place t...
+sim/cards/supply/index.ts [244] What goes wrong between one place and the next, and now and then what goes right.
+sim/cards/supply/kit.ts [85] What the letters about a supply line share. A letter is about one joint of one line: the place that sends (`from`), the place t...
+sim/cards/supply/named.ts [114] What comes of a line having a name: somebody wants to write about it, somebody builds one like it, somebody sings about it, and...
 
 ## src/sim/cards/table
 sim/cards/table/boss.ts [222] The head of the table: what he asks, what he gives, what is owed to him on his day, and his boy.
@@ -764,10 +766,11 @@ sim/prison/data/threads.ts [227] Storylines inside: the new fish, the debt that 
 sim/prison/data/trade.ts [101] The money inside: what is moved through a section, what is lent, what is owed and what is called in. A car that
 
 ## src/sim/supply
-sim/supply/acts.ts [193] What the player does about a supply line: joins two places, takes them apart, says who carries, says who else may buy, and now...
-sim/supply/line.ts [209] Supply lines. The player joins one of his places to another that can use what it has, and that one to the next. Everything that...
-sim/supply/types.ts [28] What a save keeps about supply lines: which of the player's places send to which, and who carries it. Ids, days and numbers.
-sim/supply/view.ts [117] The supply lines, as the page draws them: every line from one end to the other with what goes between, what could be joined on...
+sim/supply/acts.ts [201] What the player does about a supply line: joins two places, takes them apart, says who carries, says who else may buy, and now...
+sim/supply/line.ts [212] Supply lines. The player joins one of his places to another that can use what it has, and that one to the next. Everything that...
+sim/supply/named.ts [136] The names that people have for a supply line. A line can have several at once: the trades of each have only to be in it, one af...
+sim/supply/types.ts [30] What a save keeps about supply lines: which of the player's places send to which, and who carries it. Ids, days and numbers.
+sim/supply/view.ts [152] The supply lines, as the page draws them: every line from one end to the other with what goes between, what could be joined on...
 
 ## src/sim/talk
 sim/talk/asks.ts [509] Asking a man for something. He adds it up: what he thinks of you, what he owes, what it would cost him, how often you have
@@ -1218,10 +1221,12 @@ sim/v2/owed/data/tins.ts [55] Why somebody would leave their money with him, and
 
 ## src/sim/v2/own
 sim/v2/own/cards.ts [147] The letters that come of having things, and of not having them. Which of them there's a reason for is worked out here; whether...
+sim/v2/own/cards2.ts [62] The letters that come of a picture, an animal and a place to go: a race that somebody would like lost, a bird that repeats thin...
 sim/v2/own/dealers.ts [91] Buying and selling. The money goes to somebody. A good customer is shown things first; one who beats people down is shown last...
 sim/v2/own/home.ts [73] The house: where it is, what each room is for, and what the family lives on. And dinner, when somebody comes to look at all of it.
 sim/v2/own/levers.ts [28] The Back Room's levers for what he owns.
 sim/v2/own/own.ts [83] What he owns, month by month: the part that plugs into the second edition, and the sub-director for the letters that come of it.
+sim/v2/own/pastimes.ts [66] What the things are for that aren't worn or driven: a bottle that's opened with somebody, a day out of town, an animal that has...
 sim/v2/own/show.ts [51] The two figures that everybody carries: what people can see him spending, and how much of it he could explain. Every other rule...
 sim/v2/own/state.ts [69] What he owns: finding it, adding to it, writing down what happens to it, and telling the base game, which knows only a car, a g...
 sim/v2/own/things.ts [88] What can be done with a thing once it's his: worn, given, cleaned up, got rid of. And what a night's work does to it.
@@ -1233,7 +1238,9 @@ sim/v2/own/data/company.ts [42] Who might come to dinner, what each would like t
 sim/v2/own/data/dealers.ts [27] Who sells it. Each is a real person in the city with a small stock that changes by the month. Good customers get the first look.
 sim/v2/own/data/eyes.ts [39] What people make of it. Each kind of person looks at one thing, says something about it, and does something small because of it.
 sim/v2/own/data/homes.ts [63] Where he lives, and what the rooms can be used for. There are always more uses than rooms. `base` is what the base game knows i...
+sim/v2/own/data/keep.ts [100] Everything that isn't worn, driven or carried: what hangs on the wall, what is poured, what has to be fed, where he goes to get...
 sim/v2/own/data/quals.ts [23] What a thing is like, in a word, and what that does. Nothing is only a percentage.
+sim/v2/own/data/row.ts [13] What one thing is, as a row in a table. The tables are things.ts (worn, driven and carried) and keep.ts (everything else).
 sim/v2/own/data/stories.ts [27] What can be said about money that nobody saw arrive. Each covers so much, costs something, and wears out if it's used too often.
 sim/v2/own/data/things.ts [223] Everything that can be bought, worn, driven, given away and left to somebody. One row for each. Rules ask a thing what it is like
 sim/v2/own/data/wants.ts [29] What the family would like. It's asked for once, on paper, and it's never only about the thing. A new one is a new row.
@@ -1435,10 +1442,10 @@ sim/yard/view.ts [88] The Yard, seen from the street: the player's men inside, w
 sim/yard/wants.ts [460] What the men inside want from the man outside. A prisoner has a great deal of time and one or two things on his mind: a lawyer
 
 ## src/ui/screens/corner
-ui/screens/corner/Lines.tsx [182] Supply lines, on the Corner: every line drawn from one end to the other, with what goes between, who takes it and what it's wor...
+ui/screens/corner/Lines.tsx [218] Supply lines, on the Corner: every line drawn from one end to the other, with what goes between, who takes it and what it's wor...
 ui/screens/corner/Night.tsx [20] A night behind his own bar, an hour at a time: the money on the table, and what would happen if he stayed.
 ui/screens/corner/cards.tsx [62] What the Corner and its rackets are pressed with: everything that the sim offers as a `Choice`, and the people it offers it about.
-ui/screens/corner/lines.css [81] A supply line, drawn: places in a row with a road between them. On a phone it runs down the page.
+ui/screens/corner/lines.css [94] A supply line, drawn: places in a row with a road between them. On a phone it runs down the page.
 
 ## src/ui/screens/house
 ui/screens/house/Deeds.tsx [34] Things to do about one of the family, whatever command they go by. One that needs a name or a choice opens and asks for it, and...
@@ -1650,7 +1657,7 @@ npm run check:backroom | headless/backroom.ts [292] The Back Room, every lever o
 (no npm script) | headless/brought/pen.ts [30] What the pen brings its cards with (pen/home.ts), for npm run check:cards.
 (no npm script) | headless/brought/rivals.ts [89] What the month's work brings the letters of the feared and the jealous with (see the raise calls in fearedletters.ts,
 (no npm script) | headless/brought/split.ts [125] What the letters about splits, and about who knows what, are brought with. Most of them are about something that a mechanic has...
-(no npm script) | headless/brought/supply.ts [21] The letters about supply lines, for the check of the cards (cards.ts): the player is given places in a row, joined up, with som...
+(no npm script) | headless/brought/supply.ts [24] The letters about supply lines, for the check of the cards (cards.ts): the player is given places in a row, joined up, with som...
 (no npm script) | headless/brought/talk.ts [25] What passes between two people, and what brings it (talk/letters.ts), for npm run check:cards.
 (no npm script) | headless/brought/threads.ts [14] A turn of a story (threads/turn.ts), for npm run check:cards: one of the stories that is going, at the stage it has reached.
 (no npm script) | headless/brought/trial.ts [49] What the law's letters are brought with, for the check of the cards. The cases made here are closed ones, so that the city does...
@@ -1742,7 +1749,7 @@ npm run check:standing | headless/standing.ts [246] Standing and the oath. Stand
 npm run check:starts | headless/starts.ts [202] Every way into the life, at every bookmark: builds each entry path in 1920, 1946 and 1970, checks the house, the
 npm run check:street | headless/street.ts [191] What men know, what the street thinks, word of a crackdown, and rivals' men being out. Part A sets each up by hand; part B plays
 (no npm script) | headless/summarise.ts [20] Aggregates per-seed century reports written by scripts/check-centuries.sh
-npm run check:supply | headless/supply.ts [121] Supply lines (sim/supply/). Sets up a line by hand and tries everything that can be done to one, then plays the same six places...
+npm run check:supply | headless/supply.ts [169] Supply lines (sim/supply/). Sets up a line by hand and tries everything that can be done to one, then plays the same six places...
 npm run check:talk | headless/talk.ts [360] Dealing with one person at a time: sit-downs, what people are after, asking for things, promises, and plots with other
 npm run check:telling | headless/telling.ts [76] How the Director tells it. A few lives, with every letter answered at random. Each time that it chooses a scene, the old way of...
 npm run check:threads | headless/threads.ts [372] The Threads layer, end to end. A robot plays a few manual games (answering every letter at random, using the Threads

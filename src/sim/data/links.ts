@@ -99,21 +99,5 @@ export const LINE_WAYS: Record<LineWay, { label: string; hint: string; by: numbe
 /** What undercutting takes off somebody else's place, how often one gives up in a month, and what they think about it. */
 export const UNDER = { take: 0.75, gives: 0.03, grudge: 1.5 };
 
-/** Lines that people talk about: these trades, one after another, anywhere in it. */
-export interface Fame { key: string; label: string; trades: RacketKind[]; desc: string }
-export const FAME_WORTH = 0.15;
-export const FAMOUS: Fame[] = [
-  { key: 'policy', label: 'The Penny Line', trades: ['protection', 'numbers', 'bookmaking', 'loansharking'], desc: 'It starts with a penny on three digits, and ends with a man signing something.' },
-  { key: 'teapot', label: 'Ship to Teapot', trades: ['docks', 'bootlegging', 'protection'], desc: 'It leaves Scotland as whisky and it is poured on Pell Row as tea.' },
-  { key: 'friday', label: 'Friday Night', trades: ['bootlegging', 'gambling', 'loansharking'], desc: 'He came in for one drink. By Monday he had a payment plan.' },
-  { key: 'driver', label: 'The Helpful Driver', trades: ['loansharking', 'hijacking', 'protection'], desc: 'He owes, so he talks, so it falls off, so the grocer has it at half price.' },
-  { key: 'pier', label: 'The Second Cargo', trades: ['docks', 'hijacking', 'garment'], desc: 'It was coats when it came off the ship, and it is coats in the window, and in between nobody saw a coat.' },
-  { key: 'long', label: 'The Long Night', trades: ['afterhours', 'gambling', 'loansharking', 'chop'], desc: 'He arrived in a Buick.' },
-  { key: 'freight', label: 'Night Freight', trades: ['airport', 'cigarettes', 'vending'], desc: 'Off the plane at two, in the machine by six.' },
-  { key: 'corner', label: 'The Cornerstone', trades: ['loansharking', 'labour', 'construction', 'carting'], desc: 'One delegate borrowed four hundred dollars, and now there is a bridge.' },
-  { key: 'skyline', label: 'The Skyline', trades: ['labour', 'construction', 'realestate'], desc: 'You decide who builds it, what it is made of, and who pays the rent.' },
-  { key: 'wheels', label: 'Four Wheels', trades: ['loansharking', 'chop', 'parking'], desc: 'He parked it with you on Monday. On Thursday he parked beside most of it.' },
-];
-
 /** Everything on one truck: what goes down, against what the line makes in a month, what each joint does to it, and how long before another. */
 export const LOAD = { stake: 0.15, grows: 1.6, rest: 90, heat: 14, back: 0.8, hours: 1 };

@@ -1,17 +1,19 @@
 // The supply lines, as the page draws them: every line from one end to the other with what goes between, what could be joined on to it, and
 // what else would have to be so.
-import { CARGO, FAMOUS, LINE_WAYS, LINKS, LONGEST, WAYS_FROM, type Cargo, type LineWay } from '../data/links';
+import { FAMOUS, NAME_LEVELS, type Fame } from '../data/named';
+import { CARGO, LINE_WAYS, LINKS, LONGEST, WAYS_FROM, type Cargo, type LineWay } from '../data/links';
 import { RACKETS } from '../data/rackets';
 import { close, handsFor } from '../house';
 import { mayRun, racketsAt } from '../ground';
 import { usualGross } from '../street';
-import { liveIn, yearOf } from '../calendar';
+import { yearOf } from '../calendar';
 import type { RacketKind, Venue, World } from '../types';
 import { ref } from '../view';
 import type { PersonRef } from '../viewtypes';
 import { P, skill } from '../world';
-import { couldCarry, joinBar, joinCost, joinGain, loadBar, loadOdds, lockedOut, stakeOf, weeks } from './acts';
-import { attention, cap, carrier, coverOf, coverWorth, fameOf, hurting, jointParts, jointWorth, lineAt, linesOf, lineTotal, linkAt, nameOf, onLine, place, plain, shut } from './line';
+import { couldCarry, joinBar, joinCost, joinGain, growsBy, loadBar, loadOdds, lockedOut, restOf, stakeOf, weeks } from './acts';
+import { attention, cap, carrier, coverBy, coverOf, coverWorth, hurting, jointParts, jointWorth, lineAt, linesOf, lineTotal, linkAt, nameOf, onLine, place, plain, shut } from './line';
+import { bookOf, growsInto, inYears, levelOf, moveBar, moveHint, nameWorth, namesOn, perk, yearsOf } from './named';
 import { outNow } from '../out';
 import type { SupplyLine } from './types';
 
@@ -21,17 +23,29 @@ export interface JointView { i: number; what: string; sort: Cargo; line: string;
 export interface JoinView { a: number; b: number; from: string; to: string; fromName: string; toName: string; what: string; sort: Cargo; line: string; gain: number; cost: number; off?: string }
 export interface TurnView { id: number; name: string; now: string; key: RacketKind; to: string; line: string; end: 'head' | 'tail' }
 export interface SeenView { id: number; at: number; name: string; hood: string; to: string; whose: string; line: string; end: 'head' | 'tail' }
+/** A name that a line has: what it is worth by itself, what of that counts here, and the move that it can make. */
+export interface NamedView { key: string; label: string; desc: string; worth: number; counts: number; perk: string; level: number; word: string; m: number; next?: { word: string; at: number; worth: number }; move: { label: string; hint: string; off?: string } }
+/** A name that it would have, with something more on one end or the other. */
+export interface GrowsView { label: string; add: string; worth: number; perk: string }
+/** A name, for the list of all of them. */
+export interface FameView {
+  key: string; label: string; desc: string; worth: number; perk: string; move: string; moveLine: string;
+  trades: { t: string; have: boolean; from?: number }[]; missing: number;
+  /** On: one of his lines goes by it. Now: it could be built this year. */
+  state: 'on' | 'now' | 'later' | 'gone'; from: number; until?: number; soon?: boolean; within: string[];
+  level?: string; levelTip?: string; m?: number; best?: string;
+}
 export interface LineView {
-  id: number; name: string; fame?: string; stops: StopView[]; joints: JointView[];
+  id: number; name: string; fame?: string; names: NamedView[]; grows: GrowsView[]; stops: StopView[]; joints: JointView[];
   /** What the line puts on the places in it, all told, in a month. */
   makes: number; takes: number; pct: number;
   /** Whoever looks after the others: what each of them gets for it, and what that comes to. */
-  cover?: { id: number; name: string; n: number; worth: number }; mood?: { t: string; n: number };
+  cover?: { id: number; name: string; n: number; worth: number; by: number }; mood?: { t: string; n: number };
   joins: JoinView[]; turns: TurnView[]; seen: SeenView[];
   ways: { key: LineWay; label: string; hint: string; on: boolean }[]; wayOff?: string; hurting: number;
-  load: { cost: number; off?: string; on?: { at: number; place: string; worth: number; stake: number; odds?: number; next?: string; said: string[] } };
+  load: { cost: number; off?: string; grows: number; rest: number; kept?: boolean; on?: { at: number; place: string; worth: number; stake: number; odds?: number; next?: string; said: string[] } };
 }
-export interface SupplyView { locked?: string; hands: { used: number; max: number }; lines: LineView[]; starts: JoinView[]; turns: TurnView[]; places: number; famous: { label: string; desc: string; trades: string[]; on: boolean; now: boolean }[] }
+export interface SupplyView { locked?: string; hands: { used: number; max: number }; lines: LineView[]; starts: JoinView[]; turns: TurnView[]; places: number; famous: FameView[] }
 
 const me = (w: World) => w.people[w.player.charId];
 const near = (n: number) => (Math.abs(n) >= 200 ? Math.round(n / 50) * 50 : Math.round(n / 10) * 10);
@@ -73,6 +87,26 @@ function seenFor(w: World, end: Venue, which: 'head' | 'tail', most: number): Se
   return out.sort((a, b) => b.free - a.free || a.id - b.id).slice(0, most).map(({ free: _, ...x }) => x);
 }
 
+const pct = (n: number) => Math.round(n * 100);
+const listed = (xs: string[]) => xs.join(', then ');
+function namedView(w: World, l: SupplyLine, f: Fame, share: number): NamedView {
+  const lv = levelOf(w, f), up = NAME_LEVELS[lv + 1], m = bookOf(w, f.key)?.m ?? 0, worth = nameWorth(w, f);
+  return { key: f.key, label: f.label, desc: f.desc, worth: pct(worth), counts: pct(worth * share), perk: f.perk.tip, level: lv, word: NAME_LEVELS[lv].word, m, next: up && { word: up.word, at: up.at, worth: pct(worth / NAME_LEVELS[lv].by * up.by) }, move: { label: f.move.label, hint: moveHint(w, l, f), off: moveBar(w, l, f) } };
+}
+/** All of them, whether he could build one this year or not: what he has first, then what is nearest. */
+function fameViews(w: World, mine: Venue[]): FameView[] {
+  const year = yearOf(w.day), on = new Set(linesOf(w).flatMap((l) => namesOn(w, l).map((f) => f.key))), have = new Set(mine.map((v) => v.racket)), order = { on: 0, now: 1, later: 2, gone: 3 };
+  return FAMOUS.map((f): FameView => {
+    const y = yearsOf(f), b = bookOf(w, f.key), lv = levelOf(w, f), ends = y.to < 2019, state = on.has(f.key) ? 'on' : inYears(f, year) ? 'now' : year < y.from ? 'later' : 'gone';
+    return {
+      key: f.key, label: f.label, desc: f.desc, worth: pct(nameWorth(w, f)), perk: f.perk.tip, move: f.move.label, moveLine: f.move.line, state, from: y.from, until: ends ? y.to : undefined, soon: ends && y.to - year <= 5 || undefined,
+      trades: f.trades.map((t) => ({ t: cap(label(t)), have: have.has(t), from: RACKETS[t].from > year ? RACKETS[t].from : undefined })), missing: f.trades.filter((t) => !have.has(t)).length,
+      within: FAMOUS.filter((x) => x !== f && f.trades.join().includes(x.trades.join())).map((x) => x.label),
+      level: b && NAME_LEVELS[lv].word, levelTip: b && `${b.m} months of it. ${NAME_LEVELS[lv].tip}`, m: b?.m, best: b && b.best > lv ? NAME_LEVELS[b.best].word : undefined,
+    };
+  }).sort((a, b) => order[a.state] - order[b.state] || (a.state === 'later' ? a.from - b.from : a.missing - b.missing) || b.trades.length - a.trades.length);
+}
+
 function lineView(w: World, l: SupplyLine, mine: Venue[]): LineView {
   const out = outNow(w), vs = l.v.map((id) => place(w, id)!), head = vs[0], tail = vs[vs.length - 1], room = l.v.length < LONGEST, cv = coverOf(w, l);
   const stops = vs.map((v): StopView => {
@@ -85,15 +119,16 @@ function lineView(w: World, l: SupplyLine, mine: Venue[]): LineView {
     return { i, what: k.what, sort: k.sort, line: k.line, pct: Math.round(was * 100), most: 62, parts: jointParts(w, l, i, undefined, out).map((p) => ({ ...p, n: Math.round(p.n * 100) })), who: who && ref(w, who), away: !!who && !now, n: who && skill(who, sort.skill), skill: sort.word,
       men: couldCarry(w, l, i).map((p) => ({ ref: ref(w, p), n: skill(p, sort.skill), d: Math.round((tryOn(p.id) - was) * 100) })) };
   });
-  const x = l.load, next = x && vs[x.at + 1], odds = x && next ? loadOdds(w, l, x.at) : 0, fame = fameOf(w, l);
+  const x = l.load, next = x && vs[x.at + 1], odds = x && next ? loadOdds(w, l, x.at) : 0, fs = namesOn(w, l), fame = fs[0], full = perk(fs, 'full');
   return {
-    cover: cv && { id: cv.v.id, name: cv.v.name, n: Math.round(cv.n * 100), worth: near(coverWorth(w, l, (v) => usualGross(w, v))) },
+    cover: cv && { id: cv.v.id, name: cv.v.name, n: Math.round(cv.n * 100), worth: near(coverWorth(w, l, (v) => usualGross(w, v))), by: coverBy(w, l) },
+    names: fs.map((f, i) => namedView(w, l, f, i && !full ? 0.5 : 1)), grows: growsInto(w, l, yearOf(w.day)).map(({ f, before, after }) => ({ label: f.label, worth: pct(nameWorth(w, f)), perk: f.perk.tip, add: [before.length ? `${listed(before.map(label))} in front` : '', after.length ? `${listed(after.map(label))} ${before.length ? 'after it' : 'on the end'}` : ''].filter(Boolean).join(', and ') })),
     id: l.id, name: nameOf(w, l), fame: fame?.desc, stops, joints, makes: stops.reduce((n, s) => n + s.from, 0), takes: stops.reduce((n, s) => n + s.take, 0), pct: Math.round(lineTotal(w, l, undefined, out) * 100), mood: l.mood && l.mood.until > w.day ? { t: l.mood.why, n: Math.round(l.mood.n * 100) } : undefined,
     joins: room ? pairs(w, mine, (a, b) => a.id === tail.id || b.id === head.id, 4) : [],
     turns: room ? [...turnsFor(w, mine, tail, 'tail', 2), ...turnsFor(w, mine, head, 'head', 2)] : [],
     seen: room ? [...seenFor(w, tail, 'tail', 2), ...seenFor(w, head, 'head', 1)] : [],
-    ways: (Object.keys(LINE_WAYS) as LineWay[]).map((k) => ({ key: k, label: LINE_WAYS[k].label, hint: LINE_WAYS[k].hint, on: (l.way ?? 'keep') === k })), wayOff: l.v.length < WAYS_FROM ? `It takes ${WAYS_FROM} places in a row.` : undefined, hurting: hurting(w, l).length,
-    load: { cost: stakeOf(w, l), off: loadBar(w, l), on: x && { at: x.at, place: vs[x.at].name, worth: x.worth, stake: x.stake, odds: odds || undefined, next: next?.name, said: x.said } },
+    ways: (Object.keys(LINE_WAYS) as LineWay[]).map((k) => ({ key: k, label: LINE_WAYS[k].label, hint: k === 'under' && perk(fs, 'under') ? LINE_WAYS[k].hint.replace('Three quarters of what the line would make.', 'It costs this line nothing.') : k === 'sell' && perk(fs, 'sells') ? LINE_WAYS[k].hint.replace(', and half as much heat again', ', and no more heat than before') : LINE_WAYS[k].hint, on: (l.way ?? 'keep') === k })), wayOff: l.v.length < WAYS_FROM ? `It takes ${WAYS_FROM} places in a row.` : undefined, hurting: hurting(w, l).length,
+    load: { grows: growsBy(w, l), rest: restOf(w, l), kept: perk(fs, 'back'), cost: stakeOf(w, l), off: loadBar(w, l), on: x && { at: x.at, place: vs[x.at].name, worth: x.worth, stake: x.stake, odds: odds || undefined, next: next?.name, said: x.said } },
   };
 }
 /** The same month, if the place were on no line. */
@@ -103,10 +138,10 @@ export function supplyView(w: World): SupplyView {
   const pl = me(w), locked = lockedOut(w);
   if (!pl || pl.outfitId === null || !w.outfits[pl.outfitId]) return { locked, hands: { used: 0, max: 0 }, lines: [], starts: [], turns: [], places: 0, famous: [] };
   const mine = w.venues.filter((v) => v.racket && v.kind !== 'track' && v.owner === pl.outfitId && mayRun(w, v)), free = mine.filter((v) => !lineAt(w, v.id));
-  const lines = linesOf(w).map((l) => lineView(w, l, mine)), starts = pairs(w, free, () => true, 5), names = new Set(linesOf(w).map((l) => fameOf(w, l)?.key)), year = yearOf(w.day);
+  const lines = linesOf(w).map((l) => lineView(w, l, mine)), starts = pairs(w, free, () => true, 5);
   const turns = starts.length || lines.length ? [] : free.flatMap((v) => [...turnsFor(w, free, v, 'tail', 1), ...turnsFor(w, free, v, 'head', 1)]).filter((x, i, xs) => xs.findIndex((y) => y.id === x.id) === i).slice(0, 3);
   return { locked, hands: { used: attention(w), max: handsFor(pl) }, lines, starts, turns, places: mine.length,
-    famous: FAMOUS.map((f) => ({ label: f.label, desc: f.desc, trades: f.trades.map((t) => cap(label(t))), on: names.has(f.key), now: f.trades.every((t) => year >= RACKETS[t].from && liveIn(RACKETS[t].to, year)) })).filter((f) => f.now || f.on) };
+    famous: fameViews(w, mine) };
 }
 /** What one place can do about it, for its own page. */
 export interface PlaceLine { line?: LineView; at?: number; joins: JoinView[]; turns: TurnView[]; locked?: string }

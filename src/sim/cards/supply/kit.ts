@@ -3,8 +3,10 @@
 import { linkOf, type Cargo, type LineWay } from '../../data/links';
 import { addFacts, Fact, type Cast, type Ref } from '../../director';
 import { NotePart, OutfitPart, PersonPart, PlacePart } from '../../directors/parts';
+import { close } from '../../house';
 import { couldCarry } from '../../supply/acts';
 import { carrier, cutAt, lineAt, linesOf, linkAt, nearby, place, shut, working } from '../../supply/line';
+import { bookOf, known, levelOf, namesOn } from '../../supply/named';
 import type { SupplyLine } from '../../supply/types';
 import type { Person, World } from '../../types';
 import type { Ctx } from '../../world';
@@ -21,6 +23,8 @@ export const sends = (...sorts: Cargo[]): Test => (w, { l, i }) => { const k = l
 export const long: Test = (w, { l }) => working(w, l) >= 2;
 export const has: Test = (w, { l, i }) => !!carrier(w, l, i);
 export const nobody: Test = (w, { l, i }) => l.j[i].who === undefined && couldCarry(w, l, i).some((p) => p.rank === 'none' || p.rank === 'associate');
+/** People have a name for it, at least this well known. */
+export const named = (level: number): Test => (w, { l }) => { const f = namesOn(w, l)[0]; return !!f && !!bookOf(w, f.key) && levelOf(w, f) >= level; };
 export const all = (...ts: Test[]): Test => (w, at) => ts.every((t) => t(w, at));
 
 /** A place of the player's that sends to another. */
@@ -33,6 +37,8 @@ export class Sends extends PlacePart {
 export class Receives extends PlacePart { constructor() { super({ also: (v, { w }, so) => { const at = jointAt(w, so.from); return !!at && at.l.v[at.i + 1] === v.id; } }); } }
 /** What goes across, in the words of the pair. */
 export class What extends NotePart { constructor() { super(({ w }, so) => { const at = jointAt(w, so.from), k = at && linkOf(place(w, at.l.v[at.i])?.racket, place(w, at.l.v[at.i + 1])?.racket); return k?.what ?? 'what you send'; }); } }
+/** What people call it. */
+export class ItsName extends NotePart { constructor() { super(({ w }, so) => { const at = jointAt(w, so.from); return (at && namesOn(w, at.l)[0]?.label) ?? 'the line'; }); } }
 /** Whoever takes it. */
 export class Takes extends PersonPart {
   constructor() { super({ age: [14, 120] }); }
@@ -45,6 +51,8 @@ export class Would extends PersonPart {
   protected pool({ w }: Ctx, so: Cast): Iterable<Person> { const at = jointAt(w, so.from); return at ? couldCarry(w, at.l, at.i).filter((p) => p.rank === 'none' || p.rank === 'associate') : []; }
   protected weigh() { return 1; }
 }
+/** Somebody old who lives round here, and is nobody's. */
+export class Elder extends PersonPart { constructor() { super({ age: [68, 99], also: (p, { w }, so) => p.outfitId === null && p.houseId !== w.people[w.player.charId].houseId && close(w, p.hood, place(w, Number(so.from))?.hood ?? p.hood) }); } }
 /** Another outfit with something close by, and somebody of theirs. */
 export class Near extends OutfitPart { constructor() { super({ also: (o, { w }, so) => { const at = jointAt(w, so.from); return !!at && nearby(w, at.l).includes(o.id); } }); } }
 export class OfTheirs extends PersonPart {
@@ -61,6 +69,8 @@ abstract class ToLine extends Result {
 export class Mood extends ToLine { constructor(readonly n: number, readonly days: number, readonly why: string) { super(); } protected to(s: Stage, l: SupplyLine) { l.mood = { until: s.w.day + this.days, n: this.n, why: this.why }; } }
 /** More worn in, or less, by so many months. */
 export class Wears extends ToLine { constructor(readonly by: number) { super(); } protected to(_s: Stage, l: SupplyLine, i: number) { l.j[i].run = Math.max(0, l.j[i].run + this.by); } }
+/** So many months better known, or less. */
+export class Renown extends ToLine { constructor(readonly by: number) { super(); } protected to(s: Stage, l: SupplyLine) { const f = namesOn(s.w, l)[0]; if (f) known(s.w, f.key, this.by); } }
 /** He doesn't carry it any more. */
 export class Dropped extends ToLine { protected to(_s: Stage, l: SupplyLine, i: number) { l.j[i].who = undefined; } }
 /** Somebody does now. */

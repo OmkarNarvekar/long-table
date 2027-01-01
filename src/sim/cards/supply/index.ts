@@ -1,4 +1,5 @@
 // What goes wrong between one place and the next, and now and then what goes right.
+import { NAMED_CARDS } from './named';
 import { EVENT, Offer, Plea } from '../formula';
 import { Bond, Dread, Esteem, Gain, Heat, Name, Owes, Slight } from '../results';
 import { askedFor, scenes } from '../scene';
@@ -240,4 +241,4 @@ const followed = scene('supply_followed', {
   auto: 'cut',
 });
 
-export const SUPPLY_CARDS = [short, swallowed, wrongway, toll, buyer, glut, eager, wedding, followed];
+export const SUPPLY_CARDS = [short, swallowed, wrongway, toll, buyer, glut, eager, wedding, followed, ...NAMED_CARDS];

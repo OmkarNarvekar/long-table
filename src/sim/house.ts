@@ -28,6 +28,7 @@ import { first, He, nm } from './text';
 import { ref } from './view';
 import { listAct, listLine, listView, peopleOf } from './lists/list';
 import { frontAct, frontShows, frontView, type FrontAct } from './places/front';
+import { namesOn, perk } from './supply/named';
 import { attention, carrier, carries, comesOut, coverWorth, lineAt, onLine, supplyMonthly, type OnLine } from './supply/line';
 import type { HouseLine, HousePlan, HouseRow, HousesView, InHandView } from './viewtypes';
 
@@ -138,7 +139,8 @@ const built = (b: HouseBook | undefined): number => b?.fit.filter((k) => !FITS[k
 export function fitCost(w: World, v: Venue, k: Fit): number {
   const n = gradeOf(v.book, k), full = n ? 1 : 1 + FULL_COST * Math.max(0, built(v.book) - FULL_FROM);
   // a counting room for a cheap trade is a table and a lamp: it has to pay for itself out of less
-  const size = FITS[k].step || !v.racket ? 1 : lim(RACKETS[v.racket].income / FIT_FOR, FIT_LEAST, 1);
+  const ln = lineAt(w, v.id), own = (ln && perk(namesOn(w, ln), 'cheap')) ?? 1; // his own builders, on a line that has them
+  const size = own * (FITS[k].step || !v.racket ? 1 : lim(RACKETS[v.racket].income / FIT_FOR, FIT_LEAST, 1));
   return Math.max(10, Math.round((FITS[k].cost * size * (0.5 + v.tier * 0.5) * infl(w) * OVER_COST ** n * full) / 10) * 10);
 }
 /** The figures on an improvement that has been done `n` times. */
@@ -260,7 +262,7 @@ export function houseCalc(w: World, v: Venue, b: HouseBook, mgr: Person | undefi
   const sl = on && !b.auto ? a.line?.(b, at.reg) : undefined, usual = take * (1 + extra);
   if (sl) { heat *= sl.heat; lines.push({ label: sl.name, pct: Math.round(sl.share * 100), tip: 'The supply line that it is on. What the line makes is shared out evenly between the places on it, in dollars, so on a cheap trade it looks like a great deal, and on a dear one it looks like less.' }); }
   take *= 1 + extra + (sl?.share ?? 0);
-  if (sl?.cover) { take *= 1 + sl.cover.n; lines.push({ label: `Looked after by ${sl.cover.name}`, pct: Math.round(sl.cover.n * 100), tip: 'Twice what is built into the place that looks after this line. It comes on top of everything else here, whatever that is.' }); }
+  if (sl?.cover) { take *= 1 + sl.cover.n; lines.push({ label: `Looked after by ${sl.cover.name}`, pct: Math.round(sl.cover.n * 100), tip: `${sl.cover.by > 2 ? 'Three times' : 'Twice'} what is built into the place that looks after this line. It comes on top of everything else here, whatever that is.` }); }
   const over = take / Math.max(0.01, usual);
   if (on && b.auto && take > 1) { const was = take; take = 1 + (take - 1) * HIS_WAY[level]; lines.push({ label: mgr ? `${first(mgr)} runs it, not you` : 'Nobody runs it', pct: Math.round((take / was - 1) * 100), tip: 'A man gets between 35% and 65% of the extra out of a place, going by how good he is at running one. You would get all of it.' }); }
   const t = on && v.racket ? RACKETS[v.racket].season : undefined;
