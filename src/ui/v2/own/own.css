@@ -41,6 +41,15 @@
 .own-past li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px dotted var(--rule-2); font-size: var(--f3); }
 .own-past b { font: 500 var(--f3)/1.4 var(--cond); color: var(--ink-2); }
 
+/* Other people's (Round.tsx): what they've bought, and a shelf of what each of them has. */
+.own-news { display: flex; gap: var(--s3); align-items: center; }
+.own-news > .pe-row { flex: 1; min-width: 0; } .own-news > svg { flex: none; }
+.own-news .end small { display: block; font-size: var(--f3); color: var(--ink-2); }
+.own-shelf { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0; }
+.own-shelf button { display: block; padding: var(--s2); background: var(--paper); border: 1px solid var(--rule-2); border-radius: 0; color: inherit; }
+.own-shelf button:hover, .own-shelf button[aria-expanded=true] { border-color: var(--ink); }
+.own-theirs { padding-top: var(--s3); border-top: 1px dotted var(--rule-2); } .own-theirs .line { margin: var(--s2) 0 var(--s4); font-size: var(--f4); line-height: 1.4; }
+
 /* The house, cut open. Nothing is written on it: pointing at a room says what it is. */
 .own-house { margin: var(--s5) 0 0; background: var(--paper); color: var(--ink); }
 .own-house .roof { height: 20px; background: repeating-linear-gradient(90deg, var(--pic-brick) 0 22px, var(--pic-soot) 22px 24px); border-bottom: 5px solid var(--pic-line); clip-path: polygon(3% 0, 97% 0, 100% 100%, 0 100%); }

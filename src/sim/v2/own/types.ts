@@ -24,8 +24,12 @@ export interface Item {
   /** At the pawnbroker's: what it takes to get it back, and until when. */
   pawn?: { owed: number; due: number };
 }
+/** A thing that is somebody else's. */
+export interface Theirs { id: number; k: string; day: number; paid: number; how: 'bought' | 'gift' | 'left' | 'had'; /** Whoever gave it to them, or left it. */ from?: number }
+/** Somebody has been to the shops. `gone`: it was something that the player could have had. */
+export interface Bought { id: number; who: number; k: string; price: number; d: number; shop: string; to?: number; like?: boolean; gone?: boolean }
 export interface Offer { id: number; k: string; price: number; whose?: number; log?: string; best?: boolean }
-export interface Dealer { who: number; good: number; stock: Offer[]; day: number; tick?: { owed: number; due: number; what: string }; haggled?: number }
+export interface Dealer { who: number; good: number; stock: Offer[]; day: number; tick?: { owed: number; due: number; what: string }; haggled?: number; /** What somebody else has had out of it since the last delivery. */ sold?: { k: string; who: number; price: number; d: number }[] }
 export type SpotKey = 'front' | 'back' | 'small' | 'cellar' | 'yard' | 'up' | 'gate';
 export interface OwnV2 {
   /** Whose things these are, so that it's noticed when somebody else has them. */
@@ -45,7 +49,11 @@ export interface OwnV2 {
   talk: { d: number; id: number; t: string; good: boolean }[];
   wants: Record<string, { who: number; since: number; asked?: boolean }>; had: Record<string, number>;
   last?: number;
-  /** What he has given to people that they can be seen with, by the key of each thing. */
+  /** What other people have got: bought with their own money, given, or left to them. */
+  theirs?: Record<number, Theirs[]>;
+  /** What has been seen in the shops lately, the newest first. */
+  town?: Bought[];
+  /** How it was kept before other people bought anything: only what he had given them. */
   given?: Record<number, string[]>;
   /** What each of those who had all this before him had on, the last time anybody saw them. */
   sat?: Record<number, string[]>;

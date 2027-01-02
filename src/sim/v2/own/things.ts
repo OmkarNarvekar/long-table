@@ -12,7 +12,8 @@ import { gameOf } from '../small';
 import { SORTS, THING, THINGS } from './data/things';
 import { add, a, def, family, full, gone, most, ownOf, sortOf, the, thing, use, useOf, wearing, wrote, inUse, fits } from './state';
 import { shows } from './show';
-import { given, posed, spotOf } from './wears';
+import { posed, spotOf } from './wears';
+import { got, listOf } from './theirs';
 import { SHARED, SHY } from './spots';
 import type { Item } from './types';
 
@@ -31,7 +32,7 @@ const means = (w: World, x: Item, q: Person) => {
 export const suits = (w: World, x: Item, q: Person) => (def(x).quals?.includes('child') ? age(w, q) < 14 : !!def(x).quals?.includes('love') && q.id === me(w).spouse);
 const young = (x: Item) => (def(x).quals?.includes('child') ? 2 : 12);
 export function give(w: World, x: Item, q: Person): number {
-  const n = means(w, x, q); remember(w, q.id, me(w).id, { kind: 'bond', act: x.on ? 'v2_o_wrist' : 'v2_o_gave', w: n, what: def(x).n }); ownOf(w).had[`gave:${q.id}`] = w.day; given(ownOf(w), x, q); gone(w, x, `given to ${nm(q)}`); if (x.whose === q.id) x.whose = undefined; return n;
+  const n = means(w, x, q); remember(w, q.id, me(w).id, { kind: 'bond', act: x.on ? 'v2_o_wrist' : 'v2_o_gave', w: n, what: def(x).n }); ownOf(w).had[`gave:${q.id}`] = w.day; got(w, q, x.k, { how: 'gift', from: me(w).id, paid: x.paid }); gone(w, x, `given to ${nm(q)}`); if (x.whose === q.id) x.whose = undefined; return n;
 }
 acts('os', {
   use: { label: (z, t) => { const x = mineOf(z, t); return x ? sortOf(x).put ?? 'Put it on' : ''; }, hint: (z, t) => { const x = mineOf(z, t), y = x && inUse(z.w, def(x).sort); return y && most(z.w, def(x!).sort) === 1 ? `In place of ${the(y)}.` : x && sortOf(x).work ? 'It would come with you.' : 'People would see it.'; }, anywhere: true, can: (z, t) => { const x = mineOf(z, t); return !x || x.on || most(z.w, def(x).sort) < 1 ? '' : full(z.w, x.k) ? (sortOf(x).work ? 'You\'ve only got two hands. Leave something at home first.' : 'There\'s no room for it. Put something else away first.') : !fits(z.w, x.k) ? 'It wouldn\'t fit you. It might fit somebody you know.' : undefined; }, run: (z, t) => { use(z.w, mineOf(z, t)!); return ''; } },
@@ -80,13 +81,15 @@ const v2own = (w: World) => w.v2?.own;
 
 /** Somebody else has his things now. */
 export function passed(c: Ctx): Item[] {
-  const { w } = c, o = ownOf(w), dad = w.people[o.of], h = me(w); if (dad) (o.sat ??= {})[dad.id] = posed(o).map((x) => x.k); o.of = h.id; o.talk = []; o.wants = {}; o.name = undefined; o.dined = undefined; const kin = dad && dad.houseId === h.houseId; o.things = o.things.filter((x) => !sortOf(x).self);
+  const { w } = c, o = ownOf(w), dad = w.people[o.of], h = me(w); if (dad) (o.sat ??= {})[dad.id] = posed(o).map((x) => x.k); o.of = h.id; o.talk = []; o.wants = {}; o.name = undefined; o.dined = undefined; const kin = dad && dad.houseId === h.houseId; o.things = o.things.filter((x) => !sortOf(x).self); const his = new Set(o.things);
+  // and whoever it is had things of his own
+  for (const x of listOf(w, h)) if (!THING[x.k].sex || THING[x.k].sex === h.sex) { const it = add(w, x.k, { paid: x.paid, say: x.how === 'bought' ? 'You bought it, before any of this.' : 'You had it before any of this.' }); it.log[0].d = x.day; } delete o.theirs?.[h.id];
   // somebody who isn't family gets what was in his pockets, and one good thing that he'd have wanted them to have
-  const best = o.things.filter((x) => ['watch', 'ring', 'hat', 'coat'].includes(def(x).sort) && !x.pawn).sort((a, b) => def(b).show - def(a).show)[0];
-  if (!kin) { for (const x of [...o.things]) if (def(x).sort !== 'gun' && x !== best) o.things.splice(o.things.indexOf(x), 1); o.rooms = {}; o.loud = 0; o.can = era(w, 40); }
-  for (const x of o.things) { x.had.push(h.id); wrote(w, x, `${dad ? `${dad.first} left it to ${h.first}` : `It was left to ${h.first}`}, in ${fmtMonth(w.day)}.`); if (def(x).sex && def(x).sex !== h.sex) x.on = false; }
+  const best = o.things.filter((x) => his.has(x) && ['watch', 'ring', 'hat', 'coat'].includes(def(x).sort) && !x.pawn).sort((a, b) => def(b).show - def(a).show)[0];
+  if (!kin) { for (const x of [...o.things]) if (his.has(x) && def(x).sort !== 'gun' && x !== best) o.things.splice(o.things.indexOf(x), 1); o.rooms = {}; o.loud = 0; o.can = era(w, 40); }
+  for (const x of o.things) { if (!his.has(x)) continue; x.had.push(h.id); wrote(w, x, `${dad ? `${dad.first} left it to ${h.first}` : `It was left to ${h.first}`}, in ${fmtMonth(w.day)}.`); if (def(x).sex && def(x).sex !== h.sex) x.on = false; }
   o.told = {}; if (!o.things.some((x) => def(x).sort === 'hat')) add(w, 'cap', { say: 'It was on the hook by the door.' });
   // people are used to it by now, and somebody has been through the papers
-  o.loud *= 0.4; return o.things.filter((x) => ['watch', 'ring', 'coat', 'car'].includes(def(x).sort) && def(x).show >= 4);
+  o.loud *= 0.4; return o.things.filter((x) => his.has(x) && ['watch', 'ring', 'coat', 'car'].includes(def(x).sort) && def(x).show >= 4);
 }
 export { SORTS, THING, useOf, isAlive, pay };

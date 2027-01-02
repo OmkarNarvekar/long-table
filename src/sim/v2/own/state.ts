@@ -9,7 +9,9 @@ import { SORTS, THING, THINGS, type ThingDef } from './data/things';
 import type { Item, OwnV2, SpotKey } from './types';
 
 export const def = (x: { k: string }): ThingDef => THING[x.k];
-export const a = (k: string) => `${an(THING[k].n)} ${THING[k].n}`;
+/** Some of them come in twos, some are counted already, and the rest there's one of. */
+const PAIR = /^(?!pair of|work shirt|morning coat)[\w' -]*?\b(?:glasses|sunglasses|spectacles|goggles|frames|aviators|cufflinks|slippers|overalls|pyjamas|trousers)\b/, MANY = /^(?:two|three|four|five|nine) /, SOME = /^(?:long jet beads|plastic beads|emeralds|plastic cherries|plans)\b/;
+export const a = (k: string) => { const n = THING[k].n; return MANY.test(n) ? n : SOME.test(n) ? `some ${n}` : PAIR.test(n) ? `a pair of ${n}` : `${an(n)} ${n}`; };
 export const the = (x: { k: string }) => `the ${def(x).n}`;
 export const A = (k: string) => cap(a(k));
 export const thing = (w: World, id: number): Item | undefined => ownOf(w).things.find((x) => x.id === id);

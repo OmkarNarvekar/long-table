@@ -24,9 +24,10 @@ import { V2Living } from './lives/Living';
 import { V2Shop } from './honest/Shop';
 import { V2Own } from './own/Own';
 import { OnMap } from './road/Road';
+import { OnFile } from './own/Round';
 
 export const edition: Edition = {
   title: 'The Long Table', db: 'the-long-table-v2', home: 'day', refuse: (w) => (w.v2 ? undefined : 'That book was written in the first edition. Open it there.'), Start: V2Start, menu, moved, calls, names: OLD,
   screens: { day: V2Day, shop: V2Shop, own: V2Own, books: V2Books, practice: V2Practice, living: V2Living, rackets: V2Corner, work: V2Work, war: V2War, family: V2Family, outfits: V2Outfits, town: V2Town, law: V2Law, seats: V2Seats, threads: V2Threads },
-  holding: (s) => !!(s.ext as Brief | undefined)?.night, Overlay: TonightOverlay, OutfitName, OnMap, BackRoom: V2BackRoom,
+  holding: (s) => !!(s.ext as Brief | undefined)?.night, Overlay: TonightOverlay, OutfitName, OnMap, OnFile, BackRoom: V2BackRoom,
 };
