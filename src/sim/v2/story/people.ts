@@ -20,12 +20,16 @@ export function warmth(w: World, who: Person | undefined, days = 700): number {
   const r = who && getRel(w, who.id, w.player.charId); if (!r) return 0;
   return r.mems.reduce((n, m) => (w.day - m.day > days || m.inherited ? n : GOOD.includes(m.kind) ? n + m.w : BAD.includes(m.kind) ? n - m.w : n), 0);
 }
+/** What has to do with things: a present, a word about a hat, a good dinner. People are glad of it, and like him for it, but it isn't something that
+ *  has happened between them, and it makes nobody part of the story. Hiding a man, robbing him and giving him money in a bad month are. */
+const DEEDS = ['v2_o_hid', 'v2_o_caught', 'v2_o_kept_it'];
+const trifle = (m: Memory) => m.act.startsWith('v2_o_') && !DEEDS.includes(m.act);
 /** Everybody he has any business with. */
 export function circle(w: World): Person[] {
   const y = me(w), ids = new Set<number>(closeKin(w, y).map((p) => p.id)), o = mine(w);
   if (o) for (const p of members(w, o)) ids.add(p.id);
   for (const id of y.friends ?? []) ids.add(id); for (const id of y.rivals ?? []) ids.add(id);
-  for (const id of ensureIndex(w).relsBy.get(y.id) ?? []) if ((getRel(w, y.id, id)?.mems.length ?? 0) > 0) ids.add(id);
+  for (const id of ensureIndex(w).relsBy.get(y.id) ?? []) if (getRel(w, y.id, id)?.mems.some((m) => !trifle(m))) ids.add(id);
   for (const t of w.director?.told ?? []) for (const id of t.who ?? []) ids.add(id);
   ids.delete(y.id); return [...ids].map((id) => w.people[id]).filter((p) => isAlive(p) && age(w, p) >= 17 && age(w, p) < 76);
 }
@@ -34,8 +38,8 @@ export const tied = (w: World, a: Person, b: Person): number => {
   const r = getRel(w, a.id, b.id), q = getRel(w, b.id, a.id), one = (x: typeof r) => (x ? Math.max(hatredOf(x), x.mems.reduce((n, m) => Math.max(n, GOOD.includes(m.kind) ? m.w : 0), 0)) : 0);
   return Math.max(one(r), one(q), closeKin(w, a).includes(b) ? 18 : 0);
 };
-function worth(w: World, p: Person, at: readonly Person[]): number {
-  const y = me(w), r = getRel(w, p.id, y.id), mems = r?.mems.reduce((n, m) => n + Math.min(30, m.w), 0) ?? 0;
+export function worth(w: World, p: Person, at: readonly Person[]): number {
+  const y = me(w), r = getRel(w, p.id, y.id), mems = r?.mems.reduce((n, m) => n + (trifle(m) ? 0 : Math.min(30, m.w)), 0) ?? 0;
   const told = (w.director?.told ?? []).filter((t) => t.who?.includes(p.id)).length, others = at.filter((q) => q.id !== p.id);
   return Math.min(5, told) * 5 + Math.min(40, mems) * 0.5 + Math.min(40, r ? hatredOf(r) : 0) * 0.3 + Math.abs(r?.f.affection ?? 0) * 0.12 + Math.min(40, others.reduce((n, q) => n + tied(w, p, q), 0)) * 0.4 + (['chair', 'avenge', 'rise'].includes(p.ambition.kind) ? 5 : 0)
     // not all of one family, and not all men
@@ -68,7 +72,7 @@ export type Nature = 'soft' | 'hard' | 'false';
 /** What people have to say about him, who have had to do with him: that he lets people off, that he hurts them, or that his word is no good. */
 export function natures(w: World): Nature[] {
   let soft = 0, hard = 0, lies = 0; const y = w.player.charId;
-  for (const r of Object.values(w.rels)) { if (r.b !== y || !isAlive(P(w, r.a))) continue; for (const m of r.mems) { if (m.inherited || w.day - m.day > 3650) continue; const n = Math.min(40, m.w); if (m.kind === 'debt' || m.kind === 'bond') soft += n; else if (m.kind === 'wound' || m.kind === 'dread') hard += n; else if (m.kind === 'betrayal') lies += n; } }
+  for (const r of Object.values(w.rels)) { if (r.b !== y || !isAlive(P(w, r.a))) continue; for (const m of r.mems) { if (m.inherited || w.day - m.day > 3650 || trifle(m)) continue; const n = Math.min(40, m.w); if (m.kind === 'debt' || m.kind === 'bond') soft += n; else if (m.kind === 'wound' || m.kind === 'dread') hard += n; else if (m.kind === 'betrayal') lies += n; } }
   const you = me(w); return [...(lies >= 45 || you.rep.honour < -25 ? ['false' as const] : []), ...(soft > 90 && soft > hard * 2.5 ? ['soft' as const] : []), ...(hard > 70 && hard > soft * 0.8 ? ['hard' as const] : [])];
 }
 

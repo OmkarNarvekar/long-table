@@ -110,7 +110,7 @@ export const TIN = new Card('v2_o_tin', {
   },
 });
 export const LATE = new Card('v2_o_late', {
-  cast: { who: new PersonPart({ age: [0, 120], anywhere: true }), dealer: note(), what: note(), cost: new SumPart(({ w }, so) => ownOf(w).dealers[String(so.dealer)]?.tick?.owed ?? 0) }, stamp: 'IN FRONT OF PEOPLE', art: 'street', waits: null, mood: 'plain', size: 0.3, title: ['{who} would like to be paid', 'The {what} isn\'t yours yet'],
+  cast: { who: new PersonPart({ age: [0, 120], anywhere: true }), dealer: note(), what: note(), cost: new SumPart(({ w }, so) => ownOf(w).dealers[String(so.dealer)]?.tick?.owed ?? 0) }, stamp: 'IN FRONT OF PEOPLE', post: true, art: 'street', waits: null, mood: 'plain', size: 0.3, title: ['{who} would like to be paid', 'The {what} isn\'t yours yet'],
   words: `{who.name} came up to you outside church, with {who.his} hat in {who.his} hand. {who.He} said that it looked well on you, the {what}, and that it had been three months. {who.He} has a very clear voice. It's {cost}.`,
   auto: 'pay', answers: {
     pay: { say: `Pay {who.him}. {cost}.`, cost: 'cost', hint: `There, on the steps.`, does: [(s) => { const d = ownOf(s.w).dealers[String(s.x.dealer)], q = s.p('who'); if (d) { d.tick = undefined; } if (q) q.wealth += s.n('cost'); }], ends: `You counted it into the hat. A few people had stopped to look at the saints over the door.` },
@@ -119,7 +119,7 @@ export const LATE = new Card('v2_o_late', {
   },
 });
 export const DRAWER = new Card('v2_o_passed', {
-  cast: { who: new PersonPart({ age: [0, 200], anywhere: true, optional: true }), thing: note(), what: note(), past: note(), had: note() }, stamp: 'WHAT WAS IN THE DRAWER', art: 'papers', waits: null, mood: 'warm', size: 0.5, title: ['It\'s yours now', 'Somebody has put it on the table for you'],
+  cast: { who: new PersonPart({ age: [0, 200], anywhere: true, optional: true }), thing: note(), what: note(), past: note(), had: note() }, stamp: 'WHAT WAS IN THE DRAWER', post: true, art: 'papers', waits: null, mood: 'warm', size: 0.5, title: ['It\'s yours now', 'Somebody has put it on the table for you'],
   words: `It was wrapped in a handkerchief, and nobody had wanted to be the one to undo it. It's the {what}. {past}\n\n{had}`,
   auto: 'wear', answers: {
     wear: { say: `Put it on.`, hint: `People would know it. They'd look at it, and then at you.`, does: [(s) => { const x = it(s); if (x) use(s.w, x); }, new Standing(2)], ends: `It's heavier than you'd thought. On the way to the church three people said good morning to it.` },
