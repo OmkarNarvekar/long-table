@@ -31,6 +31,8 @@ export interface Edition {
   Overlay?: ComponentType;
   /** What the edition adds to the Back Room. `target` is whoever is being worked on there. */
   BackRoom?: ComponentType<{ run: (key: string, arg?: string) => void; target?: PersonRef }>;
+  /** Who's Who has a tab for the month, the feuds and the times, so the City page leaves them to it. */
+  streetsElsewhere?: boolean;
   /** An outfit's name on the map pages, with whatever the edition has to say about it. */
   OutfitName?: ComponentType<{ id: number; hood?: number; children: ReactNode }>;
   /** What the edition draws on the street map, over the neighbourhoods and under their names. */

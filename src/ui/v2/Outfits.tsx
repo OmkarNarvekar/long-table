@@ -1,5 +1,6 @@
 // Who's Who: the room with the Long Table in it, who stands along the wall, who is out on the pavement and behind whom, and how far into the
-// room the player has got. The second tab is the same city from each man's chair (Chairs.tsx). An outfit's own sheet opens from its name anywhere.
+// room the player has got. The second tab is the same city from each man's chair (Chairs.tsx), and the third is what
+// it is doing this month: the feuds, and the times. An outfit's own sheet opens from its name anywhere.
 import { useEffect, useState, type ReactNode } from 'react';
 import type { chairsView } from '../../sim/v2/chairs/page';
 import type { roomsView } from '../../sim/v2/town/rooms';
@@ -9,6 +10,7 @@ import { sim } from '../client';
 import { Hover, Linked, Loading, typo, useNav } from '../components';
 import { deedOf, Deeds } from '../Deeds';
 import { useQuery } from '../hooks';
+import { CityNews } from '../screens/City';
 import { Face, Name, PersonCard, PersonRow } from '../people';
 import { Sheet } from '../sheet';
 import { Acts, cap, count, Gauge, KV, Log, Nothing, Notice, PageHead, Pull, Section, Tabs, usePage, useTab, W } from './bits';
@@ -23,14 +25,14 @@ const short = (s: string) => cap(s.replace(/^the /i, '').replace(/ family$/, '')
 const behind = (o: OutfitCard) => (o.patron ? `Behind ${o.patron.name}` : o.tier === 1 ? '' : 'Behind nobody');
 
 export function V2Outfits() {
-  const [tab, setTab] = useTab<'room' | 'chair'>('outfits', 'room'), cy = usePage<Cycle>('cycle'), ch = usePage<ReturnType<typeof chairsView>>('chairs', {});
+  const [tab, setTab] = useTab<'room' | 'chair' | 'streets'>('outfits', 'room'), cy = usePage<Cycle>('cycle'), ch = usePage<ReturnType<typeof chairsView>>('chairs', {});
   const coat = ch?.errands ?? [];
   return (
     <div className="v2-outfits">
       <PageHead line={cy ? <Hover tip={<><h5><W k="temperature">{cy.label}</W></h5><div>{cy.dead > 0 ? `${cy.dead} dead in the last ${count(Math.max(1, cy.months), 'month')}.` : 'Nobody has died of it lately.'}{cy.hot.length > 0 && ` Worst in ${cy.hot.slice(0, 4).map((h) => h.name).join(', ')}.`}</div></>}>{typo(cy.line)}</Hover> : undefined}
         tip={<W k="colours">Each big outfit has a colour, and everybody who answers to it wears the same.</W>}
-        tabs={<Tabs label="Who's Who" on={tab} set={setTab} list={[{ key: 'room', label: 'The room' }, { key: 'chair', label: 'The chairs', n: coat.length, soon: coat.some((e) => e.days < 3) }]} />} />
-      {tab === 'room' ? <Room /> : <Chairs />}
+        tabs={<Tabs label="Who's Who" on={tab} set={setTab} list={[{ key: 'room', label: 'The room' }, { key: 'chair', label: 'The chairs', n: coat.length, soon: coat.some((e) => e.days < 3) }, { key: 'streets', label: 'The streets' }]} />} />
+      {tab === 'room' ? <Room /> : tab === 'chair' ? <Chairs /> : <CityNews />}
     </div>
   );
 }
