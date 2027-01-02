@@ -17,7 +17,7 @@ import { answersTo, courtAct, hoodsOf, playTable, story, waitingCount } from './
 import { doorsOf, type Door } from './doors';
 import { GIVE, type Give } from './envelope';
 import { $, busy, cap, cornerOf, deed, era, lim, me, monthNo, odds, oldMan, pct, purse, rest, rested, say, SEATS, spend, spendQuiet, yr } from './kit';
-import { canPay, holdAct, holdOf, holdText, keeperOf, MAX_HOLDS, monthly, offerOf, paysAll, riskOf, sizeCost, SIZES, tapeOf, WAYS, worthAll, yearly } from './holdings';
+import { canPay, holdAct, isEarner, lookOdds, holdOf, holdText, keeperOf, MAX_HOLDS, monthly, offerOf, paysAll, riskOf, sizeCost, SIZES, tapeOf, WAYS, worthAll, yearly } from './holdings';
 import { dreamAct, dreamDef, dreamsFor, lookOf, moveTable, signs } from './life';
 import { ANGLES, angleAct, angleOdds, angleOf, angleText, AS, hungry, openStash, partnerAct } from './money';
 import { accuse, bleedAct, clockOf, clueLines, nightAct, nightBar, nightEvent, ownerAct, ownerOf, regAct, regDef, regTell, ROOMS, setRoom, strain, suspects, workAct, worksOf, yieldLine } from './places';
@@ -88,14 +88,14 @@ function offerCard(w: World, id: number): Card | undefined {
     rows: [
       { k: 'What it is', v: way.label, tip: way.tip },
       { k: 'Usual sum', v: $(usual), tip: 'What the middle choice below costs. A little is two in five of it, and a great deal is three times.' },
-      { k: 'Pays', v: y > 0 ? `about ${$((usual * y) / 12)} a month on the usual sum${d.beta || (d.grow ?? 0) > 0.01 ? ', and whatever it gains' : ''}` : 'nothing while you wait, it gains or it does not', tip: 'Out of your own pocket, and into it. It is clean: nobody above you takes a share of it, and it does not go through the envelope. What it pays is a fraction of what it is worth, so it rises and falls with that.' },
+      { k: 'Pays', v: y > 0 ? `about ${$((usual * y) / 12)} a month on the usual sum${d.beta || (d.grow ?? 0) > 0.01 ? ', and whatever it gains' : ''}` : 'nothing while you wait, it gains or it does not', tip: `Out of your own pocket, and into it. It is clean: nobody above you takes a share of it, and it does not go through the envelope. What it pays is a fraction of what it is worth, so it rises and falls with that.${isEarner(w) ? ' Money sticks to you: it pays a quarter more than it does for most.' : ''}` },
       { k: 'How it goes', v: risk.word, tip: risk.tip },
       { k: 'Getting out', v: d.out ? `costs ${Math.round(d.out * 100)} in 100` : 'costs nothing', tip: d.term ? 'It is paid back whole, after a few years, on the day. Selling it early costs that much.' : 'Whoever buys it off you takes that much. Selling is always possible, and never free.' },
       ...(lk ? [{ k: 'What you found', v: look!.sure ? lk[0] : look!.q === -1 ? lk[0] : `${lk[0]}, as far as you could tell`, tip: look!.sure ? `${lk[1]} You asked well.` : `${lk[1]} You may have missed something. A rotten one can look sound to somebody who has not got the time.` }] : []),
     ],
     flag: { text: 'It is there until somebody else says yes', due: fmtMonth(o.until), soon: o.until - w.day < 32 },
     groups: [
-      ...(look ? [] : [{ key: 'ask' as const, label: 'Find out', choices: [choice(`hold.look:${o.id}`, 'Ask round about it first', 'A week of asking. It might tell you that it is sound, or thin, or rotten. It might not.', { odds: pct(lim(odds(w, 'acumen', 0.3) + (cornerOf(w).partners.some((q) => q.as === 'brain') ? 0.1 : 0), 0.1, 0.92)), hours: H() })] }]),
+      ...(look ? [] : [{ key: 'ask' as const, label: 'Find out', choices: [choice(`hold.look:${o.id}`, 'Ask round about it first', 'A week of asking. It might tell you that it is sound, or thin, or rotten. It might not.', { odds: pct(lookOdds(w)), hours: H() })] }]),
       { key: 'give' as const, label: 'Put money in', choices: SIZES.map((s, i) => { const cost = sizeCost(w, d, i), pay = canPay(w, cost); return choice(`hold.buy${i}:${o.id}`, s.label, pay.tin > 0 ? `${$(pay.tin)} of it out of the tin, and it costs ${$(pay.fee)} to make it look as if it came from somewhere. He might hear.` : 'Out of your pocket.', { price: cost, hours: H(), block: full ? 'You have enough of it out there to keep an eye on.' : pay.ok ? undefined : 'You haven\'t got it.' }); }) },
     ] });
 }

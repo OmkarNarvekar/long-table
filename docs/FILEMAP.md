@@ -505,7 +505,7 @@ sim/corner/court.ts [340] His table. Once a month the people of his neighbourhoo
 sim/corner/doors.ts [50] What is behind the doors of a street, for the picture on the Corner page: whose each place is, what goes on in the back, what h...
 sim/corner/envelope.ts [27] The envelope. What goes up out of the player's places used to go by itself; now he can fill it as he likes. Leave it alone and
 sim/corner/formulas.ts [169] The formulas of the stories that are told at the table. A formula is a kind of story: who has to be in it, what makes sense, who
-sim/corner/holdings.ts [256] Clean money, put somewhere and left to get on with it. Somebody in the street brings him a way to put a sum where it earns by i...
+sim/corner/holdings.ts [261] Clean money, put somewhere and left to get on with it. Somebody in the street brings him a way to put a sum where it earns by i...
 sim/corner/index.ts [27] The corner, month by month. What it is made of is in docs/CORNER.md.
 sim/corner/kit.ts [65] The small things every part of the corner uses: the state, money of the day, what the street remembers.
 sim/corner/letterkit.ts [123] What the corner's letters are made with (letters.ts): the card that they are, the people and things that their callers name, th...
@@ -519,7 +519,7 @@ sim/corner/reach.ts [8] Two questions about what is his that would make circles 
 sim/corner/rules.ts [3] Is there a rule about it? Asked from all over, so it stands on its own.
 sim/corner/types.ts [52] What the save keeps about the player's corner. All of it is plain JSON, and every part is optional.
 sim/corner/types2.ts [158] The kinds of man the street says he is. Nobody picks one. What he does adds up along a few lines (kit.ts `deed`), and the type
-sim/corner/view.ts [232] The Corner page, read out of everything in this folder, and the one door that all its buttons come in by. People are shown on the
+sim/corner/view.ts [233] The Corner page, read out of everything in this folder, and the one door that all its buttons come in by. People are shown on the
 
 ## src/sim/data/crimes
 sim/data/crimes/index.ts [113] Every kind of crime. Each has a file of its own, in the folder of its formula, and what a sheet can say is in kit.ts. A new one...
@@ -1854,7 +1854,7 @@ npm run check:chain | headless/chain.ts [149] Whose word it was (hands.ts, chain
 npm run check:chair | headless/chair.ts [261] The chair, the cell and the match. Rank comes before standing when a chair falls empty; the man who takes it is not
 npm run check:city | headless/city.ts [223] The city as a hub: click a neighbourhood and see who matters there. The law and whose pocket it is in, every outfit with a
 npm run check:coolheat | headless/coolheat.ts [73] Putting out the fire: every way to cool heat on the spot, once. Each must cost money, take heat off the thing it names, keep its
-npm run check:corner | headless/corner.ts [227] The corner (src/sim/corner). Part A puts every person who could come to the table in the chair and reads all that can be said to
+npm run check:corner | headless/corner.ts [228] The corner (src/sim/corner). Part A puts every person who could come to the table in the chair and reads all that can be said to
 npm run check:crews | headless/crews.ts [352] Crews, places and the work between them: moves the player plans, men of his own, how tight a crew is, how a place is run, and
 npm run check:crimes | headless/crimes.ts [143] The crimes (sim/data/crimes): is each sheet whole, does everything it points at exist, is everything about a crime on its sheet...
 npm run check:deaths | headless/deaths.ts [99] The dead are written down once, with where and how they went. Checks: a hitman shot by the man he came for is reported at the

@@ -15,7 +15,7 @@ import { castRows } from '../sim/view';
 import { DREAMS } from '../sim/corner/life';
 import { ANGLES, angleText, envelopeMonthly } from '../sim/corner/money';
 import { REGS, regTell } from '../sim/corner/places';
-import { HDEF, holdText, holdingsMonthly, marketMonthly, marketOf, offerOf, tideOf } from '../sim/corner/holdings';
+import { HDEF, holdText, yearly, holdingsMonthly, marketMonthly, marketOf, offerOf, tideOf } from '../sim/corner/holdings';
 import { HOLDS } from '../sim/data/holdings';
 import { dayOf } from '../sim/calendar';
 import { hardness, ownPlaces } from '../sim/corner/raids';
@@ -221,6 +221,7 @@ console.log('D. Clean money put away');
   say(seen.size >= 16 && years.size >= 9, 'offers come in every decade, of many kinds', `${seen.size} of ${HOLDS.length} kinds, in ${years.size} decades, ${asked} in all`);
   k.holds = []; k.offers = []; pl().wealth = 0; k.env.stash = 0; let poor = 0; for (let i = 0; i < 60; i++) { x.day += 31; holdingsMonthly(c(), false); poor += k.offers?.length ?? 0; }
   say(poor === 0, 'and nobody brings anything to a man with nothing');
+  { const d = HOLDS.find((q) => q.yld)!, was = k.type; k.type = undefined; const a = yearly(x, d); k.type = 'earner'; const b = yearly(x, d); k.type = was; say(Math.abs(b / a - 1.25) < 1e-9, 'and an earner is paid a quarter more than anybody', `${a.toFixed(3)} against ${b.toFixed(3)}`); }
   void tideOf; k.holds = home; k.offers = off0; x.day = day0; pl().wealth = 60000;
 }
 const bad = report(slips); if (bad) failures += bad;
