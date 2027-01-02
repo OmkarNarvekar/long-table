@@ -34,6 +34,9 @@ const monthNo = (w: World) => Math.floor(w.day / 30.44);
 
 export function watchOf(w: World): WatchState { return (w.watch ??= { seen: {}, feed: [] }); }
 
+/** Whoever wants to be told when the watch first hears of a live operation aimed at the player's own outfit (see sim/warned.ts). Set from outside, so the watch names no letter. */
+export const watchHooks: { heard?: (c: Ctx, op: Operation, it: OpIntel) => void } = {};
+
 /** Where an operation happens: the venue it is about, the man it is after, or the leader's own streets. */
 export function opHood(w: World, op: Operation): number | undefined {
   if (op.venue !== undefined) { const v = w.venues.find((x) => x.id === op.venue); if (v) return v.hood; }
@@ -177,6 +180,7 @@ export function watchMonthly(c: Ctx) {
       const it: OpIntel = { op: op.id, hood, kind: op.kind, learned: w.day, stage, culprit: believed(c, op, sure, mine), certain: sure, venue: v, against };
       S.seen[op.id] = it;
       pushFeed(w, { day: w.day, hood, kind: op.kind, text: intelLine(w, it, op), sure, op: op.id });
+      if (against) watchHooks.heard?.(c, op, it);
     } else {
       op.noted = true;
       const big = op.kind === 'bombing' || (op.kind === 'hit' && op.result === 'done');
@@ -362,7 +366,8 @@ function hurt(c: Ctx, men: Person[], bad: number): string {
 }
 
 /** Gets in the way of a rival's operation. Returns what happened, in a few lines. */
-export function cmdInterfere(c: Ctx, opId: number, key: Key): { ok: boolean; text: string } {
+export function cmdInterfere(c: Ctx, opId: number, k: string): { ok: boolean; text: string } {
+  const key = k as Key;
   const { w, rng } = c;
   const g = gate(w, opId);
   if (!g.ok) return { ok: false, text: g.why };

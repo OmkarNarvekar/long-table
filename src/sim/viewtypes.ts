@@ -419,8 +419,15 @@ export interface MapMark {
   sure: boolean; stage: string; text: string; fresh: boolean; against?: boolean; who?: string; op?: number; ageDays: number;
 }
 export interface MapTick { day: number; hood: number; text: string; sure: boolean; kind: string; op?: number }
-export interface FavourOptionView { key: 'break' | 'spoil' | 'tip' | 'cut'; label: string; blurb: string; odds: 'good' | 'fair' | 'long'; men: number; ok: boolean; why?: string }
-export interface FavourBox { op: number; left: number; window: number; options: FavourOptionView[]; reason?: string }
+/** One thing the player can do about an operation he has heard of. The old four (`break`, `spoil`, `tip`, `cut`) are in watch.ts; the ones for holding a place of his own (`ask`, `parley`, `trap`, `turn`, `street`, `ruling`) are in stand.ts. */
+export interface FavourOptionView {
+  key: string; label: string; blurb: string; odds: 'good' | 'fair' | 'long'; men: number; ok: boolean; why?: string;
+  /** What decides it (whose skill, against whose), for the hover helper. */ tip?: string;
+  /** What it costs in money, if anything. */ price?: number;
+  /** Nothing is rolled: it simply happens. */ sure?: boolean;
+}
+/** `own` is set when the operation is aimed at a place of the player's own outfit: the month's limit on favours does not apply to holding what is his. */
+export interface FavourBox { op: number; left: number; window: number; options: FavourOptionView[]; reason?: string; own?: boolean }
 
 export interface MapView {
   day: number;

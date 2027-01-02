@@ -142,7 +142,7 @@ export type Command =
   | { c: 'epilogue_seen' }
   | { c: 'decide'; id: number; key: string }
   | { c: 'act'; key: string; target: number; opt?: string }
-  | { c: 'interfere'; op: number; key: 'break' | 'spoil' | 'tip' | 'cut' }
+  | { c: 'interfere'; op: number; key: string }
   | { c: 'precaution'; key: string; on: boolean }
   | { c: 'cool'; key: string; target?: number }
   | { c: 'spend'; key: string; opt?: string }
