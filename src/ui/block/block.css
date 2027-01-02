@@ -1,0 +1,176 @@
+/* A neighbourhood opened from the map (Block.tsx): the sheet, the model on its dark table (Scene.tsx, iso.tsx), and what floats over it. */
+.sh.nb { width: min(1640px, 100%); }
+.sh.nb .sh-head { padding-bottom: 0; }
+.sh.nb .sh-aside .seg { font-size: var(--f2); }
+.sh.nb .sh-body { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(340px, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; }
+.sh.nb.map .sh-body { grid-template-columns: minmax(0, 1fr); }
+.nb-model { position: relative; min-height: 0; overflow: hidden; background: var(--paper); border-top: 1px solid var(--rule-2); }
+.nb-side { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s5) var(--s6) var(--s6); border-top: 1px solid var(--rule-2); border-left: 1px solid var(--rule-2); }
+.nb-side > :first-child, .nb-side > .section:first-child > .tab-label { margin-top: 0; }
+.nb-wait { position: absolute; left: var(--s5); top: var(--s4); margin: 0; font: italic 400 var(--f3)/1.3 var(--serif); color: var(--ink-2); }
+.nb-stage { position: absolute; inset: 0; touch-action: none; cursor: grab; user-select: none; }
+.nb-stage:active { cursor: grabbing; }
+.nb-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nb-ui { position: absolute; z-index: 2; cursor: default; }
+.nb-zoom { right: var(--s4); top: var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
+.nb-zoom .btn { width: 34px; height: 34px; min-height: 0; padding: 0; font-size: var(--f4); line-height: 1; background: var(--card); }
+
+/* what floats over the model */
+.nb-hud { position: absolute; z-index: 2; left: var(--s4); top: var(--s4); right: 60px; display: flex; flex-direction: column; gap: var(--s3); pointer-events: none; }
+.nb-hud > * { pointer-events: auto; }
+.nb-facts { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s6); font: 500 var(--f2)/1.3 var(--cond); color: var(--ink-2); letter-spacing: .02em; }
+.nb-facts b { font: 500 var(--f4)/1.2 var(--serif); color: var(--ink); margin-left: var(--s2); }
+.nb-facts b.blood { color: var(--blood); }
+.nb-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.nb-chips .btn { min-height: 30px; padding: var(--s1) var(--s4); background: var(--card); font-size: var(--f2); }
+.nb-chips .btn[aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.nb-chips .btn i { font-style: normal; margin-left: var(--s3); color: var(--ink-3); }
+.nb-chips .btn[aria-pressed='true'] i { color: inherit; }
+.nb-key { position: absolute; z-index: 2; left: var(--s4); bottom: var(--s3); display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); font: 500 var(--f2)/1.3 var(--cond); color: var(--ink-2); }
+.nb-key > span:first-child { font: 400 var(--f1)/1.5 var(--type); letter-spacing: var(--track-type); text-transform: uppercase; color: var(--ink-3); }
+.nb-card { position: absolute; z-index: 3; right: var(--s4); top: 92px; max-height: calc(100% - 92px - var(--s7)); width: min(420px, calc(100% - 2 * var(--s4))); display: flex; flex-direction: column; background: var(--card); color: var(--ink); border: 1px solid var(--rule-2); box-shadow: var(--lift); animation: nbCard .2s var(--ease) both; }
+.nb-card > header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding: var(--s4) var(--s5) var(--s3); border-bottom: 1px solid var(--ink); font: 400 var(--f1)/1.4 var(--type); letter-spacing: var(--track-type); text-transform: uppercase; color: var(--ink-2); }
+.nb-card > header .plink { font: 500 var(--f3)/1.25 var(--cond); text-transform: none; letter-spacing: 0; }
+.nb-card-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s3) var(--s5) var(--s5); }
+.nb-card-body > .section:first-child > .tab-label { display: none; }
+.nb-card-body .cy-place { border-bottom: 0; }
+.nb-card-body .cy-place.picked, .nb-card-body .cy-op.picked { background: none; box-shadow: none; }
+@keyframes nbCard { from { opacity: 0; transform: translateX(12px); } }
+
+/* ---- the model. Ink lines on a dark table: a face is a little lighter toward the left, a lit window is brass. */
+.nb-scene .f { fill: var(--paper-2); stroke: var(--ink-2); stroke-width: .7; stroke-linejoin: round; }
+.nb-scene .f.l { fill: var(--paper-3); }
+.nb-scene .f.t { fill: var(--card); }
+.nb-scene .f.roof { fill: var(--paper-3); }
+.nb-scene .f.roof.r { fill: var(--paper-2); }
+.nb-scene .dim .f { stroke: var(--rule); }
+.nb-scene .bg .f { stroke: var(--ink-3); stroke-width: .5; }
+.nb-scene .bg .f.l { fill: var(--paper-2); }
+.nb-scene .bg .f.t, .nb-scene .bg .f.r { fill: var(--card); }
+.nb-scene .bg { opacity: .8; pointer-events: none; }
+.nb-scene .cornice { fill: none; stroke: var(--rule); stroke-width: .5; }
+.nb-scene .win { fill: var(--paper); stroke: none; }
+.nb-scene .win.on { fill: var(--brass); opacity: .82; }
+.nb-scene .win.fl { animation: nbFlick 90s steps(1) infinite; }
+.nb-scene .bg .win.on { opacity: .5; }
+.nb-scene .theirs { fill: none; stroke: var(--brass); stroke-width: .8; }
+.nb-scene .hm:not(.t-you):not(.t-kin):not(.t-ours) .theirs { stroke: var(--ink-2); }
+.nb-scene .hm.t-rival .theirs { stroke: var(--blood); }
+.nb-scene .hm.t-law .theirs { stroke: var(--law); }
+.nb-scene .door, .nb-scene .gate { fill: var(--paper); stroke: var(--ink-3); stroke-width: .5; }
+.nb-scene .door.own { fill: var(--ink-3); }
+.nb-scene .glass { fill: var(--paper); stroke: var(--ink-3); stroke-width: .5; }
+.nb-scene .glass.on { fill: var(--brass); fill-opacity: .7; }
+.nb-scene .board { fill: var(--ink-3); stroke: none; }
+.nb-scene .awn { fill: var(--ink-3); fill-opacity: .8; stroke: var(--paper); stroke-width: .4; }
+.nb-scene .x, .nb-scene .esc, .nb-scene .col, .nb-scene .ped, .nb-scene .cross, .nb-scene .line, .nb-scene .crane path { fill: none; stroke: var(--ink-3); stroke-width: .7; }
+.nb-scene .x { stroke: var(--blood); stroke-width: 1.4; }
+.nb-scene .ped, .nb-scene .crane path, .nb-scene .cross { stroke: var(--ink-2); stroke-width: .9; }
+.nb-scene .lamp { fill: var(--brass); }
+.nb-scene .back { fill: var(--blood); animation: nbPulse 3.2s ease-in-out infinite; }
+.nb-scene .hot { fill: var(--law); animation: nbPulse 1.6s ease-in-out infinite; }
+.nb-scene .oc0 { fill: var(--oc0); } .nb-scene .oc1 { fill: var(--oc1); } .nb-scene .oc2 { fill: var(--oc2); } .nb-scene .oc3 { fill: var(--oc3); } .nb-scene .oc4 { fill: var(--oc4); } .nb-scene .oc5 { fill: var(--oc5); }
+.nb-scene .oc6 { fill: var(--oc6); } .nb-scene .oc7 { fill: var(--oc7); } .nb-scene .oc8 { fill: var(--oc8); } .nb-scene .oc9 { fill: var(--oc9); } .nb-scene .oc10 { fill: var(--oc10); } .nb-scene .oc11 { fill: var(--oc11); }
+.nb-scene .flag path { fill: none; stroke: var(--ink-2); stroke-width: .7; }
+.nb-scene .flag polygon { stroke: var(--paper); stroke-width: .3; transform-box: fill-box; transform-origin: left center; animation: nbFlag 2.6s ease-in-out infinite; }
+.nb-scene .flag .plain { fill: var(--ink-3); }
+.nb-scene .tank rect, .nb-scene .tank path { fill: var(--paper-3); stroke: var(--rule); stroke-width: .5; }
+.nb-scene .fence polygon, .nb-scene .fence path { fill: none; stroke: var(--rule); stroke-width: .5; }
+.nb-scene .tree path { stroke: var(--ink-3); stroke-width: 1; }
+.nb-scene .tree circle { fill: var(--yes-soft); stroke: var(--yes); stroke-width: .6; }
+.nb-scene .smk circle { fill: var(--ink-2); opacity: 0; animation: nbSmoke 4.5s linear infinite; }
+.nb-scene .man path { stroke: var(--ink-2); stroke-width: 1.6; stroke-linecap: round; }
+.nb-scene .man circle { fill: var(--ink-2); }
+.nb-scene .man.mine path { stroke: var(--oc0); } .nb-scene .man.mine circle { fill: var(--oc0); }
+.nb-scene .man.law path { stroke: var(--law); } .nb-scene .man.law circle { fill: var(--law); }
+.nb-scene .truck .f, .nb-scene .pump .f { fill: var(--ink-3); stroke: var(--paper); stroke-width: .4; }
+.nb-scene .law .f { fill: var(--law); stroke: var(--paper); stroke-width: .4; }
+.nb-scene .nb-wagon .lamp { fill: var(--law); }
+.nb-scene .nb-wagon .lamp.on { animation: nbPulse .9s steps(2) infinite; }
+.nb-scene .deck .f { fill: var(--paper-3); }
+.nb-scene .hull .f { fill: var(--ink-3); stroke: var(--paper); stroke-width: .4; }
+.nb-scene .trk rect { fill: var(--paper-3); stroke: var(--ink-3); stroke-width: .6; }
+.nb-scene .trk rect + rect { fill: var(--yes-soft); }
+.nb-scene .marq rect { fill: var(--paper); stroke: var(--brass); stroke-width: .6; }
+.nb-scene .marq circle { fill: var(--brass); animation: nbPulse 1s steps(2) infinite; }
+.nb-scene .marq.off circle { fill: var(--rule); animation: none; }
+
+/* the table, the streets and the water */
+.nb-slab .top { fill: var(--paper-2); stroke: var(--brass); stroke-width: .8; }
+.nb-slab .side { fill: var(--card); stroke: var(--brass); stroke-width: .8; }
+.nb-slab .side.r { fill: var(--paper); }
+.nb-slab .grid { fill: none; stroke: var(--rule); stroke-width: .3; opacity: .55; }
+.nb-slab .road { fill: var(--paper); stroke: none; }
+.nb-slab .mid { fill: none; stroke: var(--rule); stroke-width: .7; stroke-dasharray: 7 6; }
+.nb-slab .sea { fill: var(--law-soft); stroke: var(--law); stroke-width: .5; }
+.nb-slab .wave { fill: none; stroke: var(--law); stroke-width: .6; stroke-dasharray: 9 14; opacity: .7; animation: nbWave 7s linear infinite; }
+.nb-scene .nb-street { font: 500 8.5px var(--cond); letter-spacing: .22em; fill: var(--ink-3); }
+.nb-scene .nb-plate { font: 400 8px var(--type); letter-spacing: .2em; fill: var(--brass); }
+.nb-scene .nb-blood circle { fill: var(--blood); opacity: .7; }
+.nb-scene .nb-bunt path { fill: none; stroke: var(--ink-2); stroke-width: .5; }
+.nb-scene .nb-bunt polygon { fill: var(--brass); }
+.nb-scene .nb-bunt polygon:nth-child(odd) { fill: var(--oc0); }
+.nb-scene .lot { fill: none; stroke: none; }
+.nb-scene .lot[class*='oc'] { fill-opacity: .2; }
+.nb-scene .nb-piece { cursor: pointer; }
+.nb-scene .nb-piece:hover .f, .nb-scene .nb-piece:focus-visible .f { stroke: var(--ink); }
+.nb-scene .nb-piece.mine .f { stroke: var(--brass); }
+.nb-scene .nb-piece.picked .f { stroke: var(--brass); stroke-width: 1.3; }
+.nb-scene .nb-piece.picked .lot { stroke: var(--brass); stroke-width: 1.4; stroke-dasharray: 4 3; animation: nbMarch 1.2s linear infinite; }
+
+/* names, signs and what moves */
+.nb-tag { cursor: pointer; }
+.nb-tag path { fill: none; stroke: var(--ink-3); stroke-width: .6; }
+.nb-scene .nb-tag text { font: 500 10px var(--cond); letter-spacing: .02em; fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 2.6px; stroke-linejoin: round; }
+.nb-scene .nb-tag .nb-sub { font-weight: 400; font-size: 9px; fill: var(--ink-2); }
+.nb-scene .nb-tag.home text { font: italic 400 10px var(--serif); fill: var(--ink-2); }
+.nb-scene .nb-tag.t-ours text, .nb-scene .nb-tag.t-kin text { fill: var(--oc0); }
+.nb-scene .nb-tag.t-friend text { fill: var(--yes); }
+.nb-scene .nb-tag.mine text, .nb-scene .nb-tag.picked text { fill: var(--brass); }
+.nb-scene .nb-tag.mine path, .nb-scene .nb-tag.picked path { stroke: var(--brass); }
+.nb-scene .nb-tag.t-rival text, .nb-scene .nb-tag.shut .nb-sub { fill: var(--blood); }
+.nb-scene .nb-tag.t-law text { fill: var(--law); }
+.nb-pin { cursor: pointer; }
+.nb-pin .drop { fill: none; stroke: var(--ink-3); stroke-width: .6; stroke-dasharray: 2 2; }
+.nb-pin .roundel { fill: var(--card); stroke: var(--ink); stroke-width: 1.2; }
+.nb-pin.talk .roundel { stroke-dasharray: 2.5 2; }
+.nb-pin.against .roundel { stroke: var(--blood); stroke-width: 1.8; }
+.nb-pin.picked .roundel { fill: var(--ink); }
+.nb-pin .glyph { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; }
+.nb-pin.talk .glyph { opacity: .35; }
+.nb-pin.picked .glyph { stroke: var(--paper); }
+.nb-scene .nb-pin .q { font: 600 11px var(--serif); text-anchor: middle; fill: var(--ink); }
+.nb-scene .nb-pin-say { font: 500 9.5px var(--cond); fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 2.6px; }
+.nb-pin.against .nb-pin-say { fill: var(--blood); }
+.nb-pin .bob { animation: nbBob 3.4s ease-in-out infinite; }
+.nb-pin.fresh .roundel { animation: nbPulse 1.8s ease-in-out infinite; }
+.nb-lamp ellipse { fill: var(--brass); opacity: .09; }
+.nb-lamp path { fill: none; stroke: var(--ink-3); stroke-width: .8; }
+.nb-lamp circle { fill: var(--brass); }
+.nb-lamp.out ellipse { opacity: 0; } .nb-lamp.out circle { fill: var(--rule); }
+.nb-go { animation: nbGo 80s linear infinite; }
+.nb-go.back { animation-direction: reverse; }
+.nb-rise { animation: nbRise .5s var(--ease) both; }
+.nb-scene.afraid .nb-go .man { opacity: .6; }
+@keyframes nbRise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes nbGo { from { transform: translate(0, 0); } to { transform: translate(512px, 256px); } }
+@keyframes nbSmoke { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 15% { opacity: .42; } 100% { opacity: 0; transform: translate(9px, -26px) scale(1.7); } }
+@keyframes nbPulse { 50% { opacity: .25; } }
+@keyframes nbFlick { 0%, 100% { opacity: .82; } 40%, 46% { opacity: .08; } }
+@keyframes nbFlag { 50% { transform: scaleX(.78) skewY(6deg); } }
+@keyframes nbBob { 50% { transform: translateY(-3px); } }
+@keyframes nbWave { to { stroke-dashoffset: -46; } }
+@keyframes nbMarch { to { stroke-dashoffset: -7; } }
+@media (prefers-reduced-motion: reduce) { .nb-scene *, .nb-card { animation: none; } .nb-scene .smk circle { opacity: .3; } }
+
+@media (max-width: 1080px) {
+  .sh.nb.side .sh-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(260px, 46%) minmax(0, 1fr); }
+  .nb-side { border-left: 0; }
+}
+@media (max-width: 760px) {
+  .sh.nb .sh-line { flex-wrap: wrap; } .sh.nb .sh-line .kicker { flex-basis: 100%; }
+  .nb-zoom .btn, .nb-chips .btn { min-height: 44px; } .nb-zoom .btn { width: 44px; height: 44px; }
+  .nb-key { display: none; }
+  .nb-card { left: var(--s3); right: var(--s3); top: auto; bottom: var(--s3); width: auto; max-height: 62%; }
+  .nb-side { padding: var(--s4); }
+}
