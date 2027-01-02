@@ -166,7 +166,7 @@ export interface TalkView {
 }
 export interface AskView {
   who: PersonRef; key: string; sub?: string; label: string;
-  notes: { n: number; text: string }[]; hidden: number; total: number; known: boolean;
+  notes: { n: number; text: string; /** For a hover helper. */ tip?: string }[]; hidden: number; total: number; known: boolean;
   sweets: { key: string; label: string; n: number; hint?: string; off?: boolean; req?: string }[];
   verdict: 'yes' | 'near' | 'no'; tip?: string; block?: string; what: string; hours: number;
 }
@@ -257,6 +257,30 @@ export interface HoodHub {
   /** People based here who hold something against the player, as far as the player could know it. */
   opps: { ref: PersonRef; level: 'nemesis' | 'rival' | 'grudge'; line?: string }[];
   shops: HubShop[];
+  /** Who lives where, for the model of the neighbourhood. */
+  block: HoodBlock;
+}
+/** One front door that the player could put a name to. */
+export interface BlockHome {
+  key: string;
+  /** "A flat at 41 Cask Street". */
+  at: string; street: string;
+  /** A room, a flat, a house, a big house. */
+  grade: 0 | 1 | 2 | 3;
+  /** Why he knows the door: his own, his family's, one of his outfit's, a friend's, a rival's, another outfit's man, the law, a shopkeeper, somebody he has a file on. */
+  tone: 'you' | 'kin' | 'ours' | 'friend' | 'rival' | 'theirs' | 'law' | 'shop' | 'known';
+  /** Whoever he knows behind it, the one whose door it is first, and how many more sleep there. */
+  people: PersonRef[]; more: number;
+  /** The colour and the name of the outfit the door belongs to, if it belongs to one. */
+  pattern?: number; outfit?: string;
+}
+export interface HoodBlock {
+  streets: string[];
+  /** How many live here, in thousands. */
+  pop: number;
+  homes: BlockHome[];
+  /** Doors he knows nothing about, and men of any outfit who live here. */
+  others: number; men: number;
 }
 export interface HubOutfit {
   id: number; name: string; mine: boolean; pattern: number;

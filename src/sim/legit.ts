@@ -10,6 +10,7 @@ import { grantFavour } from './favours';
 import { makePerson, marry } from './gen';
 import { ref, sources } from './view';
 import { first, nm } from './text';
+import { hireKind } from './talk/hire';
 
 export type CareerPath = 'police' | 'law' | 'politics' | 'union' | 'press';
 const CAREERS: CareerPath[] = ['law', 'politics', 'police', 'union', 'press'];
@@ -37,6 +38,8 @@ const STEP_WORD: Record<CareerPath, string[]> = {
 export interface OtherSideMember {
   ref: PersonRef; age: number; role: string; legit: boolean; inLife: boolean;
   career?: { path: string; label: string; where: string; since: number; next?: string };
+  /** Could be asked to come into the outfit today, or after it, from his own page (talk/hire.ts). */
+  back?: boolean;
   seat?: string; married?: string; actions: BizView[];
 }
 export interface OtherSideView {
@@ -120,7 +123,7 @@ export function otherSideView(w: World): OtherSideView | undefined {
     const steps = car ? CAREER_STEPS[car.path] : undefined;
     const nextAt = car && steps && car.step + 1 < steps.length ? yearOf(car.since + Math.round(steps[car.step + 1] * YEAR)) : undefined;
     members.push({
-      ref: ref(w, m, src), age: a, role: ref(w, m, src).role, legit: !!m.legit, inLife,
+      ref: ref(w, m, src), age: a, role: ref(w, m, src).role, legit: !!m.legit, inLife, back: (!!m.legit || !!car) && hireKind(w, pl, m) === 'street' || undefined,
       career: car ? { path: car.path, label: CAREER_LABEL[car.path], where: STEP_WORD[car.path as CareerPath]?.[car.step] ?? '', since: yearOf(car.since), next: nextAt ? `${STEP_WORD[car.path as CareerPath]?.[car.step + 1] ?? 'the next step'} by about ${nextAt}` : undefined } : undefined,
       seat: st?.title, married: isAlive(P(w, m.spouse)) ? nm(P(w, m.spouse)!) : undefined,
       actions: memberActions(w, pl, m),
