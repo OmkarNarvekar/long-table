@@ -1,6 +1,7 @@
 // A person's file, the player's own or anybody else's. Three tabs: what is between the two of you and what you can do about it, what he is
 // like, and what is written down. Your own speaks to you; everybody else's says he or she (`voice`).
 import { type ReactNode, useMemo } from 'react';
+import { edition } from '../../edition/ui';
 import { HERITAGE_LABEL } from '../../sim/data/names';
 import type { FeelingKey, Heritage } from '../../sim/types';
 import type { Dossier, FeelingView, MemoryView, PersonRef } from '../../sim/viewtypes';
@@ -69,7 +70,7 @@ function File({ d }: { d: Dossier }) {
         <Tabs<Page> label="The file" on={tab} set={setTab} list={[...(us ? [{ key: 'you' as const, label: you ? 'You' : `You and ${v.him}` }] : []), { key: 'is', label: `What ${v.he} ${v.is}` }, { key: 'file', label: 'The file' }]} />
         <div className="page">
           {tab === 'you' && (you ? <Own d={d} /> : <YouAnd d={d} v={v} />)}
-          {tab === 'is' && <What d={d} v={v} />}
+          {tab === 'is' && <><What d={d} v={v} />{v.live && !you && edition.OnFile && <edition.OnFile id={p.id} />}</>}
           {tab === 'file' && <Written d={d} v={v} />}
         </div>
       </div>

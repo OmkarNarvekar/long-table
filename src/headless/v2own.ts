@@ -12,6 +12,7 @@ import { def, most, ownOf, wearing } from '../sim/v2/own/state';
 import { corner, loudness, show } from '../sim/v2/own/show';
 import { STORIES } from '../sim/v2/own/data/stories';
 import { EXTRAS } from '../sim/v2/own/data/homes';
+import { listOf } from '../sim/v2/own/theirs';
 import { die } from '../sim/life';
 import { lint, report, type Slips } from './slips';
 
@@ -86,6 +87,13 @@ for (let n = 0; n < lives; n++) {
       }
       if (month % 4 === 3) all.forEach((_d, k) => act('ob.settle', k));
       for (const x of [...o.things]) { const k = CHORES[(month + x.id) % 14]; if (k) act(k, x.id); }
+      // other people's: every one that the page shows can be praised, asked for or gone off with, and the page for a file has no holes
+      const town = (page as { town: { folk: { id: number; things: { id: number }[] }[] } }).town;
+      for (const q of town.folk.slice(month % 4, month % 4 + 2)) {
+        const t = q.things[month % q.things.length], mine = o.things.length; comb('page', h.query({ q: 'ext', page: 'theirs', arg: q.id } as never));
+        if (act(['op.say', 'op.offer', 'op.lift'][month % 3], t.id) && o.things.length > mine && listOf(w, w.people[q.id]).some((y) => y.id === t.id)) no('a thing is in two places');
+      }
+      for (const [id, l] of Object.entries(o.theirs ?? {})) { if (Number(id) === p.id) no('his own things are on a list of other people'); if (l.length > 12 || l.some((y) => !y.k || y.paid < 0)) no(`somebody has a bad list: ${id}`); }
       act('oh.room', month % SPOT_KEYS.length);
       if (month % 6 === 5) act('oh.move');
       if (month % 5 === 0) act('oh.extra', (month / 5) % EXTRAS.length);
@@ -98,6 +106,13 @@ for (let n = 0; n < lives; n++) {
     }
     if (n === 0 && !passed && day > years * 280) { passed = true; die(ctxOf(w), me(w), 'his heart'); bumpGen(w); }
     h.step(3);
+  }
+  const lists = Object.values(ownOf(h.w!).theirs ?? {}), had = lists.flat(), paid = had.filter((y) => y.how === 'bought');
+  if (had.length < 200 || paid.length < 100) no(`only ${paid.length} things have been bought by anybody else`);
+  if (process.env.THEIRS) {
+    const sorts: Record<string, number> = {}; for (const y of had) { const t = THINGS.find((q) => q.key === y.k)!; sorts[t.sort] = (sorts[t.sort] ?? 0) + 1; }
+    console.log(`   others: ${lists.length} people, ${had.length} things, ${paid.length} bought, ${had.filter((y) => y.how === 'left').length} left, ${had.filter((y) => y.how === 'gift').length} given, ${Math.round(JSON.stringify(lists).length / 1024)} KB, dearest $${Math.max(...paid.map((y) => y.paid))}`, JSON.stringify(sorts));
+    for (const x of (ownOf(h.w!).town ?? []).slice(0, 12)) { const q = h.w!.people[x.who]; console.log(`     ${q?.first} ${q?.last} (${q?.rank}, $${Math.round(q?.wealth ?? 0)}, ${q?.traits.join(' ')}): ${x.k} $${x.price}${x.like ? ' like his' : ''}${x.gone ? ' gone' : ''}${x.to ? ' for a wife' : ''}`); }
   }
   const w = h.w!, o = ownOf(w), plain = JSON.stringify(o);
   if (plain.includes('null') || plain.includes('NaN')) no('the save isn\'t plain');

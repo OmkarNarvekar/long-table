@@ -1,11 +1,12 @@
 // What people are seen to have on, for the portraits. The player has on what he put on, and whatever else of his he would like in the picture.
-// Somebody who was given a thing wears it. Everybody else dresses by taste: a few ordinary things of their own year, the same ones for ten years.
+// Everybody else has on whatever they've bought, or been given, or been left (theirs.ts). Where they've got nothing of their own they dress by
+// taste: a few ordinary things of their year, the same ones for ten years.
 import { faceOf, type Dress } from '../../face';
 import { age, isInside } from '../../world';
 import { me, type Person, type World } from '../kit';
 import { LOOKS, type LookDef } from './data/looks';
 import { THING, type ThingDef } from './data/things';
-import { SHARED, SHY, SPOT, type Spot } from './spots';
+import { SHY, SPOT, type Spot } from './spots';
 import type { Item, OwnV2 } from './types';
 
 const d = (x: { k: string }) => THING[x.k];
@@ -19,10 +20,11 @@ export function posed(o: OwnV2): Item[] {
   }
   return [...at.values()];
 }
-/** Somebody has been given one. They wear the last of each kind. */
-export function given(o: OwnV2, x: Item, q: Person) {
-  const s = spotOf(x), t = d(x); if (!s || SHARED.includes(s) && !['watch', 'ring'].includes(t.sort) || (t.sex && t.sex !== q.sex)) return;
-  const all = (o.given ??= {}); all[q.id] = [...(all[q.id] ?? []).filter((k) => THING[k] && SPOT[THING[k].sort] !== s), x.k].slice(-7);
+/** What somebody else has on: the last that they got for each place, if it's anything that's worn or held. */
+export function dressed(o: OwnV2, q: Person): string[] {
+  const at = new Map<Spot, string>();
+  for (const x of o.theirs?.[q.id] ?? []) { const t = THING[x.k], s = t && SPOT[t.sort]; if (s && !SHY.includes(t.sort) && !(t.sex && t.sex !== q.sex)) at.set(s, x.k); }
+  return [...at.values()];
 }
 
 /** Ordinary enough for anybody to have. */
@@ -36,6 +38,9 @@ const TASTE: Record<string, string> = {
   hair: 'hrside hrcentre hrslick hrshort hrcrew hrflat hrduck hrpomp hrmop hrcollar hrmullet hrmane hrcaesar hrfade hrunder hrafro hrbob hrshingle hrfinger hrwave hrplatinum hrpin hrpage hrvictory hrpeek hrpoodle hrgamine hrtwist hrbouffant hrbeehive hrflip hrlong hrshag hrwedge hrfeather hrbig hrlayers hrlob hrchignon',
 };
 const ROWS: Record<string, ThingDef[]> = Object.fromEntries(Object.entries(TASTE).map(([s, t]) => [s, t.split(' ').map((k) => THING[k]).filter((x) => x?.sort === s)]));
+/** One of those: most people go into a shop for the same hat as everybody else. */
+export const ordinary = new Set(Object.values(TASTE).flatMap((t) => t.split(' ')));
+export const clothes = (k: string) => THING[k]?.sort in TASTE;
 /** How many in a hundred have one, in each sort of dress. */
 const ODDS: Partial<Record<Dress, Record<string, number>>> = {
   boss: { suit: 20, coat: 16, hat: 26, neck: 45, lapel: 32, hair: 40 }, suit: { suit: 16, coat: 12, hat: 20, neck: 40, lapel: 18, hair: 40 }, sport: { suit: 24, coat: 14, hat: 20, neck: 30, lapel: 8, hair: 50 }, street: { coat: 26, hat: 26, neck: 12, hair: 50 },
@@ -59,7 +64,7 @@ const seen = new WeakMap<World, { at: number; by: Map<number, string[]> }>();
 export function wears(w: World, p: Person): { on?: string[]; taste?: string[] } | undefined {
   const o = w.v2?.own; if (!o || (isInside(w, p) && p.died === undefined)) return undefined;
   if (p.id === me(w)?.id && o.of === p.id) return { on: posed(o).map((x) => x.k) };
-  const on = o.given?.[p.id]?.filter((k) => THING[k]) ?? [], at = Math.floor(w.day / 30);
+  const on = dressed(o, p), at = Math.floor(w.day / 30);
   if (o.sat?.[p.id]) return { on: o.sat[p.id] };
   let m = seen.get(w); if (!m || m.at !== at) { m = { at, by: new Map() }; seen.set(w, m); }
   let t = m.by.get(p.id); if (!t) { t = taste(w, p, []); m.by.set(p.id, t); }

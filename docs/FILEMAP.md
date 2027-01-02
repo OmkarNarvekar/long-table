@@ -272,7 +272,7 @@ ui/screens/Corner.tsx [224] The Corner: what is the player's own. His street dra
 ui/screens/Debts.tsx [45] The favour book and word of trouble, as rows of The Ledger.
 ui/screens/Decision.tsx [89] The letter on the desk: title, text, options
 ui/screens/Desk.tsx [133] Somebody with a desk: a policeman, a judge, a warden, a man inside. The same card and the same four words for what can be done...
-ui/screens/Dossier.tsx [331] A person's file, the player's own or anybody else's. Three tabs: what is between the two of you and what you can do about it, w...
+ui/screens/Dossier.tsx [332] A person's file, the player's own or anybody else's. Three tabs: what is between the two of you and what you can do about it, w...
 ui/screens/Epilogue.tsx [115] The last chapter: what the century made of the house, set as the final pages of a book. It fills the screen when a house or the...
 ui/screens/Factions.tsx [58] Factions inside the outfit and their demands
 ui/screens/Family.tsx [215] The family: orders, wars, handing parts of the house to your people
@@ -328,7 +328,7 @@ scripts/stand/vite.config.ts [9] (no description)
 
 ## src/edition
 edition/sim.ts [3] Which edition of the game the simulation is. This file is the base game: nothing is added. The v2 build swaps every
-edition/ui.ts [40] What an edition may change about the screens: its title, where its saves live, its menu, its own pages, the way a new
+edition/ui.ts [42] What an edition may change about the screens: its title, where its saves live, its menu, its own pages, the way a new
 
 ## src/edition/v2
 edition/v2/sim.ts [1] (no description)
@@ -994,7 +994,7 @@ sim/v2/data/inside.ts [29] The rooms of the places that people get into at night
 sim/v2/data/kinds.ts [56] The kinds of outfit: how each leans between the Office and the Street, how it lives, fights and passes on. Habits, not
 sim/v2/data/law.ts [81] The law, by the size of who it is looking at; what a policeman wants from a man who talks to him; and the big quiet jobs, with
 sim/v2/data/lean.ts [20] What people are afraid of, how you get at it, and what they do when you do. What a man is like decides which of these is his.
-sim/v2/data/memories.ts [461] How people remember what v2 lets you do to them. {who} is whoever did it, {you} is the one remembering, {your} is theirs.
+sim/v2/data/memories.ts [474] How people remember what v2 lets you do to them. {who} is whoever did it, {you} is the one remembering, {your} is theirs.
 sim/v2/data/names.ts [16] What small outfits call themselves. A pattern may use the street, the neighbourhood, the leader's name or a trade of the block.
 sim/v2/data/nightparts.ts [135] The parts a night is made of: a place, a prize, whoever is in the way and what goes wrong. A night takes one of each, and
 sim/v2/data/nightparts2.ts [98] More parts for a night out. See nightparts.ts for how they are put together; the shapes are in nightshape.ts.
@@ -1227,15 +1227,15 @@ sim/v2/own/cards2.ts [62] The letters that come of a picture, an animal and a pl
 sim/v2/own/dealers.ts [92] Buying and selling. The money goes to somebody. A good customer is shown things first; one who beats people down is shown last...
 sim/v2/own/home.ts [73] The house: where it is, what each room is for, and what the family lives on. And dinner, when somebody comes to look at all of it.
 sim/v2/own/levers.ts [28] The Back Room's levers for what he owns.
-sim/v2/own/own.ts [83] What he owns, month by month: the part that plugs into the second edition, and the sub-director for the letters that come of it.
+sim/v2/own/own.ts [91] What he owns, month by month: the part that plugs into the second edition, and the sub-director for the letters that come of it.
 sim/v2/own/pastimes.ts [66] What the things are for that aren't worn or driven: a bottle that's opened with somebody, a day out of town, an animal that has...
-sim/v2/own/show.ts [53] The two figures that everybody carries: what people can see him spending, and how much of it he could explain. Every other rule...
+sim/v2/own/show.ts [54] The two figures that everybody carries: what people can see him spending, and how much of it he could explain. Every other rule...
 sim/v2/own/spots.ts [9] Where a thing goes in a portrait. One thing to a place: he can only hold one thing in one hand, and there's one nail on each si...
-sim/v2/own/state.ts [69] What he owns: finding it, adding to it, writing down what happens to it, and telling the base game, which knows only a car, a g...
-sim/v2/own/things.ts [92] What can be done with a thing once it's his: worn, given, cleaned up, got rid of. And what a night's work does to it.
-sim/v2/own/types.ts [55] What the player owns, as the save keeps it (`w.v2.own`).
+sim/v2/own/state.ts [71] What he owns: finding it, adding to it, writing down what happens to it, and telling the base game, which knows only a car, a g...
+sim/v2/own/things.ts [95] What can be done with a thing once it's his: worn, given, cleaned up, got rid of. And what a night's work does to it.
+sim/v2/own/types.ts [63] What the player owns, as the save keeps it (`w.v2.own`).
 sim/v2/own/view.ts [45] What the page about his own things shows.
-sim/v2/own/wears.ts [74] What people are seen to have on, for the portraits. The player has on what he put on, and whatever else of his he would like in...
+sim/v2/own/wears.ts [79] What people are seen to have on, for the portraits. The player has on what he put on, and whatever else of his he would like in...
 
 ## src/sim/v2/own/data
 sim/v2/own/data/company.ts [42] Who might come to dinner, what each would like to see when they do, and what comes of it. Everybody is found in the city.
@@ -1514,7 +1514,7 @@ ui/v2/Work.tsx [141] The Work: what somebody has told you about, what is under w
 ui/v2/bits.tsx [87] The small pieces that every v2 page is made of: fetching a page, a person's card, a list of things to press, a gauge.
 ui/v2/family.css [97] The Family: the house cut open, the card under it, and the lists behind the other tabs.
 ui/v2/high.css [9] The top of the ladder and the bottom of it (High.tsx).
-ui/v2/index.tsx [32] The second edition's screens. What is not listed here is the base game's own page.
+ui/v2/index.tsx [33] The second edition's screens. What is not listed here is the base game's own page.
 ui/v2/menu.ts [65] The side menu of v2, in the order that a day asks for it. To add a page, add a row.
 ui/v2/odds.ts [1] (no description)
 ui/v2/office.tsx [30] What the talk of the town knows about somebody in office, and what can be done with it, for their card on Seats of Power and Th...
@@ -1522,7 +1522,7 @@ ui/v2/outfits.css [68] Who's Who: the room (Outfits.tsx), the chairs (Chairs.tsx
 ui/v2/table.css [37] A table with people round it (Table.tsx).
 ui/v2/town.css [37] The Talk (Town.tsx), and the Trades and Remarks tabs of The Work (Known.tsx).
 ui/v2/v2.css [39] The second edition. The same paper and ink; the dark rooms are the street scene's own palette.
-ui/v2/words.ts [372] The words that v2 adds, explained. They join the base game's glossary, so <T k="cred"> works on any page.
+ui/v2/words.ts [377] The words that v2 adds, explained. They join the base game's glossary, so <T k="cred"> works on any page.
 ui/v2/work.css [130] The Work: a lead, a case, a trade (Work.tsx, Lead.tsx, Trail.tsx, Craft.tsx).
 
 ## src/ui/v2/annex
@@ -1606,9 +1606,9 @@ ui/v2/owed/owed.css [5] Who owes what (Owed.tsx), a part of The Ledger.
 ## src/ui/v2/own
 ui/v2/own/Glass.tsx [46] The mirror: the player as he is, or in whatever he's pointing at, before he has paid for it. Something cut for somebody else is...
 ui/v2/own/Glyph.tsx [90] One ink drawing for each sort of thing, as a shop would put it on a bill, and a few for things that don't look like the rest of...
-ui/v2/own/Own.tsx [167] What You Own: what he shows and what he can't explain, and then his things, the house cut open, and the shops. A thing is the s...
+ui/v2/own/Own.tsx [171] What You Own: what he shows and what he can't explain, and then his things, the house cut open, and the shops. A thing is the s...
 ui/v2/own/Where.tsx [70] Who lives where: a plan of the city with a mark for each neighbourhood, the one that's been picked close up, and the player's o...
-ui/v2/own/own.css [94] What You Own (Own.tsx): tickets, the house cut open, and the shops.
+ui/v2/own/own.css [103] What You Own (Own.tsx): tickets, the house cut open, and the shops.
 
 ## src/ui/v2/practice
 ui/v2/practice/Practice.tsx [61] The page for somebody who practises law: who is on the stairs, who else is in it, a month of it, and what's in the drawer.
@@ -1809,7 +1809,7 @@ npm run check:backroom | headless/backroom.ts [292] The Back Room, every lever o
 (no npm script) | headless/brought/v2law.ts [34] What the law of the second edition brings its letters with (sim/v2/law.ts), for npm run check:cards.
 (no npm script) | headless/brought/v2mywars.ts [28] What a man's own wars in the second edition bring their letters with (sim/v2/mywars.ts), for npm run check:cards.
 (no npm script) | headless/brought/v2notes.ts [10] The news of the second edition, and its one explanation at a time, for npm run check:cards.
-(no npm script) | headless/brought/v2own.ts [25] What the letters about a man's own things are brought with (sim/v2/own): whoever is asked has something on, and somebody to be...
+(no npm script) | headless/brought/v2own.ts [32] What the letters about a man's own things are brought with (sim/v2/own): whoever is asked has something on, and somebody to be...
 (no npm script) | headless/brought/v2practice.ts [35] What a lawyer's letters are brought with (sim/v2/practice): a room over a bakery, some paper in the drawer, and somebody on the...
 (no npm script) | headless/brought/v2scenes.ts [10] What the set pieces bring some of their later chapters with (sim/v2/scenes/data), for npm run check:cards: whoever has turned u...
 (no npm script) | headless/brought/v2small.ts [28] What the first years of the second edition bring their letters with (sim/v2/small.ts), for npm run check:cards.
@@ -1909,7 +1909,7 @@ npm run check:lives | headless/v2lives.ts [81] The honest trades, one after anot
 npm run check:storynames | headless/v2names.ts [120] Every story and every night by the hour, read without playing it: a name that nothing answers to is a chapter that never comes,...
 npm run check:nights | headless/v2nights.ts [139] The nights in v2: every kind of job, played by hand from the first question to the morning, and what comes home afterwards.
 npm run check:owed | headless/v2owed.ts [26] Money between people: lending it, borrowing it, and looking after somebody else's.   npx tsx src/headless/v2owed.ts [seed=4242]...
-npm run check:own | headless/v2own.ts [110] What a man owns (sim/v2/own): plays a few lives that buy, wear, give, pawn, move house, dine and explain, and one that is left...
+npm run check:own | headless/v2own.ts [125] What a man owns (sim/v2/own): plays a few lives that buy, wear, give, pawn, move house, dine and explain, and one that is left...
 npm run check:plays | headless/v2plays.ts [110] The five kinds of night in v2, played for themselves, and what comes of being good at one.
 npm run check:practice | headless/v2practice.ts [106] Lives spent in a room over a bakery. First every kind of agreement is written many times, by somebody careful and by somebody w...
 npm run check:scenes | headless/v2scenes.ts [102] The set pieces, played from the first chapter to the last, with other people in them each time. Everything that is said is lint...

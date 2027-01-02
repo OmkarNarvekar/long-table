@@ -4,19 +4,21 @@ import { useState, type ReactNode } from 'react';
 import type { Page } from '../../../sim/v2/named';
 import { QUALS } from '../../../sim/v2/own/data/quals';
 import type { OwnView } from '../../../sim/v2/own/view';
+import type { townView } from '../../../sim/v2/own/round';
 import { Hover, Loading, money, typo, useNav } from '../../components';
 import { Face, Faces, Name, PersonCard, PersonRow } from '../../people';
 import type { Act } from '../../../sim/v2/kit';
 import { Acts, cap, Gauge, KV, Nothing, Notice, PageHead, Section, Tabs, usePage, useTab, W } from '../bits';
 import { Glass, Hand, useMirror, type Tried } from './Glass';
 import { RoomGlyph, Thing as Picture } from './Glyph';
+import { Round } from './Round';
 import { Where } from './Where';
 import './own.css';
 
-type V = Page<OwnView>;
+type V = Page<OwnView & { town: ReturnType<typeof townView> }>;
 type Thing = V['sorts'][number]['things'][number];
 type Dealer = V['shops'][number];
-type Tab = 'things' | 'home' | 'where' | 'shops';
+type Tab = 'things' | 'home' | 'where' | 'shops' | 'town';
 const Quals = ({ list }: { list: (keyof typeof QUALS)[] }) => (list.length ? <p className="own-quals">{list.map((q) => <Hover key={q} tip={<><h5>{QUALS[q].label}</h5><div>{QUALS[q].tip}</div></>}>{QUALS[q].label}</Hover>)}</p> : null);
 
 /** A ticket. Shut, it is what the thing is; open, its story and what can be done with it. */
@@ -114,6 +116,7 @@ function Dealers({ v }: { v: V }) {
         <p className="line">{typo(x.line)}{x.log ? ` ${typo(x.log)}` : ''}</p><Quals list={x.quals} />
         <Acts list={x.acts.filter(keep)} refs={v.refs} art="envelope" />
       </Tag>))}</div> : <Nothing>There’s nothing left this month.</Nothing>}
+    {d.sold.length > 0 && <Section title={<W k="ownsold">Gone this month</W>}>{d.sold.map((x, i) => v.refs[x.who] && <div key={i} className="own-news"><Picture sort={x.sort} k={x.k} size={52} /><PersonRow p={v.refs[x.who]} line={`${cap(x.n)}.`} end={money(x.price)} /></div>)}</Section>}
   </>;
 }
 
@@ -149,17 +152,18 @@ function Says({ v }: { v: V }) {
 }
 
 export function V2Own() {
-  const nav = useNav(), v = usePage<OwnView>('own') as V | null | undefined, [tab, setTab] = useTab<Tab>('own', 'things');
+  const nav = useNav(), v = usePage<V>('own') as V | null | undefined, [tab, setTab] = useTab<Tab>('own', 'things');
   if (v === undefined) return <Loading what="Looking for the key" />;
   if (v === null) return null;
   return (
     <div className="v2-own">
-      <PageHead line={v.corner.t} art="vault" tabs={<Tabs label="What you own" on={tab} set={setTab} list={[{ key: 'things', label: 'Your things' }, { key: 'home', label: 'Where you live' }, { key: 'where', label: 'Who lives where' }, { key: 'shops', label: 'The shops' }]} />} />
-      {tab !== 'where' && <div className="own-two"><Shows v={v} /><Says v={v} /></div>}
+      <PageHead line={v.corner.t} art="vault" tabs={<Tabs label="What you own" on={tab} set={setTab} list={[{ key: 'things', label: 'Your things' }, { key: 'home', label: 'Where you live' }, { key: 'where', label: 'Who lives where' }, { key: 'shops', label: 'The shops' }, { key: 'town', label: 'What others have' }]} />} />
+      {tab !== 'where' && tab !== 'town' && <div className="own-two"><Shows v={v} /><Says v={v} /></div>}
       {v.say.n > 35 && <Notice>People have started to ask where it comes from.</Notice>}
       {tab === 'things' && <Glass v={v}><Things v={v} shop={() => setTab('shops')} /></Glass>}
       {tab === 'home' && <Home v={v} move={() => setTab('where')} />}
       {tab === 'where' && <Where house={() => setTab('home')} />}
+      {tab === 'town' && <Round v={v.town} refs={v.refs} />}
       {tab === 'shops' && <Glass v={v}><Dealers v={v} /></Glass>}
       {tab === 'things' && <p className="own-none">Who owes you, and who you owe, is all in <button type="button" className="plink" onClick={() => nav.go('ledger', undefined, ['owed'])}>The Ledger</button>.</p>}
     </div>

@@ -22,7 +22,7 @@ export function restock(c: Ctx, key: string) {
   const all = rng.shuffle(THINGS.filter((t) => d.sorts.includes(t.sort) && sold(w, t.key) && (!t.sex || t.sex === p.sex || rng.chance(0.25)) && (SORTS[t.sort].again || !o.things.some((y) => y.k === t.key && !y.pawn))));
   // somebody with nothing in his pocket is always shown something that he could pay for
   const cheap = all.filter((t) => t.price <= 40).slice(0, 1), rest = all.filter((t) => !cheap.includes(t)).slice(0, d.most - 1 + (s >= 2 ? 1 : 0));
-  x.day = w.day; x.haggled = undefined;
+  x.day = w.day; x.haggled = undefined; x.sold = undefined;
   x.stock = [...cheap, ...rest].sort((q, r) => q.price - r.price).map((t): Offer => {
     const hot = rng.chance(d.hot), old = d.key === 'pawn' || (t.sort === 'watch' && rng.chance(0.15)), who = hot ? somebody(c, { age: [25, 80], also: (q) => q.houseId !== p.houseId && q.id !== x.who }, {}) : undefined;
     return { id: nid(w), k: t.key, price: Math.max(1, Math.round(era(w, 100) / 100 * t.price * d.rate * (hot ? 0.8 : 1) * (1 - s * 0.04) * (0.92 + rng.next() * 0.18))), ...(who ? { whose: who.id } : {}), ...(old ? { log: rng.pick(d.key === 'pawn' ? SAID : [`It was made in ${year - rng.int(20, 45)}, for a man who died owing for it.`]) } : {}) };

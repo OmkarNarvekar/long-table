@@ -6,6 +6,7 @@ import { payOf } from '../openly';
 import { BOARD, PLACES, USE } from './data/homes';
 import { def, ownOf, place, useOf, wearing } from './state';
 import { looksOf } from './wears';
+import { THING } from './data/things';
 import type { Item } from './types';
 
 export interface Seen { t: string; n: number }
@@ -22,8 +23,8 @@ export const show = (w: World) => lim(seenOf(w).reduce((n, x) => n + x.n, 0));
 /** What people would expect of somebody in that position. */
 const DUE = [8, 13, 22, 36, 44, 46, 56];
 export function due(w: World, p: Person): number { const o = p.outfitId === null ? undefined : w.outfits[p.outfitId], t = o && orgOf(w, o).tier; return p.rank === 'boss' && t && t >= 3 ? (t === 4 ? 15 : 27) : DUE[Math.max(0, Math.min(6, rankValue(p.rank)))] ?? 8; }
-/** What somebody else shows: his place, and whatever he has to spend on it. Nobody else keeps a list. */
-export const showOf = (w: World, p: Person) => (p.id === me(w).id ? show(w) : lim(due(w, p) + Math.log10(1 + Math.max(0, p.wealth) / era(w, 400)) * 9 - 6 + (p.traits.includes('spendthrift' as never) ? 10 : 0) + (p.traits.includes('greedy' as never) ? -5 : 0)));
+/** What somebody else shows: his place, whatever he has to spend, and what he's been seen to spend it on. */
+export const showOf = (w: World, p: Person) => (p.id === me(w).id ? show(w) : lim(due(w, p) + Math.log10(1 + Math.max(0, p.wealth) / era(w, 400)) * 9 - 6 + (p.traits.includes('spendthrift' as never) ? 10 : 0) + (p.traits.includes('greedy' as never) ? -5 : 0) + Math.min(22, (ownOf(w).theirs?.[p.id] ?? []).reduce((n, x) => n + (THING[x.k]?.show ?? 0), 0) * 0.4)));
 /** Whoever he answers to. */
 export const over = (w: World) => { const o = mine(w), p = me(w); if (!o || leads(w, o)) return undefined; const q = P(w, p.capo) ?? P(w, o.boss); return isAlive(q) && q.id !== p.id ? q : undefined; };
 
