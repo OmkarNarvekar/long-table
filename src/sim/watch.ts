@@ -215,7 +215,7 @@ export function watchMonthly(c: Ctx) {
 /** The rivals' side of it: an outfit that holds the ground where one of the player's jobs is running may spoil it. */
 function rivalsGetAt(c: Ctx, op: Operation, ears: (h: number) => Ears) {
   const { w, rng } = c;
-  if (op.done || op.spoiled || op.player || op.progress < 15 || op.tried?.includes('met')) return;   // `met`: they had their look at it, and he got round them
+  if (op.done || op.spoiled || op.progress < 15 || op.tried?.includes('met')) return;   // `met`: they had their look at it, and he got round them
   const hood = opHood(w, op);
   if (hood === undefined) return;
   const mine = op.outfit;
@@ -235,8 +235,8 @@ function rivalsGetAt(c: Ctx, op: Operation, ears: (h: number) => Ears) {
   const leader = P(w, op.leader);
   const e = ears(hood);
   pushFeed(w, { day: w.day, hood, kind: 'spoiled', text: `${cap(best.name)} got at the ${opLabel(op.kind).replace(/^an? /, '')} in ${w.hoods[hood].name}. They hold the streets there and they knew.`, sure: true, op: op.id });
-  if (watchHooks.met?.(c, op, best, shouldTell(w, op))) return;
-  if (leader && leader.outfitId === mine && (e.grade === 'dominion' || e.grade === 'medium' || shouldTell(w, op))) {
+  if (watchHooks.met?.(c, op, best, !!op.player || shouldTell(w, op))) return;   // what he ordered himself is his business, whoever leads it
+  if (leader && leader.outfitId === mine && (op.player || e.grade === 'dominion' || e.grade === 'medium' || shouldTell(w, op))) {
     raise(c, 'notice', { title: 'Someone got there first', text: `${nm(leader)}'s ${opLabel(op.kind).replace(/^an? /, '')} in ${w.hoods[hood].name} has gone wrong before it started. ${cap(best.name)} holds those streets and was waiting. It will not come off the way it was meant to.` });
   }
 }

@@ -12,7 +12,7 @@ import { Chance, chanceOf, Foot, Sheet, Table, Tick } from '../sheet';
 const STAT: Record<Part, { key: 'nerve' | 'discretion' | 'acumen'; word: string }> = {
   front: { key: 'nerve', word: 'nerve' }, door: { key: 'discretion', word: 'discretion' }, stay: { key: 'acumen', word: 'head for money' },
 };
-const ODDS_TIP = 'The man who goes in first counts most: his nerve is the force of the attack, and for a shakedown his presence too. Each other man in the plan adds a little, an empty place takes something off, and men who have worked together before add a bit more. A takeover is set against the man who runs the place (his nerve), how well it is guarded, and the strength of the outfit behind it. Going tonight, or a leak, costs a little.';
+const ODDS_TIP = 'The man who goes in first counts most: his nerve is the force of the attack, and for a shakedown his presence too. Each other man in the plan adds a little, an empty place takes something off, and men who have worked together before add a bit more. A takeover is set against the man who runs the place (his nerve), how well it is guarded, and the strength of the outfit behind it. Going tonight, or a leak, costs a little. If you wait, an outfit that holds those streets may get wind of it and spoil it. With a cunning of 12 you hear of that in time to send more men or double the effort.';
 const WILL = { yes: 'will come', maybe: 'might come', no: 'won’t come' } as const;
 
 /** The planning table for a move on a place: one man to each part, and the odds as he is put there. */
