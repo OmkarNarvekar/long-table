@@ -66,6 +66,7 @@ function About({ n, kin, side, match, shut }: { n: TreeNode; kin?: KinView | nul
     schools.length > 0 && { key: 'school', label: 'Pay for a career', hint: `Something respectable, for ${p.sex === 'f' ? 'her' : 'him'} and for you.`, off: can.length ? undefined : schools[0].reason, subs: schools.map((a) => ({ key: a.key, label: a.label, hint: a.hint, off: a.enabled ? undefined : a.reason })), go: (k) => { const a = schools.find((x) => x.key === k)!; return run('biz', a.key, a.target, `${p.first}. ${a.label.replace(/ \(.*/, '')}`); } },
     !!wed && { key: 'match', label: wed.you ? 'Find yourself a match' : `Find ${p.first} a match`, hint: 'In one of the other houses, and on terms.', go: () => match(id) },
     ...rest.map(biz),
+    !!m?.back && { key: 'back', label: `Ask ${p.sex === 'f' ? 'her' : 'him'} into the outfit`, hint: `Opens ${p.sex === 'f' ? 'her' : 'his'} page, where you can ask ${p.sex === 'f' ? 'her' : 'him'} to come and work for you.`, go: () => nav.go('dossier', id) },
     !!out && { key: 'off', label: 'Call off the wedding', hint: `To ${out.theirs.first} ${out.theirs.last}, in ${out.when}. It shames their family.`, hard: true, go: () => run('kin', 'break', out.id, 'The wedding is off') },
   ];
   const c = m?.career, line = !p.alive ? `Died ${p.died}.` : m?.seat ? `${cap(m.seat)}.` : c ? `${cap(c.where)}, since ${c.since}${c.next ? `; ${c.next}` : ''}.` : m?.legit ? 'Kept out of the life.' : m && m.age < 16 ? 'Too young to choose, yet.' : `${p.age}, ${p.role}.`;
@@ -73,6 +74,7 @@ function About({ n, kin, side, match, shut }: { n: TreeNode; kin?: KinView | nul
   return (
     <div className="hs-about" role="region" aria-label={`${p.first} ${p.last}`}>
       <PersonCard p={p} lead line={typo(line)} end={<button type="button" className="plink" onClick={shut}>Close</button>}>
+        {m?.back && <p className="hs-line"><T k="keptout">Out of the life</T>, but not for good.</p>}
         {m?.married && <p className="hs-line">Married to {m.married}.</p>}
         {list.length > 0 ? <Deeds list={deeds} /> : p.alive ? <Nothing>{n.player ? 'That’s you.' : 'There’s nothing to arrange for them this year.'}</Nothing> : null}
         <p className="hs-line"><button type="button" className="plink" onClick={() => nav.go('dossier', id)}>{p.sex === 'f' ? 'Her' : 'His'} file</button></p>

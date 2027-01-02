@@ -14,7 +14,7 @@ import { tidy } from '../prose';
 // ---------------------------------------------------------------- reasons
 
 /** One reason for or against, as it stands on the sheet: "He is your man", +20. */
-export interface Note { n: number; text: string; /** The player cannot see this one unless he knows the man well. */ hide?: boolean }
+export interface Note { n: number; text: string; /** The player cannot see this one unless he knows the man well. */ hide?: boolean; /** A word of explanation, for a hover helper. */ tip?: string }
 
 // ---------------------------------------------------------------- wants
 
