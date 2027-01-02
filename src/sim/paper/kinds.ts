@@ -2,13 +2,14 @@
 // in here still makes the paper. It is only counted as an "other item" when it doesn't fit. The base game's kinds are below; a
 // mechanic that brings a kind of its own describes it from outside, with `paper.knows({ ... })` in its wiring.
 
+export type Noise = 'shot' | 'toll' | 'burst' | 'blast' | 'bells' | 'cradle' | 'siren' | 'gavel' | 'clang' | 'rise' | 'fall' | 'drums';
 export interface Kind {
   one: string;
   many: string;
   /** The line to print, about the first person in the story, when it was given a headline that names nobody. */
   line?: (name: string) => string;
-  /** What is heard when it happens in the player's own house. */
-  sound?: 'shot' | 'toll';
+  /** What is heard when it happens in the player's own house. The screens have a noise for each of these names (src/ui/audio/fx.ts). */
+  sound?: Noise;
   /** It is about who sits in an outfit's chair, so one after another in the same outfit is one story. */
   chair?: true;
 }
@@ -18,8 +19,8 @@ export const KINDS: Record<string, Kind> = {
   // blood
   murder: k('a killing', 'killings', { line: (n) => `${n} killed`, sound: 'shot' }),
   attempt: k('an attempted killing', 'attempted killings'),
-  shootout: k('a gunfight', 'gunfights'),
-  bombing: k('a bombing', 'bombings'),
+  shootout: k('a gunfight', 'gunfights', { sound: 'burst' }),
+  bombing: k('a bombing', 'bombings', { sound: 'blast' }),
   beating: k('a beating', 'beatings'),
   slap: k('a scene in public', 'scenes in public'),
   insult: k('an insult', 'insults'),
@@ -30,10 +31,10 @@ export const KINDS: Record<string, Kind> = {
   death: k('a death', 'deaths', { sound: 'toll' }),
   funeral: k('a funeral', 'funerals', { sound: 'toll' }),
   war_dead: k('a telegram from overseas', 'telegrams from overseas'),
-  wedding: k('a wedding', 'weddings'),
+  wedding: k('a wedding', 'weddings', { sound: 'bells' }),
   match: k('an engagement', 'engagements'),
   marriage_end: k('a marriage over', 'marriages over'),
-  birth: k('a birth', 'births'),
+  birth: k('a birth', 'births', { sound: 'cradle' }),
   heir: k('a new heir', 'new heirs'),
   scandal: k('a scandal', 'scandals'),
   affair: k('an affair', 'affairs'),
@@ -55,8 +56,8 @@ export const KINDS: Record<string, Kind> = {
   nemesis_end: k('a vendetta over', 'vendettas over'),
   plot: k('a plot', 'plots'),
   // the outfits
-  promotion: k('a promotion', 'promotions'),
-  made: k('a new made man', 'new made men'),
+  promotion: k('a promotion', 'promotions', { sound: 'rise' }),
+  made: k('a new made man', 'new made men', { sound: 'rise' }),
   succession: k('a new boss', 'new bosses', { chair: true }),
   sly: k('a quiet step up', 'quiet steps up'),
   crew: k('a story about a crew', 'stories about crews'),
@@ -67,7 +68,7 @@ export const KINDS: Record<string, Kind> = {
   defection: k('a man gone over', 'men gone over'),
   outfit: k('a story about an outfit', 'stories about outfits'),
   outfit_end: k('an outfit gone', 'outfits gone'),
-  war: k('a turn in a war', 'turns in a war'),
+  war: k('a turn in a war', 'turns in a war', { sound: 'drums' }),
   takeover: k('a place in new hands', 'places in new hands'),
   pivot: k('a place with a new trade', 'places with a new trade'),
   skim: k('a short count', 'short counts'),
@@ -76,8 +77,8 @@ export const KINDS: Record<string, Kind> = {
   thread: k('a turn in an old story', 'turns in old stories'),
   // the law, and the offices
   law: k('a police story', 'police stories'),
-  raid: k('a raid', 'raids'),
-  crackdown: k('a crackdown', 'crackdowns'),
+  raid: k('a raid', 'raids', { sound: 'siren' }),
+  crackdown: k('a crackdown', 'crackdowns', { sound: 'siren' }),
   hunt: k('a manhunt', 'manhunts'),
   hearings: k('a day of hearings', 'days of hearings'),
   release: k('somebody home from prison', 'people home from prison'),
@@ -88,8 +89,8 @@ export const KINDS: Record<string, Kind> = {
   election: k('an election', 'elections'),
   reform: k('a visit from the reformers', 'visits from the reformers'),
   crusade: k('a crusade', 'crusades'),
-  indictment: k('an indictment', 'indictments'),
-  trial: k('a trial', 'trials'),
+  indictment: k('an indictment', 'indictments', { sound: 'gavel' }),
+  trial: k('a trial', 'trials', { sound: 'gavel' }),
   rat: k('an informer', 'informers'),
   undercover: k('an agent in the ranks', 'agents in the ranks'),
   interference: k('a job broken up', 'jobs broken up'),

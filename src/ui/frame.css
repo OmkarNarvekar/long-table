@@ -90,6 +90,10 @@
 .set-rows > .set-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s5); justify-content: stretch; }
 .set-parts label { display: flex; gap: var(--s3); align-items: center; min-height: var(--h-sm); font: 500 var(--f3)/1.25 var(--cond); cursor: pointer; } .set-parts input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--ink); }
 .set-back { margin: var(--s4) 0 0; }
+.set-rows select { border: 1px solid var(--rule-2); background: var(--paper); padding: var(--s3); font-size: var(--f3); min-height: 36px; max-width: 62%; }
+.set-on { text-align: right; font-size: var(--f3); }
+/* on the title page, where there is no way to the settings yet */
+.title-sound { position: fixed; right: var(--s5); bottom: var(--s4); font-size: var(--f3); z-index: 5; }
 @media (max-width: 760px) { .set-sit .portrait { width: 96px; height: auto; } .set-sit .small-ones .portrait { width: 48px; } .set-sheet .set-rows > div:not(.set-parts) { flex-wrap: wrap; gap: var(--s3); } }
 .set-sheet .sh-foot { justify-content: flex-start; flex-wrap: wrap; }
 /* an open sheet has its words and its buttons at the foot, so the slip comes in at the head */

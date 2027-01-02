@@ -229,6 +229,13 @@ Outside ties live in `prison/data/outside.ts`: `orders` (visiting room only) sen
 
 **A wording change only.** Edit the string in place and keep every `${...}` fill-in and he/his/him helper exactly as it was. Run the check for that area; it lints the text.
 
+### A noise, a tune, or the sound of a place
+
+Read `docs/SOUND.md`. In short: a noise is a row in `CUES` (`src/ui/audio/fx.ts`) and `play('name')` where it happens; a
+kind of news is heard in the player's house by giving it `sound:` in `src/sim/paper/kinds.ts`; a kind of tune is a row in
+`MANNERS` and a name in `YEARS` (`score.ts`); a place is a row in `PLACES` (`air.ts`) and its pages in `PLACE`
+(`index.ts`). Then `node scripts/sound-check.mjs --name <word>`.
+
 ## 3. Rules the owner has set
 
 - `play.html` at the repo root is the committed single-file build, so the owner can download it and double-click it (index.html is the Vite source and fails from disk). It goes stale whenever game code changes: run `npm run build:play` and commit it with any PR that touches `src/` (not needed for docs-only or script-only PRs). It adds about 4.3 MB to the repo per refresh.

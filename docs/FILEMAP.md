@@ -231,14 +231,14 @@ ui/Deeds.tsx [33] Deeds that the base game answers itself, in the shape that <Ac
 ui/DoorCard.tsx [50] What a door on the street picture (StreetScene.tsx) says when somebody asks. Pointing at it opens a small helper; pressing it,...
 ui/Paper.tsx [245] The Morning Paper: the column down the right of the screen, and on a small one the sheet behind the button in the masthead. What
 ui/PenScene.tsx [167] The two pictures of the Yard page while the player is inside: the prison cut open so that you can see into every room, and the
-ui/Settings.tsx [78] Everything about the book itself and not about the story: how it looks, how it sounds, and how to put it away. The portraits ha...
+ui/Settings.tsx [108] Everything about the book itself and not about the story: how it looks, how it sounds, and how to put it away. The portraits ha...
 ui/StreetScene.tsx [142] The player's street, drawn from the state of it: what is lit, what is boarded up, who is out, which doors are his, what is parked
 ui/art.tsx [347] Vignette drawings for letters (ArtKey, Vignette, LETTER_ART)
 ui/citymap.tsx [348] The street map: the engraved plate with the neighbourhoods laid over it, hatched for whoever holds each.
 ui/client.ts [80] Talks to the simulation: in a Web Worker where possible, on the main thread if the browser refuses.
 ui/components.tsx [531] Shared UI parts and the Screen and Nav types
 ui/engraving.tsx [415] The engraved plate under the street map: water-lining off every shore, the street grid, parks and marsh,
-ui/frame.css [119] The frame round every page: the date and the clock along the top, the dark cloth down the side, and what slides over them.
+ui/frame.css [123] The frame round every page: the date and the clock along the top, the dark cloth down the side, and what slides over them.
 ui/frontispiece.tsx [149] The frontispiece: the long table itself, at night, before anybody has sat down. Drawn the way an engraver would cut it, in
 ui/heist.css [126] A big score, on the stage (ui/stage): the plan of the place is the set, by day on paper and by night with only the rooms lit
 ui/hooks.ts [19] useQuery: reads from the sim through the client
@@ -256,7 +256,7 @@ ui/room.css [73] An evening (screens/Room.tsx): the room as a caterer would draw
 ui/save.ts [111] Saves live in the browser's IndexedDB, with export and import as a file.
 ui/sheet.css [147] The sheet, the letter and the answer (sheet.tsx).
 ui/sheet.tsx [213] Everything that opens over the page, short of a play, is one of these (docs/UI.md, "Things that open").
-ui/sound.ts [149] A very little sound, off by default. Everything is made in the browser out of noise and a few sine waves: a sheet of
+ui/sound.ts [3] The way in to the sound for the screens: a noise by its name, the one switch, and the bell for the end of a book. All of it is in
 ui/styles.css [1379] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue. Sizes, spaces and colours are in toke...
 ui/talk.css [46] Two people at a table (Talk.tsx), and what he weighs. `.tk-said` is the room's as well.
 ui/tokens.css [93] Every size, space and colour in the game. No other sheet may name a hex, a font size or a palette (scripts/css-lint.mjs).
@@ -318,6 +318,10 @@ scripts/css-lint.mjs [43] The rules of docs/UI.md that a machine can check. Run:
 scripts/filemap.mjs [128] Writes docs/FILEMAP.md: every source file with its size and the one-line purpose from its header comment, and every
 scripts/quick.mjs [14] Runs one of the headless checks without the five seconds that tsx takes to get out of bed: the script and everything it imports...
 scripts/shot.cjs [3] A picture of a page on disk, to look at. Usage: node scripts/shot.cjs page.html out.png [width] [height] [scroll down]
+scripts/sound-bank.mjs [136] Builds src/ui/audio/bank.gen.ts: the recorded instruments that the music and the effects are played on.
+scripts/sound-check.html [1] (no description)
+scripts/sound-check.mjs [48] Listens to the sound without ears: renders every kind of tune, every place and every effect in a real browser, without playing...
+scripts/sound-check.page.ts [31] The page that scripts/sound-check.mjs opens: it renders a stretch of music, air or effects without playing it and says how loud...
 scripts/voice-lint.mjs [75] The blacklist from docs/VOICE.md, as a grep. It reads the game's text (src/sim, src/ui) and counts the tics
 
 ## scripts/stand
@@ -724,7 +728,7 @@ sim/office/worth.ts [113] What an office is worth by the month, to whichever out
 ## src/sim/paper
 sim/paper/index.ts [404] The Morning Paper, down the right of the screen: what has happened that the player has not been told, and what goes on without
 sim/paper/inyourname.ts [20] What the player's people settle for him: the letters he has handed over, and everything that comes while he is overseas. They a...
-sim/paper/kinds.ts [106] What the paper calls each kind of news when it has no room to print it: "two weddings, a funeral and a raid". A kind that is not
+sim/paper/kinds.ts [107] What the paper calls each kind of news when it has no room to print it: "two weddings, a funeral and a raid". A kind that is not
 
 ## src/sim/pen
 sim/pen/fix.ts [156] Getting something done. Five days to see people, one night when it goes through their hands, and one thing to say at the end of...
@@ -1464,6 +1468,15 @@ sim/yard/index.ts [71] The men inside, and what is done for them from the street
 sim/yard/view.ts [88] The Yard, seen from the street: the player's men inside, what each of them wants, and the people who hold the keys.
 sim/yard/wants.ts [460] What the men inside want from the man outside. A prisoner has a great deal of time and one or two things on his mind: a lawyer
 
+## src/ui/audio
+ui/audio/air.ts [117] The air of wherever the player is: a house with a clock in it, a street, a back room with people talking, an office, a prison y...
+ui/audio/band.ts [160] The players. Most of them are recordings of real instruments (an upright piano, a plucked double bass, a trumpet with a mute in...
+ui/audio/bank.gen.ts [138] Made by scripts/sound-bank.mjs. Do not edit: run the script again.
+ui/audio/engine.ts [207] The desk that all the sound in the game goes through. Three lines come in (the music, the air of the place, the effects), each...
+ui/audio/fx.ts [153] Every noise that isn't music: a pen, a page, a drawer, a coin, a telephone, a shot three streets off, a cell door. Each is a sh...
+ui/audio/index.ts [160] What the game says to the sound, and all that it needs to say. The screens tell it three things: what is on the screen (`attend...
+ui/audio/score.ts [396] The music. Nothing here is a recording of a tune: a composer writes each one as it is played, in the manner of its year, and no...
+
 ## src/ui/litho
 ui/litho/colour.ts [57] The plate that prints in colour: a period lithograph, flat rich inks with a dark warm line round them. It answers the same call...
 ui/litho/face.ts [293] A face in colour. The engraver builds one out of lines; this is how a commercial artist did it for a magazine cover: a base col...
@@ -1486,7 +1499,7 @@ ui/screens/house/house.css [35] The House (House.tsx, Kin.tsx).
 
 ## src/ui/stage
 ui/stage/Stage.tsx [242] Every play by the hour is put on here (docs/UI.md, "Things that open"). It fills the window: a head bar, one strip for time or...
-ui/stage/room.ts [88] The sound of a courtroom, and of a few other rooms, made in the browser out of noise and a few plain waves, like the rest of th...
+ui/stage/room.ts [92] The sound of a courtroom, and of a few other rooms. A scene's noises are made here out of noise and a few plain waves, and its...
 ui/stage/stage.css [100] The stage: every play by the hour (Stage.tsx says what each part is for). Dark is where you look, paper is what you're told.
 
 ## src/ui/v2
