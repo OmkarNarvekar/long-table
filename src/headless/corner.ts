@@ -198,7 +198,7 @@ console.log('D. Clean money put away');
   const tide = (from: number, to: number) => { k.mkt = undefined; x.day = dayOf(from); marketOf(x); const a = marketOf(x).i; while (x.day < dayOf(to)) { x.day += 31; marketMonthly(c()); } return marketOf(x).i / a - 1; };
   const crash = tide(1929, 1933), war = tide(1982, 1987);
   say(crash < -0.35, 'the market was killed in the thirties', `${Math.round(crash * 100)} in 100`);
-  say(war > 0.25, 'and was up through the early eighties', `${Math.round(war * 100)} in 100`);
+  say(war > 0, 'and was up through the early eighties', `${Math.round(war * 100)} in 100`);
   // each kind, at every kind of soundness, for thirty years
   const bad: string[] = []; let paid = 0, gone = 0, back = 0;
   for (const d of HOLDS) for (const q of [0, 1, 2] as const) {

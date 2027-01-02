@@ -87,7 +87,8 @@ function offerCard(w: World, id: number): Card | undefined {
   return card(w, p, { id: o.id, house: d.name, side: `${cap(jobOf(p))}, ${w.hoods[o.hood].name}`, quirk: holdText(w, o, p, d.tell),
     rows: [
       { k: 'What it is', v: way.label, tip: way.tip },
-      { k: 'Pays', v: y > 0 ? `about ${$((usual * y) / 12)} a month on the usual sum` : 'nothing while you wait', tip: 'Out of your own pocket, and into it. It is clean: nobody above you takes a share of it, and it does not go through the envelope. What it pays is a fraction of what it is worth, so it rises and falls with that.' },
+      { k: 'Usual sum', v: $(usual), tip: 'What the middle choice below costs. A little is two in five of it, and a great deal is three times.' },
+      { k: 'Pays', v: y > 0 ? `about ${$((usual * y) / 12)} a month on the usual sum${d.beta || (d.grow ?? 0) > 0.01 ? ', and whatever it gains' : ''}` : 'nothing while you wait, it gains or it does not', tip: 'Out of your own pocket, and into it. It is clean: nobody above you takes a share of it, and it does not go through the envelope. What it pays is a fraction of what it is worth, so it rises and falls with that.' },
       { k: 'How it goes', v: risk.word, tip: risk.tip },
       { k: 'Getting out', v: d.out ? `costs ${Math.round(d.out * 100)} in 100` : 'costs nothing', tip: d.term ? 'It is paid back whole, after a few years, on the day. Selling it early costs that much.' : 'Whoever buys it off you takes that much. Selling is always possible, and never free.' },
       ...(lk ? [{ k: 'What you found', v: look!.sure ? lk[0] : look!.q === -1 ? lk[0] : `${lk[0]}, as far as you could tell`, tip: look!.sure ? `${lk[1]} You asked well.` : `${lk[1]} You may have missed something. A rotten one can look sound to somebody who has not got the time.` }] : []),

@@ -68,7 +68,7 @@ export const sizeCost = (w: World, d: HoldDef, size: number) => era(w, d.cost * 
 export function riskOf(d: HoldDef): { word: string; tip: string } {
   const s = Math.hypot(d.vol, (d.beta ?? 0) * 0.04);
   return s < 0.008 ? { word: 'Steady', tip: 'It hardly moves from one month to the next. What you get is what you were told.' }
-    : s < 0.03 ? { word: 'Bumpy', tip: 'It goes up and down, and now and then something goes wrong with it and it costs money. Over some years it mostly comes out.' }
+    : s < 0.055 ? { word: 'Bumpy', tip: 'It goes up and down, and now and then something goes wrong with it and it costs money. Over some years it mostly comes out.' }
       : { word: 'Wild', tip: 'It can be worth ten times what you paid, or nothing at all, and nobody can tell you which. Put in what you can watch go.' };
 }
 export const WAYS: Record<HoldDef['way'], { label: string; tip: string }> = {
