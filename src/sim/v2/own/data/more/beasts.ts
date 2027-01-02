@@ -1,5 +1,60 @@
 // More of: beast.
 import { row, type ThingDef } from '../row';
-void row;
+const beast = row('beast');
 export const BEASTS: ThingDef[] = [
+  // cats
+  beast('begin', 'ginger tom with half a tail', 1, 0, 'The other half is under a tram in Canal Street. He goes back every spring to look at it.', { lives: 11, upkeep: 0.5, quals: ['company', 'plain'] }),
+  beast('beblack', 'black cat', 1, 1, 'Two men crossed the road to get away from it. It crossed after them.', { lives: 15, upkeep: 0.5, quals: ['company', 'known'] }),
+  beast('becali', 'tortoiseshell cat from the fish market', 2, 0, 'It was paid in herring for nine years. It has retired, and it expects the herring.', { lives: 13, upkeep: 0.5, quals: ['company', 'plain'] }),
+  beast('bepers', 'white Persian cat', 65, 6, 'It likes to be held while you\'re talking to somebody. It\'s surprising how fast they get to the point.', { lives: 14, upkeep: 3, quals: ['company', 'fine', 'known'] }),
+  beast('besiam', 'Siamese cat', 50, 4, 'It was bred to guard a temple. It guards the radiator, and it shouts at you about the radiator.', { from: 1926, lives: 16, upkeep: 2, quals: ['company', 'known'] }),
+  beast('besphynx', 'cat with no hair', 140, 7, 'You thought that it had been ill. It feels like a warm peach, and it wants to be inside your coat by October.', { from: 1985, lives: 13, upkeep: 4, quals: ['company', 'known'] }),
+  beast('beocel', 'ocelot on a gold chain', 620, 15, 'It rides in front. At the lights, people look over to see who you are, and then they look at who\'s driving, and the lights change, and they don\'t move.', { from: 1950, to: 1973, lives: 14, upkeep: 22, quals: ['known', 'fine'] }),
+  // small dogs
+  beast('bedachs', 'dachshund', 18, 2, 'The front of it comes into a room, and you can sit down before the rest does.', { lives: 14, upkeep: 1, quals: ['company'] }),
+  beast('bepug', 'pug', 40, 4, 'It was the property of a contessa. It looks as if it has just been told what she left.', { lives: 12, upkeep: 2, quals: ['company', 'fine'] }),
+  beast('bescot', 'small black Scottish dog', 30, 3, 'It has the eyebrows of a judge, and it has never once changed its mind.', { lives: 12, upkeep: 1.5, quals: ['company'] }),
+  beast('bepom', 'dog like a powder puff', 55, 4, 'There are four pounds of dog in there somewhere. All four of them want to fight the milkman\'s horse.', { lives: 14, upkeep: 2, quals: ['company', 'known'] }),
+  beast('bespan', 'cocker spaniel', 24, 2, 'It looks up at you as though you\'d been gone for years. You went down for the paper.', { from: 1934, lives: 13, upkeep: 1.5, quals: ['company'] }),
+  beast('bechih', 'dog the size of a shoe', 45, 3, 'It trembles, and people think that it\'s frightened. It\'s holding itself back.', { from: 1948, lives: 16, upkeep: 1, quals: ['company', 'known'] }),
+  beast('becorgi', 'corgi', 70, 5, 'There\'s a queen who has nine. It has heard about this, and it uses the good chair.', { from: 1953, lives: 13, upkeep: 2, quals: ['company', 'fine'] }),
+  beast('befrench', 'small grey dog with ears like a bat', 320, 8, 'It cost more than a car used to. It can\'t swim, or jump, or breathe when it\'s hot.', { from: 2003, lives: 10, upkeep: 6, quals: ['company', 'known'] }),
+  beast('beshiba', 'orange dog from Japan', 210, 6, 'It doesn\'t come when it\'s called. It makes a note that you called.', { from: 2009, lives: 14, upkeep: 4, quals: ['company', 'known'] }),
+  // and bigger ones
+  beast('bewolf', 'police dog that failed', 20, 3, 'It knows eleven commands, and it was asked to leave because it licked a burglar.', { from: 1922, lives: 11, upkeep: 2, quals: ['company'] }),
+  beast('bedal', 'spotted dog from a firehouse', 28, 3, 'They got a motor engine, and it had nothing to run in front of. When a bell rings, it still goes and waits by the door.', { lives: 12, upkeep: 2, quals: ['company', 'known'] }),
+  beast('bebass', 'basset hound', 35, 2, 'It has been to two funerals with you, and both times the family thanked it for coming.', { from: 1950, lives: 12, upkeep: 2, quals: ['company'] }),
+  beast('besaint', 'St Bernard with a barrel', 130, 8, 'The barrel came with it. You\'ve filled it twice, and both times it was empty by the time anybody was lost.', { lives: 9, upkeep: 6, quals: ['company', 'known'] }),
+  beast('begrane', 'Great Dane', 100, 7, 'Nobody has told it that it isn\'t allowed on laps. Nobody wants to be the one who does.', { lives: 9, upkeep: 6, quals: ['company', 'known'] }),
+  beast('bemast', 'mastiff from Naples', 190, 10, 'It lies across the doorway. It isn\'t guarding anything. You\'d have to step over it to find that out.', { lives: 9, upkeep: 8, quals: ['company', 'known', 'fine'] }),
+  beast('bedobe', 'Dobermann', 85, 6, 'Everybody\'s afraid of it, and it\'s afraid of the vacuum cleaner. You keep the second half to yourself.', { from: 1958, lives: 11, upkeep: 3, quals: ['company', 'known'] }),
+  beast('beafgh', 'Afghan hound', 240, 9, 'It has better hair than anybody in the building, and it turns its head slowly so that you can see.', { from: 1966, lives: 12, upkeep: 7, quals: ['company', 'fine', 'known'] }),
+  beast('bewhip', 'whippet in a scarf', 65, 2, 'It races on Sundays behind the gasworks, for a ham. It sleeps the other six days, under the covers.', { lives: 9, upkeep: 2, quals: ['races', 'company'] }),
+  // birds
+  beast('beraven', 'tame raven', 10, 4, 'It can say "Never heard of him." It learned it in a week, from sitting near the telephone.', { lives: 25, upkeep: 1, quals: ['company', 'talks', 'known'] }),
+  beast('bemyna', 'mynah bird', 28, 3, 'It does the doorbell, the telephone and a man called Lou. You\'ve never met Lou.', { from: 1947, lives: 15, upkeep: 1, quals: ['company', 'talks'] }),
+  beast('bebudg', 'pair of budgerigars', 5, 1, 'They\'ve been married for years, and they discuss it from six in the morning.', { from: 1932, lives: 8, upkeep: 0.5, quals: ['company'] }),
+  beast('bemacaw', 'scarlet macaw', 160, 9, 'It bit the last three people who owned it, and it\'s very fond of you, and nobody can say which of you that\'s about.', { lives: 50, upkeep: 3, quals: ['company', 'talks', 'known'] }),
+  beast('becock', 'white cockatoo', 110, 7, 'It dances when there\'s music on. It also knows four digits of something, and says them when there\'s company.', { from: 1968, lives: 45, upkeep: 2, quals: ['company', 'talks', 'known'] }),
+  beast('berooster', 'rooster who was never told', 2, 0, 'He\'s from the country, and he gets up when he likes. Everybody for two blocks gets up when he likes.', { lives: 7, upkeep: 0.5, quals: ['known'] }),
+  beast('bepeac', 'peacock', 175, 12, 'It screams like somebody being robbed. The police came twice, and now they don\'t come for anything.', { lives: 18, upkeep: 4, quals: ['known', 'fine'] }),
+  // horses
+  beast('bemilk', 'retired milk horse', 30, 1, 'He did one street for nineteen years. He\'ll go anywhere with you, if you don\'t mind stopping at every door.', { from: 1932, to: 1966, lives: 9, upkeep: 4, quals: ['company', 'plain'] }),
+  beast('bequart', 'quarter of a racehorse', 240, 4, 'You own the back left. It\'s the one that he looks round at when he loses.', { lives: 9, upkeep: 9, quals: ['races'] }),
+  beast('besteep', 'grey steeplechaser', 1300, 13, 'He\'s afraid of nothing that he can jump over. He can\'t be got past a paper bag.', { lives: 10, upkeep: 26, quals: ['races', 'known'] }),
+  beast('bestud', 'black horse that nobody has beaten', 9500, 27, 'He has his own groom, his own goat and his own railway car. They\'ve offered you twice this for him, and he was standing there when they said it.', { lives: 14, upkeep: 90, quals: ['races', 'fine', 'known'] }),
+  // and the rest of them
+  beast('betort', 'tortoise', 6, 1, 'There\'s a date cut in the shell, by somebody who knew better: 1841. It has outlived nine owners, and it looks at you as though it can count.', { lives: 80, upkeep: 0.5, quals: ['company'] }),
+  beast('berabb', 'white rabbit', 3, 1, 'It was with a magician. It still won\'t go near a hat.', { lives: 8, upkeep: 0.5, quals: ['company', 'child'] }),
+  beast('begoat', 'goat', 5, 1, 'It has eaten a hat, a summons and most of a hymn book. You\'ve had a letter from the city about the summons, and it has eaten that.', { lives: 13, upkeep: 1, quals: ['company', 'known'] }),
+  beast('belob', 'lobster that was meant for Sunday', 2, 2, 'The water was boiling, and it looked at you. It lives in the bath now, and it goes round the block on a ribbon.', { lives: 30, upkeep: 1, quals: ['known'] }),
+  beast('behive', 'hive of bees on the roof', 22, 1, 'There are forty thousand of them, and they work all day and bring it home to one address. You could watch them for hours.', { lives: 12, upkeep: 0.5, quals: ['plain'] }),
+  beast('bemonk', 'monkey in a waistcoat', 75, 7, 'He came with an organ, and the organ has gone. He still goes round the room with his hat out, and he counts it.', { to: 1966, lives: 20, upkeep: 4, quals: ['company', 'known'] }),
+  beast('beferr', 'ferret', 4, 1, 'It sleeps round your neck. You\'ve had back two cufflinks, a spoon and somebody else\'s teeth from behind the stove.', { lives: 7, upkeep: 0.5, quals: ['company'] }),
+  beast('beturt', 'terrapin on its own island', 2, 1, 'It has a pool, a beach and a palm tree, and it has never once looked pleased.', { from: 1949, to: 1975, lives: 12, upkeep: 0.5, quals: ['company', 'child'] }),
+  beast('beigu', 'iguana', 45, 5, 'It sits under the lamp and looks at you with one eye. The other one\'s on the door.', { from: 1974, lives: 14, upkeep: 2, quals: ['company', 'known'] }),
+  beast('besnake', 'python', 120, 8, 'It\'s called Denise. It eats once a month, and on that day nobody can find the keys to the room.', { from: 1971, lives: 22, upkeep: 2, quals: ['company', 'known'] }),
+  beast('bepig', 'pig that was meant to stay small', 95, 5, 'It was in a teacup in the photograph. They didn\'t say how big the cup was.', { from: 1986, lives: 14, upkeep: 4, quals: ['company', 'known'] }),
+  beast('behedge', 'hedgehog', 30, 2, 'It\'s out at night and it\'s asleep all day, and it doesn\'t like to be asked where it was.', { from: 1992, lives: 5, upkeep: 0.5, quals: ['company'] }),
+  beast('bekoi', 'very old carp from Japan', 1100, 14, 'It comes up when it hears your step. It did the same for the last man, and there are some papers in it about the emperor\'s pond.', { from: 1976, lives: 40, upkeep: 8, quals: ['fine', 'known'] }),
 ];

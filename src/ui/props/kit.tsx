@@ -60,7 +60,8 @@ export class Pen {
     const w = f.weave ?? 'plain'; if (w !== 'plain' && this.lod > 0) this.put({ d, fill: this.weave(f, x.angle ?? 0) });
     if (x.line !== 0) this.line(d, x.line ?? 0.8);
   }
-  private weave(f: Cloth, angle: number): string {
+  /** The pattern of a cloth, as a fill to lay over its colour. */
+  weave(f: Cloth, angle = 0): string {
     const s = (f.size ?? 1) * (this.lod === 1 ? 1.35 : 1), c = this.ink(f.with ?? (luma(f.c) > 0.45 ? dark(f.c, 0.45) : light(f.c, 0.5))), dk = this.ink(dark(f.c, 0.4));
     const [w, h, rot, body]: [number, number, number, ReactElement] = PATTERN[f.weave!](c, dk);
     return this.def(`w${JSON.stringify(f)}${angle}`, (id) => <pattern key={id} id={id} width={w} height={h} patternUnits="userSpaceOnUse" patternTransform={`rotate(${rot + angle}) scale(${n2(s)})`}>{body}</pattern>);

@@ -1,0 +1,4 @@
+/* A portrait in colour. Its inks are its own and don't follow the page, so where the light is low the whole print is let down instead:
+   a scene sets --pt-tint (any CSS filter) on whatever the portraits are in. */
+svg.portrait.litho { background: none; isolation: isolate; filter: var(--pt-tint); }
+svg.portrait.litho.gone { filter: saturate(.62) sepia(.18) contrast(.92) brightness(1.03); }

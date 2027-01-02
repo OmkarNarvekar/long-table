@@ -31,7 +31,7 @@
 .bo-night.dawn .gsky { fill: var(--pic-ash); } .bo-night.dawn .gb { fill: var(--pic-stone); } .bo-night.dawn .gc { fill: var(--pic-line); } .bo-night.dawn .smk { fill: var(--pic-line); opacity: .7; } .bo-night.dawn .gshop { fill: var(--pic-brick); stroke: var(--pic-soot); stroke-width: 4; } .bo-night.dawn .gslat { fill: var(--pic-sand); stroke: var(--pic-soot); stroke-width: 1.5; } .bo-night.dawn .groad { fill: var(--pic-line); } .bo-night.dawn .shoe { fill: var(--pic-black); }
 
 /* a face with a light under it, and one with none */
-.bo-face { display: contents; } .bo-face .stg-met { --pt-paper: var(--pic-straw); --pt-ink: var(--pic-black); } .bo-face.low .stg-met { --pt-paper: var(--pic-ash); } .bo-face.none .stg-met { --pt-paper: var(--pic-stone); }
+.bo-face { display: contents; } .bo-face .stg-met { --pt-paper: var(--pic-straw); --pt-ink: var(--pic-black); --pt-tint: sepia(.42) brightness(.78); } .bo-face.low .stg-met { --pt-paper: var(--pic-ash); --pt-tint: saturate(.4) brightness(.7); } .bo-face.none .stg-met { --pt-paper: var(--pic-stone); --pt-tint: saturate(.25) brightness(.5); }
 .bo-night.front { background: none; pointer-events: none; } .bo-night.front .brow { fill: var(--pic-black); opacity: .5; } .bo-night.front .brow.b { opacity: .55; } .bo-night.front .hand { fill: var(--pic-straw); stroke: var(--pic-black); stroke-width: 3; }
 
 .bo-body path { fill: var(--pic-coal); stroke: var(--pic-black); stroke-width: 3; } .bo-body .fold { fill: none; }
