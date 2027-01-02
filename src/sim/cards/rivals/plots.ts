@@ -111,7 +111,7 @@ const asked = rivals('asked_to_join', {
       ],
     },
     warn: {
-      say: `Say yes, and go and tell {target.full}`, hint: `{target} would owe you a life. {owner} may work out who it was.`,
+      say: `Say yes, and go and tell {target.full}`, hint: `{target} would owe you a life. {owner} might work out who it was.`,
       does: [(s) => {
         const q = scheme(s.c, s.x), o = owner(s), t = target(s);
         s.x.found = '';

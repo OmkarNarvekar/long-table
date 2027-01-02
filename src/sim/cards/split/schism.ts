@@ -143,7 +143,7 @@ const lead = card('schism_lead', {
     },
     promise: {
       say: 'Promise somebody the second chair', hint: 'The best of the capos hears he would be underboss of the new house. Only once.',
-      if: (s) => brew(s).promised === undefined,
+      if: [(s) => brew(s).promised === undefined, 'capos in his outfit'],
       does: [(s) => { const sch = brew(s); promise(s.w, house(s), sch); s.x.chosen = sch.promised !== undefined && s.w.people[sch.promised] ? sch.promised : ''; }],
       goes: [{ when: (s) => !!s.p('chosen'), ends: `You told {chosen.full} the second chair was {chosen.theirs}. {chosen.He} did not argue.` }, { ends: 'There was nobody you could say it to.' }],
     },
