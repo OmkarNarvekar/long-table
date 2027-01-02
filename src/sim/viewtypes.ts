@@ -166,7 +166,7 @@ export interface TalkView {
 }
 export interface AskView {
   who: PersonRef; key: string; sub?: string; label: string;
-  notes: { n: number; text: string }[]; hidden: number; total: number; known: boolean;
+  notes: { n: number; text: string; /** For a hover helper. */ tip?: string }[]; hidden: number; total: number; known: boolean;
   sweets: { key: string; label: string; n: number; hint?: string; off?: boolean; req?: string }[];
   verdict: 'yes' | 'near' | 'no'; tip?: string; block?: string; what: string; hours: number;
 }

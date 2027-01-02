@@ -618,7 +618,8 @@ export function careersYearly(c: Ctx) {
   const idx = ensureIndex(w);
   for (const id of idx.full) {
     const p = w.people[id];
-    if (!p.career || p.inside) continue;
+    // a law student who came into the outfit does not go on to be a prosecutor
+    if (!p.career || p.inside || (p.outfitId !== null && p.rank !== 'none')) continue;
     const yrs = (w.day - p.career.since) / YEAR;
     const steps = CAREER_YEARS[p.career.path];
     let step = 0;
