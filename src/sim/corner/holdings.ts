@@ -62,7 +62,12 @@ export function tapeOf(w: World): { word: string; pct: number } {
 // ---------------------------------------------------------------- what it is like
 
 /** What it pays in a year, as a fraction of what it is worth (or of what went in, for paper). */
-export const yearly = (w: World, d: HoldDef, q: 0 | 1 | 2 = 0): number => (d.rate ? rateOf(w) * d.rate : d.yld ?? 0) * (q === 1 ? 0.6 : 1);
+/** Money sticks to an earner (types2.ts): more is offered, less of it is rotten, he can see through it, and it pays a quarter more. */
+export const isEarner = (w: World) => cornerOf(w).type === 'earner';
+export const EARNER = { offers: 0.65, rot: 0.5, thin: 0.7, look: 0.12, pays: 1.25, grow: 0.02 };
+export const yearly = (w: World, d: HoldDef, q: 0 | 1 | 2 = 0): number => (d.rate ? rateOf(w) * d.rate : d.yld ?? 0) * (q === 1 ? 0.6 : 1) * (isEarner(w) ? EARNER.pays : 1);
+/** The chance that asking round about an offer shows it for what it is. */
+export const lookOdds = (w: World) => lim(odds(w, 'acumen', 0.3) + (cornerOf(w).partners.some((q) => q.as === 'brain') ? 0.1 : 0) + (isEarner(w) ? EARNER.look : 0), 0.1, 0.92);
 export const sizeCost = (w: World, d: HoldDef, size: number) => era(w, d.cost * SIZES[size].n);
 /** How much it jumps about: the words on the page. */
 export function riskOf(d: HoldDef): { word: string; tip: string } {
@@ -135,7 +140,7 @@ function advance(c: Ctx, h: Hold, d: HoldDef, r: number) {
   }
   if (!h.gone && d.way !== 'paper') {
     const infM = priceAt(w.day) / priceAt(w.day - 30);
-    const drift = (d.grow ?? 0) + (h.q === 1 ? -0.02 : 0);
+    const drift = (d.grow ?? 0) + (h.q === 1 ? -0.02 : 0) + (isEarner(w) && d.way !== 'wild' ? EARNER.grow : 0);
     let f = 1 + (d.beta ?? 0) * r + drift / 12 + rng.gauss() * d.vol;
     if (d.real) f *= infM;
     h.worth = Math.max(0, h.worth * lim(f, 0.4, 2));
@@ -185,7 +190,7 @@ function hooks(c: Ctx, h: Hold) {
 function offerNew(c: Ctx) {
   const { w, rng } = c, k = cornerOf(w), offers = k.offers ?? [], holds = k.holds ?? [];
   const cash = Math.max(0, me(w).wealth) + k.env.stash;
-  if (offers.length >= MAX_OFFERS || holds.length >= MAX_HOLDS || cash < era(w, 160) || !rested(w, 'hoffer') || !rng.chance(0.45)) return;
+  if (offers.length >= MAX_OFFERS || holds.length >= MAX_HOLDS || cash < era(w, 160) || !rested(w, 'hoffer') || !rng.chance(isEarner(w) ? EARNER.offers : 0.45)) return;
   const y = yr(w), have = new Set([...offers.map((o) => o.k), ...holds.map((q) => q.k)]);
   const hs = new Set([...ownPlaces(w).map((v) => v.hood), k.hood]);
   const folk = rng.shuffle([...ensureIndex(w).alive].map((id) => w.people[id]).filter((p) => hs.has(p.hood) && p.outfitId === null && p.houseId !== me(w).houseId && age(w, p) >= 24 && !isInside(w, p)));
@@ -195,7 +200,7 @@ function offerNew(c: Ctx) {
   const p = folk.find((x) => pick.roles?.includes(x.role)) ?? (rng.chance(0.4) ? folk[0] : undefined);
   const near = p && w.venues.filter((v) => v.hood === p.hood);
   if (!p || !near?.length) return;
-  const q: Offer['q'] = rng.chance(pick.rot(y)) ? 2 : rng.chance(pick.thin) ? 1 : 0;
+  const e = isEarner(w), q: Offer['q'] = rng.chance(pick.rot(y) * (e ? EARNER.rot : 1)) ? 2 : rng.chance(pick.thin * (e ? EARNER.thin : 1)) ? 1 : 0;
   const o: Offer = { id: nid(w), k: pick.k, who: p.id, place: rng.pick(near).name, hood: p.hood, since: w.day, until: w.day + rng.int(110, 220), q };
   (k.offers ??= []).push(o);
   rest(w, 'hoffer', rng.int(40, 110)); rest(w, `hd:${pick.k}`, 5 * 365);
@@ -220,7 +225,7 @@ export function holdAct(c: Ctx, id: number, what: string): string {
     if (o.look) return 'You have asked round already.';
     if ((w.player.ap ?? 0) < h) return noHours(h);
     spendHours(w, h);
-    const good = rng.chance(lim(odds(w, 'acumen', 0.3) + (k.partners.some((q) => q.as === 'brain') ? 0.1 : 0), 0.1, 0.92));
+    const good = rng.chance(lookOdds(w));
     o.look = good ? { q: o.q, sure: true } : { q: o.q === 2 ? (rng.chance(0.5) ? 0 : -1) : o.q, sure: false };
     const l = o.look.q;
     return say(w, holdText(w, o, p, fresh(c, 'hlook', l === 2 ? LOOK.rotten : l === 1 ? LOOK.thin : l === 0 ? LOOK.sound : LOOK.none)), p);

@@ -29,7 +29,7 @@ export const TYPES: Record<TypeKey, TypeDef> = {
     epitaph: 'They shut every shop on the street, and nobody had asked them to.', heir: 'People take your hand in both of theirs. They want to tell you about your father. It takes an hour to buy bread.',
   },
   earner: {
-    name: 'The earner', line: 'Whatever you touch comes up with a dollar stuck to it.', end: 'You are worth more robbed than alive.', tip: 'Money sticks to you. Angles pay more, and more men think about taking it.',
+    name: 'The earner', line: 'Whatever you touch comes up with a dollar stuck to it.', end: 'You are worth more robbed than alive.', tip: 'Money sticks to you. Angles pay more, clean money is offered more often and is less often rotten, and what you put away pays a quarter more. More men think about taking it.',
     likes: { money: 1.4, reach: 0.2 }, nicks: ['Nickels', 'the Register', 'Two Books', 'Payday'], opens: 'Men with ideas bring them to you first.', shuts: 'Everybody who meets you is adding you up.',
     becomes: ['A man you hardly know asked you what you thought about olive oil. You told him, and he wrote it down.', 'The other crews have started counting what you bring in. They talk about it the way that men talk about a horse.'],
     answer: { axis: 'money', label: 'Cut him in on something better', hint: 'A tenth of something real, a long way from your door.', how: 'respect', won: (who, p) => `${who} has a tenth of a parking lot now. He rings you up to talk about it. He's forgotten there was ever such a place as ${p}.`, lost: (who) => `${who} asked to see the books. Then he asked why he'd want a tenth.` },
