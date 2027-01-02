@@ -19,6 +19,7 @@ import { $, cap, cornerOf, deed, era, fresh, lim, me, odds, oldMan, pct, purse, 
 import { Angled, CornerCard, go, goThere, keep, Kind, Kept, Named, names, Offered, Spot, then, Told } from './letterkit';
 import { holdHooks, offerOf } from './holdings';
 import { applyFall, dinner, nameHooks, ride, RULES, wouldFollow, writeRule } from './name';
+import { wireWarned } from '../warned';
 import { backOdds, ownPlaces, raidLead, raidLetters, raidOf, raidView, takeBack, venueOf } from './raids';
 import { TYPES, type TypeDef } from './types2';
 import type { Raid, TypeKey, Waiting } from './types';
@@ -433,5 +434,6 @@ const QUIET = new CornerCard('cn_quiet', {
 export const CORNER_LETTERS = [WAITING, LEAVING, PLAYED, RAID, HELD, LOST, NAMED, FALL, HEIR, RIDE, DINNER, RULING, SHORT, ANGLE, COPIED, SOLD, FOUND, OWNER, THEFT, CHANCE, QUIET];
 export function wireCorner() {
   raidLetters.raise = raise; nameHooks.raise = raise; courtHooks.raise = raise; moneyHooks.raise = raise; holdHooks.raise = raise; placeHooks.raise = raise;
+  wireWarned();
   director.add(...CORNER_LETTERS);
 }

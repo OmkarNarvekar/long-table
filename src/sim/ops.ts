@@ -7,7 +7,7 @@ import type { OpKind, Operation, Outfit, Person, Venue, War, World } from './typ
 import { age, chron, has, isAlive, loyalty, nid, P, remember, skill, type Ctx } from './world';
 import { members } from './outfits';
 import { beating, failedHit, murder } from './acts';
-import { addHeat, claimVenue, moveSentiment, releaseVenue, venuesOf } from './street';
+import { addHeat, claimVenue, moveSentiment, releaseVenue, sentiment, venuesOf } from './street';
 import { nm, he, his, him, He, first, venue } from './text';
 import { countInWar } from './deaths';
 import { delegated, raise } from './events';
@@ -23,6 +23,8 @@ import { noteKilling, noteMove } from './knows';
 import { doorLeak, resolveMove } from './moves';
 import { runner } from './connected';
 import { raidNight, raidOver, winOdds } from './corner/raids';
+import { lim } from './corner/kit';
+import { bombStopped, doublesUp, holdMen, shyOf, standBonus, standNight, standPlace } from './stand';
 import { hasRule } from './corner/rules';
 import { rules } from './ext';
 import { endCampaign, hidingPenalty, initFronts, isHiding, POSTURE_AGGRESSION, postureOf, warCampaign } from './war';
@@ -39,6 +41,8 @@ export interface OpOpts { venue?: number; target?: number; war?: number; team?: 
 export function startOp(c: Ctx, o: Outfit, kind: OpKind, leader: Person, opts: OpOpts = {}): Operation | undefined {
   const { w, rng } = c;
   if (w.ops.some((x) => !x.done && x.leader === leader.id && x.kind === kind && x.target === opts.target && x.venue === opts.venue)) return undefined;
+  // burned once, or told to by somebody bigger: it lets that outfit's places alone for now
+  if ((kind === 'takeover' || kind === 'bombing') && !opts.player && opts.war === undefined && o.shy && shyOf(w, o, w.venues.find((x) => x.id === opts.venue)?.owner)) return undefined;
   const away = outNow(w);
   const crew = members(w, o).filter((p) => p.id !== leader.id && (p.capo === leader.id || (leader.capo !== undefined && p.capo === leader.capo)) && !(p.prisonUntil && p.prisonUntil > w.day) && !away.has(p.id));
   const team = opts.team ?? rng.shuffle(crew).slice(0, kind === 'hit' ? rng.int(1, 2) : kind === 'recruit' || kind === 'generosity' || kind === 'front' ? 0 : rng.int(1, 3));
@@ -61,7 +65,7 @@ export function opsMonthly(c: Ctx) {
     const o = w.outfits[op.outfit];
     const leader = P(w, op.leader);
     if (!o || o.dissolved || !leader || !isAlive(leader) || leader.outfitId !== op.outfit) { finish(op, 'abandoned'); continue; }
-    if (leader.prisonUntil && leader.prisonUntil > w.day) continue;
+    if (leader.prisonUntil && leader.prisonUntil > w.day) { if (op.stand) holdMen(w, op); continue; }   // it waits for him, and so do the men who were put there
     const t = P(w, op.target);
     if (op.kind === 'hit' && (!t || !isAlive(t))) { finish(op, 'overtaken'); continue; }
     const v = op.venue !== undefined ? w.venues.find((x) => x.id === op.venue) : undefined;
@@ -73,6 +77,7 @@ export function opsMonthly(c: Ctx) {
     const talkers = op.team.length + 1;
     if (!op.leaked && (op.kind === 'takeover' || op.kind === 'hit' || op.kind === 'bombing') && rng.chance(0.025 * talkers * (1.3 - (op.parts ? doorLeak(w, op) : skill(leader, 'discretion')) / 25))) leak(c, op, o);
     if (op.progress >= 100) resolveOp(c, op, o, leader, v, t);
+    else if (op.stand) { doublesUp(c, op); holdMen(w, op); }   // he is ready for them: they may send more, and the men he put there stay there
   }
   if (w.ops.length > 300) w.ops = w.ops.filter((x) => !x.done || w.day - x.started < 3 * 365);
 }
@@ -101,6 +106,7 @@ function leak(c: Ctx, op: Operation, o: Outfit) {
 
 function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | undefined, t: Person | undefined) {
   const { w, rng } = c;
+  if (op.stand && !standPlace(w, op)) op.stand = undefined;   // the place is not his any more, and what he got ready for the night is no use to whoever has it
   if (spoiledResolve(c, op)) return;
   if (op.parts && resolveMove(c, op, o, leader, v)) return;
   const team = op.team.map((id) => w.people[id]).filter(isAlive);
@@ -110,7 +116,8 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
   switch (op.kind) {
     case 'shakedown': {
       if (!v) break;
-      if (v.owner !== undefined && v.owner !== o.id) { op.kind = 'takeover'; op.progress = 40; return; }
+      if (v.owner !== undefined && v.owner !== o.id && shyOf(w, o, v.owner)) { finish(op, 'abandoned'); break; }
+      if (v.owner !== undefined && v.owner !== o.id) { op.kind = 'takeover'; op.progress = 40; if (w.watch) delete w.watch.seen[op.id]; return; }   // it is another thing now, and is heard of afresh
       const st = w.hoodState[v.hood];
       if (st.heat > 70 && rng.chance(0.4)) { text = `The precinct was all over ${w.hoods[v.hood].name} that month. ${first(leader)} walked past ${v.name} twice and went home.`; finish(op, 'failed'); w.metrics.opsFailed++; break; }
       // an independent has friends of its own: a cousin at the precinct, a priest, an alderman, a shotgun
@@ -135,10 +142,12 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
       if (!defender || defender.dissolved || defender === o) { op.kind = 'shakedown'; resolveOp(c, op, o, leader, v, t); return; }
       const dm = runner(w, v), night = raidNight(w, v, op);   // whoever runs it from day to day is the one who is there
       const att = skill(leader, 'nerve') + team.length * 3 + outfitStrength(w, o) / 6 + (op.leaked ? -4 : 0);
-      const def = (dm && isAlive(dm) && !isOut(w, dm.id) ? skill(dm, 'nerve') : 4) + groundDef(w, v, o.id) + (dm && isAlive(dm) ? (tightOf(w, dm) - 50) / 12 : 0) + outfitStrength(w, defender) / 6 + (defender.mattresses && defender.mattresses > w.day ? 3 : 0);
+      const def = (dm && isAlive(dm) && !isOut(w, dm.id) ? skill(dm, 'nerve') : 4) + groundDef(w, v, o.id) + (dm && isAlive(dm) ? (tightOf(w, dm) - 50) / 12 : 0) + outfitStrength(w, defender) / 6 + (defender.mattresses && defender.mattresses > w.day ? 3 : 0)
+        + lim(sentiment(w, v.hood, defender.id).respect / 25, -1.5, 3) + standBonus(w, op);   // the street's good word, and whatever the player got ready
       const win = rng.chance(night ? winOdds(w, v, op, night.n) : Math.max(0.15, Math.min(0.85, 0.5 + (att - def) / 30)));
       const you = dm?.id === pl?.id && night && !night.r.self && !rng.chance(0.4);   // he minds it, and need not have been in
       (defender.grudges ??= {})[o.id] = (defender.grudges[o.id] ?? 0) + (win ? 26 : 12);
+      let after = '';   // what came of whatever the player got ready
       if (win) {
         if (dm && isAlive(dm)) {
           if (!you && rng.chance(0.55)) beating(c, leader, dm, `outside ${v.name} on ${v.street}`);
@@ -153,15 +162,19 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
         addHeat(w, v.hood, 6);
         moveSentiment(w, v.hood, o.id, -1, 6);
         moveSentiment(w, v.hood, defender.id, -3, -4);
-        text = `${v.name} on ${v.street} belongs to ${o.name} now. ${dm ? `${nm(dm)} of ${defender.name} was told to find somewhere else to stand.` : ''}`;
+        text = `${v.name} on ${v.street} belongs to ${o.name} now. ${dm ? `${nm(dm)} of ${defender.name} was told to find somewhere else to stand.` : ''}${(after = standNight(c, op, leader, v, defender.id, true))}`;
         finish(op, 'done');
       } else {
-        if (dm && isAlive(dm) && !you && rng.chance(0.5)) beating(c, dm, leader, `outside ${v.name} on ${v.street}`);
-        text = `${nm(leader)} went to take ${v.name} from ${defender.name} and came back without it.`;
+        after = standNight(c, op, leader, v, defender.id, false);
+        if (dm && isAlive(dm) && isAlive(leader) && !op.stand?.guns && !you && rng.chance(0.5)) beating(c, dm, leader, `outside ${v.name} on ${v.street}`);
+        text = `${nm(leader)} went to take ${v.name} from ${defender.name} and ${isAlive(leader) ? 'came back' : 'was carried out'} without it.${after}`;
         finish(op, 'failed'); w.metrics.opsFailed++;
       }
-      if (night && !mine) raidOver(c, v, op, win, leader, night);
-      else if (defender.boss === pl?.id && !mine) raise(c, 'notice', { title: win ? `${v.name} is gone` : `Someone tried for ${v.name}`, text });
+      if (night && !mine) {
+        raidOver(c, v, op, win, leader, night);
+        if (after) raise(c, 'notice', { title: `The night at ${v.name}`, text: after.trim() });   // the Corner's letter tells the rest
+      }
+      else if ((defender.boss === pl?.id || (op.stand && defender.id === pl?.outfitId)) && !mine) raise(c, 'notice', { title: win ? `${v.name} is gone` : `Someone tried for ${v.name}`, text });
       break;
     }
     case 'hit': {
@@ -211,6 +224,16 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
     }
     case 'bombing': {
       if (!v || v.owner === undefined) { finish(op, 'abandoned'); break; }
+      const stop = standPlace(w, op) ? bombStopped(w, op) : 0;
+      if (stop && rng.chance(stop)) {
+        finish(op, 'failed'); w.metrics.opsFailed++;
+        addHeat(w, v.hood, 4);
+        const after = standNight(c, op, leader, v, v.owner, false);
+        raise(c, 'notice', { title: `They came for ${v.name}`, text: `${nm(leader)} came at ten past four in the morning with a parcel, and somebody was there to ask what was in it. ${isAlive(leader) ? `${He(leader)} left it in the road and ran.` : `The parcel is still in the road, with a bucket over it.`} ${cap(v.name)} still has its windows.${after}` });
+        break;
+      }
+      const after = standNight(c, op, leader, v, v.owner, true);
+      if (after) raise(c, 'notice', { title: `They got to ${v.name}`, text: `You were ready for them, and the parcel went in by the coal hole.${after}` });
       const victim = w.outfits[v.owner];
       v.tier = Math.max(1, v.tier - 1);
       v.closedUntil = w.day + rng.int(90, 240);

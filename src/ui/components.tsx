@@ -10,8 +10,8 @@ export type Screen = 'house' | 'board' | 'dossier' | 'city' | 'rackets' | 'famil
 /** The story of something the player just did, shown as a letter in the middle of the page. */
 export interface StoryLetter { title: string; text: string; art?: string; stamp?: string }
 export interface Nav { screen: Screen; person?: number; /** `at` says where on the page the link leads, by the names of a tab, a fold, or both: see `useSpot` */ go: (s: Screen, person?: number, at?: string[]) => void; spot?: string[]; toast: (msg: string) => void; refresh: () => void; tick: number; letter: (l: StoryLetter) => void; epilogue: () => void; /** opens the file on a big score */ score: (job: number) => void;
-  /** opens the street map on a neighbourhood, and on one of its places if `venue` is given */
-  map: (hood: number, venue?: number) => void; mapTo?: { hood: number; venue?: number; n: number };
+  /** opens the street map on a neighbourhood, on one of its places if `venue` is given, and on one of its signs if `mark` is */
+  map: (hood: number, venue?: number, mark?: string) => void; mapTo?: { hood: number; venue?: number; mark?: string; n: number };
   /** The menu's name for the page that is open, and the way back to the one whose link led here. */
   title?: string; back?: { label: string; go: () => void };
   /** The pages by the names that writing calls them. */

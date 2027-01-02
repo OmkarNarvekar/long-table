@@ -3,8 +3,10 @@
 import type { Cast } from '../../sim/director';
 import { leadOf } from '../../sim/crews';
 import { grantFavour } from '../../sim/favours';
+import { startOp } from '../../sim/ops';
 import { members } from '../../sim/outfits';
 import type { Person, Rank } from '../../sim/types';
+import { watchOf } from '../../sim/watch';
 import { age, isAlive, isInside, P, type Ctx } from '../../sim/world';
 
 type Bring = (c: Ctx, p: Person, n: number) => Cast | undefined;
@@ -84,6 +86,23 @@ export const BROUGHT: Record<string, Bring> = {
     const id = plot(c, p.id, b.id, 2), s = c.w.schemes.find((q) => q.id === id)!;
     s.accomplices = c.rng.shuffle(adults(c).filter((q) => q.outfitId === p.outfitId && q.id !== b.id)).slice(0, n % 6).map((q) => q.id);
     return { boss: b.id, scheme: id };
+  },
+  move_heard: (c, p, n) => {
+    const { w } = c, lead = any(c, (q) => q.outfitId !== null && q.outfitId !== p.outfitId && q.rank !== 'associate'), v = w.venues.find((x) => x.owner === p.outfitId);
+    if (p.outfitId === null || !lead || !v) return undefined;
+    const op = startOp(c, w.outfits[lead.outfitId!], n % 3 === 2 ? 'bombing' : 'takeover', lead, { venue: v.id });
+    if (!op) return undefined;
+    const sure = n % 4 !== 2;
+    watchOf(w).seen[op.id] = { op: op.id, hood: v.hood, kind: op.kind, learned: w.day, stage: sure ? (n % 2 ? 'planned' : 'underway') : 'rumour', culprit: sure || n % 8 === 2 ? op.outfit : undefined, certain: sure, venue: v.id, against: true };
+    return { op: op.id };
+  },
+  move_met: (c, p, n) => {
+    const { w } = c, them = any(c, (q) => q.outfitId !== null && q.outfitId !== p.outfitId), lead = n % 4 === 3 ? p : ours(c, p), v = them && w.venues.find((x) => x.owner === them.outfitId);
+    if (!them || !lead || lead.outfitId === null || !v) return undefined;
+    const kind = (['takeover', 'hijack', 'hit', 'bombing'] as const)[n % 4], op = startOp(c, w.outfits[lead.outfitId], kind, lead, kind === 'hit' ? { target: them.id } : kind === 'hijack' ? {} : { venue: v.id });
+    if (!op) return undefined;
+    op.progress = 40; op.spoiled = true;
+    return { op: op.id, them: them.outfitId! };
   },
   plot_seen: (c) => { const t = any(c); return t && { target: t.id }; },
 };

@@ -350,6 +350,9 @@ export interface PaperMore { items?: PaperItem[]; rows?: PaperRow[]; /** How man
 /** How many people on a page are waiting on the player, for the number beside its name. */
 export interface CallCount { n: number; soon: boolean; lines: { who: string; text: string; tie?: string }[] }
 
+/** A live move on a place of his own outfit, as far as he has been told. `mark` is its sign on the map, and `corner` is set when the Corner page knows of it too. */
+export interface ThreatView { op: number; hood: number; place: string; text: string; sure: boolean; mark: string; corner?: boolean }
+
 export interface Summary {
   day: number; dateLong: string; speed: number; paused: boolean; seed: number;
   player?: PersonRef & { wealth: number; health: number; ap: number; apMax: number; delegate: import('./types').Delegation };
@@ -375,6 +378,8 @@ export interface Summary {
   hour?: boolean;
   /** Who is waiting on him, at the Department, in the seats of power and at the Yard. */
   calls?: { law?: CallCount; seats?: CallCount; yard?: CallCount; rackets?: CallCount } & Record<string, CallCount | undefined>;
+  /** Moves on his own outfit's places that he knows of and that aren't over, the nearest first (viewthreats.ts). */
+  threats?: ThreatView[];
   /** Whatever an extension's own screens need on every frame (ext.ts). */
   ext?: unknown;
 }
@@ -421,8 +426,15 @@ export interface MapMark {
   sure: boolean; stage: string; text: string; fresh: boolean; against?: boolean; who?: string; op?: number; ageDays: number;
 }
 export interface MapTick { day: number; hood: number; text: string; sure: boolean; kind: string; op?: number }
-export interface FavourOptionView { key: 'break' | 'spoil' | 'tip' | 'cut'; label: string; blurb: string; odds: 'good' | 'fair' | 'long'; men: number; ok: boolean; why?: string }
-export interface FavourBox { op: number; left: number; window: number; options: FavourOptionView[]; reason?: string }
+/** One thing the player can do about an operation he has heard of. The old four (`break`, `spoil`, `tip`, `cut`) are in watch.ts; the ones for holding a place of his own (`ask`, `parley`, `trap`, `turn`, `street`, `ruling`) are in stand.ts. */
+export interface FavourOptionView {
+  key: string; label: string; blurb: string; odds: 'good' | 'fair' | 'long'; men: number; ok: boolean; why?: string;
+  /** What decides it (whose skill, against whose), for the hover helper. */ tip?: string;
+  /** What it costs in money, if anything. */ price?: number;
+  /** Nothing is rolled: it simply happens. */ sure?: boolean;
+}
+/** `own` is set when the operation is aimed at a place of the player's own outfit: the month's limit on favours does not apply to holding what is his. */
+export interface FavourBox { op: number; left: number; window: number; options: FavourOptionView[]; reason?: string; own?: boolean }
 
 export interface MapView {
   day: number;
