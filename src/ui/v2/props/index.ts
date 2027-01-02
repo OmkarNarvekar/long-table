@@ -12,4 +12,5 @@ import { BEASTS } from './beasts';
 import { CELLAR } from './cellar';
 import { MOTOR } from './motor';
 import { COUNTER } from './counter';
+for (const x of Object.values(BEASTS)) x.pet = true;
 addProps(TAILOR, COATS, HATS, JEWELS, HABER, BARBER, WALLS, ROOMS, BEASTS, CELLAR, MOTOR, COUNTER);

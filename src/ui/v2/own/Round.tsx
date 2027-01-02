@@ -6,6 +6,7 @@ import { Hover, money, typo } from '../../components';
 import { PersonCard, PersonRow } from '../../people';
 import { Acts, cap, Nothing, Section, usePage, W, type Refs } from '../bits';
 import { Thing } from './Glyph';
+import { useLooks } from '../../portraitstyle';
 import './own.css';
 
 type Row = TheirsView['things'][number];
@@ -34,6 +35,6 @@ export function Round({ v, refs }: { v: ReturnType<typeof townView>; refs: Refs 
 }
 /** On somebody's file. */
 export function OnFile({ id }: { id: number }) {
-  const v = usePage<TheirsView>('theirs', id); if (!v || !v.id) return null;
+  const hidden = useLooks().town === 'hide', v = usePage<TheirsView>('theirs', id); if (hidden || !v || !v.id) return null;
   return <Section title={<W k="owntheirs">What they’ve got</W>}>{v.things.length ? <Shelf things={v.things} refs={v.refs} size={72} /> : <Nothing>Nothing that anybody would notice.</Nothing>}{v.shut && <p className="own-none"><W k="ownshut">You’ve never been in the house</W>.</p>}</Section>;
 }

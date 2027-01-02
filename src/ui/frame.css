@@ -82,6 +82,15 @@
 
 .set-rows > div { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); padding: var(--s4) 0; border-bottom: 1px dotted var(--rule-2); }
 .set-rows .k { font: 500 var(--f4)/1.25 var(--cond); }
+.set-rows > div > .k { flex: none; } .set-rows .seg { justify-content: flex-end; }
+.set-sheet .tabs { margin-bottom: var(--s3); }
+.set-sit { position: sticky; top: 0; z-index: 1; display: flex; gap: var(--s5); align-items: flex-end; padding: var(--s4) 0; background: var(--card); border-bottom: 1px solid var(--ink); }
+.set-sit::before { content: ''; position: absolute; inset: calc(-1 * var(--s5)) 0 100%; background: var(--card); } .set-sit figure { margin: 0; } .set-sit .portrait { outline: 1px solid var(--rule-2); } .set-sit figcaption { margin-top: var(--s2); font: 500 var(--f2)/1.25 var(--cond); color: var(--ink-2); }
+.set-sit .small-ones { display: flex; gap: var(--s3); padding-bottom: 22px; }
+.set-rows > .set-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s5); justify-content: stretch; }
+.set-parts label { display: flex; gap: var(--s3); align-items: center; min-height: var(--h-sm); font: 500 var(--f3)/1.25 var(--cond); cursor: pointer; } .set-parts input { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--ink); }
+.set-back { margin: var(--s4) 0 0; }
+@media (max-width: 760px) { .set-sit .portrait { width: 96px; height: auto; } .set-sit .small-ones .portrait { width: 48px; } .set-sheet .set-rows > div:not(.set-parts) { flex-wrap: wrap; gap: var(--s3); } }
 .set-sheet .sh-foot { justify-content: flex-start; flex-wrap: wrap; }
 /* an open sheet has its words and its buttons at the foot, so the slip comes in at the head */
 body:has(.sh, .stg-root) .toast { top: var(--s5); bottom: auto; left: 50%; right: auto; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100vw - 2 * var(--s5))); animation: none; }

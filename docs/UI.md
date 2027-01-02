@@ -33,6 +33,8 @@ All in src/ui/tokens.css, the only file that may name a hex, a font size or a pa
 ## 4. People (src/ui/people.tsx)
 `<Name>`, `<PersonRow>`, `<PersonCard>`, `<Face>`, and no others. A face or a name always opens the file, unless you are choosing somebody, and always has the same hover. The desk card (portrait, what he is, name, one line, facts, what he wants, what to do) is the card for a person everywhere. Never for a purchase or a place.
 
+A portrait in colour sits on a card mount: a pale margin with a ruled line, drawn inside the portrait's own box (`Portrait` in portrait.tsx, `--pt-mount`, `--pt-line`, `--pt-rule`), so no page has to leave room for it or draw a border of its own. Somebody cut out and stood in a scene is `live`, and has none. What a player leaves out of the portraits (hats, things held up, the room behind, the mount itself) is in `src/ui/portraitstyle.ts` and is chosen in Settings; a new thing to draw on somebody needs its `Part` in `partOf`. Hiding never changes the story. Where somebody is trying a thing on, pass `show`, so that it's drawn whatever is hidden.
+
 ## 5. Figures
 `<Strip>` for figures (one a page at most), `<Gauge>` for how much (6px, ink on pencil, red only past where it hurts), `<Pull>` for which way. Hours are round dots; anything else counted is a square. The word sits at the right end of the label, the number is in the hover.
 

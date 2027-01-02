@@ -37,6 +37,8 @@ export interface Edition {
   OnMap?: ComponentType;
   /** What the edition adds to somebody's file, under what he is. */
   OnFile?: ComponentType<{ id: number }>;
+  /** People can buy things, and be seen with them: whoever stands in the Settings with a bit of everything on, to show what each choice does. */
+  sitter?: PersonRef;
 }
 
 export const edition: Edition = { title: 'The Long Table', db: 'the-long-table', refuse: (w) => ('v2' in w ? 'That book was written in the second edition. Open it there.' : undefined) };

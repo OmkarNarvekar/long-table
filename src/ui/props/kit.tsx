@@ -150,6 +150,8 @@ export interface Prop {
   open?: { kind: 'v' | 'round' | 'boat' | 'square'; w?: number; deep: number };
   /** Neckwear: it's a tie, and is worn instead of the one that came with the suit. */
   tie?: true;
+  /** An animal: it can be left out of the portraits by itself. */
+  pet?: true;
   /** A hat: what it does to the hair under it. `low`: covers all of it down to the brim. `perch`: sits on top of it. Usually the hair above the brim is hidden. */
   sits?: 'low' | 'perch' | 'brim';
 }

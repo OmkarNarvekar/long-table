@@ -15,7 +15,7 @@ import { along, bumpy, c01, clamp, CROP, cropOf, curve, cut, ellipse, f1, hash, 
 import { Litho } from './litho/colour';
 import { faceInColour, type BrowShape, type EyeShape, type HairShape } from './litho/face';
 import { bloodOf, paintOf, roomOf, wardrobeOf, type Of } from './litho/inks';
-import { useColour } from './portraitstyle';
+import { FIRST, useLooks, type Looks, type Part } from './portraitstyle';
 
 export type PortraitPerson = Pick<PersonRef, 'portraitSeed' | 'sex' | 'age' | 'alive' | 'intel'> & { face?: FaceView };
 
@@ -84,13 +84,27 @@ const LOOK: Record<Mood, Look> = {
   grief: { ...L0, bin: -1.7, bout: 0.9, lid: 0.7, gy: 0.35, mc: 1.6, mw: 0.92, sad: true },
 };
 
-export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: string, live = false, bare = false, colour = false): { defs: ReactElement[]; items: ReactElement[] } {
+/** Which of the things that can be left out a prop is, where it's drawn. What hangs down behind somebody goes with the rest of it. */
+const MAIN: Layer[] = ['front', 'hat', 'hair', 'coat', 'clothes', 'neck', 'lapel'];
+function partOf(x: Prop, l: Layer): Part {
+  switch (l) {
+    case 'hat': return 'hats'; case 'hair': case 'beard': return 'hair'; case 'eyes': return 'eyes'; case 'mouth': return 'smokes';
+    case 'neck': return x.tie ? 'clothes' : 'jewels'; case 'lapel': return 'jewels'; case 'coat': case 'clothes': return 'clothes';
+    case 'front': return x.pet ? 'pets' : 'hands'; case 'room': return x.pet ? 'pets' : 'behind';
+    case 'back': { const main = MAIN.find((k) => x.on?.[k]); return main ? partOf(x, main) : 'behind'; }
+  }
+}
+
+export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: string, live = false, bare = false, colour = false, set: Looks = FIRST, show?: string[]): { defs: ReactElement[]; items: ReactElement[] } {
   const G = genesOf(f);
   const lod = lodOf(size);
   const hi = lod === 2, lo = lod === 0;
   const seed = p.portraitSeed;
   const rr = (i: number) => hash(seed * 31 + i * 7 + 1);
-  const mk = (k: string) => f.marks.includes(k);
+  // somebody who chooses for himself: the player, or the one before him, as he was last seen
+  const chose = !!f.on && !f.taste;
+  const no = (x: Part) => set.hide.includes(x) && !(chose && set.you === 'all');
+  const mk = (k: string) => f.marks.includes(k) && !(k === 'glasses' && no('eyes')) && !((k === 'pearls' || k === 'cross') && no('jewels'));
   const male = p.sex === 'm';
   const age = p.age;
   const child = age < 13, teen = !child && age < 18, adult = !child && !teen;
@@ -185,21 +199,23 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
       else if (st >= 1960 && st < 1968) hat = h < 0.14 ? 'pillbox' : null;
     }
   }
-  if (bare && male) hat = null;
+  if ((bare && male) || no('hats')) hat = null;
 
   // ---------------------------------------------------------- what somebody bought
-  const worn = [...(f.on ?? []), ...(colour ? f.taste ?? [] : [])].map(propOf).filter((x): x is Prop => !!x);
+  const has = chose ? f.on! : [...(set.others === 'plain' ? show ?? [] : f.on ?? []), ...(colour && set.others === 'all' ? f.taste ?? [] : [])];
+  const always = new Set((show ?? []).map(propOf)); // what he's trying on in the mirror is never left out
+  const out = (x: Prop, l: Layer) => !always.has(x) && no(partOf(x, l));
+  const worn = has.map(propOf).filter((x): x is Prop => !!x);
   const pen = new Pen(`${uid}w`, lod, colour, S.U);
-  const wears = (l: Layer): Prop | undefined => ((l === 'hat' && bare && male) || (l === 'mouth' && bare) || (l === 'room' && (live || !hi)) || (l === 'front' && !hi) ? undefined : worn.find((x) => x.on?.[l]));
+  const wears = (l: Layer): Prop | undefined => ((l === 'hat' && bare && male) || (l === 'mouth' && bare) || (l === 'room' && (live || !hi)) || (l === 'front' && !hi) ? undefined : worn.find((x) => x.on?.[l] && !out(x, l)));
   /** Draw that layer, if he has anything for it. True if it takes the place of the engraver's own. */
   const put = (l: Layer): boolean => {
-    const all = l === 'front' || l === 'room' || l === 'lapel' || l === 'back' ? worn.filter((x) => x.on?.[l] && wears(l)) : [wears(l)].filter((x): x is Prop => !!x);
+    const all = l === 'front' || l === 'room' || l === 'lapel' || l === 'back' ? worn.filter((x) => x.on?.[l] && !out(x, l) && wears(l)) : [wears(l)].filter((x): x is Prop => !!x);
     for (const x of all) { pen.items = []; x.on![l]!(pen, l === 'hair' ? { ...body(), hatted: false } : body()); S.items.push(<g key={`w${l}${S.items.length}`} className={`w-${l}`}>{pen.items}</g>); }
     return all.length > 0;
   };
   const ownHat = wears('hat');
-  // somebody who chooses for himself has nothing on his head or in his mouth that he didn't put there
-  const chose = !!f.on && !f.taste;
+  // he has nothing on his head or in his mouth that he didn't put there
   if (ownHat || chose || wears('hair')) hat = null;
   const brimY = hat === 'cloche' ? browY - 1.2 : hat === 'cap' || hat === 'police' ? top + H * 0.17 : top + H * 0.2;
 
@@ -313,8 +329,8 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
   else S.path('M0 0H100V120H0Z', { fill: S.paper });
   if (!lo && !litho) S.path('M0 0H100V120H0Z', { fill: `url(#eng-h1${lod === 1 ? 'c' : ''})`, opacity: 0.55 });
 
-  const frame = hi && !live ? f.frame : undefined;
-  if (hi && !live) drawSetting();
+  const frame = hi && !live ? f.frame : undefined, ground = chose && set.you === 'all' ? 'room' : set.ground;
+  if (hi && !live && (frame || ground !== 'plain')) drawSetting();
   put('room');
   put('back');
 
@@ -448,7 +464,7 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
   if (!put('hat')) drawHat();
   if (!put('eyes')) drawGlasses();
 
-  if (!put('mouth') && hi && !chose) drawProp();
+  if (!put('mouth') && hi && !chose && !no('smokes')) drawProp();
   put('front');
   if (frame) drawFrame();
   return { defs: [...S.defs, ...(litho?.all.length ? [<g key="od">{litho.all}</g>] : []), ...(pen.defs.length ? [<g key="wd">{pen.defs}</g>] : [])], items: S.items };
@@ -458,7 +474,7 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
     const c = crop;
     return {
       cx, top, H, browY, eyeY, noseY, mouthY, jawY, chinY, temple: hwTemple, cheek: hwCheek, jaw: hwJaw, eyeDX, ew, eh, mw, nb, neck: neckW, sh, hair: spec.vol, wide: spec.wide, ears: spec.cover, ends: spec.ends, brimY,
-      tied: worn.some((x) => x.tie), coated: !!wears('coat'), hatted: !!(ownHat ?? hat), pin: [cx + sh * 0.42, nb + 9],
+      tied: worn.some((x) => x.tie && !out(x, 'neck')), coated: !!wears('coat'), hatted: !!(ownHat ?? hat), pin: [cx + sh * 0.42, nb + 9],
       male, child, old: ea > 60, heavy, year: f.year, ...flesh(), view: { x0: c.x, x1: c.x + c.w, y0: c.y, y1: c.y + c.w * 1.2 }, side: rr(97) < 0.5 ? -1 : 1, r: (i) => rr(700 + i),
     };
   }
@@ -471,7 +487,7 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
     const V = CROP[2], x0 = V.x, x1 = V.x + V.w, y0 = V.y, y1 = V.y + V.w * 1.2;
     const box = (x: number, y: number, w: number, h: number, k: number, line = 0.25, i?: number) => S.path(poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]), { fill: S.wall(k, i), stroke: S.ink, strokeWidth: line, strokeOpacity: litho ? 0.34 : 0.5 });
     const rule = (pts: Pt[], w = 0.3, o = 0.5) => S.path(poly(pts, false), S.stroke(w, { opacity: o }));
-    if (frame === 'mugshot') {
+    if (frame === 'mugshot' || (!frame && ground === 'police')) {
       // the wall they stand him against, with the feet and inches on it
       box(x0, y0, V.w, V.w * 1.2, 0, 0);
       for (let i = 0; i < 14; i++) {
@@ -1302,7 +1318,7 @@ export function engrave(p: PortraitPerson, f: FaceView, size: number, uid: strin
           else openShirt(r2 < 0.5 ? 'dots' : 'stripe', 7);
         } else if (era === 5) jacket({ level: 3, lapel: lapelW, depth: depth + 2, collar, tie: r2 < 0.6 ? 'open' : 'tie', tieW, shirt: r2 > 0.85 ? 'dark' : 'white', pocket });
         else if (r < 0.55) track(); else leather();
-        if (era >= 4 && !lo && (mk('cross') || rr(73) < 0.35)) chain();
+        if (era >= 4 && !lo && (mk('cross') || (rr(73) < 0.35 && !no('jewels')))) chain();
         break;
       case 'street':
         if (era <= 2) vestOnly();
@@ -1597,26 +1613,34 @@ function silhouette(p: PortraitPerson, size: number, uid: string, colour = false
 
 /** `live`: the person is in front of the player, so there is no frame round them and no other room behind them.
  *  `bare`: it is a place where a man takes his hat off, and nobody smokes. */
-interface Props { p: PortraitPerson; size?: number; x?: number; y?: number; live?: boolean; bare?: boolean; /** Printed in colour. Left out, it goes by the setting. */ colour?: boolean }
+interface Props { p: PortraitPerson; size?: number; x?: number; y?: number; live?: boolean; bare?: boolean; /** Printed in colour. Left out, it goes by the setting. */ colour?: boolean; /** Things that show whatever the settings leave out. */ show?: string[] }
 
-function PortraitImpl({ p, size = 64, x, y, live, bare, colour: told }: Props) {
-  const colour = useColour(told);
+function PortraitImpl({ p, size = 64, x, y, live, bare, colour: told, show }: Props) {
+  const set = useLooks(), colour = told ?? set.style === 'colour';
   const uid = 'pt' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const known = p.intel > 0 && !!p.face;
-  const c = cropOf(lodOf(size), colour);
-  const { defs, items } = known ? engrave(p, p.face!, size, uid, live, bare, colour) : silhouette(p, size, uid, colour);
+  const c = cropOf(lodOf(size), colour), face = known && set.faces === 'straight' ? { ...p.face!, mood: undefined } : p.face;
+  // the mount takes its room from the picture, so nothing round it has to move. A wedding portrait and a funeral card have one of their own.
+  const own = size >= 128 && (face?.frame === 'wedding' || face?.frame === 'funeral'), px = c.w / size, edge = colour && !live && !own ? set.border : 'none';
+  const m = edge === 'mount' ? clamp(size * 0.05, 2, 11) * px : 0, h = c.w * 1.2, mh = m * 1.2;
+  const { defs, items } = known ? engrave(p, face!, size, uid, live, bare, colour, set, show) : silhouette(p, size, uid, colour);
   return (
-    <svg className={colour ? `portrait litho${p.alive ? '' : ' gone'}${live ? ' live' : ''}` : 'portrait'} x={x} y={y} width={size} height={size * 1.2} viewBox={`${c.x} ${c.y} ${c.w} ${f1(c.w * 1.2)}`} aria-hidden="true" style={{ filter: p.alive || colour ? undefined : 'sepia(.45) contrast(.9)' }}>
+    <svg className={colour ? `portrait litho${p.alive ? '' : ' gone'}${live ? ' live' : ''}` : 'portrait'} x={x} y={y} width={size} height={size * 1.2} viewBox={`${f1(c.x - m)} ${f1(c.y - mh)} ${f1(c.w + 2 * m)} ${f1(h + 2 * mh)}`} aria-hidden="true" style={{ filter: p.alive || colour ? undefined : 'sepia(.45) contrast(.9)' }}>
       {defs.length > 0 && <defs>{defs}</defs>}
       {items}
       {!p.alive && !(known && size >= 128) && <path d={`M${c.x + c.w * 0.72} ${c.y}h${f1(c.w * 0.28)}v${f1(c.w * 0.28)}Z`} fill="var(--pt-ink)" opacity=".85" />}
+      {edge !== 'none' && <g className="mount">
+        {m > 0 && <path d={`M${f1(c.x - m - 1)} ${f1(c.y - mh - 1)}h${f1(c.w + 2 * m + 2)}v${f1(h + 2 * mh + 2)}H${f1(c.x - m - 1)}ZM${c.x} ${c.y}v${f1(h)}h${c.w}V${c.y}Z`} fill="var(--pt-mount)" />}
+        <rect x={f1(c.x + px / 2)} y={f1(c.y + px / 2)} width={f1(c.w - px)} height={f1(h - px)} fill="none" stroke="var(--pt-line)" strokeWidth={f1(px)} />
+        {m > 0 && size >= 128 && <rect x={f1(c.x - m * 0.45)} y={f1(c.y - m * 0.45)} width={f1(c.w + m * 0.9)} height={f1(h + m * 0.9)} fill="none" stroke="var(--pt-rule)" strokeWidth={f1(px)} />}
+      </g>}
     </svg>
   );
 }
 
 const faceKey = (f?: FaceView) => (f ? `${f.year}|${f.style}|${f.mood}|${f.frame}|${f.dress}|${f.wear}|${f.marks.join(',')}|${f.on?.join(',')}|${f.taste?.join(',')}|${f.g.join(',')}` : '');
 export const Portrait = memo(PortraitImpl, (a, b) =>
-  a.size === b.size && a.colour === b.colour && a.live === b.live && a.bare === b.bare && a.x === b.x && a.y === b.y && a.p.portraitSeed === b.p.portraitSeed && a.p.sex === b.p.sex && a.p.age === b.p.age &&
+  a.size === b.size && a.colour === b.colour && a.live === b.live && a.bare === b.bare && a.show?.join() === b.show?.join() && a.x === b.x && a.y === b.y && a.p.portraitSeed === b.p.portraitSeed && a.p.sex === b.p.sex && a.p.age === b.p.age &&
   a.p.alive === b.p.alive && (a.p.intel > 0) === (b.p.intel > 0) && faceKey(a.p.face) === faceKey(b.p.face));
 
 // ---------------------------------------------------------------- the patterns, defined once for every portrait

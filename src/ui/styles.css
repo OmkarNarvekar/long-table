@@ -183,7 +183,7 @@ main.page > .tab-label:first-child { margin-top: 0; }
 .seg { display: inline-flex; flex-wrap: wrap; gap: 0; }
 .seg > button { border: 1px solid var(--rule-2); background: var(--card); color: var(--ink-2); padding: var(--s2) var(--s4); min-height: var(--h); font: 500 var(--f3)/1.25 var(--cond); }
 .seg > button + button { margin-left: -1px; }
-.seg > button:hover:not(:disabled) { color: var(--ink); border-color: var(--ink); position: relative; }
+.seg > button:hover:not(:disabled, .on, [aria-pressed='true'], [aria-checked='true']) { color: var(--ink); border-color: var(--ink); position: relative; }
 .seg > button:is(.on, [aria-pressed='true'], [aria-checked='true']) { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 600; }
 /* somebody is waiting for your answer: the number, and nothing else is a filled square */
 .badge, .rail button .waiting { display: inline-block; min-width: 20px; margin-left: var(--s3); padding: 1px var(--s2) 0; text-align: center; font: 400 var(--f1)/1.5 var(--type); background: var(--ink); color: var(--paper); }
