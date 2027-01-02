@@ -33,6 +33,7 @@ import type { World } from '../sim/types';
 import { edition, type MenuGroup } from '../edition/ui';
 import { Badge, hoursWord, setTabsNow, tabsNow } from './kit';
 import { Settings, type Look } from './Settings';
+import { MOVES_TIP, Standing } from './Standing';
 import './frame.css';
 
 const NAV_GROUPS: { title: string; keys: Screen[] }[] = [
@@ -182,7 +183,7 @@ export function App() {
   const names = summary && menuOf(summary).flatMap((g) => g.items).map((i) => `${i.label}|${i.key}`).join('\n');
   const pages = useMemo<PageName[]>(() => [...(names ?? '').split('\n').filter(Boolean).map((x) => { const [name, key] = x.split('|'); return { name, key: key as Screen }; }), ...(edition.names ?? [])], [names]);
   const [mapTo, setMapTo] = useState<Nav['mapTo']>();
-  const toMap = useCallback((hood: number, venue?: number) => { setMapTo((m) => ({ hood, venue, n: (m?.n ?? 0) + 1 })); go('city'); if (pendingNow) setAside(true); }, [go, pendingNow]);
+  const toMap = useCallback((hood: number, venue?: number, mark?: string) => { setMapTo((m) => ({ hood, venue, mark, n: (m?.n ?? 0) + 1 })); go('city'); if (pendingNow) setAside(true); }, [go, pendingNow]);
   useEffect(() => { setAside(false); }, [summary?.pending[0]?.id]);
   const [places, setPlaces] = useState<PlaceRow[]>([]);
   useEffect(() => { if (started) sim.query<PlaceRow[]>({ q: 'placenames' }).then((r) => { if (r) setPlaces(r); }); }, [started, tick]);
@@ -333,11 +334,12 @@ export function App() {
             {narrow && <PaperButton page={s?.paper} seen={paperSeen} open={() => setPaperOpen(true)} />}
             {narrow && <button type="button" className="btn set-btn" onClick={() => setSettings(true)}>Settings</button>}
           </header>
+          {s?.threats && <Standing list={s.threats} onGo={(t) => toMap(t.hood, undefined, t.mark)} />}
           <div className="side-cloth">
             <nav className="rail" aria-label="Pages" ref={railRef}>
               {menuOf(s).map((g) => <div className="grp" key={g.items[0].key} role="group" aria-label={g.title}>
                 <h4>{g.title}</h4>
-                {g.items.map(({ key, label, kbd }) => { const c = calls?.[key]; return <button key={key} className={screen === key ? 'on' : ''} aria-current={screen === key ? 'page' : undefined} aria-keyshortcuts={kbd} onClick={() => turn(key, undefined, undefined, false)}><span>{typo(label)}{c && <Badge n={c.n} soon={c.soon} tip={<><h5>Waiting on you</h5>{c.lines.map((x, i) => <div key={i}><b>{x.who}</b>{x.tie ? ` (${x.tie})` : ''}: {typo(x.text)}</div>)}{c.n > c.lines.length && <div>and {c.n - c.lines.length} more</div>}</>} />}</span><kbd>{kbd}</kbd></button>; })}
+                {g.items.map(({ key, label, kbd }) => { const c = calls?.[key]; return <button key={key} className={screen === key ? 'on' : ''} aria-current={screen === key ? 'page' : undefined} aria-keyshortcuts={kbd} onClick={() => turn(key, undefined, undefined, false)}><span>{typo(label)}{c && <Badge n={c.n} soon={c.soon} tip={<><h5>Waiting on you</h5>{c.lines.map((x, i) => <div key={i}><b>{x.who}</b>{x.tie ? ` (${x.tie})` : ''}: {typo(x.text)}</div>)}{c.n > c.lines.length && <div>and {c.n - c.lines.length} more</div>}</>} />}{key === 'city' && s?.threats && <Badge n={s.threats.length} soon={s.threats.some((t) => t.sure)} tip={<>{MOVES_TIP}{s.threats.map((t) => <div key={t.op}>{typo(t.text)}</div>)}</>} />}</span><kbd>{kbd}</kbd></button>; })}
               </div>)}
             </nav>
             <div className="side-foot"><button type="button" onClick={() => save()}>Save</button><button type="button" onClick={() => setSettings(true)}>Settings</button></div>

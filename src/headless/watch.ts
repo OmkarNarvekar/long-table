@@ -8,6 +8,11 @@ import { wire } from '../sim/wire';
 import { cmdInterfere, earsIn, favourView, INTERFERABLE, KEYS, watchOf } from '../sim/watch';
 import { mapView } from '../sim/view2';
 import { lint, report, type Slips } from './slips';
+import { startOp } from '../sim/ops';
+import { members } from '../sim/outfits';
+import { moveSentiment } from '../sim/street';
+import { defence } from '../sim/corner/raids';
+import { shyOf, standBonus } from '../sim/stand';
 import type { World } from '../sim/types';
 
 wire();
@@ -76,6 +81,49 @@ for (let n = 0; n < worlds; n++) {
     const again = cmdInterfere(c, op.id, key);
     if (again.ok) { watchOf(w).used = { m: Math.floor(w.day / 30.44), n: 2 }; }
   }
+}
+// holding a place of his own: no dominion, and the answers that go by skill
+{
+  const w = newWorld({ seed: seed0 }), c = ctxOf(w);
+  w.player.auto = true;
+  for (let d = 0; d < 365 * 3; d++) advanceDay(c);
+  w.player.auto = false; w.pending = [];
+  const pl = w.people[w.player.charId], all = Object.values(w.outfits).filter((o) => !o.dissolved && !o.small && members(w, o).length > 5);
+  if (pl.outfitId === null) { const o = all[all.length - 1]; pl.outfitId = o.id; pl.rank = 'soldier'; }
+  const mine = pl.outfitId!, rival = all.find((o) => o.id !== mine && o.boss !== undefined)!, lead = w.people[rival.boss!];
+  w.wars = []; w.ops = []; pl.wealth = 1e5; pl.prisonUntil = lead.prisonUntil = undefined;
+  // one place of ours in a neighbourhood that is otherwise theirs
+  const v = w.venues.find((x) => x.owner === rival.id && x.racket && w.venues.filter((y) => y.hood === x.hood).length > 3)!;
+  for (const x of w.venues) if (x.hood === v.hood) x.owner = rival.id;
+  v.owner = mine; v.manager = pl.id;
+  moveSentiment(w, v.hood, mine, 60, 0);
+  const team = members(w, rival).filter((p) => p.id !== lead.id).slice(0, 2);
+  const come = (stage: 'rumour' | 'planned', kind: 'takeover' | 'bombing' = 'takeover') => {
+    w.ops = []; for (const p of Object.values(w.people)) p.tiedUntil = undefined; rival.shy = undefined; pl.wealth = 1e5;
+    const op = startOp(c, rival, kind, lead, { venue: v.id, team })!;
+    watchOf(w).seen[op.id] = { op: op.id, hood: v.hood, kind, learned: w.day, stage, culprit: undefined, certain: false, venue: v.id, against: true };
+    return op;
+  };
+  const keys = (id: number) => (favourView(w, id)?.options ?? []).filter((x) => x.ok).map((x) => x.key);
+  const act = (id: number, k: string) => { const r = cmdInterfere(c, id, k); lint(slips, `stand:${k}`, r.text); return r; };
+  say(!['dominion', 'medium'].includes(earsIn(w, v.hood).grade), 'he holds no dominion there', earsIn(w, v.hood).grade);
+  let op = come('rumour'); say(keys(op.id).join() === 'ask', 'a rumour can only be asked about');
+  watchOf(w).used = { m: Math.floor(w.day / 30.44), n: 2 };
+  op = come('planned'); const got = keys(op.id);
+  say(['parley', 'trap', 'turn', 'street', 'ruling', 'spoil', 'tip'].every((k) => got.includes(k)), 'the stand is offered past the month\'s limit', got.join(' '));
+  for (const o of favourView(w, op.id)!.options) { lint(slips, `stand:${o.key}`, `${o.label}. ${o.blurb}`); lint(slips, `stand:${o.key}`, o.tip ?? ''); say(!!o.tip, `${o.key} says what decides it`); }
+  const raid = { op: op.id, venue: v.id, why: 'greed' as const, since: w.day, known: 2 as const }, before = defence(w, v, rival.id, raid).n;
+  say(act(op.id, 'trap').ok && standBonus(op) >= 4 && defence(w, v, rival.id, raid).n > before, 'a trap raises the defence', `${before.toFixed(1)} to ${defence(w, v, rival.id, raid).n.toFixed(1)}`);
+  say(!act(op.id, 'trap').ok, 'and is set once');
+  // each answer, until it has gone both ways or had its chances
+  const won: Record<string, number> = {};
+  for (const k of ['ask', 'parley', 'turn', 'street', 'ruling']) for (let i = 0; i < 25; i++) {
+    op = come(k === 'ask' ? 'rumour' : 'planned'); act(op.id, k);
+    const it = watchOf(w).seen[op.id], off = op.done && op.result === 'called off';
+    if (k === 'ask' ? it.certain && it.culprit === rival.id : k === 'turn' ? op.team.length === 1 : k === 'street' ? !!op.stand?.street : off) won[k] = (won[k] ?? 0) + 1;
+    if (k === 'ruling' && off && won[k] === 1) say(shyOf(w, rival, mine) && !startOp(c, rival, 'takeover', lead, { venue: v.id }), 'an outfit told to keep away does not come again');
+  }
+  say(['ask', 'parley', 'turn', 'street', 'ruling'].every((k) => won[k] > 0), 'every answer can work', JSON.stringify(won));
 }
 console.log('by stage', byStage, 'by grade', byGrade, 'favours', results, 'shifts', shifts);
 const dom = byGrade.dominion, none = byGrade.none;

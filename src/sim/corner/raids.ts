@@ -15,6 +15,7 @@ import { startOp } from '../ops';
 import { crewMen, ownMen } from '../crews';
 import { GUARD, groundDef, outNow, sendOut } from '../out';
 import { members } from '../outfits';
+import { standLines } from '../stand';
 import { addHeat, claimVenue, moveSentiment, sentiment } from '../street';
 import { first, He, he, him, his, nm, numberWord } from '../text';
 import type { Operation, Person, Venue, World } from '../types';
@@ -26,7 +27,7 @@ import { $, busy, cap, cornerOf, deed, era, fresh, lim, mark, me, odds, oldMan, 
 import { TYPES, typeOf } from './types2';
 import type { Foe, Raid } from './types';
 
-type Raise = (c: Ctx, kind: string, ctx: Record<string, string | number>) => void;
+type Raise = (c: Ctx, kind: string, ctx: Record<string, string | number>, now?: boolean) => void;
 export const raidLetters: { raise?: Raise; inside?: (c: Ctx, op: number) => void } = {};
 const opOf = (w: World, r: Raid): Operation | undefined => w.ops.find((x) => x.id === r.op && !x.done);
 export const venueOf = (w: World, id: number): Venue | undefined => w.venues.find((v) => v.id === id);
@@ -65,6 +66,7 @@ export function defence(w: World, v: Venue, by: number | undefined, r?: Raid): {
   for (const id of r?.men ?? []) { const p = P(w, id); if (p && isAlive(p) && !isInside(w, p)) add(`${nm(p)}, sleeping there`, 1 + skill(p, 'nerve') / 4, `${nm(p)} on a cot`); }
   if (r?.copper) add('A policeman outside', 5, 'the policeman outside');
   if (r?.bluff === 'weak' && ((r.men?.length ?? 0) > 0 || r.self)) add('They think that it is empty', 5, 'men where there weren\'t supposed to be any');
+  for (const x of r ? standLines(w.ops.find((q) => q.id === r.op)) : []) add(x.t, x.n, x.how);
   const o = v.owner !== undefined ? w.outfits[v.owner] : undefined;
   if (o) { add(`The name of ${o.name}`, outfitStrength(w, o) / 6); if (o.mattresses && o.mattresses > w.day) add('Everybody is sleeping with his shoes on', 3); }
   if (by !== undefined && v.weak && v.weak.by === by && v.weak.until > w.day) add('Somebody has been softening it up', -GUARD, 'somebody had been softening it up for weeks');
@@ -152,27 +154,44 @@ export function raidsMonthly(c: Ctx) {
     if (op.done || op.kind !== 'takeover' || op.outfit === pl.outfitId || k.raids.some((r) => r.op === op.id)) continue;
     const v = op.venue === undefined ? undefined : venueOf(w, op.venue), lead = P(w, op.leader);
     if (!v || !lead || !ownPlace(w, v)) continue;
-    const sore = staff(w, v).filter((p) => p.conn && loyalty(w, p.id, pl.id) < 4 && !p.conn.more);
-    const r: Raid = { op: op.id, venue: v.id, why: reason(w, lead), since: w.day, known: op.leaked ? 2 : 0 };
-    if (sore.length && rng.chance(0.4)) r.bought = rng.pick(sore).id;
-    k.raids.push(r);
+    written(c, op, v, lead);
   }
   for (const r of k.raids) {
-    const op = opOf(w, r)!, v = venueOf(w, r.venue)!, was = r.known, e = ears(w, v);
+    const op = opOf(w, r)!, v = venueOf(w, r.venue)!, was = r.told === undefined ? 0 : r.known, e = ears(w, v);   // one that leaked is known before he has been told
     if (r.bought !== undefined && !isAlive(P(w, r.bought))) r.bought = undefined;
     if (r.known < 2 && rng.chance(e.n)) r.known++;
     if (r.known === 1 && was < 1 && rng.chance(e.n * 0.45)) r.known = 2;
     if (r.known === 0 && k.partners.some((p) => P(w, p.id)?.outfitId === op.outfit)) r.known = 2;
     if (r.known >= 2 && op.progress >= 60) r.known = 3;
     if (r.bought !== undefined && !r.seen && r.known && staff(w, v).some((p) => p.id !== r.bought && loyalty(w, p.id, pl.id) > 20) && rng.chance(0.5)) r.seen = true;
-    if (r.known > was && (was === 0 || (was === 1 && r.known >= 2))) {
-      const small = op.team.length <= 1, pit = pitOf(w, v);
-      if (small && k.order === 'pit' && pit) { if (!r.told) say(w, `Somebody has been looking at ${v.name}. ${nm(pit)} says it's one man and a cousin, and to leave it with ${him(pit)}.`, pit); r.told = r.known; continue; }
-      if (k.order === 'pay' && r.known >= 2 && r.why === 'greed' && me(w).wealth > payPrice(w, v)) { raidAct(c, r, 'pay'); continue; }
-      r.told = r.known;
-      if (isInside(w, pl)) raidLetters.inside?.(c, r.op); else raidLetters.raise?.(c, 'cn_raid', { op: r.op });
-    }
+    if (r.known > was && (was === 0 || (was === 1 && r.known >= 2))) tellHim(c, r);
   }
+}
+/** The Corner's own note of a takeover that is aimed at one of his places. */
+function written({ w, rng }: Ctx, op: Operation, v: Venue, lead: Person): Raid {
+  const k = cornerOf(w), pl = me(w), sore = staff(w, v).filter((p) => p.conn && loyalty(w, p.id, pl.id) < 4 && !p.conn.more);
+  const r: Raid = { op: op.id, venue: v.id, why: reason(w, lead), since: w.day, known: op.leaked ? 2 : 0 };
+  if (sore.length && rng.chance(0.4)) r.bought = rng.pick(sore).id;
+  k.raids.push(r);
+  return r;
+}
+/** He is told what is known of it, unless he has left orders for such things. `now`: the letter isn't held for a quiet morning. */
+function tellHim(c: Ctx, r: Raid, now = false) {
+  const { w } = c, k = cornerOf(w), pl = me(w), op = opOf(w, r)!, v = venueOf(w, r.venue)!, pit = pitOf(w, v);
+  if (op.team.length <= 1 && k.order === 'pit' && pit) { if (!r.told) say(w, `Somebody has been looking at ${v.name}. ${nm(pit)} says it's one man and a cousin, and to leave it with ${him(pit)}.`, pit); r.told = r.known; return; }
+  if (k.order === 'pay' && r.known >= 2 && r.why === 'greed' && pl.wealth > payPrice(w, v)) { raidAct(c, r, 'pay'); if (!k.raids.includes(r)) return; }
+  r.told = r.known;
+  if (isInside(w, pl)) raidLetters.inside?.(c, r.op); else raidLetters.raise?.(c, 'cn_raid', { op: r.op }, now);
+}
+/** Word of a takeover has come from outside (warned.ts): 1 that there is one, 2 whose it is. He is told today, if it is more than he knew.
+ *  False: it isn't about a place that the Corner looks after. */
+export function raidHeard(c: Ctx, op: Operation, known: 1 | 2): boolean {
+  const { w } = c, v = op.venue === undefined ? undefined : venueOf(w, op.venue), lead = P(w, op.leader);
+  if (w.player.auto || !w.player.corner || op.done || op.kind !== 'takeover' || !v || !lead || !ownPlace(w, v)) return false;
+  const r = raidOf(w, op.id) ?? written(c, op, v, lead);
+  r.known = Math.max(r.known, known);
+  if (r.told === undefined || (r.told < 2 && r.known >= 2)) tellHim(c, r, true);
+  return true;
 }
 
 // ---------------------------------------------------------------- what he can do about it

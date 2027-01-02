@@ -34,6 +34,7 @@ import { bookOf, debtLine } from './viewfavours';
 import { feudsOf } from './hostility';
 import { FREE_WORDS, freeEvening, playerActions } from './player';
 import { members } from './outfits';
+import { threatsOf } from './viewthreats';
 
 const small = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
@@ -517,6 +518,7 @@ export function summary(w: World, speed: number, paused: boolean): Summary {
     away: p && isAlive(p) && p.away && p.away.until > w.day ? { since: fmtMonth(p.away.since), until: fmtMonth(p.away.until), where: p.away.where } : undefined,
     path: w.player.path, bookmark: w.player.bookmark,
     talk: w.player.talk ? true : undefined, room: w.player.room ? true : undefined, hour: w.player.pen?.hour ? true : undefined,
+    threats: p && isAlive(p) ? threatsOf(w) : undefined,
   };
 }
 

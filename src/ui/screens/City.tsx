@@ -36,15 +36,15 @@ export function CityScreen() {
   const pickMode = (x: MapMode) => { setMode(x); try { localStorage.setItem('lt-mapmode', x); } catch { /* private mode */ } };
   const go = (hood: number, mark?: string) => { setSel(hood); setMarked(mark); };
   // a name somewhere in the game led here: open the neighbourhood, at the place if it was one
-  useEffect(() => { if (nav.mapTo && nav.mapTo.n !== handledMap) { handledMap = nav.mapTo.n; go(nav.mapTo.hood, nav.mapTo.venue !== undefined ? `v${nav.mapTo.venue}` : undefined); } }, [nav.mapTo?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (nav.mapTo && nav.mapTo.n !== handledMap) { handledMap = nav.mapTo.n; go(nav.mapTo.hood, nav.mapTo.mark ?? (nav.mapTo.venue !== undefined ? `v${nav.mapTo.venue}` : undefined)); } }, [nav.mapTo?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   const hub = useQuery<HoodHub>(sel !== undefined ? { q: 'hood', id: sel } : null), hood = sel !== undefined ? m?.hoods[sel] : undefined, ready = hub?.id === sel;
   // the map takes whatever is left of the window under the title, so that the page never scrolls
-  const loaded = !!m;
+  const loaded = !!m, warned = !!sim.latest?.threats;
   useLayoutEffect(() => {
     const el = frame.current; if (!el) return;
     const fit = () => { el.style.height = `${Math.max(360, window.innerHeight - el.getBoundingClientRect().top - window.scrollY - 12)}px`; };
     fit(); window.addEventListener('resize', fit); return () => window.removeEventListener('resize', fit);
-  }, [loaded]);
+  }, [loaded, warned]);
   if (!m) return <Loading what="Unfolding the map" />;
   const byId = new Map(m.outfits.map((o) => [o.id, o])), mine = m.outfits.find((o) => o.mine), most = [...m.outfits].sort((a, b) => b.venues - a.venues)[0];
   const held = mine && m.hoods.filter((h) => h.control.some((x) => x.outfit === mine.id)).length;
@@ -157,7 +157,7 @@ function Streets({ h, hub, m, city, byId, marked, only }: { h: MapHood; hub?: Ho
         h.income !== undefined && { k: <Hover tip="What your places here brought in last month.">Your takings</Hover>, v: `${money(h.income)} last month` }, h.rivalIncome !== undefined && { k: 'Theirs', v: `About ${money(h.rivalIncome)}` },
         h.friends && { k: 'Friends', v: <Names list={h.friends} /> }, h.rivals && { k: 'Rivals', v: <Names list={h.rivals} /> },
       ]} />}
-      {show('happening') && (here.length > 0 || h.ears?.grade !== 'none') && <Section title="What’s happening" aside={here.some((k) => m.favours[k.op ?? -1]?.options.length) ? `${m.favourLeft} of ${m.favourMax} favours left` : undefined} tip="A solid sign is something you know. A dotted one is only talk. Men sent on a favour are tied up for a month, and rivals can do the same to you.">
+      {show('happening') && (here.length > 0 || h.ears?.grade !== 'none') && <Section title="What’s happening" aside={here.some((k) => { const f = m.favours[k.op ?? -1]; return !!f?.options.length && !f.own; }) ? `${m.favourLeft} of ${m.favourMax} favours left` : undefined} tip="A solid sign is something you know. A dotted one is only talk. Getting in the way of somebody else’s business is a favour, and you have only so many in a month. A move on a place of your own is another matter: you can answer that as often as you’ve the men and the money. Men who are sent are tied up for a month, and rivals can do the same to you.">
         {here.length === 0 && <Nothing>{h.ears?.grade === 'thin' ? 'Nothing has reached you from here. That isn’t the same as nothing happening.' : 'Nothing you know of.'}</Nothing>}
         {here.map((k) => <OpBox key={k.id} mk={k} box={k.op !== undefined ? m.favours[k.op] : undefined} picked={marked === k.id} />)}
       </Section>}

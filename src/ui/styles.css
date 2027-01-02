@@ -729,7 +729,7 @@ select.wide:focus { outline: none; border-color: var(--ink); }
   @page { margin: 18mm 16mm; }
   html, body, #root { height: auto !important; overflow: visible !important; background: white; }
   body { font-size: 11.5pt; color: black; }
-  .masthead, .rail, aside.paper, .paper-veil, .paper-stop, .toast, .no-print, .veil, .tip { display: none !important; }
+  .masthead, .masthead-warn, .rail, aside.paper, .paper-veil, .paper-stop, .toast, .no-print, .veil, .tip { display: none !important; }
   .app { display: block !important; height: auto !important; }
   main.page { overflow: visible !important; padding: 0 !important; }
   body.epi-open .app { display: none !important; }

@@ -532,6 +532,8 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     refused_demands: `${doer} turned ${vref} away in ${yr}, with a pat on the shoulder, like a doctor.`,
     walked_out: `${doer} walked out of the family and took men with ${his(subj)} in ${yr}, and left the cheque.`,
     broke_up_job: `${doer} broke up a job of ${you ? 'yours' : his(holder)} in ${yr}.`,
+    walked_into_trap: `${Hh} went to take a place in ${yr} and found ${nm(subj)} waiting. People still ask ${hm} how it went.`,
+    talked_out_of_it: `${doer} sat ${vref} down in ${yr} and talked ${hm} out of taking a place. It was done with manners.`,
     spoiled_job: `${doer} spoiled a job of ${you ? 'yours' : his(holder)} in ${yr}.`,
     tipped_police: `${doer} put the police on ${you ? 'you' : him(holder)} in ${yr}.`,
     heard_contract: `${You(you, holder)} heard ${nm(subj)} had been given a contract on ${you ? 'you' : him(holder)}, in ${yr}.`,

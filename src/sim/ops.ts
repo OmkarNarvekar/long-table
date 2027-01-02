@@ -7,7 +7,7 @@ import type { OpKind, Operation, Outfit, Person, Venue, War, World } from './typ
 import { age, chron, has, isAlive, loyalty, nid, P, remember, skill, type Ctx } from './world';
 import { members } from './outfits';
 import { beating, failedHit, murder } from './acts';
-import { addHeat, claimVenue, moveSentiment, releaseVenue, venuesOf } from './street';
+import { addHeat, claimVenue, moveSentiment, releaseVenue, sentiment, venuesOf } from './street';
 import { nm, he, his, him, He, first, venue } from './text';
 import { countInWar } from './deaths';
 import { delegated, raise } from './events';
@@ -23,6 +23,8 @@ import { noteKilling, noteMove } from './knows';
 import { doorLeak, resolveMove } from './moves';
 import { runner } from './connected';
 import { raidNight, raidOver, winOdds } from './corner/raids';
+import { lim } from './corner/kit';
+import { bombStopped, shyOf, standBonus, standPlace, trapShut } from './stand';
 import { hasRule } from './corner/rules';
 import { rules } from './ext';
 import { endCampaign, hidingPenalty, initFronts, isHiding, POSTURE_AGGRESSION, postureOf, warCampaign } from './war';
@@ -39,6 +41,8 @@ export interface OpOpts { venue?: number; target?: number; war?: number; team?: 
 export function startOp(c: Ctx, o: Outfit, kind: OpKind, leader: Person, opts: OpOpts = {}): Operation | undefined {
   const { w, rng } = c;
   if (w.ops.some((x) => !x.done && x.leader === leader.id && x.kind === kind && x.target === opts.target && x.venue === opts.venue)) return undefined;
+  // burned once, or told to by somebody bigger: it lets that outfit's places alone for now
+  if ((kind === 'takeover' || kind === 'bombing') && !opts.player && opts.war === undefined && o.shy && shyOf(w, o, w.venues.find((x) => x.id === opts.venue)?.owner)) return undefined;
   const away = outNow(w);
   const crew = members(w, o).filter((p) => p.id !== leader.id && (p.capo === leader.id || (leader.capo !== undefined && p.capo === leader.capo)) && !(p.prisonUntil && p.prisonUntil > w.day) && !away.has(p.id));
   const team = opts.team ?? rng.shuffle(crew).slice(0, kind === 'hit' ? rng.int(1, 2) : kind === 'recruit' || kind === 'generosity' || kind === 'front' ? 0 : rng.int(1, 3));
@@ -110,6 +114,7 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
   switch (op.kind) {
     case 'shakedown': {
       if (!v) break;
+      if (v.owner !== undefined && v.owner !== o.id && shyOf(w, o, v.owner)) { finish(op, 'abandoned'); break; }
       if (v.owner !== undefined && v.owner !== o.id) { op.kind = 'takeover'; op.progress = 40; return; }
       const st = w.hoodState[v.hood];
       if (st.heat > 70 && rng.chance(0.4)) { text = `The precinct was all over ${w.hoods[v.hood].name} that month. ${first(leader)} walked past ${v.name} twice and went home.`; finish(op, 'failed'); w.metrics.opsFailed++; break; }
@@ -135,7 +140,8 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
       if (!defender || defender.dissolved || defender === o) { op.kind = 'shakedown'; resolveOp(c, op, o, leader, v, t); return; }
       const dm = runner(w, v), night = raidNight(w, v, op);   // whoever runs it from day to day is the one who is there
       const att = skill(leader, 'nerve') + team.length * 3 + outfitStrength(w, o) / 6 + (op.leaked ? -4 : 0);
-      const def = (dm && isAlive(dm) && !isOut(w, dm.id) ? skill(dm, 'nerve') : 4) + groundDef(w, v, o.id) + (dm && isAlive(dm) ? (tightOf(w, dm) - 50) / 12 : 0) + outfitStrength(w, defender) / 6 + (defender.mattresses && defender.mattresses > w.day ? 3 : 0);
+      const def = (dm && isAlive(dm) && !isOut(w, dm.id) ? skill(dm, 'nerve') : 4) + groundDef(w, v, o.id) + (dm && isAlive(dm) ? (tightOf(w, dm) - 50) / 12 : 0) + outfitStrength(w, defender) / 6 + (defender.mattresses && defender.mattresses > w.day ? 3 : 0)
+        + lim(sentiment(w, v.hood, defender.id).respect / 25, -1.5, 3) + standBonus(op);   // the street's good word, and whatever the player got ready
       const win = rng.chance(night ? winOdds(w, v, op, night.n) : Math.max(0.15, Math.min(0.85, 0.5 + (att - def) / 30)));
       const you = dm?.id === pl?.id && night && !night.r.self && !rng.chance(0.4);   // he minds it, and need not have been in
       (defender.grudges ??= {})[o.id] = (defender.grudges[o.id] ?? 0) + (win ? 26 : 12);
@@ -157,11 +163,11 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
         finish(op, 'done');
       } else {
         if (dm && isAlive(dm) && !you && rng.chance(0.5)) beating(c, dm, leader, `outside ${v.name} on ${v.street}`);
-        text = `${nm(leader)} went to take ${v.name} from ${defender.name} and came back without it.`;
+        text = `${nm(leader)} went to take ${v.name} from ${defender.name} and came back without it.${trapShut(w, op, leader, defender.id)}`;
         finish(op, 'failed'); w.metrics.opsFailed++;
       }
       if (night && !mine) raidOver(c, v, op, win, leader, night);
-      else if (defender.boss === pl?.id && !mine) raise(c, 'notice', { title: win ? `${v.name} is gone` : `Someone tried for ${v.name}`, text });
+      else if ((defender.boss === pl?.id || (op.stand && defender.id === pl?.outfitId)) && !mine) raise(c, 'notice', { title: win ? `${v.name} is gone` : `Someone tried for ${v.name}`, text });
       break;
     }
     case 'hit': {
@@ -211,6 +217,13 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
     }
     case 'bombing': {
       if (!v || v.owner === undefined) { finish(op, 'abandoned'); break; }
+      const stop = standPlace(w, op) ? bombStopped(op) : 0;
+      if (stop && rng.chance(stop)) {
+        finish(op, 'failed'); w.metrics.opsFailed++;
+        addHeat(w, v.hood, 4);
+        raise(c, 'notice', { title: `They came for ${v.name}`, text: `${nm(leader)} came at ten past four in the morning with a parcel, and somebody was there to ask what was in it. ${He(leader)} left it in the road and ran. ${cap(v.name)} still has its windows.${trapShut(w, op, leader, v.owner)}` });
+        break;
+      }
       const victim = w.outfits[v.owner];
       v.tier = Math.max(1, v.tier - 1);
       v.closedUntil = w.day + rng.int(90, 240);

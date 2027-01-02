@@ -3,13 +3,15 @@
 // while it is under way (and you can miss some), at a foothold you hear after the fact and sometimes only as a rumour, and with
 // nothing there only the big things reach you, as news. Friends, your own men and a paid officer on the street add to your ears.
 // Where you hold dominion or control you can get in the way of an operation you know of in time: break it up, spoil it, tip off
-// the police, or take a cut and look away. Rivals do the same to the jobs of yours that run on their ground.
+// the police, or take a cut and look away. When it is a place of your own they are after, you need hold nothing but the place, and there
+// are more answers, which go by skill (stand.ts). Rivals do the same to the jobs of yours that run on their ground.
 import type { OpIntel, OpKind, Operation, Outfit, Person, WatchState, World } from './types';
 import { chron, isAlive, isInside, P, remember, skill, type Ctx } from './world';
 import { members } from './outfits';
 import { addHeat, claimVenue, controlLevel, hoodShares, moveSentiment, venuesOf } from './street';
 import { atWar, OP_SPEED, opLabel, startOp } from './ops';
 import { outfitStrength } from './family';
+import { standAct, standAnswers, standPlace } from './stand';
 import { first, nm } from './text';
 import { raise } from './events';
 import { scuffle } from './threads/rivalry';
@@ -228,8 +230,8 @@ const shouldTell = (w: World, op: Operation) => P(w, op.leader)?.houseId === w.p
 
 // ---------------------------------------------------------------- what the player can do about it
 
-export interface FavourOption { key: Key; label: string; blurb: string; odds: 'good' | 'fair' | 'long'; men: number; ok: boolean; why?: string }
-export interface FavourView { op: number; left: number; window: number; options: FavourOption[]; reason?: string }
+export interface FavourOption { key: string; label: string; blurb: string; odds: 'good' | 'fair' | 'long'; men: number; ok: boolean; why?: string; tip?: string; price?: number; sure?: boolean }
+export interface FavourView { op: number; left: number; window: number; options: FavourOption[]; reason?: string; own?: boolean }
 
 const bestMen = (w: World, hood: number, n: number): Person[] => {
   const mine = mineOf(w);
@@ -261,10 +263,17 @@ function odds(w: World, op: Operation, key: Key, men: Person[], grade: Grade): n
   if (key === 'tip') return dom ? 0.72 : 0.58;
   return 0.9;
 }
+/** What decides each of the old four, for the hover helper. */
+const TIP: Record<Key, string> = {
+  break: 'The nerve of your two best free men and the size of your outfit, against their nerve and the size of theirs.',
+  spoil: 'The cunning of the man you send, against the cunning of the man who leads it.',
+  tip: 'The police decide it, and they listen better where you hold dominion. Your own cunning keeps your name out of it.',
+  cut: 'They nearly always pay. It costs you a little respect on the street.',
+};
 const oddsWord = (p: number): FavourOption['odds'] => (p >= 0.62 ? 'good' : p >= 0.4 ? 'fair' : 'long');
 
 /** Can the player get in the way of this operation now? Everything the buttons and the command both check. */
-function gate(w: World, opId: number): { ok: false; why: string } | { ok: true; op: Operation; it: OpIntel; grade: Grade; hood: number } {
+function gate(w: World, opId: number): { ok: false; why: string } | { ok: true; op: Operation; it: OpIntel; grade: Grade; hood: number; own: boolean } {
   const mine = mineOf(w);
   const S = watchOf(w);
   const op = w.ops.find((x) => x.id === opId);
@@ -273,11 +282,12 @@ function gate(w: World, opId: number): { ok: false; why: string } | { ok: true; 
   if (!op || !it) return { ok: false, why: 'You know nothing of that.' };
   if (op.done) return { ok: false, why: 'It is over.' };
   if (op.outfit === mine) return { ok: false, why: 'It is one of yours.' };
-  if (it.stage !== 'planned' && it.stage !== 'underway') return { ok: false, why: 'You have only rumours. Nobody will move on a rumour.' };
+  const own = !!standPlace(w, op);   // his own door: he needs no hold on the streets around it to stand in it
+  if (it.stage !== 'planned' && it.stage !== 'underway' && !(own && it.stage === 'rumour')) return { ok: false, why: 'You have only rumours. Nobody will move on a rumour.' };
   const e = earsIn(w, it.hood);
-  if (e.grade !== 'dominion' && e.grade !== 'medium') return { ok: false, why: 'You do not hold these streets, so you cannot lift a hand in them.' };
-  if (op.progress >= WINDOW[e.grade]) return { ok: false, why: 'Too late. It is as good as done.' };
-  return { ok: true, op, it, grade: e.grade, hood: it.hood };
+  if (!own && e.grade !== 'dominion' && e.grade !== 'medium') return { ok: false, why: 'You do not hold these streets, so you cannot lift a hand in them.' };
+  if (op.progress >= (own ? WINDOW.dominion : WINDOW[e.grade])) return { ok: false, why: 'Too late. It is as good as done.' };
+  return { ok: true, op, it, grade: e.grade, hood: it.hood, own };
 }
 
 const usedThisMonth = (w: World) => { const u = watchOf(w).used; return u && u.m === monthNo(w) ? u.n : 0; };
@@ -291,22 +301,30 @@ export function favourView(w: World, opId: number): FavourView | undefined {
   const left = Math.max(0, MONTHLY_LIMIT - usedThisMonth(w));
   const pool = bestMen(w, g.hood, 2);
   const them = P(w, op.leader);
+  const tried = (key: string) => g.own && !!op.tried?.includes(key);
   const mk = (key: Key, label: string, blurb: string, canCut = true): FavourOption => {
     const need = NEED[key];
     const men = pool.slice(0, need);
-    let ok = left > 0, why: string | undefined = left > 0 ? undefined : 'You have done what you can this month.';
+    let ok = g.own || left > 0, why: string | undefined = ok ? undefined : 'You have done what you can this month.';
+    if (ok && tried(key)) { ok = false; why = 'You have tried that.'; }
     if (ok && men.length < need) { ok = false; why = 'You have not the men free.'; }
     if (ok && !canCut) { ok = false; why = key === 'cut' && againstYou(w, op) ? 'It is aimed at your own people. You cannot sell that.' : 'Nobody sells a killing.'; }
     const p = odds(w, op, key, men, g.grade);
-    return { key, label, blurb, odds: oddsWord(p), men: need, ok, why };
+    return { key, label, blurb, odds: oddsWord(p), men: need, ok, why, tip: TIP[key] };
   };
+  const stand: FavourOption[] = g.own ? standAnswers(w, op, g.it).map((a) => {
+    const why = tried(a.key) ? 'You have tried that.' : a.why;
+    return { key: a.key, label: a.label, blurb: a.blurb, odds: a.p === undefined ? 'good' : oddsWord(a.p), men: a.by && a.by.id !== w.player.charId ? 1 : 0, ok: !why, why, tip: a.tip, price: a.price, sure: a.p === undefined ? true : undefined };
+  }) : [];
+  if (g.own && g.it.stage === 'rumour') return { op: opId, left, window: WINDOW.dominion, options: stand, own: true };
   const options: FavourOption[] = [
+    ...stand,
     mk('break', 'Break it up', `Send ${NEED.break} men to meet them. A fight, and a skirmish if it does not end clean.`),
     mk('spoil', 'Spoil it', 'One man with a quiet hand: a lock, a tip, a wrong address. It fails, or pays less.'),
     mk('tip', 'Tip off the police', `Heat on the street, and ${them ? first(them) : 'the man'} may be taken. If it is traced to you, you are a rat.`),
     mk('cut', 'Take a cut', 'Let it go on, and be paid to look the other way. The grudge between you cools.', op.kind !== 'hit' && op.kind !== 'bombing' && !againstYou(w, op)),
   ];
-  return { op: opId, left, window: WINDOW[g.grade], options };
+  return { op: opId, left, window: g.own ? WINDOW.dominion : WINDOW[g.grade], options, ...(g.own ? { own: true } : {}) };
 }
 
 /** Does a successful favour shift the street? The winner may take one small place from the other, and the loser may lose one. */
@@ -367,13 +385,11 @@ function hurt(c: Ctx, men: Person[], bad: number): string {
 
 /** Gets in the way of a rival's operation. Returns what happened, in a few lines. */
 export function cmdInterfere(c: Ctx, opId: number, k: string): { ok: boolean; text: string } {
-  const key = k as Key;
   const { w, rng } = c;
   const g = gate(w, opId);
   if (!g.ok) return { ok: false, text: g.why };
-  if (!KEYS.includes(key)) return { ok: false, text: 'You cannot do that.' };
   const view = favourView(w, opId);
-  const opt = view?.options.find((x) => x.key === key);
+  const opt = view?.options.find((x) => x.key === k);
   if (!opt || !opt.ok) return { ok: false, text: opt?.why ?? 'You cannot do that now.' };
   const { op, hood, grade } = g;
   const pl = me(w)!;
@@ -381,10 +397,23 @@ export function cmdInterfere(c: Ctx, opId: number, k: string): { ok: boolean; te
   const rival = w.outfits[op.outfit];
   const leader = P(w, op.leader);
   if (!rival || !leader) return { ok: false, text: 'There is nobody to deal with.' };
+  if (g.own) {
+    (op.tried ??= []).push(k);
+    const a = standAnswers(w, op, g.it).find((x) => x.key === k);
+    if (a) {
+      const r = standAct(c, a), blind = k === 'ask' && !r.ok, at = w.venues.find((x) => x.id === op.venue)!.name;   // he can't be told whose it was when he hasn't found out
+      chron(w, { kind: 'interference', head: undefined, text: r.text, people: blind ? [pl.id] : [pl.id, leader.id], houses: [], weight: k === 'ask' ? 1 : 2, public: false });
+      pushFeed(w, { day: w.day, hood, kind: 'spoiled', text: blind ? `You asked who wants ${at}, and nobody would say.` : op.done ? `${cap(rival.name)} has called off its move on ${at}.` : k === 'ask' ? `It is ${rival.name} that wants ${at}.` : `You have been getting ready for ${rival.name} at ${at}.`, sure: true, op: op.id });
+      return { ok: true, text: r.text };
+    }
+  }
+  const key = k as Key;
   const men = bestMen(w, hood, NEED[key]);
   const S = watchOf(w);
-  const u = (S.used = S.used && S.used.m === monthNo(w) ? S.used : { m: monthNo(w), n: 0 });
-  u.n++;
+  if (!g.own) {
+    const u = (S.used = S.used && S.used.m === monthNo(w) ? S.used : { m: monthNo(w), n: 0 });
+    u.n++;
+  }
   const place = op.venue !== undefined ? (w.venues.find((x) => x.id === op.venue)?.name ?? 'the place') : `the job in ${w.hoods[hood].name}`;
   const p = odds(w, op, key, men, grade);
   const win = rng.chance(p);

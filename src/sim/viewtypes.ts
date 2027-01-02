@@ -348,6 +348,9 @@ export interface PaperMore { items?: PaperItem[]; rows?: PaperRow[]; /** How man
 /** How many people on a page are waiting on the player, for the number beside its name. */
 export interface CallCount { n: number; soon: boolean; lines: { who: string; text: string; tie?: string }[] }
 
+/** A live move on a place of his own outfit, as far as he has been told. `mark` is its sign on the map, and `corner` is set when the Corner page knows of it too. */
+export interface ThreatView { op: number; hood: number; place: string; text: string; sure: boolean; mark: string; corner?: boolean }
+
 export interface Summary {
   day: number; dateLong: string; speed: number; paused: boolean; seed: number;
   player?: PersonRef & { wealth: number; health: number; ap: number; apMax: number; delegate: import('./types').Delegation };
@@ -373,6 +376,8 @@ export interface Summary {
   hour?: boolean;
   /** Who is waiting on him, at the Department, in the seats of power and at the Yard. */
   calls?: { law?: CallCount; seats?: CallCount; yard?: CallCount; rackets?: CallCount } & Record<string, CallCount | undefined>;
+  /** Moves on his own outfit's places that he knows of and that aren't over, the nearest first (viewthreats.ts). */
+  threats?: ThreatView[];
   /** Whatever an extension's own screens need on every frame (ext.ts). */
   ext?: unknown;
 }

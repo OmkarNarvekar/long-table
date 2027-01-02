@@ -337,6 +337,7 @@ export interface Outfit {
   crewNames?: Record<number, { name: string; since: number; men: number[] }>; // what a capo's crew, or a soldier's few, call themselves, by the man who leads them (see crewnames.ts)
   grudges?: Record<number, number>; // other outfit id -> accumulated grievance between the organisations
   heat?: number;            // state and federal interest, 0 to 100 (layer 3)
+  shy?: Record<number, number>; // other outfit id -> the day until which it leaves that outfit's places alone, unless they are at war (stand.ts)
   shaky?: { boss: number; until: number; size: number }; // a new boss of a big outfit, not yet trusted (schism.ts)
 }
 
@@ -576,6 +577,8 @@ export interface Operation {
   cut?: boolean;            // somebody was paid to look the other way
   noted?: boolean;          // the watch has had its say about how it ended
   tonight?: boolean;        // gone in the same night, while the man who minds the place was out
+  tried?: string[];         // what the player has already tried about it, when it is a place of his own (see stand.ts)
+  stand?: { trap?: number; turned?: number; street?: number }; // what he has got ready for the night: how good the trap is, the man of theirs he bought, the street's help
   parts?: MoveParts;        // who the player gave each part to (see moves.ts); absent when somebody else picked the men
 }
 
