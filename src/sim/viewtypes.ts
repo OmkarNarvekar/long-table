@@ -316,7 +316,7 @@ export interface PaperView {
   /** The newest clipping that is close to him, by its number: how a small screen knows there is something new behind the button. */
   fresh: number;
   /** The last thing in his own house that makes a noise. */
-  sound?: { id: number; play: 'shot' | 'toll' };
+  sound?: { id: number; play: import('./paper/kinds').Noise };
 }
 /** What is unfolded: more items, or the lines of a log. */
 export interface PaperMore { items?: PaperItem[]; rows?: PaperRow[]; /** How many more there are, that are not shown here. */ left?: number }

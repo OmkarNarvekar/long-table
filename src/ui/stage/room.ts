@@ -1,6 +1,8 @@
-// The sound of a courtroom, and of a few other rooms, made in the browser out of noise and a few plain waves, like the rest of the game's. It follows the one
-// switch that there is for sound. A tune is a table of steps: to add one, add a row.
-import { setSoundEnabled, soundEnabled } from '../sound';
+// The sound of a courtroom, and of a few other rooms. A scene's noises are made here out of noise and a few plain waves, and its tune is played on
+// the band's instruments (src/ui/audio/): while a scene has a tune on, the band's own music waits. It follows the one switch that there is for sound. A tune is a table of steps: to add one, add a row.
+import { hush, setSoundEnabled, soundEnabled } from '../audio';
+import { note } from '../audio/band';
+import { bandIn, bus, ensure, load, type Bus } from '../audio/engine';
 
 type Step = (o: Room, i: number, t: number) => void;
 interface Tune { bpm: number; steps: number; play: Step }
@@ -56,16 +58,17 @@ const FX: Record<string, (o: Room, t: number, n: number) => void> = {
 
 class Room {
   out!: GainNode; band!: GainNode;
-  private ac?: AudioContext; private noise!: AudioBuffer; private tune = ''; private timer = 0; private step = 0; private at = 0;
+  private ac?: AudioContext; private players?: Bus; private noise!: AudioBuffer; private tune = ''; private timer = 0; private step = 0; private at = 0;
   get on() { return soundEnabled(); }
   private ready(): boolean {
     if (!this.on) return false;
-    if (!this.ac) {
-      const Make = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!Make) return false;
-      const ac = this.ac = new Make(), press = ac.createDynamicsCompressor(); this.out = ac.createGain(); this.out.gain.value = 0.7; this.out.connect(press).connect(ac.destination); this.band = ac.createGain(); this.band.gain.value = 0.5; this.band.connect(this.out);
-      this.noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const k = ensure(); if (!k) return false;
+    if (this.ac !== k.ac) { // the scene sits at the same desk as everything else: its noises on the effects line, its tune where the band plays
+      const fx = bus('fx'), band = this.players = bus('band'); if (!fx || !band) return false;
+      this.ac = k.ac; this.out = k.ac.createGain(); this.out.gain.value = 0.55; this.out.connect(fx.dry); this.band = k.ac.createGain(); this.band.gain.value = 0.5; this.band.connect(band.dry); this.noise = k.noise;
+      void load();
     }
-    if (this.ac.state === 'suspended' && !document.hidden) void this.ac.resume(); return true;
+    return true;
   }
   private env(t: number, peak: number, up: number, down: number, to: AudioNode) { const g = this.ac!.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + up); g.gain.exponentialRampToValueAtTime(0.0001, t + up + down); g.connect(to); return g; }
   wave(type: OscillatorType, f: number, t: number, peak: number, up: number, down: number, to: AudioNode, low = 0, end = 0) {
@@ -74,13 +77,14 @@ class Room {
     o.start(t); o.stop(t + up + down + 0.05);
   }
   hiss(type: BiquadFilterType, f: number, t: number, peak: number, up: number, down: number, to: AudioNode, q = 0.8) { const s = this.ac!.createBufferSource(), b = this.ac!.createBiquadFilter(); s.buffer = this.noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; s.connect(b).connect(this.env(t, peak, up, down, to)); s.start(t, Math.random() * 0.5); s.stop(t + up + down + 0.05); }
-  bass(m: number, t: number, v: number) { this.wave('triangle', hz(m), t, v, 0.008, 0.42, this.band, 900); this.wave('sine', hz(m), t, v * 0.6, 0.006, 0.3, this.band); }
-  pluck(m: number, t: number, v: number) { this.wave('sawtooth', hz(m), t, v, 0.005, 0.17, this.band, 1700); }
-  bow(m: number, t: number, v: number, d: number) { for (const x of [-0.06, 0.05]) this.wave('sawtooth', hz(m + x), t, v, d * 0.35, d * 0.75, this.band, 1000); }
+  // the band's own instruments, once they are unpacked; until then, plain waves
+  bass(m: number, t: number, v: number) { if (bandIn()) { note('bass', m, t, 0.5, { vel: Math.min(1, v * 2), to: this.players }); return; } this.wave('triangle', hz(m), t, v, 0.008, 0.42, this.band, 900); this.wave('sine', hz(m), t, v * 0.6, 0.006, 0.3, this.band); }
+  pluck(m: number, t: number, v: number) { if (bandIn()) { note('piano', m, t, 0.3, { vel: Math.min(1, 0.35 + v * 3), to: this.players }); return; } this.wave('sawtooth', hz(m), t, v, 0.005, 0.17, this.band, 1700); }
+  bow(m: number, t: number, v: number, d: number) { if (bandIn()) { note('cellos', m, t, d * 0.8, { vel: Math.min(1, 0.3 + v * 8), to: this.players }); return; } for (const x of [-0.06, 0.05]) this.wave('sawtooth', hz(m + x), t, v, d * 0.35, d * 0.75, this.band, 1000); }
 
   play(name: string, n = 0) { if (!this.ready()) return; try { FX[name]?.(this, this.ac!.currentTime, n); } catch { /* a browser without the nodes: no sound, no harm */ } }
   /** Changes the tune. The same one again goes on without a break. */
-  music(name: string) { if (name === this.tune && (this.timer || !name)) return; this.tune = name; this.stop(); if (!TUNES[name] || !this.ready()) return; this.step = 0; this.at = this.ac!.currentTime + 0.06; this.timer = window.setInterval(() => this.tick(), 40); }
+  music(name: string) { if (name === this.tune && (this.timer || !name)) return; this.tune = name; this.stop(); hush(!!TUNES[name] && this.on); if (!TUNES[name] || !this.ready()) return; this.step = 0; this.at = this.ac!.currentTime + 0.06; this.timer = window.setInterval(() => this.tick(), 40); }
   private tick() { const m = TUNES[this.tune], now = this.ac!.currentTime; if (!m || document.hidden) return; while (this.at < now + 0.18) { if (this.at < now - 0.3) this.at = now + 0.03; try { m.play(this, this.step, this.at); } catch { /* as above */ } this.step = (this.step + 1) % m.steps; this.at += 30 / m.bpm; } }
   private stop() { clearInterval(this.timer); this.timer = 0; }
   toggle(on = !this.on) { setSoundEnabled(on); if (on) this.music(this.tune); else this.stop(); return on; }

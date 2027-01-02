@@ -27,6 +27,7 @@ import { StartScreen } from './screens/Start';
 import { CornerScreen } from './screens/Corner';
 import { EpilogueBook, type EpilogueAct } from './screens/Epilogue';
 import { play, setSoundEnabled, soundEnabled } from './sound';
+import { attend, install } from './audio';
 import { exportWorld, saveWorld } from './save';
 import type { World } from '../sim/types';
 import { edition, type MenuGroup } from '../edition/ui';
@@ -101,13 +102,12 @@ export function App() {
   const [paperSeen, setPaperSeen] = useState(-1);
   const shutPaper = useCallback(() => setPaperOpen(false), []);
   useEffect(() => { if (!narrow) setPaperOpen(false); }, [narrow]);
-  const lastSound = useRef(-1);
   const lastMonth = useRef(-1);
   const lastYear = useRef(-1);
   const lastDay = useRef(-1);
   const mainRef = useRef<HTMLElement>(null);
 
-  useEffect(() => { sim.start().then(() => setReady(true)); }, []);
+  useEffect(() => { sim.start().then(() => setReady(true)); install(); }, []);
   // A phone drops a page that nobody is looking at, and one evening can be a long time in the playing. So the book is put away when he looks
   // somewhere else, and whenever a screen asks for it ('lt-keep').
   useEffect(() => {
@@ -125,10 +125,6 @@ export function App() {
     const y = Math.floor(s.day / 365.25);
     if (lastYear.current !== -1 && y !== lastYear.current && !s.ironman) autosave();
     lastYear.current = y;
-    // what the house hears: a shot a long way off, and the bell for its own dead (only if sound is on, and never at the first look)
-    const noise = s.paper?.sound;
-    if (noise && lastSound.current !== -1 && noise.id > lastSound.current) play(noise.play);
-    lastSound.current = noise?.id ?? Math.max(lastSound.current, 0);
   }), []);
   useEffect(() => {
     const r = document.documentElement;
@@ -214,6 +210,9 @@ export function App() {
   // a letter arrives: paper on the desk
   const letterId = story ? -1 : summary?.talk ? -2 : summary?.room ? -3 : summary?.hour ? -4 : held ? -5 : summary?.pending[0]?.id;
   useEffect(() => { if (started && letterId !== undefined) play('letter'); }, [started, letterId]);
+  // the sound is told what is on the screen, and works the rest out: the year, the place, the weather, the mood (src/ui/audio/)
+  const card = epiOpen ? 'end' as const : summary?.talk ? 'talk' as const : summary?.room ? 'room' as const : summary?.hour ? 'hour' as const : score !== undefined ? 'score' as const : undefined;
+  useEffect(() => { attend({ started, s: summary, screen, card }); }, [started, summary, screen, card]);
   const endEpilogue = (a: EpilogueAct) => {
     setEpiOpen(false);
     if (sim.latest?.ending && !sim.latest.ending.shown) sim.command({ c: 'epilogue_seen' });
@@ -227,6 +226,7 @@ export function App() {
     const s = sim.latest;
     if (!w || !s) return;
     const ok = await saveWorld(s.ironman ? 'ironman' : slot, w, { house: s.houseName, name: s.player ? `${s.player.first} ${s.player.last}` : '', date: s.dateLong, day: s.day, who: s.player });
+    if (ok) play('save');
     showToast(ok ? 'The book is saved.' : 'This browser would not keep the save. Use Export instead.');
   };
   async function autosave() {
@@ -308,7 +308,7 @@ export function App() {
   }, [started, turn, narrow]);
 
   if (!ready) return <div className="loading">Setting the table…</div>;
-  if (!started) return <><HalftoneDefs /><EngravingDefs /><TipProvider><Start onStarted={() => { setStarted(true); setPaperSeen(-1); beginTrail(); setSpot(undefined); setVisit((n) => n + 1); show(edition.home ?? 'house'); }} /></TipProvider></>;
+  if (!started) return <><HalftoneDefs /><EngravingDefs /><TipProvider><Start onStarted={() => { setStarted(true); setPaperSeen(-1); beginTrail(); setSpot(undefined); setVisit((n) => n + 1); show(edition.home ?? 'house'); }} /><button type="button" className="plink title-sound" aria-pressed={sound} onClick={() => setLook({ sound: !sound })}><Hover className="plain-tip" tip={<div>Music, the room you’re in, and every small noise. There is more under Settings once a book is open.</div>}>{sound ? 'Sound is on' : 'Sound is off'}</Hover></button></TipProvider></>;
 
   const s = summary;
   const Own = edition.screens?.[screen];

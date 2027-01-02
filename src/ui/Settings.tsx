@@ -1,6 +1,6 @@
 // Everything about the book itself and not about the story: how it looks, how it sounds, and how to put it away. The portraits have a tab of
 // their own, with somebody sitting for them, so that each choice is seen before it's met on a page.
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { edition } from '../edition/ui';
 import type { PersonRef } from '../sim/viewtypes';
 import { Hover, typo } from './components';
@@ -8,6 +8,7 @@ import { Seg, Tabs, useTab } from './kit';
 import { Portrait } from './portrait';
 import { FIRST, POSES, poseOf, setLooks, useLooks, type Part } from './portraitstyle';
 import { Sheet } from './sheet';
+import { audition, directed, mixNow, onMix, onPlaying, playing, setMix, skip, tryingNow, TUNES } from './audio';
 
 export interface Look { theme: string; contrast: string; scale: number; sound: boolean }
 const Row = ({ k, tip, children }: { k: string; tip?: string; children: ReactNode }) => <div><span className="k">{tip ? <Hover className="term" tip={<><h5>{k}</h5><div>{typo(tip)}</div></>}>{k}</Hover> : k}</span>{children}</div>;
@@ -30,8 +31,37 @@ function Book({ look, set }: { look: Look; set: (l: Partial<Look>) => void }) {
       <Row k="Paper"><Seg label="Paper" on={look.theme === 'dark' ? 'dark' : 'light'} set={(theme) => set({ theme })} list={[{ k: 'light', l: 'Day' }, { k: 'dark', l: 'Night' }]} /></Row>
       <Row k="Contrast"><Seg label="Contrast" on={look.contrast === 'high' ? 'high' : 'normal'} set={(contrast) => set({ contrast })} list={[{ k: 'normal', l: 'Normal' }, { k: 'high', l: 'High' }]} /></Row>
       <Row k="Text size"><Seg label="Text size" on={String(Math.round(look.scale * 100))} set={(k) => set({ scale: Number(k) / 100 })} list={['90', '100', '110', '120'].map((k) => ({ k, l: `${k}%` }))} /></Row>
-      <Row k="Sound"><Seg label="Sound" on={look.sound ? 'on' : 'off'} set={(k) => set({ sound: k === 'on' })} list={[{ k: 'off', l: 'Off' }, { k: 'on', l: 'On', tip: 'A paper sliding, a pen scratching, a bell somewhere down the avenue.' }]} /></Row>
       {edition.sitter && <Town />}
+    </div>
+  );
+}
+const LEVELS = [{ k: '0', l: 'Off' }, { k: '0.3', l: 'Low' }, { k: '0.6', l: 'Middling' }, { k: '0.8', l: 'High' }, { k: '1', l: 'Full' }];
+const nearest = (v: number) => LEVELS.reduce((b, x) => (Math.abs(Number(x.k) - v) < Math.abs(Number(b.k) - v) ? x : b)).k;
+/** What the music is coming out of, by the year. */
+const machineOf = (y: number) => (y < 1933 ? 'gramophone' : y < 1957 ? 'wireless' : y < 1980 ? 'record player' : y < 1995 ? 'tape deck' : 'stereo');
+function Sound({ look, set }: { look: Look; set: (l: Partial<Look>) => void }) {
+  const [, again] = useState(0);
+  useEffect(() => { const a = onMix(() => again((n) => n + 1)), b = onPlaying(() => again((n) => n + 1)); return () => { a(); b(); audition(undefined); }; }, []);
+  const m = mixNow(), on = playing(), trying = tryingNow(), level = (k: 'all' | 'music' | 'air' | 'fx', name: string, tip: string) => <Row k={name} tip={tip}><Seg label={name} on={nearest(m[k])} set={(v) => setMix({ [k]: Number(v) })} list={LEVELS} /></Row>;
+  return (
+    <div className="set-rows">
+      <Row k="Sound" tip="All of it at once: the music, the room you’re in and every small noise. Nothing is heard until you’ve pressed something, because a browser won’t let a page make a noise before then."><Seg label="Sound" on={look.sound ? 'on' : 'off'} set={(k) => set({ sound: k === 'on' })} list={[{ k: 'off', l: 'Off' }, { k: 'on', l: 'On' }]} /></Row>
+      {look.sound && <>
+        {level('all', 'Everything', 'How loud the whole book is.')}
+        {level('music', 'Music', 'A band that plays what was played that year: rags and slow blues in the twenties, swing in the thirties, and so on to the end of the century. No tune is played twice, and all of them start from a few notes that belong to your house. When there’s blood in the house the band stops and something worse comes on.')}
+        {level('air', 'The room', 'Wherever the page you’re on would be: a clock and a fire at home, the street on the map, glasses and talk in the back room, typewriters at the Department, and the Yard. It rains when it’s raining. The clock on the wall only ticks while the days are going by.')}
+        {level('fx', 'Small noises', 'A pen, a page, a drawer, the till when money comes in. Also what the house hears when something happens to it: a shot some streets off, the bell for its dead, the bells for its weddings.')}
+        <Row k="Old records" tip="How the music is heard."><Seg label="Old records" on={m.period ? 'as' : 'clean'} set={(k) => setMix({ period: k === 'as' })} list={[{ k: 'as', l: 'As they were', tip: 'On the machine of the year: a gramophone with a horn in 1920, a wireless in 1940, a good record player by 1960. It scratches less as the years go by.' }, { k: 'clean', l: 'Clean', tip: 'The same band with nothing between you and it.' }]} /></Row>
+        <Row k="On now" tip="What the band is playing. Between tunes there’s nothing for a little while, as there would be.">
+          <span className="set-on">{on ? `On the ${machineOf(trying ? TUNES.find((t) => t.key === trying)!.year : directed().year)}: ${on}.` : 'Nothing, for the moment.'} <button type="button" className="plink" onClick={() => skip()}>Play something else</button></span>
+        </Row>
+        <Row k="Try a tune" tip="Puts on one kind of tune, on the machine of its own year, so that you can hear what the other years sound like. It goes back to the year of your book when you shut this.">
+          <select aria-label="Try a tune" value={trying ?? ''} onChange={(e) => audition(e.target.value || undefined)}>
+            <option value="">Whatever the year calls for</option>
+            {TUNES.map((t) => <option key={t.key} value={t.key}>{t.name.charAt(0).toUpperCase() + t.name.slice(1)} ({t.year < 1933 ? 'the twenties' : `from ${t.year}`})</option>)}
+          </select>
+        </Row>
+      </>}
     </div>
   );
 }
@@ -68,11 +98,11 @@ function Portraits({ you }: { you?: PersonRef }) {
 }
 
 export function Settings({ look, set, you, save, exporting, title, shut }: { look: Look; set: (l: Partial<Look>) => void; you?: PersonRef; save: () => void; exporting: () => void; title: () => void; shut: () => void }) {
-  const [tab, setTab] = useTab<'book' | 'faces'>('settings', 'book');
+  const [tab, setTab] = useTab<'book' | 'sound' | 'faces'>('settings', 'book');
   return (
     <Sheet size="s" title="Settings" onClose={shut} className="set-sheet" foot={<><button type="button" className="btn" onClick={save}>Save</button><button type="button" className="btn" onClick={exporting}>Export a copy</button><button type="button" className="btn" onClick={title}>Title page</button></>}>
-      <Tabs label="Settings" on={tab} set={setTab} list={[{ key: 'book', label: 'The book' }, { key: 'faces', label: 'Portraits' }]} />
-      {tab === 'book' ? <Book look={look} set={set} /> : <Portraits you={you} />}
+      <Tabs label="Settings" on={tab} set={setTab} list={[{ key: 'book', label: 'The book' }, { key: 'sound', label: 'Sound' }, { key: 'faces', label: 'Portraits' }]} />
+      {tab === 'book' ? <Book look={look} set={set} /> : tab === 'sound' ? <Sound look={look} set={set} /> : <Portraits you={you} />}
     </Sheet>
   );
 }

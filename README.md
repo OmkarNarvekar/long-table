@@ -27,8 +27,13 @@ When the hundred years are up, on the first of January, 2020, the clock stops on
 stood, who sat in the chair, what the century cost it, what the city made of it. You can let the years run on after that: the
 city keeps earning and working in the last era's terms, with no new eras or set pieces. If the last of the name dies sooner,
 the book closes then. The Chronicle (`N`) is set as a book, with the family tree, a chapter for each era and an In memoriam,
-and it prints. The rail has a night paper, a high-contrast theme, a text size and a very little sound (paper, a pen, a far
-bell, a far shot), which is off unless you turn it on.
+and it prints. The rail has a night paper, a high-contrast theme and a text size.
+
+It has sound, which is on unless you turn it off (Settings, Sound). A band plays what was played that year, from rags on a
+gramophone in 1920 to a cut-up record in 2010; no tune is played twice, and every one starts from a few notes that belong to
+your house. The room you are in can be heard (a clock and a fire at home, the street, the back room, the Yard), it rains when
+it rains, and the house hears what happens to it: a shot some streets off, the bell for its dead. The instruments are
+recordings in the public domain (docs/SOUND.md).
 
 You have six hours a day for dealing with people and planning work. Family, friends, and anyone who respects or fears
 you make time: everything with them takes an hour less. Doing the same thing with the same person again within a month
