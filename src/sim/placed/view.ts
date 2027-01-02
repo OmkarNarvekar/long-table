@@ -52,7 +52,7 @@ export function startsC(w: World, p: Person): Choice[] {
     const d = LADDERS[k], odds = examOdds(w, p, k), tried = (w.player.cool?.[`plx:${p.id}:${k}`] ?? 0) > w.day, fee = feeFor(w, k), door = doorFor(w, p, k), held = openers(w, k).slice(0, 4);
     return {
       key: `in:${k}`, label: d.label, hours: 2, block: blockFor(w, p, k) ?? most,
-      hint: `${leaves && !d.sworn && o ? `${He(p)}’d leave ${o.name} for it. ` : ''}${door > 0.05 ? 'They don’t like the sound of the name there yet.' : `Starts ${d.rungs[0].is}.`}`,
+      hint: `${leaves && !d.sworn && o ? `${He(p)}’d leave ${o.name} for it. ` : ''}${door > 0.05 ? 'They don’t like the sound of the name there yet.' : `Starts ${/^an? /.test(d.rungs[0].is) ? 'as ' : ''}${d.rungs[0].is}.`}`,
       subs: [
         ...(tried ? [] : [{ key: 'exam', label: 'By the front door', hint: `Free, and nobody can say a word about it. About ${Math.round(odds * 100)} in 100. ${d.exam}` }]),
         ...(short(w, fee) ? [] : [{ key: 'fee', label: `${money(fee)}, to ${d.feeFor}`, hint: `Certain. ${He(p)}’ll know who paid, and so will somebody else.` }]),
