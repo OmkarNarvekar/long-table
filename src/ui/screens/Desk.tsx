@@ -17,15 +17,16 @@ import './desk.css';
 
 /** The picture on the letter that comes back, by what was done. */
 const ART: Record<string, string> = {
+  'help:dinner': 'table', 'help:name': 'badge', 'help:buy': 'envelope', 'help:free': 'door', 'help:coach': 'papers', club: 'stage', in: 'papers', take: 'table',
   care: 'bars', guard: 'bars', 'give:go': 'bars', 'give:rent': 'door', 'give:call': 'door', 'give:best': 'court', 'give:local': 'court', 'give:bail': 'court', 'give:board': 'court', 'give:appeal': 'court',
   'ask:strike': 'piers', 'ask:rectory': 'stage', 'ask:pulpit': 'stage', 'ask:peace': 'table', 'ask:load': 'truck', 'ask:hearing': 'court', 'ask:pardon': 'court', 'ask:evidence': 'court', 'ask:free': 'court', 'ask:print': 'paper', 'ask:kill': 'paper', 'ask:ruin': 'paper', 'move:own': 'stage',
   terms: 'table', give: 'envelope', ask: 'telephone', hunt: 'street', race: 'stage',
   'move:dig': 'car', 'move:squeeze': 'paper', 'move:tale': 'telephone', 'move:moved': 'stage', 'move:ruin': 'paper', 'move:shame': 'street', 'move:hurt': 'alley', 'move:kill': 'alley',
 };
-export type Cmd = 'force' | 'office' | 'yard';
+export type Cmd = 'force' | 'office' | 'yard' | 'placed';
 type Group = DeskView['groups'][number]['key'];
-const STAMP: Record<Cmd, string> = { force: 'THE DEPARTMENT', office: 'SEATS OF POWER', yard: 'THE YARD' };
-const WANTS: Record<Cmd, string> = { force: 'wantsarrest', office: 'wantsoffice', yard: 'wantsman' };
+const STAMP: Record<Cmd, string> = { force: 'THE DEPARTMENT', office: 'SEATS OF POWER', yard: 'THE YARD', placed: 'YOUR PEOPLE' };
+const WANTS: Record<Cmd, string> = { force: 'wantsarrest', office: 'wantsoffice', yard: 'wantsman', placed: 'thelist' };
 /** Where a card is on the page. A man inside and a seat can have the same number. */
 export const deskId = (id: number, man?: boolean) => `${man ? 'man' : 'desk'}-${id}`;
 

@@ -2,18 +2,19 @@
 // careers come to sit in, and the marriages that tie a crime house to a political one. None of it is crime; all of it
 // is power, and some of it outlives the family's rackets by fifty years.
 import { yearOf, YEAR } from './calendar';
-import type { Person, Seat, World } from './types';
+import type { Ladder, Person, Seat, World } from './types';
+import { LADDER_KEYS, LADDERS } from './placed/data';
+import { blockFor, enter, feeFor, full } from './placed/climb';
+import { money, placedAs, rungOf, short } from './placed/kit';
 import type { BizView, PersonRef } from './viewtypes';
 import { age, chron, houseMembers, isAlive, isInside, P, remember, type Ctx } from './world';
-import { CAREER_LABEL, CAREER_STEPS, seatOfPerson, seatsOf, sponsor, WOMEN_FROM } from './seats';
+import { CAREER_LABEL, CAREER_STEPS, seatOfPerson, seatsOf } from './seats';
 import { grantFavour } from './favours';
 import { makePerson, marry } from './gen';
 import { ref, sources } from './view';
 import { first, nm } from './text';
 
 export type CareerPath = 'police' | 'law' | 'politics' | 'union' | 'press';
-const CAREERS: CareerPath[] = ['law', 'politics', 'police', 'union', 'press'];
-export const SPONSOR_COST = 1500;
 export const MATCH_COST = 1000;
 
 /** The year a woman can be put on each road. Politics and the papers were open to a woman with a family behind her
@@ -55,8 +56,6 @@ function purse(w: World, pl: Person, cost: number): { ok: boolean; from: string;
   return { ok: pl.wealth >= cost, from: 'from your own pocket', pay: () => { pl.wealth -= cost; (w.ledger ??= []).push({ day: w.day, line: 'the other side of the family', amount: -cost }); } };
 }
 
-export function careerOpenTo(w: World, p: Person, path: CareerPath): boolean { return p.sex === 'm' || yearOf(w.day) >= WOMEN_FROM[path]; }
-
 /** A match for a young man or woman of the house in a political family: a seat holder's child, the best seat first. */
 function matchFor(w: World, m: Person): { spouse?: Person; holder: Person; seat: Seat } | undefined {
   let best: { spouse?: Person; holder: Person; seat: Seat; v: number } | undefined;
@@ -79,13 +78,13 @@ function memberActions(w: World, pl: Person, m: Person): BizView[] {
   const a = age(w, m);
   const inLife = m.outfitId !== null && m.rank !== 'none';
   const inside = isInside(w, m);
-  if (!inLife && !m.career && !seatOfPerson(w, m.id) && a >= 16 && a <= 30) {
-    const pay = purse(w, pl, SPONSOR_COST);
-    for (const path of CAREERS) {
-      const open = careerOpenTo(w, m, path);
+  if (!inLife && !m.career && !seatOfPerson(w, m.id) && a >= 16 && a <= 46 && (a <= 30 || LADDER_KEYS.some((k) => !blockFor(w, m, k)))) {
+    const from = purse(w, pl, feeFor(w, 'law')).from;
+    for (const path of LADDER_KEYS) {
+      const no = blockFor(w, m, path) ?? full(w), fee = feeFor(w, path);
       out.push({
-        key: `lg_sponsor_${path}`, label: `${CAREER_WORD[path]} ($${SPONSOR_COST.toLocaleString()})`, hint: `${CAREER_HINT[path]} Paid ${pay.from}.`, target: m.id,
-        enabled: open && pay.ok && !inside, reason: !open ? 'Not for a woman, not yet.' : inside ? `${first(m)} is not free to go anywhere.` : `It costs $${SPONSOR_COST.toLocaleString()} ${pay.from}, and the money is not there.`,
+        key: `lg_sponsor_${path}`, label: `${LADDERS[path].label} (${money(fee)})`, hint: `${LADDERS[path].tip} Paid ${from}.`, target: m.id,
+        enabled: !no && !short(w, fee) && !inside, reason: no ?? (inside ? `${first(m)} is not free to go anywhere.` : `It costs ${money(fee)} ${from}, and the money is not there.`),
       });
     }
   }
@@ -116,12 +115,12 @@ export function otherSideView(w: World): OtherSideView | undefined {
     if (inLife && !(m.spouse === undefined && a >= 18 && a <= 32)) continue;   // the men in the life are on the Family page
     if (a < 6) continue;
     const st = seatOfPerson(w, m.id);
-    const car = m.career;
+    const car = m.career, mine = placedAs(w, m.id);
     const steps = car ? CAREER_STEPS[car.path] : undefined;
     const nextAt = car && steps && car.step + 1 < steps.length ? yearOf(car.since + Math.round(steps[car.step + 1] * YEAR)) : undefined;
     members.push({
       ref: ref(w, m, src), age: a, role: ref(w, m, src).role, legit: !!m.legit, inLife,
-      career: car ? { path: car.path, label: CAREER_LABEL[car.path], where: STEP_WORD[car.path as CareerPath]?.[car.step] ?? '', since: yearOf(car.since), next: nextAt ? `${STEP_WORD[car.path as CareerPath]?.[car.step + 1] ?? 'the next step'} by about ${nextAt}` : undefined } : undefined,
+      career: car ? { path: car.path, label: CAREER_LABEL[car.path], where: mine ? rungOf(mine).is : STEP_WORD[car.path as CareerPath]?.[car.step] ?? '', since: yearOf(car.since), next: mine ? (mine.list !== undefined ? 'on a list' : undefined) : nextAt ? `${STEP_WORD[car.path as CareerPath]?.[car.step + 1] ?? 'the next step'} by about ${nextAt}` : undefined } : undefined,
       seat: st?.title, married: isAlive(P(w, m.spouse)) ? nm(P(w, m.spouse)!) : undefined,
       actions: memberActions(w, pl, m),
     });
@@ -164,17 +163,14 @@ export function cmdLegit(c: Ctx, key: string, target: number): string {
   const a = memberActions(w, pl, m).find((x) => x.key === key);
   if (!a || !a.enabled) return a?.reason ?? 'Not possible.';
   if (key.startsWith('lg_sponsor_')) {
-    const path = key.slice('lg_sponsor_'.length) as CareerPath;
-    const pay = purse(w, pl, SPONSOR_COST);
-    pay.pay();
-    sponsor(c, m, path, pl.outfitId ?? -1);
-    m.legit = true;
-    w.metrics.playerSponsored = (w.metrics.playerSponsored ?? 0) + 1;
+    const path = key.slice('lg_sponsor_'.length) as Ladder;
+    if (!enter(c, m, path, 'fee')) return 'Not possible.';
     remember(w, m.id, pl.id, { kind: 'debt', act: 'paid_my_way', w: 14 });
     const line = path === 'law' ? `${first(m)} starts at law school in the autumn. ${m.sex === 'm' ? 'He' : 'She'} will be the first of the house to read anything longer than a racing form.`
       : path === 'politics' ? `${first(m)} has a desk at the ward club, licking stamps and learning names. The ward leader shook your hand at the door.`
       : path === 'police' ? `${first(m)} starts at the academy in the spring. The captain who signed the papers did not ask whose ${m.sex === 'm' ? 'son' : 'daughter'} ${m.sex === 'm' ? 'he' : 'she'} was. He knew.`
       : path === 'union' ? `${first(m)} has a union card and a place in the hiring hall. The business agent says ${m.sex === 'm' ? 'he' : 'she'} will go far, and looked at you when he said it.`
+      : path === 'prison' ? `${first(m)} starts at the prison on the first of the month, on the night side. They gave out a whistle and a list of who is not to be given matches.`
       : `${first(m)} starts at the paper on Monday, running copy. One day ${m.sex === 'm' ? 'he' : 'she'} will decide what the city reads about families like yours.`;
     chron(w, { kind: 'career', text: `${nm(pl)} paid for ${nm(m)} to go to ${CAREER_LABEL[path]}. ${line}`, people: [pl.id, m.id], houses: [pl.houseId], weight: 1, public: false });
     return line;
