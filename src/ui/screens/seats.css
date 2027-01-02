@@ -16,9 +16,9 @@
 .dir-slip { display: inline-block; font-style: normal; color: var(--blood); transform: rotate(17deg) translateY(3px); }
 .dir-line.yours .dir-slip { color: inherit; }
 .dir-defs { position: absolute; width: 0; height: 0; }
-/* Somebody who wants something of him: the name is ringed in chalk, by hand, and not quite closed. */
-.dir-line.due .who { position: relative; }
-.dir-line.due .who::after { content: ''; position: absolute; inset: -2px -9px -1px; border: 1px solid var(--ink); border-radius: 7px 11px 8px 12px / 11px 7px 12px 8px; transform: rotate(-.5deg); opacity: .8; filter: url(#dir-chalk); pointer-events: none; }
+/* Somebody who wants something of him: the whole line, office and name, is ringed in chalk, by hand. */
+.dir-line.due > button { position: relative; }
+.dir-line.due > button::after { content: ''; position: absolute; inset: 2px 0 2px -2px; border: 1px solid var(--ink); border-radius: 7px 11px 8px 12px / 11px 7px 12px 8px; transform: rotate(-.15deg); opacity: .8; filter: url(#dir-chalk); pointer-events: none; }
 .dir-card { margin: var(--s2) 0 var(--s4) var(--s3); background: var(--paper); box-shadow: var(--lift); animation: dir-out .16s ease-out; }
 .dir-card > .dk { border-color: transparent; }
 .dir-card > .dk.yours { border-left-color: var(--brass); }
