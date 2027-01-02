@@ -8,7 +8,8 @@ import { Fold, Hover, Linked, Loading, money, typo, useNav } from '../components
 import { useQuery } from '../hooks';
 import { sim } from '../client';
 import { Swatch } from '../citymap';
-import { Notice, PageHead, Section, Strip } from '../kit';
+import { Notice, PageHead, Section, Strip, Tabs, useTab } from '../kit';
+import { PlacedScreen } from './Placed';
 import { fullName, Name, PersonCard, PersonRow } from '../people';
 import { Desk, deskId, useCome, type DeskProps } from './Desk';
 import './seats.css';
@@ -37,7 +38,7 @@ function Line({ id, title, who, d, on, turn, children }: { id: number; title: st
 }
 
 export function SeatsScreen({ extra }: { extra?: (seat: number) => Extra | undefined }) {
-  const nav = useNav(), v = useQuery<SeatsView>({ q: 'seats' }), o = useQuery<OfficeView>({ q: 'offices' }), [at, setAt] = useState<{ id: number; key?: string }>();
+  const nav = useNav(), v = useQuery<SeatsView>({ q: 'seats' }), o = useQuery<OfficeView>({ q: 'offices' }), [at, setAt] = useState<{ id: number; key?: string }>(), [tab, setTab] = useTab<'offices' | 'people'>('seats', 'offices');
   if (!v || !o) return <Loading what="Reading the city directory" />;
   const floors = o.insts.filter((x) => x.key !== 'prison'), mine = floors.reduce((n, x) => n + x.yours, 0), waiting = o.wants.length, calls = sim.latest?.calls;
   const open = (id: number, d?: OfficeDesk) => ({ on: at?.id === id, turn: (to: boolean) => setAt(to ? { id, key: d?.flag ? 'give' : undefined } : undefined) });
@@ -45,7 +46,9 @@ export function SeatsScreen({ extra }: { extra?: (seat: number) => Extra | undef
   return (
     <div className="dir">
       <PageHead title="Seats of Power" art="stage" line={waiting ? `${waiting === 1 ? 'One of them wants' : `${WORD[waiting] ?? waiting} of them want`} something of you.` : mine ? `${mine === 1 ? 'One of these names is' : `${WORD[mine] ?? mine} of these names are`} yours.` : 'None of these names is yours.'}
-        tip="Everybody in an office wants something. See to it and they remember. Pay them and they work for you by the month. Leave them alone and somebody else won’t. A name in brass is yours, a hatched square is somebody else’s, and a letter hangs crooked where somebody wants something of you." />
+        tip="Everybody in an office wants something. See to it and they remember. Pay them and they work for you by the month. Leave them alone and somebody else won’t. A name in brass is yours, a hatched square is somebody else’s, and a letter hangs crooked where somebody wants something of you."
+        tabs={<Tabs label="Seats of Power" on={tab} set={setTab} list={[{ key: 'offices', label: 'The offices', n: waiting || undefined }, { key: 'people', label: 'Your people' }]} />} />
+      {tab === 'people' ? <PlacedScreen /> : <>
       {o.shut && !extra && <Notice tone="calm">{o.shut}</Notice>}
       {(o.fees > 0 || o.gain > 0) && <Strip items={[{ k: 'Costs you', v: `${money(o.fees)} a month`, tip: 'What your arrangements here come to. The police aren’t counted.' }, { k: 'Brought you', v: money(o.gain), word: 'last month', tip: 'What they were worth to you last month, as near as money can say it.' }]} />}
       <div className="dir-board night">
@@ -66,6 +69,7 @@ export function SeatsScreen({ extra }: { extra?: (seat: number) => Extra | undef
           {e.candidates.map((c, j) => <div key={j} className={c.backed ? 'yours' : ''}><span>{c.ref ? <Name p={c.ref} quiet /> : 'Somebody else'}{c.backed && <small>your money</small>}{c.reformer && <small>reform</small>}</span><b>{c.share}%</b><i><em style={{ width: `${c.share}%` }} /></i></div>)}
         </article>))}</div></Section>}
       {o.log.length > 0 && <Fold id="seats.log" title="What you’ve heard" aside={o.log[0].when} shut><ul className="dp-dated">{o.log.map((l, i) => <li key={i}><span><Linked text={l.text} /></span><time>{l.when}</time></li>)}</ul></Fold>}
+      </>}
     </div>
   );
 }

@@ -18,6 +18,8 @@ import { isJailed } from '../world';
 import { FRONT_CARDS } from '../cards/front';
 import { LIST_CARDS } from '../cards/lists';
 import { SUPPLY_CARDS } from '../cards/supply';
+import { PLACED_CARDS } from '../cards/placed';
+import { placed } from '../placed/kit';
 import { linesOf } from '../supply/line';
 import { myLists } from '../lists/list';
 import { allKept } from '../places/kept';
@@ -35,6 +37,7 @@ export const SMALL_SCENES: readonly Subject[] = [
   new Subject('places with a front and a back', FRONT_CARDS, (c, p) => !isJailed(c.w, p) && allKept(c.w).some((k) => k.open)),
   new Subject('who pays, and who owes', LIST_CARDS, (c, p) => !isJailed(c.w, p) && myLists(c.w).length > 0),
   new Subject('what goes down a supply line', SUPPLY_CARDS, (c, p) => !isJailed(c.w, p) && linesOf(c.w).length > 0),
+  new Subject('his people inside the system', PLACED_CARDS, (c, p) => !isJailed(c.w, p) && placed(c.w).length > 0),
   new Subject('inside', INSIDE_CARDS, (c, p) => isJailed(c.w, p)),
 ];
 /** The ones who only have letters that are brought when something has happened. */

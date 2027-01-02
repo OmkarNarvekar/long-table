@@ -42,6 +42,8 @@ export interface Dossier {
   knows?: { n: number; list: string; tongue: 'holds' | 'might' | 'talks'; word: string };
   /** The stories (The Threads) he is in that you would know of. */
   stories?: DossierStory[];
+  /** Where he stands, if the player has him inside the system (sim/placed). */
+  placed?: { line: string; list: boolean };
   /** Your own scheme against him, if you have one running. */
   scheme?: DossierScheme;
   /** What there is between him and the player: how it stands, what he is after, what has been promised (talk/view.ts). */

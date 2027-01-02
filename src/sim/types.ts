@@ -269,7 +269,30 @@ export interface Job {
 }
 
 /** A sponsored career: a relative put through the academy, law school or the ward club, years before it pays. */
-export interface Career { path: 'police' | 'law' | 'politics' | 'union' | 'press'; by?: number; since: number; step: number }
+export interface Career { path: Ladder; by?: number; since: number; step: number; /** The player looks after this one himself (sim/placed), so the city's own clock leaves it alone. */ mine?: boolean }
+
+/** The ladders that somebody can be put on (sim/placed). */
+export type Ladder = 'police' | 'law' | 'politics' | 'union' | 'press' | 'prison';
+/** Somebody the player has put inside the system, and how they are getting on. */
+export interface Placed {
+  who: number; path: Ladder;
+  rung: number;             // where they stand on the ladder (data.ts)
+  from: number; since: number;  // the day they went in, and the day they came to this rung
+  record: number;           // what their own people think of their work, 0 to 100
+  tie: number;              // what they feel they owe the player, 0 to 100, before blood and friendship are counted
+  talk: number;             // how many have noticed whose they are, 0 to 100
+  bent: number;             // how much they have done that could be read out, 0 to 100
+  list?: number;            // their name is on the list for the next rung: the day it is settled
+  help?: number;            // what the player has done about that list, as a chance
+  tried?: number;           // lists they have been passed over on, at this rung
+  behind?: number;          // whoever was inside already and got them in
+  cool?: Record<string, number>;  // until this day, each thing that has just been done or asked
+  work?: number;            // the last day they did something for the player
+  pays?: { n: number; until: number };   // a job that nobody does, and the pay that comes round to the player
+  log: { day: number; text: string }[];
+  left?: { day: number; how: string };
+}
+export interface PlacedState { men: Placed[]; you: number; /** Ladders with a benevolent society, and the day that it opened. */ club?: Partial<Record<Ladder, number>> }
 
 export type PrisonKey = 'halloran' | 'coldwater' | 'federal';
 export interface Inmate {
@@ -992,6 +1015,8 @@ export interface DirectorState {
 export interface Thing { id: number; kind: string; name: string; made: number; owner?: number; place?: number; gone?: number; past: { day: number; text: string; who?: number }[] }
 
 export interface World {
+  /** Whom the player has put inside the system (sim/placed). */
+  placed?: PlacedState;
   /** The second version of the game: its own state, made and read only by v2/. */
   v2?: import('./v2/types').V2;
   version: 1 | 2 | 3 | 4 | 5 | 6;

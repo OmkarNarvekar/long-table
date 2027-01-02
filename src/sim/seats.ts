@@ -4,7 +4,7 @@ import { rules } from './ext';
 import { eraMod, stanceMod } from './era';
 import { dateOf, dayOf, YEAR, yearOf } from './calendar';
 import { COURTS, holderHeritage, integrityOdds, PAPERS, PARISHES, SEAT_DEFS, UNIONS } from './data/seats';
-import type { Election, Heritage, Hold, Institution, Outfit, Person, RacketKind, Seat, SeatKind, World } from './types';
+import type { Election, Heritage, Hold, Institution, Ladder, Outfit, Person, RacketKind, Seat, SeatKind, World } from './types';
 import { age, chron, ensureIndex, getRel, has, hatred, houseMembers, isAlive, isInside, nid, P, remember, skill, type Ctx } from './world';
 import { first, nm, numberWord } from './text';
 import { step } from './career';
@@ -155,6 +155,7 @@ function candidatesFor(w: World, s: Seat): { p: Person; sponsored: boolean }[] {
   for (const id of idx.full) {
     const p = w.people[id];
     if (p.outfitId !== null && p.rank !== 'none') continue;
+    if (p.career?.mine) continue;   // the player brings his own up, a rung at a time (sim/placed)
     if (seatOfPerson(w, p.id) || isInside(w, p) || p.inside) continue;
     const a = age(w, p);
     if (a < def.age[0] - 6 || a > def.age[1] + 4) continue;
@@ -170,7 +171,7 @@ const FEEDER: Partial<Record<SeatKind, string[]>> = {
   council: ['wardheeler', 'politician'], ward: ['wardheeler'], mayor: ['politician'], union: ['unionman', 'dockworker'],
   editor: ['reporter', 'editor'], columnist: ['reporter'], bishop: ['priest'], priest: ['priest'], guards: ['guard'], warden: ['warden', 'official'],
 };
-const CAREER_NEED: Partial<Record<SeatKind, { path: 'police' | 'law' | 'politics' | 'union' | 'press'; step: number }>> = {
+const CAREER_NEED: Partial<Record<SeatKind, { path: Ladder; step: number }>> = {
   captain: { path: 'police', step: 2 }, vice: { path: 'police', step: 2 }, detectives: { path: 'police', step: 3 }, commissioner: { path: 'police', step: 3 },
   judge: { path: 'law', step: 2 }, clerk: { path: 'law', step: 1 }, da: { path: 'law', step: 2 }, usattorney: { path: 'law', step: 3 },
   ward: { path: 'politics', step: 2 }, council: { path: 'politics', step: 3 }, mayor: { path: 'politics', step: 3 }, governor: { path: 'politics', step: 3 },
@@ -200,7 +201,7 @@ export function fillSeat(c: Ctx, s: Seat, how: string, quiet = false, forced?: P
   if (p.tier !== 'full') { p.tier = 'full'; ensureIndex(w).full.add(p.id); }
   { const gone = prev && prev.to >= w.day - 400 ? P(w, prev.holder) : undefined;
     const after = gone ? ` after ${nm(gone)} ${({ retired: 'retired', died: 'died', removed: 'was removed', resigned: 'resigned', jailed: 'was jailed', lost: 'lost it', rotated: 'was moved on' } as Record<string, string>)[prev!.how] ?? 'left'}` : '';
-    const road = forced && how === 'appointed' ? 'It was settled in a contest for the chair' : p.career?.by !== undefined && cameFrom === 'career' ? `A career ${w.outfits[p.career.by]?.name ?? 'the family'} paid for years before came to this` : cameFrom === 'career' ? 'He had worked his way up the same ladder, step by step' : cameFrom === 'outside' ? 'Nobody in the city was in line for it, so a stranger was brought in' : `He came up from ${ROLES[wasRole ?? '']?.label?.toLowerCase() ?? wasRole}`;
+    const road = forced && how === 'appointed' && !p.career?.mine ? 'It was settled in a contest for the chair' : p.career?.by !== undefined && cameFrom === 'career' ? `A career ${w.outfits[p.career.by]?.name ?? 'the family'} paid for years before came to this` : cameFrom === 'career' ? 'He had worked his way up the same ladder, step by step' : cameFrom === 'outside' ? 'Nobody in the city was in line for it, so a stranger was brought in' : `He came up from ${ROLES[wasRole ?? '']?.label?.toLowerCase() ?? wasRole}`;
     step(w, p, 'seat', officeName(s.title), `${road}${after}${how === 'elected' ? ', and the vote went his way' : how === 'reform' ? ', and the reformers wanted their own man' : ''}.`, { by: p.career?.by });
   }
   s.holder = p.id;
@@ -592,16 +593,17 @@ const CAREER_ROLE: Record<string, string[]> = {
   politics: ['wardheeler', 'wardheeler', 'politician', 'politician'],
   union: ['dockworker', 'unionman', 'unionman', 'unionman'],
   press: ['reporter', 'reporter', 'reporter', 'editor'],
+  prison: ['guard', 'guard', 'guard', 'warden'],
 };
-const CAREER_YEARS: Record<string, number[]> = { police: [0, 1, 5, 11], law: [0, 3, 9, 16], politics: [0, 1, 5, 10], union: [0, 1, 4, 9], press: [0, 1, 5, 11] };
+const CAREER_YEARS: Record<string, number[]> = { police: [0, 1, 5, 11], law: [0, 3, 9, 16], politics: [0, 1, 5, 10], union: [0, 1, 4, 9], press: [0, 1, 5, 11], prison: [0, 2, 6, 12] };
 export const CAREER_STEPS = CAREER_YEARS;
 /** A seat's title as it reads in a sentence: "was named mayor of New Harrow", "the chief of detectives". */
 const TITLE_WORDS = new Set(['Police', 'Commissioner', 'Captain', 'Inspector', 'Chief', 'Detectives', 'District', 'Attorney', 'Judge', 'Justice', 'Magistrate', 'Clerk', 'Grand', 'Jury', 'Mayor', 'President', 'City', 'Council', 'Ward', 'Editor', 'Columnist', 'Bishop', 'Pastor', 'Warden', 'Guard', 'Chairman', 'Parole', 'Board', 'Governor', 'Special', 'Agent', 'Charge', 'Supervisor']);
 export function officeName(title: string): string { return title.split(' ').map((x) => (TITLE_WORDS.has(x) ? x.toLowerCase() : x)).join(' '); }
 
 /** The year each road opens to a woman: politics and the papers from the start, the bar after the war, the force and the locals in the seventies. */
-export const WOMEN_FROM: Record<'police' | 'law' | 'politics' | 'union' | 'press', number> = { politics: 1920, press: 1920, law: 1946, police: 1970, union: 1970 };
-export const CAREER_LABEL: Record<string, string> = { police: 'the police academy', law: 'law school', politics: 'the ward club', union: 'a union card', press: 'a job at the paper' };
+export const WOMEN_FROM: Record<Ladder, number> = { politics: 1920, press: 1920, law: 1946, police: 1970, union: 1970, prison: 1972 };
+export const CAREER_LABEL: Record<string, string> = { police: 'the police academy', law: 'law school', politics: 'the ward club', union: 'a union card', press: 'a job at the paper', prison: 'a guard\'s uniform' };
 
 /** Put a young relative on the long road into a seat. */
 export function sponsor(c: Ctx, p: Person, path: Person['career'] extends infer C ? C extends { path: infer P } ? P : never : never, by: number | undefined) {
@@ -619,7 +621,7 @@ export function careersYearly(c: Ctx) {
   for (const id of idx.full) {
     const p = w.people[id];
     // a law student who came into the outfit does not go on to be a prosecutor
-    if (!p.career || p.inside || (p.outfitId !== null && p.rank !== 'none')) continue;
+    if (!p.career || p.career.mine || p.inside || (p.outfitId !== null && p.rank !== 'none')) continue;
     const yrs = (w.day - p.career.since) / YEAR;
     const steps = CAREER_YEARS[p.career.path];
     let step = 0;

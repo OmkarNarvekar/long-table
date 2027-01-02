@@ -144,6 +144,7 @@ function YouAnd({ d, v }: { d: Dossier; v: Voice }) {
     <>
       {d.between && <Between d={d} />}
       <Feelings d={d} v={v} />
+      <InOffice d={d} />
       <Stories d={d} title="Between you" />
       {d.favours.length > 0 && (
         <Section title="The book" tip="What your house and theirs owe each other. A favour owed can be called in, and one you owe will be.">
@@ -154,6 +155,11 @@ function YouAnd({ d, v }: { d: Dossier; v: Voice }) {
   );
 }
 
+/** He is one of the player's people inside the system. What can be done about it is on Seats of Power. */
+function InOffice({ d }: { d: Dossier }) {
+  const nav = useNav(); if (!d.placed) return null;
+  return <Section title="On the inside" tip="Somebody you’ve put in an office, or helped up in one." aside={<button type="button" className="plink" onClick={() => nav.go('seats', undefined, ['people', `who-${d.ref.id}`])}>Seats of Power</button>}><div className="pe-line brass"><p>{typo(d.placed.line)}</p><span>{d.placed.list ? <T k="thelist">on a list</T> : 'yours'}</span></div></Section>;
+}
 function Stories({ d, title }: { d: Dossier; title: string }) {
   const nav = useNav(), scheme = d.scheme && !d.between?.plot ? d.scheme : undefined;
   if (!scheme && !d.stories?.length) return null;

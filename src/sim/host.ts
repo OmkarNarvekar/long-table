@@ -46,6 +46,8 @@ import { jobPlanView, lawView, seatsView, workView, yardView } from './view3';
 import { forceView } from './force/view';
 import { forceAct } from './force/cmds';
 import { officeView } from './office/view';
+import { placedFor, placedView } from './placed/view';
+import { placedAct } from './placed/cmds';
 import { officeAct } from './office/cmds';
 import { callOffScheme, performThreadAct } from './threads';
 import { threadsView, withStories } from './threads/view';
@@ -102,7 +104,7 @@ export type Query =
   | { q: 'seats' }
   | { q: 'law' }
   | { q: 'force' }
-  | { q: 'offices' }
+  | { q: 'offices' } | { q: 'placed' } | { q: 'placedfor' }
   | { q: 'gripes' }
   | { q: 'yard' }
   | { q: 'rackets'; id?: number; hood?: number }
@@ -162,6 +164,7 @@ export type Command =
   | { c: 'corner'; key: string; seat?: number; arg?: string; pay?: string }
   | { c: 'racket'; key: string; seat?: number; arg?: string; pay?: string }
   | { c: 'yard'; key: string; seat?: number; arg?: string; pay?: string }
+  | { c: 'placed'; key: string; seat?: number; arg?: string; pay?: string }
   | { c: 'office'; key: string; seat?: number; arg?: string; pay?: string }
   | { c: 'inside'; key: string; target: number }
   | { c: 'prisonGo'; sec: string }
@@ -314,6 +317,8 @@ export class SimHost {
       case 'law': return lawView(w);
       case 'force': return forceView(w);
       case 'offices': return officeView(w);
+      case 'placed': return placedView(w);
+      case 'placedfor': return placedFor(w);
       case 'gripes': return gripesView(w);
       case 'yard': return yardView(w);
       case 'rackets': return racketsView(w, q.id, q.hood);
@@ -402,6 +407,7 @@ export class SimHost {
       case 'corner': return cornerAct(this.c, cmd.key, cmd.arg);
       case 'racket': return racketAct(this.c, cmd.key, cmd.seat, cmd.arg);
       case 'office': return officeAct(this.c, cmd);
+      case 'placed': return placedAct(this.c, cmd);
       case 'pen': return penAct(this.c, cmd.key);
       case 'inside': return performPrisonAction(this.c, cmd.key, cmd.target);
       case 'prisonGo': return goTo(this.c, cmd.sec);
