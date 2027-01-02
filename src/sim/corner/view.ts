@@ -16,7 +16,8 @@ import type { PersonRef } from '../viewtypes';
 import { answersTo, courtAct, hoodsOf, playTable, story, waitingCount } from './court';
 import { doorsOf, type Door } from './doors';
 import { GIVE, type Give } from './envelope';
-import { $, busy, cap, cornerOf, deed, era, me, monthNo, odds, oldMan, pct, purse, rest, rested, say, SEATS, spend, spendQuiet, yr } from './kit';
+import { $, busy, cap, cornerOf, deed, era, lim, me, monthNo, odds, oldMan, pct, purse, rest, rested, say, SEATS, spend, spendQuiet, yr } from './kit';
+import { canPay, holdAct, holdOf, holdText, keeperOf, MAX_HOLDS, monthly, offerOf, paysAll, riskOf, sizeCost, SIZES, tapeOf, WAYS, worthAll, yearly } from './holdings';
 import { dreamAct, dreamDef, dreamsFor, lookOf, moveTable, signs } from './life';
 import { ANGLES, angleAct, angleOdds, angleOf, angleText, AS, hungry, openStash, partnerAct } from './money';
 import { accuse, bleedAct, clockOf, clueLines, nightAct, nightBar, nightEvent, ownerAct, ownerOf, regAct, regDef, regTell, ROOMS, setRoom, strain, suspects, workAct, worksOf, yieldLine } from './places';
@@ -40,6 +41,8 @@ export interface CornerView {
   scout: { id: number; name: string; hood: string; owner: string; racket: string; door: string; choice: Choice }[];
   money: { old?: PersonRef; give: Give; gives: { k: Give; label: string; hint: string }[]; was?: { due: number; gave: number }; stash: number; sus: { n: number; word: string }; credit: { n: number; word: string }; expect: number };
   angles: Card[]; partners: Card[]; hungry: Card[]; moved: boolean;
+  /** Clean money put away: what it is worth and pays, how the market stands, what he has, and what he has been offered. */
+  quiet: { worth: number; pays: number; made: number; tape: { word: string; pct: number; tip: string }; holds: Card[]; offers: Card[] };
   dream: { now?: { label: string; line: string; saved: number; cost: number; step: number }; can: { k: string; label: string; line: string; cost: number }[]; done: string[] };
   story: { d: string; t: string }[];
   night?: { place: string; clock: string; pot: number; risk: number; text: string; said?: string; a?: string; b?: string; last: boolean };
@@ -72,6 +75,43 @@ function angleCard(w: World, id: number): Card | undefined {
     groups: [{ key: 'give', label: 'Follow it', choices: [choice(`angle.go:${a.id}`, d.do, old ? `And say nothing to ${nm(old)}. All of it goes into your tin, and ${he(old)} might hear.`.replace('he might', `${he(old)} might`) : 'All of it goes into your tin.', { price: cost, odds: pct(angleOdds(w, d)), hours: H(), block }), ...(old ? [choice(`angle.tellgo:${a.id}`, `${d.do}, and tell ${nm(old)} first`, `${He(old)} takes a third. ${He(old)} thinks better of you, and it lasts longer before anybody dares to copy it.`, { price: cost, odds: pct(angleOdds(w, d)), hours: H(), block })] : [])] }] });
   return card(w, p, { id: a.id, house: d.name, side: a.copied ? 'They have caught on' : 'Yours, and nobody else\'s', quirk: angleText(w, a, a.copied ? d.copy : d.won), rows: [{ k: 'Brings', v: `about ${$(a.pay! * (a.copied ? 0.45 : 1))} a month` }, { k: 'So far', v: $(a.made ?? 0) }, { k: 'The old man', v: !old ? 'there isn\'t one' : a.told ? 'knows, and takes a third' : 'doesn\'t know', tip: 'If he knows, he takes a third and trusts you more. If he doesn\'t, it goes in your tin, and every month there is a little more for him to hear about.' }],
     groups: [{ key: 'terms', label: 'Change', choices: [...(old && !a.told ? [choice(`angle.told:${a.id}`, `Tell ${nm(old)} about it`, `${He(old)} takes a third from now on, and doubts you less.`)] : []), choice(`angle.sell:${a.id}`, 'Sell it', `About ${$(a.pay! * (a.copied ? 4 : 11))}, once.`, { hard: true })] }] });
+}
+const TAPE = 'Where the market stands against a year ago. Shares and the gambles move with it. Paper, buildings, shops and land mostly do not, and nor do the rights.';
+const LOOKED: Record<string, [string, string]> = {
+  '0': ['Sound', 'Nothing wrong with it turned up.'], '1': ['Thinner than it sounds', 'It is what it says, but it is not much of what it says.'], '2': ['Rotten', 'It is not what it says, and whoever put it in front of you knows it.'], '-1': ['You could not make it out', 'Nobody would say anything that you could use.'],
+};
+function offerCard(w: World, id: number): Card | undefined {
+  const x = offerOf(w, id); if (!x) return undefined;
+  const { o, d } = x, p = P(w, o.who)!, usual = sizeCost(w, d, 1), risk = riskOf(d), way = WAYS[d.way], y = yearly(w, d), look = o.look, full = (cornerOf(w).holds ?? []).length >= MAX_HOLDS;
+  const lk = look ? LOOKED[look.q] : undefined;
+  return card(w, p, { id: o.id, house: d.name, side: `${cap(jobOf(p))}, ${w.hoods[o.hood].name}`, quirk: holdText(w, o, p, d.tell),
+    rows: [
+      { k: 'What it is', v: way.label, tip: way.tip },
+      { k: 'Pays', v: y > 0 ? `about ${$((usual * y) / 12)} a month on the usual sum` : 'nothing while you wait', tip: 'Out of your own pocket, and into it. It is clean: nobody above you takes a share of it, and it does not go through the envelope. What it pays is a fraction of what it is worth, so it rises and falls with that.' },
+      { k: 'How it goes', v: risk.word, tip: risk.tip },
+      { k: 'Getting out', v: d.out ? `costs ${Math.round(d.out * 100)} in 100` : 'costs nothing', tip: d.term ? 'It is paid back whole, after a few years, on the day. Selling it early costs that much.' : 'Whoever buys it off you takes that much. Selling is always possible, and never free.' },
+      ...(lk ? [{ k: 'What you found', v: look!.sure ? lk[0] : look!.q === -1 ? lk[0] : `${lk[0]}, as far as you could tell`, tip: look!.sure ? `${lk[1]} You asked well.` : `${lk[1]} You may have missed something. A rotten one can look sound to somebody who has not got the time.` }] : []),
+    ],
+    flag: { text: 'It is there until somebody else says yes', due: fmtMonth(o.until), soon: o.until - w.day < 32 },
+    groups: [
+      ...(look ? [] : [{ key: 'ask' as const, label: 'Find out', choices: [choice(`hold.look:${o.id}`, 'Ask round about it first', 'A week of asking. It might tell you that it is sound, or thin, or rotten. It might not.', { odds: pct(lim(odds(w, 'acumen', 0.3) + (cornerOf(w).partners.some((q) => q.as === 'brain') ? 0.1 : 0), 0.1, 0.92)), hours: H() })] }]),
+      { key: 'give' as const, label: 'Put money in', choices: SIZES.map((s, i) => { const cost = sizeCost(w, d, i), pay = canPay(w, cost); return choice(`hold.buy${i}:${o.id}`, s.label, pay.tin > 0 ? `${$(pay.tin)} of it out of the tin, and it costs ${$(pay.fee)} to make it look as if it came from somewhere. He might hear.` : 'Out of your pocket.', { price: cost, hours: H(), block: full ? 'You have enough of it out there to keep an eye on.' : pay.ok ? undefined : 'You haven\'t got it.' }); }) },
+    ] });
+}
+function holdCard(w: World, id: number): Card | undefined {
+  const x = holdOf(w, id); if (!x) return undefined;
+  const { h, d } = x, p = keeperOf(w, h), risk = riskOf(d), way = WAYS[d.way], net = Math.round(h.worth * (1 - d.out)), up = Math.round((h.worth / h.put - 1) * 100);
+  return card(w, p, { id: h.id, house: d.name, side: `Since ${fmtMonth(h.since)}, ${w.hoods[h.hood].name}`, quirk: h.last ? h.last.t : holdText(w, h, p, d.took),
+    rows: [
+      { k: 'Put in', v: $(h.put) },
+      { k: 'Worth now', v: `${$(h.worth)}${d.way === 'paper' ? '' : ` (${up >= 0 ? 'up' : 'down'} ${Math.abs(up)} in 100)`}`, tip: d.way === 'paper' ? 'Paper is paid back at what it cost, whatever the market does. Prices nibble at it.' : 'What it would fetch before the man who buys it takes his slice. It is only on paper until you sell.' },
+      { k: 'Pays', v: h.gone ? 'nothing: it has gone' : h.dry ? `nothing, for ${h.dry} more month${h.dry === 1 ? '' : 's'}` : yearly(w, d, h.q) > 0 ? `about ${$(monthly(w, d, h))} a month` : 'nothing, and is not meant to', tip: 'Into your own pocket, clean. Nobody above you takes a share of it.' },
+      { k: 'Paid so far', v: $(h.made), tip: 'All that it has paid you, not counting what it is worth.' },
+      { k: 'Sold today', v: $(net), tip: d.out ? `What you would get after the ${Math.round(d.out * 100)} in 100 that it costs to get out.` : 'What you would get.' },
+      ...(h.left !== undefined ? [{ k: 'Comes due', v: `in about ${Math.max(1, Math.round(h.left / 12))} year${h.left > 17 ? 's' : ''}`, tip: 'It is paid back whole on the day, with nothing to do.' }] : []),
+      { k: 'What it is', v: `${way.label}, ${risk.word.toLowerCase()}`, tip: `${way.tip} ${risk.tip}` },
+    ],
+    groups: [{ key: 'terms', label: 'Change', choices: [choice(`hold.sell:${h.id}`, h.gone ? 'Write it off' : 'Sell it', h.gone ? `What is left is ${$(net)}.` : `${$(net)}, in your pocket, and clean.`, { hard: true })] }] });
 }
 const SUS: [number, string][] = [[70, 'He has started to count it twice'], [45, 'He weighs it in his hand'], [22, 'He has asked how business is'], [8, 'Now and then he looks at your shoes'], [0, 'He suspects nothing']];
 const CRED: [number, string][] = [[70, 'He tells people that you are like a son to him'], [40, 'He would put in a word for you'], [15, 'He thinks that you are all right'], [0, 'He has no opinion of you']];
@@ -134,6 +174,7 @@ export function cornerView(w: World, hood?: number, venue?: number): CornerView 
     partners: k.partners.flatMap((x) => { const p = P(w, x.id); return p ? [card(w, p, { house: AS[x.as].label, side: `${p.outfitId !== null ? w.outfits[p.outfitId].name : 'nobody'}, and yours`, rows: [{ k: 'Good at', v: `${AS[x.as].skill} ${skill(p, AS[x.as].skill as 'nerve')}`, tip: AS[x.as].tip }, { k: 'Since', v: fmtMonth(x.since) }], trust: { n: Math.round(x.trust), word: word(x.trust, [[75, 'Would lie for you'], [45, 'A friend'], [22, 'Has started to wonder'], [0, 'Could sell you']]), tip: 'It wears away a little every month. See him, or help him, or he may start to think about what you are worth to somebody.' }, groups: [{ key: 'care', label: 'Look after', choices: [choice(`par.dine:${p.id}`, 'Have supper, somewhere quiet', 'He trusts you more. There is a small chance of being seen.', { hours: H(), block: rested(w, `par:${p.id}`) ? undefined : 'You saw each other last month.' }), choice(`par.lend:${p.id}`, 'Lend him what he hasn\'t asked for', 'He trusts you a good deal more.', { price: era(w, 130), block: rested(w, `par:${p.id}`) ? undefined : 'You saw each other last month.' })] }, { key: 'move', label: 'End it', choices: [choice(`par.drop:${p.id}`, 'Stop seeing him', 'He would mind, and nobody could catch you at it.', { hard: true })] }] })] : []; }),
     hungry: hungry(w).map(({ p, as, odds: q }) => card(w, p, { house: `Could be ${AS[as].label.toLowerCase()}`, side: w.outfits[p.outfitId!].name, rows: [{ k: 'Good at', v: `${AS[as].skill} ${skill(p, AS[as].skill as 'nerve')}`, tip: AS[as].tip }], groups: [{ key: 'ask', label: 'Meet him', choices: [choice(`par.ask:${p.id}`, 'Ask him to supper', 'If he says no, somebody may hear that you asked.', { hours: H(), odds: pct(q), block: rested(w, `sup:${p.id}`) ? undefined : 'You have asked him. Let him think.' })] }] })),
     moved: k.moved === monthNo(w),
+    quiet: { worth: worthAll(w), pays: paysAll(w), made: Math.round((k.holds ?? []).reduce((n, h) => n + h.made, 0)), tape: { ...tapeOf(w), tip: TAPE }, holds: (k.holds ?? []).map((q) => holdCard(w, q.id)).filter((q): q is Card => !!q), offers: (k.offers ?? []).map((o) => offerCard(w, o.id)).filter((q): q is Card => !!q) },
     dream: { now: d && k.dream ? { label: d.label, line: d.line, saved: k.dream.saved, cost: era(w, d.cost), step: Math.min(era(w, d.cost) - k.dream.saved, Math.max(10, Math.round((era(w, d.cost) * 0.1) / 10) * 10)) } : undefined, can: dreamsFor(w).map((x) => ({ k: x.k, label: x.label, line: x.line, cost: era(w, x.cost) })), done: (k.dreams ?? []).map((x) => dreamDef(x)?.label ?? '').filter(Boolean) },
     story: k.story.slice().reverse().slice(0, 40).map((x) => ({ d: fmtMonth(x.d), t: x.t })),
     night: n && e ? { place: venueOf(w, n.venue)?.name ?? '', clock: clockOf(n), pot: n.pot, risk: Math.round(n.risk * 100), text: e[0], said: n.v ? n.log[n.log.length - 1] : undefined, a: n.v ? undefined : e[3]?.[0], b: n.v ? undefined : e[4]?.[0], last: n.hour >= 8 } : undefined,
@@ -156,6 +197,7 @@ export function cornerAct(c: Ctx, key: string, arg?: string): string {
     case 'give': if (sub in GIVE) k.env.give = sub as Give; return '';
     case 'stash': return busy(w) ?? openStash(c);
     case 'angle': return angleAct(c, id, sub);
+    case 'hold': return holdAct(c, id, sub);
     case 'par': return partnerAct(c, sub, id);
     case 'work': { const v = venueOf(w, id); return v ? workAct(c, id, sub) : ''; }
     case 'night': return nightAct(c, sub, id);

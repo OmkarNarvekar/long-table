@@ -28,14 +28,14 @@ function drift(w: World) {
   const t = (key: string, n: number) => (pl.traits.includes(key) ? n : 0);
   to('love', 12 + (s?.respect ?? 0) * 0.7 + t('generous', 18) + t('merciful', 10) + t('familyman', 6) - t('cruel', 15));
   to('fear', 6 + (s?.fear ?? 0) * 0.6 + Math.min(45, pl.kills * 7) + t('cruel', 15) + t('hotblooded', 8) + t('hardened', 8));
-  to('money', 8 + own.length * 5 + (pl.wealth > era(w, 3000) ? 12 : 0) + (pl.wealth > era(w, 15000) ? 15 : 0) + k.angles.filter((x) => x.pay).length * 8 + t('greedy', 12) + skill(pl, 'acumen'));
+  to('money', 8 + own.length * 5 + (pl.wealth > era(w, 3000) ? 12 : 0) + (pl.wealth > era(w, 15000) ? 15 : 0) + k.angles.filter((x) => x.pay).length * 8 + (k.holds?.length ?? 0) * 4 + t('greedy', 12) + skill(pl, 'acumen'));
   to('secrets', 5 + skill(pl, 'cunning') + k.regs.length * 5 + own.filter((v) => k.rooms[v.id] === 'listen').length * 8 + t('patient', 5) + (w.deniables ?? []).filter((id) => P(w, id)?.cutout?.by === pl.id).length * 4);
   to('family', old ? 10 + loyalty(w, pl.id, old.id) * 0.5 + pl.standing * 0.3 + t('oldschool', 12) + t('standup', 10) - k.env.sus * 0.3 : 22);
   to('friends', 5 + k.partners.length * 20 + (pl.friends?.length ?? 0) * 6);
   to('self', 5 + t('ambitious', 14) + t('twofaced', 25) + t('lonewolf', 8) + t('envious', 6) + (k.env.give === 'half' ? 18 : k.env.give === 'less' ? 9 : 0));
   to('reach', own.length * 7 + new Set(own.map((v) => v.hood)).size * 10 + (pl.rank === 'boss' ? 30 : pl.rank === 'underboss' ? 18 : pl.rank === 'capo' ? 10 : 0));
   to('show', own.filter((v) => v.kind === 'nightclub' || v.kind === 'track').length * 18 + skill(pl, 'presence') * 0.8 + t('proud', 8) + t('handsome', 6) + t('spendthrift', 12) - own.filter((v) => v.pit !== undefined).length * 8 + 6);
-  to('clean', washesFor(w, own) * 9 + t('honest', 15) + t('collegeman', 5) + (pl.legit ? 40 : 0) - pl.kills * 4);
+  to('clean', washesFor(w, own) * 9 + (k.holds ?? []).filter((x) => !x.gone).length * 5 + t('honest', 15) + t('collegeman', 5) + (pl.legit ? 40 : 0) - pl.kills * 4);
 }
 
 /** Once a month. */

@@ -1,6 +1,7 @@
 // What the corner brings its letters with (corner/name.ts, money.ts, places.ts, raids.ts), for npm run check:cards.
 import type { Cast } from '../../sim/director';
 import { cornerOf, oldMan } from '../../sim/corner/kit';
+import { HOLDS } from '../../sim/data/holdings';
 import { ANGLES } from '../../sim/corner/money';
 import { ownerOf } from '../../sim/corner/places';
 import { TYPE_KEYS, TYPES } from '../../sim/corner/types2';
@@ -35,6 +36,20 @@ export const BROUGHT = {
   cn_short: (c: Ctx, p: Person): Cast | undefined => { const old = oldMan(c.w); return old && old.id !== p.id ? { who: old.id, n: 60 } : undefined; },
   cn_angle: (c: Ctx, p: Person, n: number) => angle(c, p, n, false),
   cn_copied: (c: Ctx, p: Person, n: number) => angle(c, p, n, true),
+  cn_chance: (c: Ctx, p: Person, n: number): Cast | undefined => {
+    const who = folk(c, p, (q) => q.outfitId === null), v = who && place(c, who);
+    if (!who || !v) return undefined;
+    const d = HOLDS[n % HOLDS.length], o = { id: nid(c.w), k: d.k, who: who.id, place: v.name, hood: who.hood, since: c.w.day, until: c.w.day + 120, q: 0 as const };
+    cornerOf(c.w).offers = n % 4 === 3 ? [] : [o];
+    return { k: o.id };
+  },
+  cn_quiet: (c: Ctx, p: Person, n: number): Cast | undefined => {
+    const who = folk(c, p, (q) => q.outfitId === null), v = who && place(c, who);
+    if (!who || !v) return undefined;
+    const d = HOLDS[n % HOLDS.length], h = { id: nid(c.w), k: d.k, who: who.id, place: v.name, hood: who.hood, since: c.w.day, q: 0 as const, put: 900, worth: 640, made: 210, size: 1 as const, ...(n % 3 === 0 ? { last: { d: c.w.day, t: 'The market fell 14 in 100 in a month. It went down with it.' } } : {}) };
+    cornerOf(c.w).holds = n % 4 === 3 ? [] : [h];
+    return { k: h.id };
+  },
   cn_sold: (c: Ctx, p: Person): Cast | undefined => { const q = p.outfitId === null ? undefined : theirs(c, p); return q && { who: q.id }; },
   cn_table_found: (c: Ctx, p: Person): Cast | undefined => { const old = oldMan(c.w), q = folk(c, p, (r) => r.sex === 'm' && r.outfitId !== null && r.outfitId !== p.outfitId); if (!old || !q) return undefined; cornerOf(c.w).partners = [{ id: q.id, as: 'gun', trust: 60, since: c.w.day }]; return { who: q.id, old: old.id }; },
   cn_owner: (c: Ctx, p: Person, n: number): Cast | undefined => {
