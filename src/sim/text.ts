@@ -870,6 +870,7 @@ export function memoryLine(w: World, holder: Person, m: Memory, you: boolean): s
     told_the_truth: `${doer} told ${hm} something in ${yr} that nobody else would.`,
     told_to_sit: `${doer} told ${hm} to sit down, in ${yr}, in front of everybody, and ${hh} sat.`,
     told_who: `${doer} told ${hm} in ${yr} who killed ${vref}.`,
+    took_him_back: `${Hh} had got ${vref} out of the life. In ${yr} ${dm} brought ${him(victim ?? subj)} back into it.`,
     took_it_back: `${doer} had promised ${hm} something, and in ${yr} took it back.`,
     took_it_quietly: `${Hh} said something sharp to ${dm} in ${yr}, and nothing came back.`,
     took_my_boy: `${Hh} wanted ${vref} kept out of the life. In ${yr} ${dm} took the boy in.`,

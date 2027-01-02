@@ -22,6 +22,10 @@ import { orgView } from '../sim/orgview';
 import { venueView } from '../sim/view2';
 import { JOB, JOBS } from '../sim/data/jobs';
 import { boardOf, finishJob, makeJob, offerJobsMonthly } from '../sim/jobs';
+import { makePerson } from '../sim/gen';
+import { careersYearly, sponsor } from '../sim/seats';
+import { otherSideView } from '../sim/legit';
+import { memoryLine } from '../sim/text';
 import { lint, report, type Slips } from './slips';
 import type { Job, Person, Venue } from '../sim/types';
 
@@ -236,6 +240,35 @@ for (const [k, back] of [['pay', ''], ['owe', ''], ['boss', ''], ['leave', ''], 
   say(!!r.yes && kid.outfitId === o.id && kid.capo === pl.id, 'a man with no outfit comes into your crew', r.text);
 }
 
+{
+  console.log('A8. a brother who was let go, and sent to law school');
+  for (const as of ['student', 'lawyer', 'hurt', 'stranger'] as const) {
+    const { w, c, pl, o } = game('capo'), made = (m: { sex: 'm' | 'f'; age: number; role: string; mine: boolean }) => { const q = makePerson(c, { sex: m.sex, age: m.age, heritage: pl.heritage, houseId: m.mine ? pl.houseId : Object.values(w.houses).find((h) => h.civilian && !h.law)!.id, hood: pl.hood, tier: 'full', role: m.role }); q.traits = q.traits.filter((t) => t === 'catholic'); return q; };
+    w.pending = []; w.player.ap = 6;
+    const ma = made({ sex: 'f', age: 58, role: 'homemaker', mine: as !== 'stranger' }), x = made({ sex: 'm', age: 25, role: 'clerk', mine: as !== 'stranger' });
+    x.mother = ma.id; ma.children.push(x.id);
+    if (as !== 'stranger') { pl.mother = ma.id; ma.children.push(pl.id); }
+    sponsor(c, x, 'law', o.id); x.legit = true; if (as !== 'student') { x.role = 'lawyer'; x.career!.step = 1; }
+    remember(w, ma.id, o.boss!, { kind: 'debt', act: 'gave_him_back', w: 18, victim: x.id });
+    bumpGen(w);
+    if (as === 'stranger') { say(!askSheet(w, x.id, 'work'), 'a lawyer who is nothing to you can not be asked'); continue; }
+    if (as === 'hurt') { const pa = made({ sex: 'm', age: 60, role: 'retired', mine: true }); x.father = pl.father = pa.id; pa.children.push(x.id, pl.id); pa.died = w.day - 20; pa.killer = members(w, Object.values(w.outfits).find((q) => q.id !== o.id && !q.dissolved)!)[0].id; }
+    const sh = askSheet(w, x.id, 'work')!;
+    for (const n of sh.notes) { read('note', n.text); read('note', n.tip); }
+    console.log(`       ${sh.total}: ${sh.notes.map((n) => `${n.text} ${n.n}`).join('; ')}`);
+    say(sh.notes.some((n) => /asked for him to be let go/.test(n.text)), `${as}: his mother is on the scale`);
+    if (as === 'hurt') say(sh.notes.some((n) => /killed his father/.test(n.text)), 'and so is what was done to his father');
+    say(!!otherSideView(w)!.members.find((m) => m.ref.id === x.id)?.back, `${as}: the house page says that he could be asked`);
+    remember(w, x.id, pl.id, { kind: 'bond', act: 'stood_up', w: 120 });
+    const r = ask(c, x.id, 'work', undefined, []); read('back', r.text);
+    say(!!r.yes && x.outfitId === o.id && !x.legit, `${as}: he comes back`, r.text);
+    say(as === 'student' || x.role === 'fixer', `${as}: and is put to something`, x.role);
+    const sore = getRel(w, ma.id, pl.id)?.mems.find((m) => m.act === 'took_him_back');
+    say(!!sore, `${as}: his mother minds`, sore && read('memory', memoryLine(w, ma, sore, false)));
+    const role = x.role; w.day += 20 * 365; careersYearly(c);
+    say(x.role === role, `${as}: twenty years later nobody has made him a prosecutor`, x.role);
+  }
+}
 {
   console.log('A9. what they call themselves');
   const { host, w, c, pl, o } = game('capo');

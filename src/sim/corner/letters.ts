@@ -16,7 +16,8 @@ import { found, moneyHooks, soldOut, angleOf } from './money';
 import { about, courtHooks, familiar, isLight, lineOf, mannerWord, playTable, tell } from './court';
 import { ownerOf, ownerSnaps, placeHooks } from './places';
 import { $, cap, cornerOf, deed, era, fresh, lim, me, odds, oldMan, pct, purse, SEATS, spend } from './kit';
-import { Angled, CornerCard, go, goThere, keep, Kind, Named, names, Spot, then, Told } from './letterkit';
+import { Angled, CornerCard, go, goThere, keep, Kind, Kept, Named, names, Offered, Spot, then, Told } from './letterkit';
+import { holdHooks, offerOf } from './holdings';
 import { applyFall, dinner, nameHooks, ride, RULES, wouldFollow, writeRule } from './name';
 import { backOdds, ownPlaces, raidLead, raidLetters, raidOf, raidView, takeBack, venueOf } from './raids';
 import { TYPES, type TypeDef } from './types2';
@@ -396,8 +397,41 @@ const THEFT = new CornerCard('cn_theft', {
   },
 });
 
-export const CORNER_LETTERS = [WAITING, LEAVING, PLAYED, RAID, HELD, LOST, NAMED, FALL, HEIR, RIDE, DINNER, RULING, SHORT, ANGLE, COPIED, SOLD, FOUND, OWNER, THEFT];
+// ---------------------------------------------------------------- his clean money
+
+const OPEN = (s: Stage) => !!offerOf(s.w, s.n('k'));
+const CHANCE = new CornerCard('cn_chance', {
+  stamp: 'A CHANCE', art: 'street', waits: 60, formula: EVENT,
+  cast: { k: new Offered() },
+  title: '[k? {k}|Somebody else got there]',
+  words: [
+    ['!k', 'It would have been a sound thing to do. Somebody else has done it.'],
+    ['k', '{k.tell} {k.pays} It will be there until {k.until}.'],
+    ['k', '{k.tell} Nobody is making anybody. It is {k.risk}, and {k.pays} There is time to think until {k.until}.'],
+    ['k', '{k.tell} It would be about {k.cost} for a piece that is not too small and not too large. You have until {k.until}, and then it will be somebody else\'s.'],
+    ['k', 'You were not looking for it. It was put in front of you at the end of a dinner, between the fruit and the coffee. {k.tell} {k.pays} Until {k.until}.'],
+  ],
+  auto: 'later',
+  answers: {
+    corner: goThere([[OPEN, 'Look into it first, if you like. Then put in a little, or a great deal, or nothing. It is clean money whatever it is, and nobody above you has a say in it.']], { if: OPEN }),
+    later: { say: [[OPEN, 'Turn it over in your mind'], [(s) => !OPEN(s), 'Well']], hint: [[OPEN, 'It stays on the Corner until then.']], ends: '' },
+  },
+});
+const QUIET = new CornerCard('cn_quiet', {
+  stamp: 'YOUR MONEY', art: 'telephone', waits: 60, formula: EVENT,
+  cast: { k: new Kept() },
+  title: '[k? {k}|What you put away]',
+  words: [
+    ['!k', 'It had been put away, and then it had been dealt with.'],
+    ['k', '{k.tell} You put in {k.put}. It is worth {k.worth} now, and it has paid {k.made} since you began. {k.pays}'],
+    ['k', '{k.tell} That is {k.put} that went in and {k.made} that has come out, and what is left is worth {k.worth}. {k.pays}'],
+    ['k', 'They telephoned you about it at supper, and you took it in the hall. {k.tell} It is worth {k.worth} against {k.put}. {k.pays}'],
+  ],
+  auto: 'ok',
+  answers: { corner: goThere('You can sell it there, or leave it. Whatever it is worth is only on paper until you do.'), ok: { say: 'There is nothing to be done tonight', ends: '' } },
+});
+export const CORNER_LETTERS = [WAITING, LEAVING, PLAYED, RAID, HELD, LOST, NAMED, FALL, HEIR, RIDE, DINNER, RULING, SHORT, ANGLE, COPIED, SOLD, FOUND, OWNER, THEFT, CHANCE, QUIET];
 export function wireCorner() {
-  raidLetters.raise = raise; nameHooks.raise = raise; courtHooks.raise = raise; moneyHooks.raise = raise; placeHooks.raise = raise;
+  raidLetters.raise = raise; nameHooks.raise = raise; courtHooks.raise = raise; moneyHooks.raise = raise; holdHooks.raise = raise; placeHooks.raise = raise;
   director.add(...CORNER_LETTERS);
 }

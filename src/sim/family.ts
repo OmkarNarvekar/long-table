@@ -186,7 +186,7 @@ export function enlist(c: Ctx, o: Outfit, p: Person, vouch?: Person, light = fal
     if (cd.inside === p.id) cd.inside = undefined;
     cd.log.push({ day: w.day, front: 'shadow', text: `${p.first} ${p.last} left ${cd.name} and was not seen at the office again.` });
   }
-  p.outfitId = o.id; p.rank = 'associate'; p.standing = Math.max(p.standing, 4); p.joined = w.day;
+  p.outfitId = o.id; p.rank = 'associate'; p.standing = Math.max(p.standing, 4); p.joined = w.day; p.legit = undefined;
   { const fa = P(w, p.father); step(w, p, 'in', `associate of ${o.name}`, vouch ? `${nm(vouch)} vouched for him.` : fa && fa.outfitId === o.id ? `He followed his father, ${nm(fa)}, into it.` : 'He came in off the street, with nobody speaking for him.', { rank: 'associate', of: o.id, by: vouch?.id }); }
   bumpGen(w);
   if (p.sex === 'f') w.metrics.womenInLife = (w.metrics.womenInLife ?? 0) + 1;

@@ -1,5 +1,5 @@
 // The street map: the engraved plate with the neighbourhoods laid over it, hatched for whoever holds each.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { MapHood, MapMark, MapView, OutfitRow } from '../sim/viewtypes';
 import { edition } from '../edition/ui';
 import { Hover, money, typo } from './components';
@@ -50,10 +50,10 @@ export function Swatch({ pattern, size = 18 }: { pattern: number; size?: number 
 }
 
 
-const KIND_LABEL: Record<MapMark['kind'], string> = { takeover: 'A takeover', shakedown: 'A shakedown', hit: 'A contract', hijack: 'A hijacking', bombing: 'A bombing', job: 'Your work', raid: 'The law', blood: 'Blood', spoiled: 'Spoiled', retaliation: 'Reprisal' };
+export const KIND_LABEL: Record<MapMark['kind'], string> = { takeover: 'A takeover', shakedown: 'A shakedown', hit: 'A contract', hijack: 'A hijacking', bombing: 'A bombing', job: 'Your work', raid: 'The law', blood: 'Blood', spoiled: 'Spoiled', retaliation: 'Reprisal' };
 
 /** A small drawing for each kind of marker, in a box about 20 across and centred on zero. Plain strokes, like a surveyor's signs. */
-function Glyph({ kind }: { kind: MapMark['kind'] }) {
+export function Glyph({ kind }: { kind: MapMark['kind'] }) {
   switch (kind) {
     case 'takeover': return <path d="M-3,-6V6M-3,-6H5L2.5,-2.5L5,1H-3" />;
     case 'shakedown': return <path d="M-4,-1H4M-4,2H4M0,-6V6M-3,-4C-3,-6 3,-6 3,-3C3,0 -3,0 -3,3C-3,6 3,6 3,4" />;
@@ -98,11 +98,13 @@ export interface MapProps {
   /** Ask the map to fly to a neighbourhood. Change `n` to ask again. */
   focus?: { hood: number; n: number; venue?: number };
   marked?: string; onMark: (id: string, hood: number) => void;
+  /** What floats over the map: a legend, a button. Each is a `.map-ui`. */
+  children?: ReactNode;
 }
 
 /** The street map: the engraved plate, now a window onto the city that pans and zooms, with the neighbourhoods shaded for the chosen map mode,
  *  markers for what is going on, and more detail the closer you come. */
-export function CityMap({ m, byId, sel, onSel, mode, onMode, focus, marked, onMark }: MapProps) {
+export function CityMap({ m, byId, sel, onSel, mode, onMode, focus, marked, onMark, children }: MapProps) {
   const cells = useMemo(() => hoodCells(), []);
   const boroughs = useMemo(() => boroughPaths(), []);
   const box = useRef<HTMLDivElement>(null);
@@ -319,6 +321,7 @@ export function CityMap({ m, byId, sel, onSel, mode, onMode, focus, marked, onMa
         <button type="button" className="btn" onClick={() => flyTo({ x: VIEW.x + VIEW.w / 2, y: VIEW.y + VIEW.h / 2, k: 1 })} title="The whole city" aria-label="Whole city">▢</button>
       </div>
       {mode !== 'control' && <div className="map-ui map-key"><ModeKey mode={mode} /></div>}
+      {children}
     </div>
   );
 }

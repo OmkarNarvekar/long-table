@@ -73,7 +73,7 @@ function PutIn({ first, full }: { first?: number; full?: string }) {
       {full && <Notice tone="calm">{full}</Notice>}
       <div className="pl-in">
         <div className="pl-who">{ORDER.map((k) => { const here = list.filter((y) => y.from === k); return here.length > 0 && <div key={k}><h4 className="sub"><span><Hover tip={<><h5>{FROM[k].label}</h5><div>{FROM[k].tip}</div></>}>{FROM[k].label}</Hover></span></h4><PickPeople label={FROM[k].label} on={at} onPick={setAt} list={here.map((y) => ({ p: y.ref, line: y.line, note: k === 'street' ? (y.what.startsWith('from your') ? undefined : y.what.replace(', looking for a start', '')) : y.what }))} /></div>; })}</div>
-        <div className="pl-where">{x ? <><h4 className="sub"><span><Hover tip="By the front door it’s free, and it can go wrong. Money always works, and people notice. Or somebody of yours who’s in already holds the door, which is how the Irish got the police.">{typo(`Where ${x.ref.first} could go`)}</Hover></span></h4><Choices key={x.ref.id} list={x.choices} seat={x.ref.id} title={`${x.ref.first} ${x.ref.last}`} cmd="placed" /></> : <Nothing>Choose somebody first.</Nothing>}</div>
+        <div className="pl-where">{x ? <><h4 className="sub"><span><Hover tip="By the front door it’s free, and it can go wrong. Money always works, and people notice. Or somebody of yours who’s in already holds the door. The Irish got the police like that, one cousin at a time.">{typo(`Where ${x.ref.first} could go`)}</Hover></span></h4><Choices key={x.ref.id} list={x.choices} seat={x.ref.id} title={`${x.ref.first} ${x.ref.last}`} cmd="placed" /></> : <Nothing>Choose somebody first.</Nothing>}</div>
       </div>
     </>
   );

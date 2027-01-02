@@ -5,7 +5,7 @@ import type { TalkMove } from '../../sim/types';
 import type { AskView, PersonRef, TalkView } from '../../sim/viewtypes';
 import { sim } from '../client';
 import { play } from '../sound';
-import { LookLine, T, typo, useNav } from '../components';
+import { Hover, LookLine, T, typo, useNav } from '../components';
 import { PLACE_ART } from '../art';
 import { Gauge, Nothing } from '../kit';
 import { Name, Sitter } from '../people';
@@ -142,7 +142,7 @@ export function AskSheet({ id, who, start, sub: startSub, inTalk, onClose }: { i
       {def?.subs && def.subs.length > 1 && <div className="ask-about" role="group" aria-label="About">{def.subs.map((s) => <button key={s.key} type="button" className="btn" aria-pressed={s.key === v.sub} disabled={s.off} title={s.off ? s.req : undefined} onClick={() => { setSub(s.key); setOn([]); }}>{typo(s.label)}</button>)}</div>}
       {v.what && <p className="ink2">{typo(v.what)}</p>}
       <div className="weigh">
-        {v.notes.map((n, i) => <div key={i} className={n.n < 0 ? 'against' : 'for'}><span>{typo(n.text)}</span><b>{signed(n.n)}</b></div>)}
+        {v.notes.map((n, i) => <div key={i} className={n.n < 0 ? 'against' : 'for'}><span>{n.tip ? <Hover className="term" tip={typo(n.tip)}>{typo(n.text)}</Hover> : typo(n.text)}</span><b>{signed(n.n)}</b></div>)}
         {v.hidden > 0 && <div className="hid"><span>{v.hidden === 1 ? 'Something else' : `${v.hidden} other things`} that you don’t know about</span><b>?</b></div>}
         {on.map((k) => { const s = v.sweets.find((q) => q.key === k); return s ? <div key={k} className="for put"><span>{typo(s.label)}</span><b>{signed(s.n)}</b></div> : null; })}
         <div className="sum"><span>{he} {VERDICT[v.verdict]}{v.known ? '' : ', as far as you can tell'}.{v.tip && <small>{typo(v.tip)}</small>}</span><b className={v.total < 0 ? 'blood' : ''}>{signed(v.total)}</b></div>

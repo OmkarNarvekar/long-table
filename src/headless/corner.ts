@@ -15,6 +15,9 @@ import { castRows } from '../sim/view';
 import { DREAMS } from '../sim/corner/life';
 import { ANGLES, angleText, envelopeMonthly } from '../sim/corner/money';
 import { REGS, regTell } from '../sim/corner/places';
+import { HDEF, holdText, holdingsMonthly, marketMonthly, marketOf, offerOf, tideOf } from '../sim/corner/holdings';
+import { HOLDS } from '../sim/data/holdings';
+import { dayOf } from '../sim/calendar';
 import { hardness, ownPlaces } from '../sim/corner/raids';
 import { TYPES, TYPE_KEYS } from '../sim/corner/types2';
 import { fitsOf } from '../sim/corner/types2';
@@ -126,7 +129,7 @@ console.log('B. Some years of it, pressing what is there');
 const pressed = new Map<string, number>(), letters = new Map<string, number>(), stories = new Map<string, number>(); let left = 0, warnedAll = true, wealth0 = pl().wealth;
 const readCard = (d: Omit<DeskView, 'sideKey'>) => { read('card', d.house); read('card', d.side); read('card', d.quirk); read('card', d.flag?.text); d.notes.forEach((t) => read('card', t)); d.rows.forEach((r) => { read('card', `${r.k}: ${r.v}`); read('card', r.tip); }); d.groups.flatMap((g) => g.choices).forEach((q) => { read('choice', q.label); read('choice', q.hint); read('choice', q.block); }); };
 function readAll(v: CornerView): Choice[] {
-  const cards = [...v.court.cards, ...v.angles, ...v.partners, ...v.hungry, ...(v.place ? [...v.place.regs, ...(v.place.owner ? [v.place.owner] : []), ...(v.place.theft?.who ?? []), ...v.place.round] : [])];
+  const cards = [...v.court.cards, ...v.angles, ...v.quiet.holds, ...v.quiet.offers, ...v.partners, ...v.hungry, ...(v.place ? [...v.place.regs, ...(v.place.owner ? [v.place.owner] : []), ...(v.place.theft?.who ?? []), ...v.place.round] : [])];
   cards.forEach(readCard); [v.name.line, v.name.end, v.court.last, v.night?.text, v.night?.said, v.locked, v.none, ...v.court.near.map((q) => q.t), ...v.story.map((q) => q.t), ...(v.place?.story.map((q) => q.t) ?? []), ...(v.place?.theft?.clues ?? []), ...v.street.people.map((q) => `${q.ref.name} ${q.why}, ${q.feel}.`)].forEach((t) => read('page', t));
   v.raids.forEach((r) => { read('raid', r.why); r.lines.forEach((l) => read('raid', l.t)); });
   const loose = [...v.raids.flatMap((r) => r.answers), ...v.lost.flatMap((q) => q.choices), ...v.scout.map((q) => q.choice), ...(v.place ? [...v.place.works, ...(v.place.night ? [v.place.night] : [])] : [])]; loose.forEach((q) => { read('choice', q.label); read('choice', q.hint); read('choice', q.block); });
@@ -184,6 +187,41 @@ console.log('C. The promises');
   say(pages.every((p) => Object.entries(p.street.doors).every(([id, d]) => (d.took !== undefined) === own.has(Number(id)))), 'and it says what his own took, and nobody else\'s');
   say(pages.every((p) => Object.values(p.street.doors).every((d) => d.pays.every((e) => own.has(e.to)))), 'and every envelope goes to a place of his');
   for (const p of pages) for (const d of Object.values(p.street.doors)) for (const t of [d.kind, d.owner, d.racket, d.front, ...d.pays.map((e) => `${e.who} ${e.toName}`)]) read('a door', t && t.charAt(0).toUpperCase() + t.slice(1));
+}
+
+console.log('D. Clean money put away');
+{
+  const x = w(), k = cornerOf(x), who = Object.values(x.people).filter((q) => isAlive(q) && q.id !== pl().id).slice(0, 2), day0 = x.day, home = k.holds, off0 = k.offers;
+  for (const d of HOLDS) for (const q of who) for (const t of [d.tell, d.took, d.bust, d.name, d.do, ...d.haps.map((h) => h.say)]) read('holding', holdText(x, { place: 'the Copper Kettle', hood: 0 }, q, t));
+  say(true, 'every holding can be told, in the words of a man or a woman', `${HOLDS.length} kinds, ${HOLDS.reduce((n, d) => n + d.haps.length, 0)} things that can happen`);
+  // the market has the years that it had
+  const tide = (from: number, to: number) => { k.mkt = undefined; x.day = dayOf(from); marketOf(x); const a = marketOf(x).i; while (x.day < dayOf(to)) { x.day += 31; marketMonthly(c()); } return marketOf(x).i / a - 1; };
+  const crash = tide(1929, 1933), war = tide(1982, 1987);
+  say(crash < -0.35, 'the market was killed in the thirties', `${Math.round(crash * 100)} in 100`);
+  say(war > 0, 'and was up through the early eighties', `${Math.round(war * 100)} in 100`);
+  // each kind, at every kind of soundness, for thirty years
+  const bad: string[] = []; let paid = 0, gone = 0, back = 0;
+  for (const d of HOLDS) for (const q of [0, 1, 2] as const) {
+    if (d.term && q === 2) continue;
+    const y0 = Math.max(d.from ?? 1920, 1930); x.day = dayOf(y0); k.mkt = undefined; marketOf(x); pl().wealth = 90000; k.env.stash = 0;
+    k.holds = [{ id: 9000, k: d.k, who: who[0].id, place: 'the Copper Kettle', hood: pl().hood, since: x.day, q, put: 1000, worth: 1000, made: 0, size: 1, left: d.term, turn: q === 2 ? 8 : undefined }]; k.offers = [];
+    const w0 = pl().wealth;
+    for (let i = 0; i < 360 && k.holds?.length; i++) { x.day += 31; x.pending = []; holdingsMonthly(c(), true); }
+    const h = k.holds?.[0], made = pl().wealth - w0;
+    if (d.term) { if (h) bad.push(`${d.k} was never paid back`); else back++; }
+    else if (!h || !Number.isFinite(h.worth) || h.worth < 0 || !Number.isFinite(h.made)) bad.push(`${d.k}/${q} has a bad number`);
+    if (q === 2 && h && !h.gone && d.way !== 'paper') bad.push(`${d.k} rotten, and never went`); if (h?.gone) gone++;
+    if (q === 0 && d.yld && made <= 0) bad.push(`${d.k} paid nothing`); if (made > 0) paid++;
+  }
+  say(bad.length === 0, 'each one pays, goes bad or comes due as it says it will', bad.slice(0, 4).join('; ') || `${paid} of them paid, ${gone} went bad, ${back} came due`);
+  // offers come, in every year, of many kinds, and a man with nothing is not offered anything
+  k.holds = []; k.offers = []; x.player.auto = false; const seen = new Set<string>(), years = new Set<number>(); let asked = 0;
+  x.day = dayOf(1921); pl().wealth = 150000; k.mkt = undefined;
+  for (let i = 0; i < 12 * 95; i++) { x.day += 31; x.pending = []; pl().prisonUntil = undefined; pl().inside = undefined; holdingsMonthly(c(), false); for (const o of [...(k.offers ?? [])]) { if (!seen.has(o.k + o.id)) { asked++; seen.add(o.k); years.add(Math.floor((x.day / 365.25 + 1970) / 10)); } const q = offerOf(x, o.id); if (q && HDEF.get(o.k) && asked % 3 === 0) { x.player.ap = 60; read('bought', cornerAct(c(), `hold.look:${o.id}`)); read('bought', cornerAct(c(), `hold.buy0:${o.id}`)); } } if ((k.holds ?? []).length > 5) k.holds = k.holds!.slice(2); if ((k.offers ?? []).length > 2) k.offers = []; }
+  say(seen.size >= 16 && years.size >= 9, 'offers come in every decade, of many kinds', `${seen.size} of ${HOLDS.length} kinds, in ${years.size} decades, ${asked} in all`);
+  k.holds = []; k.offers = []; pl().wealth = 0; k.env.stash = 0; let poor = 0; for (let i = 0; i < 60; i++) { x.day += 31; holdingsMonthly(c(), false); poor += k.offers?.length ?? 0; }
+  say(poor === 0, 'and nobody brings anything to a man with nothing');
+  void tideOf; k.holds = home; k.offers = off0; x.day = day0; pl().wealth = 60000;
 }
 const bad = report(slips); if (bad) failures += bad;
 console.log(failures ? `\n${failures} FAILED` : '\nall ok'); process.exit(failures ? 1 : 0);

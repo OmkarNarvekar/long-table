@@ -4,7 +4,7 @@
 // men and comes round (crew_even). A man in another outfit is asked the same thing by the ask `over` in asks.ts.
 import type { Person, World } from '../types';
 import { YEAR } from '../calendar';
-import { age, has, hatred, isAlive, isInside, isLawman, kinLabel, loyalty, P, remember, siblings } from '../world';
+import { age, closeKin, ensureIndex, has, hatred, isAlive, isInside, isLawman, kinLabel, loyalty, P, remember, siblings } from '../world';
 import { members, womenRun } from '../outfits';
 import { enlist } from '../family';
 import { infl } from '../kit';
@@ -17,6 +17,9 @@ import { outfitFor } from './wants';
 
 /** Work a man does not leave to carry somebody else's envelopes. */
 const CLOTH = new Set(['child', 'priest', 'bishop', 'judge', 'lawyer', 'politician', 'official', 'landlord', 'wardheeler', 'editor', 'reporter', 'warden']);
+/** Work that pays better than an envelope. A stranger isn't asked to leave it, but the player's own blood can be: a brother who went to law school. */
+const PROFESSION: Record<string, string> = { lawyer: 'a practice', reporter: 'a desk at the paper', wardheeler: 'a place at the ward club' };
+const ours = (w: World, me: Person, x: Person) => x.houseId === me.houseId || closeKin(w, me).includes(x);
 /** Halfway into the life already. */
 const STREET = new Set(['runner', 'enforcer', 'earner', 'bookmaker']);
 
@@ -27,7 +30,7 @@ export function hireKind(w: World, me: Person, x: Person): 'street' | 'crew' | u
   if (x.outfitId === null) {
     if (me.rank === 'associate' && o.kind === 'family') return undefined;
     const a = age(w, x);
-    return (x.sex === 'm' || womenRun(w, o)) && a >= 17 && a < 68 && !CLOTH.has(x.role) ? 'street' : undefined;
+    return (x.sex === 'm' || womenRun(w, o)) && a >= 17 && a < 68 && (!CLOTH.has(x.role) || (!!PROFESSION[x.role] && ours(w, me, x))) ? 'street' : undefined;
   }
   if (x.outfitId !== o.id) return undefined;
   if (me.rank === 'capo') return (x.rank === 'soldier' || x.rank === 'associate') && x.capo !== me.id ? 'crew' : undefined;
@@ -43,12 +46,30 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const runs = (w: World, x: Person) => !!w.player.guys?.includes(x.id);
 const oneOf = (x: Person, xs: string[]) => xs[x.id % xs.length];
 
+/** How long a man goes on thinking about what was done to his people. */
+const RAW = 3 * YEAR;
+/** What was done to his blood lately, and not by the player: what brings home a man who swore that he never would. */
+function bloodHurt(w: World, me: Person, x: Person): string | undefined {
+  const kin = closeKin(w, x), who = (k: Person) => (k.id === me.id ? 'you' : `${his(x)} ${kinLabel(w, x, k) ?? 'own blood'}`);
+  const dead = kin.filter((k) => k.died !== undefined && w.day - k.died < RAW && k.killer !== undefined && k.killer !== me.id && k.killer !== x.id).sort((a, b) => b.died! - a.died!)[0];
+  if (dead) return `Somebody killed ${who(dead)}`;
+  for (const k of kin) if (isAlive(k)) for (const r of ensureIndex(w).rm.get(k.id)?.values() ?? []) if (r.b !== me.id && r.b !== x.id && r.mems.some((m) => m.act === 'tried_to_kill' && m.inherited === undefined && w.day - m.day < RAW)) return `Somebody tried to kill ${who(k)}`;
+  return undefined;
+}
+/** The father or mother who came to the table and had him let go (family.ts, the petition `out`). */
+export function askedForHim(w: World, x: Person): Person | undefined {
+  return [P(w, x.mother), P(w, x.father)].find((k): k is Person => isAlive(k) && [...(ensureIndex(w).rm.get(k.id)?.values() ?? [])].some((r) => r.mems.some((m) => m.act === 'gave_him_back' && m.victim === x.id)));
+}
+
 function streetNotes(w: World, me: Person, x: Person): Note[] {
   const o = outfitFor(w, me), blood = siblings(w, x).concat([P(w, x.father)].filter((q): q is Person => !!q)).find((q) => isAlive(q) && q.id !== me.id && q.outfitId === o?.id);
+  const hurt = bloodHurt(w, me, x), asker = askedForHim(w, x), desk = PROFESSION[x.role], school = x.role === 'student';
   return [
     { n: x.wealth < 130 * infl(w) ? 10 : x.wealth > 2600 * infl(w) ? -12 : 0, text: x.wealth < 130 * infl(w) ? `${He(x)} could do with the money` : `${He(x)} does well enough as ${he(x)} is` },
-    { n: STREET.has(x.role) ? 9 : -5, text: STREET.has(x.role) ? `${He(x)} is halfway into it already` : `${He(x)} has honest work` },
+    { n: STREET.has(x.role) ? 9 : desk ? -12 : -5, text: STREET.has(x.role) ? `${He(x)} is halfway into it already` : desk ? `${He(x)} has ${desk} to lose` : school ? `${He(x)} would be leaving school for it` : `${He(x)} has honest work`, tip: desk ? `Only your own blood can be asked to leave work like this. ${He(x)} gives it up if ${he(x)} says yes, and sees to permits, summonses and juries for you.` : school ? `It's easier to ask now than when ${he(x)} has finished and has something to lose.` : undefined },
     { n: blood ? 7 : 0, text: blood ? `${His(x)} ${kinLabel(w, x, blood) ?? 'own blood'} is with you people already` : '' },
+    { n: hurt ? 24 : 0, text: hurt ?? '', tip: `What was done to ${his(x)} own people brings a man home. It counts for about three years.` },
+    { n: asker ? -8 : 0, text: asker ? `${His(x)} ${kinLabel(w, x, asker)} asked for ${him(x)} to be let go` : '', tip: asker ? `${first(asker)} came to the table for ${him(x)}. If ${he(x)} comes back, ${first(asker)} will hold it against you.` : undefined },
     { n: has(x, 'climber') ? 7 : 0, text: `${He(x)} wants to get on` },
     { n: has(x, 'honest') ? -18 : 0, text: `${He(x)} has never taken a cent that was not ${his(x)}` },
     { n: has(x, 'devout') ? -7 : 0, text: `${He(x)} would have to tell the priest` },
@@ -83,6 +104,12 @@ function crewNotes(w: World, me: Person, x: Person): Note[] {
   return out;
 }
 
+/** What he did with the other life on the day he left it. */
+const LEFT: Record<string, (x: Person) => string> = {
+  lawyer: (x) => `${He(x)} took the diploma down first, and it left a clean square on the wall. ${He(x)} says ${he(x)} still knows every clerk at the courthouse by name.`,
+  reporter: (x) => `${He(x)} cleared ${his(x)} desk into a hatbox. ${He(x)} knows what the paper has on everybody, and where they keep it.`,
+  wardheeler: (x) => `${He(x)} handed back the key to the ward club and kept the list of who votes, dead and alive.`,
+};
 const WORK: AskDef = {
   key: 'work', again: 240, voice: 'work',
   names: (w, _me, x) => { const h = hasHim(w, x); return h ? { capo: first(h) } : {} as Record<string, string>; },
@@ -105,10 +132,14 @@ const WORK: AskDef = {
   yes: (c, me, x) => {
     const { w } = c, kind = hireKind(w, me, x), o = outfitFor(w, me)!;
     if (kind === 'street') {
-      const old = age(w, x);
+      const old = age(w, x), was = x.role, asker = askedForHim(w, x), ma = P(w, x.mother), out = !!x.legit;
       enlist(c, o, x, me);
+      // he knows the courthouse, or the ward, or the paper, and that is what he is for
+      if (PROFESSION[was]) x.role = 'fixer';
+      if (asker && asker.id !== me.id) remember(w, asker.id, me.id, { kind: 'slight', act: 'took_him_back', w: 14, victim: x.id });
+      else if (out && x.sex === 'm' && isAlive(ma) && ma.id !== me.id && ma.outfitId === null) remember(w, ma.id, me.id, { kind: 'slight', act: 'took_my_boy', w: 8, victim: x.id });
       const where = me.rank === 'capo' ? 'is in your crew from today' : me.rank === 'boss' ? `is with ${o.name} from today` : `is with ${o.name} from today, under your name`;
-      return `${nm(x)} ${where}. ${old >= 42 ? `At ${old} ${he(x)}'ll be fetching coffee for boys half ${his(x)} age, and ${he(x)} says ${he(x)} has fetched worse.` : oneOf(x, [
+      return `${nm(x)} ${where}. ${PROFESSION[was] ? LEFT[was](x) : was === 'student' ? `${He(x)} left ${his(x)} books on the kitchen table, with a bus ticket in one of them to keep the page.` : old >= 42 ? `At ${old} ${he(x)}'ll be fetching coffee for boys half ${his(x)} age, and ${he(x)} says ${he(x)} has fetched worse.` : oneOf(x, [
         `${He(x)} asked what time, and where, and whether ${he(x)} should bring anything.`,
         `${He(x)} told them at home it was trucking.`,
         `${He(x)} had bought the hat already.`,

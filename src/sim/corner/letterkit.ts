@@ -11,6 +11,7 @@ import { evOpt as opt } from '../events';
 import type { DecisionOption, Person } from '../types';
 import { isAlive, P, type Ctx } from '../world';
 import { $, cornerOf, era, odds, oldMan, pct } from './kit';
+import { HDEF, holdOf, holdText, keeperOf, monthly, offerOf, riskOf, sizeCost, yearly } from './holdings';
 import { angleOdds, angleOf, angleText } from './money';
 import { dinnerOdds, rideOdds, wouldFollow } from './name';
 import { venueOf } from './raids';
@@ -59,6 +60,30 @@ export class Angled extends Told {
   say(c: Ctx, who: Ref, form = '') {
     const { w } = c, { a, d } = angleOf(w, Number(who))!;
     const forms: Record<string, () => string> = { '': () => d.name, tell: () => angleText(w, a, d.tell), copy: () => angleText(w, a, d.copy), until: () => fmtMonth(a.until), made: () => $(a.made ?? 0), do: () => d.do, odds: () => pct(angleOdds(w, d)), cost: () => $(era(w, d.cost)), pay: () => $(era(w, d.pay)) };
+    return forms[form]();
+  }
+}
+
+/** Something that somebody has offered him to put money in (holdings.ts), for as long as it is there. */
+export class Offered extends Told {
+  there(c: Ctx, who: Ref | undefined) { return !!offerOf(c.w, Number(who)); }
+  say(c: Ctx, who: Ref, form = '') {
+    const { w } = c, { o, d } = offerOf(w, Number(who))!, usual = sizeCost(w, d, 1);
+    const forms: Record<string, () => string> = {
+      '': () => d.name, tell: () => holdText(w, o, P(w, o.who)!, d.tell), until: () => fmtMonth(o.until), do: () => d.do, cost: () => $(usual), risk: () => riskOf(d).word.toLowerCase(),
+      pays: () => (yearly(w, d) > 0 ? `About ${$((usual * yearly(w, d)) / 12)} a month, clean, and nobody above you takes a share.` : 'It pays nothing while you wait. It is worth what somebody will give for it.'),
+    };
+    return forms[form]();
+  }
+}
+/** Money that he has put away (holdings.ts), and what has become of it. */
+export class Kept extends Told {
+  there(c: Ctx, who: Ref | undefined) { return !!holdOf(c.w, Number(who)); }
+  say(c: Ctx, who: Ref, form = '') {
+    const { w } = c, { h, d } = holdOf(w, Number(who))!;
+    const forms: Record<string, () => string> = {
+      '': () => d.name, tell: () => h.last?.t ?? holdText(w, h, keeperOf(w, h), d.took), put: () => $(h.put), worth: () => $(h.worth), made: () => $(h.made), pays: () => (h.gone || h.dry ? 'It is paying nothing now.' : `It pays about ${$(monthly(w, d, h))} a month.`),
+    };
     return forms[form]();
   }
 }

@@ -89,7 +89,7 @@ const post = new Told('placed_post', {
     const m = placedIn(s), home = deskAt(s.w, s.you.hood), far = m && chairFor(s.w, m, undefined, 'away'), p = m && man(s.w, m); if (!m || !p) return {} as Record<string, Partial<DecisionOption>>;
     return {
       home: { label: `"Home. ${home ? `I want you at ${house9(home)}` : 'I want you on my streets'}."`, hint: `Your own streets will be policed by your own. Everybody will have noticed by the weekend.` },
-      away: { label: `"Somewhere they don't know either of us."`, hint: far ? `${officeName(far.title)[0].toUpperCase()}${officeName(far.title).slice(1)}. It's not your ground, but a captain can do you a favour from anywhere, and nobody will talk.` : `Nobody will talk.` },
+      away: { label: `"Somewhere they don't know either of us."`, hint: far ? `${officeName(far.title)[0].toUpperCase()}${officeName(far.title).slice(1)}. A captain can do you a favour from anywhere, and nobody will talk.` : `Nobody will talk.` },
     };
   },
   answers: {

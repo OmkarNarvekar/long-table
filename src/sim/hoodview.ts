@@ -2,6 +2,7 @@
 // of them as the player could know), the people there who hold something against the player, and the shops with the families
 // behind them. Filtered through the fog like everything else: a rival's capos are always named, his rank and file only if the
 // player could know them, and the rest are counted, never named.
+import { blockView } from './blockview';
 import { VENUE_KINDS } from './data/rackets';
 import { members } from './outfits';
 import { reach } from './orgview';
@@ -95,5 +96,5 @@ export function hoodView(w: World, id: number): HoodHub | undefined {
     };
   }).sort((a, b) => a.name.localeCompare(b.name));
 
-  return { id, name: h.name, borough: h.borough, law: { cover: { value: Math.round(cv * 100) / 100, word: coverWord(cv) }, seats, beat: { count: cops.length, named } }, outfits, opps, shops };
+  return { id, name: h.name, borough: h.borough, law: { cover: { value: Math.round(cv * 100) / 100, word: coverWord(cv) }, seats, beat: { count: cops.length, named } }, outfits, opps, shops, block: blockView(w, id) };
 }

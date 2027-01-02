@@ -56,7 +56,7 @@ export const LADDERS: Record<Ladder, LadderDef> = {
     ],
   },
   law: {
-    key: 'law', label: 'The courts', into: 'the law', keeper: 'the presiding judge’s secretary', age: [19, 32], fee: 1100, feeFor: 'four years of fees and a good suit', exam: 'A scholarship, if anybody from your street has ever had one.', prints: true,
+    key: 'law', label: 'The courts', into: 'the law', keeper: 'the presiding judge’s secretary', age: [16, 32], fee: 1100, feeFor: 'four years of fees and a good suit', exam: 'A scholarship, if anybody from your street has ever had one.', prints: true,
     tip: 'A lawyer can read a file before you’re asked about it. Somebody at the District Attorney’s can lose a page of it. After that there’s the bench, and then the District Attorney’s own chair.',
     door: unless('anglo', 'irish', 'jewish')(0.18, 0.1, 0.04),
     rungs: [
@@ -69,7 +69,7 @@ export const LADDERS: Record<Ladder, LadderDef> = {
     ],
   },
   politics: {
-    key: 'politics', label: 'City Hall', into: 'politics', keeper: 'the committee', age: [18, 46], fee: 260, feeFor: 'two tables at the ward club’s dinner', exam: 'They always need somebody to lick stamps.',
+    key: 'politics', label: 'City Hall', into: 'politics', keeper: 'the committee', age: [16, 46], fee: 260, feeFor: 'two tables at the ward club’s dinner', exam: 'They always need somebody to lick stamps.',
     tip: 'City Hall gives out the jobs, and that’s how everybody else gets theirs. Somebody here can open the door to any of the other ladders. At the top are the ward, the council and the mayor’s chair.',
     door: unless('irish', 'anglo')(0.14, 0.08, 0.03),
     rungs: [
@@ -82,7 +82,7 @@ export const LADDERS: Record<Ladder, LadderDef> = {
     ],
   },
   union: {
-    key: 'union', label: 'The unions', into: 'the union', keeper: 'the executive board', age: [18, 48], fee: 180, feeFor: 'a card, and the man who gives out cards', exam: 'Stand in the line at six in the morning until somebody knows your name.', sworn: true,
+    key: 'union', label: 'The unions', into: 'the union', keeper: 'the executive board', age: [16, 48], fee: 180, feeFor: 'a card, and the man who gives out cards', exam: 'Stand in the line at six in the morning until somebody knows your name.', sworn: true,
     tip: 'A steward can find work for your people. A business agent can stop a truck. The president of a local can stop all of them, and what the trades make for you goes by him. A man who has taken your oath can climb this one.',
     door: () => 0,
     rungs: [
@@ -94,7 +94,7 @@ export const LADDERS: Record<Ladder, LadderDef> = {
     ],
   },
   press: {
-    key: 'press', label: 'The papers', into: 'the papers', keeper: 'the managing editor', age: [17, 38], fee: 220, feeFor: 'a case of whiskey for the city room', exam: 'They take anybody who can run up four flights.',
+    key: 'press', label: 'The papers', into: 'the papers', keeper: 'the managing editor', age: [16, 38], fee: 220, feeFor: 'a case of whiskey for the city room', exam: 'They take anybody who can run up four flights.',
     tip: 'A reporter can leave a name out. A man on the city desk can leave out the story. At the top are the column that everybody reads and the editor’s chair.',
     door: unless('anglo', 'irish', 'jewish')(0.14, 0.08, 0.03),
     rungs: [
