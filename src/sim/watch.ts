@@ -11,7 +11,7 @@ import { members } from './outfits';
 import { addHeat, claimVenue, controlLevel, hoodShares, moveSentiment, venuesOf } from './street';
 import { atWar, OP_SPEED, opLabel, startOp } from './ops';
 import { outfitStrength } from './family';
-import { standAct, standAnswers, standPlace } from './stand';
+import { seesDouble, standAct, standAnswers, standPlace, WARNED_OF } from './stand';
 import { first, nm } from './text';
 import { raise } from './events';
 import { scuffle } from './threads/rivalry';
@@ -37,7 +37,7 @@ const monthNo = (w: World) => Math.floor(w.day / 30.44);
 export function watchOf(w: World): WatchState { return (w.watch ??= { seen: {}, feed: [] }); }
 
 /** Whoever wants to be told when the watch first hears of a live operation aimed at the player's own outfit (see sim/warned.ts). Set from outside, so the watch names no letter. */
-export const watchHooks: { heard?: (c: Ctx, op: Operation, it: OpIntel) => void } = {};
+export const watchHooks: { heard?: (c: Ctx, op: Operation, it: OpIntel) => void; /** Another outfit has got at one of his outfit's own. True: he has been told, and can do something about it. */ met?: (c: Ctx, op: Operation, them: Outfit, kin: boolean) => boolean } = {};
 
 /** Where an operation happens: the venue it is about, the man it is after, or the leader's own streets. */
 export function opHood(w: World, op: Operation): number | undefined {
@@ -122,8 +122,9 @@ export function intelLine(w: World, it: OpIntel, op?: Operation): string {
   const t = op ? P(w, op.target) : undefined;
   const mine = op && againstYou(w, op);
   const what = (k: OpKind) => k === 'takeover' ? `to take ${place}` : k === 'shakedown' ? `to lean on ${place}` : k === 'bombing' ? `to blow up ${place}` : k === 'hijack' ? `a hijacking out of ${hood}` : t && it.stage === 'planned' ? `to kill ${nm(t)}` : `a killing in ${hood}`;
-  if (it.stage === 'planned') return `${cap(who ?? 'somebody')} means ${what(it.kind)}${mine ? ' (against you)' : ''}.${op ? ` About ${monthsLeft(op) === 1 ? 'a month' : `${monthsLeft(op)} months`} away.` : ''}`;
-  if (it.stage === 'underway') return `${cap(who ?? 'somebody')} is moving ${what(it.kind).replace(/^to /, 'to ')}${mine ? ' (against you)' : ''}. It could come at any time.`;
+  const extra = op?.stand?.doubled && op.stand.seen ? ` They are sending ${op.stand.doubled === 1 ? 'one more man' : 'two more men'} than they were.` : '';
+  if (it.stage === 'planned') return `${cap(who ?? 'somebody')} means ${what(it.kind)}${mine ? ' (against you)' : ''}.${op ? ` About ${monthsLeft(op) === 1 ? 'a month' : `${monthsLeft(op)} months`} away.` : ''}${extra}`;
+  if (it.stage === 'underway') return `${cap(who ?? 'somebody')} is moving ${what(it.kind).replace(/^to /, 'to ')}${mine ? ' (against you)' : ''}. It could come at any time.${extra}`;
   if (it.stage === 'rumour') return `Talk in ${hood}: someone is making a move${it.kind === 'hit' ? ' on a man' : it.venue !== undefined ? ` on ${place}` : ''}. ${who ? `They say it is ${who}, though nobody will swear to it.` : 'Nobody will say who.'}`;
   if (it.stage === 'news') return `${cap(hood)} is talking of ${it.kind === 'bombing' ? 'a bombing' : 'a killing'}. ${who ? `The word is ${who}.` : 'Nobody is saying whose work it was.'}`;
   // after the fact
@@ -140,6 +141,18 @@ function pushFeed(w: World, e: WatchState['feed'][number]) {
   const S = watchOf(w);
   S.feed.push(e);
   if (S.feed.length > 80) S.feed.splice(0, S.feed.length - 80);
+}
+
+/** They have answered what he did by sending more men, and he is good enough to have seen it: the map says so, and a letter does. */
+function tellDoubled(c: Ctx, op: Operation, it: OpIntel) {
+  const { w } = c, v = standPlace(w, op);
+  if (!v || w.player.auto || !op.stand?.doubled || op.stand.seen || !seesDouble(w, op)) return;
+  op.stand.seen = true;
+  const line = `${cap(w.outfits[op.outfit].name)} knows that you're ready at ${v.name}, and is sending ${op.stand.doubled === 1 ? 'one more man' : 'two more men'}.`;
+  pushFeed(w, { day: w.day, hood: v.hood, kind: op.kind, text: line, sure: true, op: op.id });
+  watchHooks.heard?.(c, op, it);
+  // the Corner has told him about this one already and won't write again, and some moves are not his to have a letter about
+  if (!w.pending.some((d) => d.kind === 'move_heard' && d.ctx.op === op.id)) raise(c, 'notice', { title: 'They are sending more', text: `${line} You could send more of your own. It can be seen to from the map.` });
 }
 
 function believed(c: Ctx, op: Operation, sure: boolean, mine: number): number | undefined {
@@ -167,7 +180,7 @@ export function watchMonthly(c: Ctx) {
     if (!INTERFERABLE.has(op.kind)) continue;
     if (op.outfit === mine) { rivalsGetAt(c, op, ears); continue; }
     if (op.done && op.noted) continue;
-    if (!op.done && S.seen[op.id]) continue;
+    if (!op.done && S.seen[op.id]) { if (op.stand) tellDoubled(c, op, S.seen[op.id]); continue; }
     if (op.done && w.day - op.started > 420) { op.noted = true; continue; }
     const hood = opHood(w, op);
     if (hood === undefined) continue;
@@ -202,7 +215,7 @@ export function watchMonthly(c: Ctx) {
 /** The rivals' side of it: an outfit that holds the ground where one of the player's jobs is running may spoil it. */
 function rivalsGetAt(c: Ctx, op: Operation, ears: (h: number) => Ears) {
   const { w, rng } = c;
-  if (op.done || op.spoiled || op.player || op.progress < 15) return;
+  if (op.done || op.spoiled || op.player || op.progress < 15 || op.tried?.includes('met')) return;   // `met`: they had their look at it, and he got round them
   const hood = opHood(w, op);
   if (hood === undefined) return;
   const mine = op.outfit;
@@ -222,6 +235,7 @@ function rivalsGetAt(c: Ctx, op: Operation, ears: (h: number) => Ears) {
   const leader = P(w, op.leader);
   const e = ears(hood);
   pushFeed(w, { day: w.day, hood, kind: 'spoiled', text: `${cap(best.name)} got at the ${opLabel(op.kind).replace(/^an? /, '')} in ${w.hoods[hood].name}. They hold the streets there and they knew.`, sure: true, op: op.id });
+  if (watchHooks.met?.(c, op, best, shouldTell(w, op))) return;
   if (leader && leader.outfitId === mine && (e.grade === 'dominion' || e.grade === 'medium' || shouldTell(w, op))) {
     raise(c, 'notice', { title: 'Someone got there first', text: `${nm(leader)}'s ${opLabel(op.kind).replace(/^an? /, '')} in ${w.hoods[hood].name} has gone wrong before it started. ${cap(best.name)} holds those streets and was waiting. It will not come off the way it was meant to.` });
   }
@@ -310,11 +324,11 @@ export function favourView(w: World, opId: number): FavourView | undefined {
     if (ok && men.length < need) { ok = false; why = 'You have not the men free.'; }
     if (ok && !canCut) { ok = false; why = key === 'cut' && againstYou(w, op) ? 'It is aimed at your own people. You cannot sell that.' : 'Nobody sells a killing.'; }
     const p = odds(w, op, key, men, g.grade);
-    return { key, label, blurb, odds: oddsWord(p), men: need, ok, why, tip: TIP[key] };
+    return { key, label, blurb, odds: oddsWord(p), men: need, ok, why, tip: TIP[key] + (g.own && key === 'break' ? WARNED_OF : '') };
   };
   const stand: FavourOption[] = g.own ? standAnswers(w, op, g.it).map((a) => {
     const why = tried(a.key) ? 'You have tried that.' : a.why;
-    return { key: a.key, label: a.label, blurb: a.blurb, odds: a.p === undefined ? 'good' : oddsWord(a.p), men: a.by && a.by.id !== w.player.charId ? 1 : 0, ok: !why, why, tip: a.tip, price: a.price, sure: a.p === undefined ? true : undefined };
+    return { key: a.key, label: a.label, blurb: a.blurb, odds: a.p === undefined ? 'good' : oddsWord(a.p), men: a.men ?? (a.by && a.by.id !== w.player.charId ? 1 : 0), ok: !why, why, tip: a.tip, price: a.price, sure: a.p === undefined ? true : undefined };
   }) : [];
   if (g.own && g.it.stage === 'rumour') return { op: opId, left, window: WINDOW.dominion, options: stand, own: true };
   const options: FavourOption[] = [
@@ -401,9 +415,9 @@ export function cmdInterfere(c: Ctx, opId: number, k: string): { ok: boolean; te
     (op.tried ??= []).push(k);
     const a = standAnswers(w, op, g.it).find((x) => x.key === k);
     if (a) {
-      const r = standAct(c, a), blind = k === 'ask' && !r.ok, at = w.venues.find((x) => x.id === op.venue)!.name;   // he can't be told whose it was when he hasn't found out
+      const r = standAct(c, a, op.id), blind = k === 'ask' && !r.ok, at = w.venues.find((x) => x.id === op.venue)!.name;   // he can't be told whose it was when he hasn't found out
       chron(w, { kind: 'interference', head: undefined, text: r.text, people: blind ? [pl.id] : [pl.id, leader.id], houses: [], weight: k === 'ask' ? 1 : 2, public: false });
-      pushFeed(w, { day: w.day, hood, kind: 'spoiled', text: blind ? `You asked who wants ${at}, and nobody would say.` : op.done ? `${cap(rival.name)} has called off its move on ${at}.` : k === 'ask' ? `It is ${rival.name} that wants ${at}.` : `You have been getting ready for ${rival.name} at ${at}.`, sure: true, op: op.id });
+      pushFeed(w, { day: w.day, hood, kind: 'spoiled', text: blind ? `You asked who wants ${at}, and nobody would say.` : op.done ? `${cap(rival.name)} has called off its move on ${at}.` : k === 'ask' ? `It is ${rival.name} that wants ${at}.` : k === 'first' || k === 'kill' || k === 'burn' ? `You went after ${rival.name} before they could come for ${at}.` : `You have been getting ready for ${rival.name} at ${at}.`, sure: true, op: op.id });
       return { ok: true, text: r.text };
     }
   }
@@ -436,6 +450,7 @@ export function cmdInterfere(c: Ctx, opId: number, k: string): { ok: boolean; te
       if (rng.chance(0.4)) startSkirmish(c, pl, men, leader, rival, mineO);
     } else {
       op.progress = Math.min(99, op.progress + 8);
+      if (g.own) (op.stand ??= {}).noticed = true;
       (rival.grudges ??= {})[mineO.id] = (rival.grudges[mineO.id] ?? 0) + 18;
       remember(w, leader.id, pl.id, { kind: 'wound', act: 'broke_up_job', w: 10 });
       addHeat(w, hood, 8);

@@ -24,7 +24,7 @@ import { doorLeak, resolveMove } from './moves';
 import { runner } from './connected';
 import { raidNight, raidOver, winOdds } from './corner/raids';
 import { lim } from './corner/kit';
-import { bombStopped, shyOf, standBonus, standPlace, trapShut } from './stand';
+import { bombStopped, doublesUp, holdMen, shyOf, standBonus, standNight, standPlace } from './stand';
 import { hasRule } from './corner/rules';
 import { rules } from './ext';
 import { endCampaign, hidingPenalty, initFronts, isHiding, POSTURE_AGGRESSION, postureOf, warCampaign } from './war';
@@ -77,6 +77,7 @@ export function opsMonthly(c: Ctx) {
     const talkers = op.team.length + 1;
     if (!op.leaked && (op.kind === 'takeover' || op.kind === 'hit' || op.kind === 'bombing') && rng.chance(0.025 * talkers * (1.3 - (op.parts ? doorLeak(w, op) : skill(leader, 'discretion')) / 25))) leak(c, op, o);
     if (op.progress >= 100) resolveOp(c, op, o, leader, v, t);
+    else if (op.stand) { doublesUp(c, op); holdMen(w, op); }   // he is ready for them: they may send more, and the men he put there stay there
   }
   if (w.ops.length > 300) w.ops = w.ops.filter((x) => !x.done || w.day - x.started < 3 * 365);
 }
@@ -145,6 +146,7 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
       const win = rng.chance(night ? winOdds(w, v, op, night.n) : Math.max(0.15, Math.min(0.85, 0.5 + (att - def) / 30)));
       const you = dm?.id === pl?.id && night && !night.r.self && !rng.chance(0.4);   // he minds it, and need not have been in
       (defender.grudges ??= {})[o.id] = (defender.grudges[o.id] ?? 0) + (win ? 26 : 12);
+      let after = '';   // what came of whatever the player got ready
       if (win) {
         if (dm && isAlive(dm)) {
           if (!you && rng.chance(0.55)) beating(c, leader, dm, `outside ${v.name} on ${v.street}`);
@@ -159,14 +161,18 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
         addHeat(w, v.hood, 6);
         moveSentiment(w, v.hood, o.id, -1, 6);
         moveSentiment(w, v.hood, defender.id, -3, -4);
-        text = `${v.name} on ${v.street} belongs to ${o.name} now. ${dm ? `${nm(dm)} of ${defender.name} was told to find somewhere else to stand.` : ''}`;
+        text = `${v.name} on ${v.street} belongs to ${o.name} now. ${dm ? `${nm(dm)} of ${defender.name} was told to find somewhere else to stand.` : ''}${(after = standNight(c, op, leader, v, defender.id, true))}`;
         finish(op, 'done');
       } else {
-        if (dm && isAlive(dm) && !you && rng.chance(0.5)) beating(c, dm, leader, `outside ${v.name} on ${v.street}`);
-        text = `${nm(leader)} went to take ${v.name} from ${defender.name} and came back without it.${trapShut(w, op, leader, defender.id)}`;
+        after = standNight(c, op, leader, v, defender.id, false);
+        if (dm && isAlive(dm) && isAlive(leader) && !op.stand?.guns && !you && rng.chance(0.5)) beating(c, dm, leader, `outside ${v.name} on ${v.street}`);
+        text = `${nm(leader)} went to take ${v.name} from ${defender.name} and ${isAlive(leader) ? 'came back' : 'was carried out'} without it.${after}`;
         finish(op, 'failed'); w.metrics.opsFailed++;
       }
-      if (night && !mine) raidOver(c, v, op, win, leader, night);
+      if (night && !mine) {
+        raidOver(c, v, op, win, leader, night);
+        if (after) raise(c, 'notice', { title: `The night at ${v.name}`, text: after.trim() });   // the Corner's letter tells the rest
+      }
       else if ((defender.boss === pl?.id || (op.stand && defender.id === pl?.outfitId)) && !mine) raise(c, 'notice', { title: win ? `${v.name} is gone` : `Someone tried for ${v.name}`, text });
       break;
     }
@@ -221,9 +227,12 @@ function resolveOp(c: Ctx, op: Operation, o: Outfit, leader: Person, v: Venue | 
       if (stop && rng.chance(stop)) {
         finish(op, 'failed'); w.metrics.opsFailed++;
         addHeat(w, v.hood, 4);
-        raise(c, 'notice', { title: `They came for ${v.name}`, text: `${nm(leader)} came at ten past four in the morning with a parcel, and somebody was there to ask what was in it. ${He(leader)} left it in the road and ran. ${cap(v.name)} still has its windows.${trapShut(w, op, leader, v.owner)}` });
+        const after = standNight(c, op, leader, v, v.owner, false);
+        raise(c, 'notice', { title: `They came for ${v.name}`, text: `${nm(leader)} came at ten past four in the morning with a parcel, and somebody was there to ask what was in it. ${isAlive(leader) ? `${He(leader)} left it in the road and ran.` : `The parcel is still in the road, with a bucket over it.`} ${cap(v.name)} still has its windows.${after}` });
         break;
       }
+      const after = standNight(c, op, leader, v, v.owner, true);
+      if (after) raise(c, 'notice', { title: `They got to ${v.name}`, text: `You were ready for them, and the parcel went in by the coal hole.${after}` });
       const victim = w.outfits[v.owner];
       v.tier = Math.max(1, v.tier - 1);
       v.closedUntil = w.day + rng.int(90, 240);

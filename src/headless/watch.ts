@@ -2,17 +2,17 @@
 // and does the text read right? Plays worlds on autopilot, then forces the player into dominion to try each favour.
 // Usage: npx tsx src/headless/watch.ts [seed=4242] [worlds=3]
 import { newWorld } from '../sim/gen';
-import { ctxOf } from '../sim/world';
+import { ctxOf, isAlive } from '../sim/world';
 import { advanceDay } from '../sim/tick';
 import { wire } from '../sim/wire';
-import { cmdInterfere, earsIn, favourView, INTERFERABLE, KEYS, watchOf } from '../sim/watch';
+import { cmdInterfere, earsIn, favourView, watchMonthly, INTERFERABLE, KEYS, watchOf } from '../sim/watch';
 import { mapView } from '../sim/view2';
 import { lint, report, type Slips } from './slips';
-import { startOp } from '../sim/ops';
+import { opsMonthly, startOp } from '../sim/ops';
 import { members } from '../sim/outfits';
 import { moveSentiment } from '../sim/street';
 import { defence } from '../sim/corner/raids';
-import { shyOf, standBonus } from '../sim/stand';
+import { doublesUp, SEES, shyOf, standBonus } from '../sim/stand';
 import type { World } from '../sim/types';
 
 wire();
@@ -123,7 +123,37 @@ for (let n = 0; n < worlds; n++) {
     if (k === 'ask' ? it.certain && it.culprit === rival.id : k === 'turn' ? op.team.length === 1 : k === 'street' ? !!op.stand?.street : off) won[k] = (won[k] ?? 0) + 1;
     if (k === 'ruling' && off && won[k] === 1) say(shyOf(w, rival, mine) && !startOp(c, rival, 'takeover', lead, { venue: v.id }), 'an outfit told to keep away does not come again');
   }
-  say(['ask', 'parley', 'turn', 'street', 'ruling'].every((k) => won[k] > 0), 'every answer can work', JSON.stringify(won));
+  // the violent ones, and waiting with guns
+  pl.skills.nerve = pl.skills.cunning = 20;
+  op = come('planned'); act(op.id, 'trap'); const quiet = op.stand!.trap!; say(!keys(op.id).includes('guns'), 'waiting quietly shuts out the guns');
+  op = come('planned'); act(op.id, 'guns'); say(op.stand!.guns! > quiet && !keys(op.id).includes('trap'), 'guns shut out the quiet way, and are worth more', `${op.stand!.guns} against ${quiet}`);
+  // on the night, whichever way it goes, it says so
+  let held = 0, lostIt = 0;
+  for (let i = 0; i < 12 && !(held && lostIt); i++) {
+    op = come('planned'); act(op.id, 'guns'); if (i % 2) op.stand!.guns = -60; op.team = members(w, rival).filter((p) => p.id !== lead.id).slice(0, 2).map((p) => p.id); op.progress = 99; w.pending = [];
+    const was = op.team.length; opsMonthly(c);
+    for (const d of w.pending) if (typeof d.ctx.text === 'string') lint(slips, 'stand:night', d.ctx.text);
+    if (op.result === 'failed') { held++; if (held === 1) say(shyOf(w, rival, mine) && was > 0, 'guns hold it, and they keep away'); } else if (op.done) { lostIt++; v.owner = mine; v.manager = pl.id; }
+  }
+  say(held > 0, 'guns can hold the place', `${held} held, ${lostIt} lost`);
+  // they double their effort, and only somebody good enough sees it
+  const dull = () => { for (const p of Object.values(w.people)) if (p.outfitId === mine) { p.skills.cunning = 1; p.boost = undefined; p.traits = []; } };
+  op = come('planned'); act(op.id, 'street'); lead.skills.cunning = 18; const n0 = op.team.length;
+  for (let i = 0; i < 20 && !doublesUp(c, op); i++);
+  say(!!op.stand?.doubled && op.team.length > n0 && !doublesUp(c, op), 'they send more men, once', `${n0} to ${op.team.length}`);
+  dull(); watchMonthly(c); say(!favourView(w, op.id)!.options.some((x) => x.key === 'more') && !op.stand!.seen, 'a dull player is not told');
+  pl.skills.cunning = SEES; w.pending = []; watchMonthly(c);
+  say(keys(op.id).includes('more') && !!op.stand!.seen && w.pending.length > 0, 'a clever one is, and can send more of his own');
+  for (const d of w.pending) if (typeof d.ctx.text === 'string') lint(slips, 'stand:more', d.ctx.text);
+  const b0 = standBonus(op); act(op.id, 'more'); say(standBonus(op) > b0 && op.stand!.men!.every((id) => (w.people[id].tiedUntil ?? 0) > w.day), 'and they are there on the night');
+  for (const k of ['first', 'burn', 'kill']) for (let i = 0; i < 25 && !(won[k] > 0); i++) {
+    for (const x of w.venues) if (x.owner === rival.id) x.closedUntil = undefined;
+    for (const p of members(w, w.outfits[mine])) { p.skills.nerve = 18; p.prisonUntil = undefined; }
+    op = come('planned'); const p0 = (op.progress = 60); act(op.id, k);
+    if (k === 'burn' ? op.done || op.progress < p0 : op.done) won[k] = (won[k] ?? 0) + 1;
+  }
+  say(op.done === true && !isAlive(lead), 'a killing ends the move and the man');
+  say(['first', 'burn', 'kill', 'ask', 'parley', 'turn', 'street', 'ruling'].every((k) => won[k] > 0), 'every answer can work', JSON.stringify(won));
 }
 console.log('by stage', byStage, 'by grade', byGrade, 'favours', results, 'shifts', shifts);
 const dom = byGrade.dominion, none = byGrade.none;

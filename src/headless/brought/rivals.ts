@@ -96,5 +96,13 @@ export const BROUGHT: Record<string, Bring> = {
     watchOf(w).seen[op.id] = { op: op.id, hood: v.hood, kind: op.kind, learned: w.day, stage: sure ? (n % 2 ? 'planned' : 'underway') : 'rumour', culprit: sure || n % 8 === 2 ? op.outfit : undefined, certain: sure, venue: v.id, against: true };
     return { op: op.id };
   },
+  move_met: (c, p, n) => {
+    const { w } = c, them = any(c, (q) => q.outfitId !== null && q.outfitId !== p.outfitId), lead = n % 4 === 3 ? p : ours(c, p), v = them && w.venues.find((x) => x.owner === them.outfitId);
+    if (!them || !lead || lead.outfitId === null || !v) return undefined;
+    const kind = (['takeover', 'hijack', 'hit', 'bombing'] as const)[n % 4], op = startOp(c, w.outfits[lead.outfitId], kind, lead, kind === 'hit' ? { target: them.id } : kind === 'hijack' ? {} : { venue: v.id });
+    if (!op) return undefined;
+    op.progress = 40; op.spoiled = true;
+    return { op: op.id, them: them.outfitId! };
+  },
   plot_seen: (c) => { const t = any(c); return t && { target: t.id }; },
 };

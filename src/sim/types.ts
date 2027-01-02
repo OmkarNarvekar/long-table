@@ -578,7 +578,11 @@ export interface Operation {
   noted?: boolean;          // the watch has had its say about how it ended
   tonight?: boolean;        // gone in the same night, while the man who minds the place was out
   tried?: string[];         // what the player has already tried about it, when it is a place of his own (see stand.ts)
-  stand?: { trap?: number; turned?: number; street?: number }; // what he has got ready for the night: how good the trap is, the man of theirs he bought, the street's help
+  stand?: { trap?: number; turned?: number; street?: number;   // what he has got ready for the night: how good the trap is, the man of theirs he bought, the street's help
+    guns?: number; gunner?: number;     // the trap with guns in it: how good it is, and who is behind them
+    noticed?: boolean;                  // the other side has seen that he knows, so they may answer it
+    doubled?: number; seen?: boolean;   // how many more men they are sending for that, and whether he has been told
+    more?: number; men?: number[] };    // his own answer: what his extra men are worth on the night, and who they are
   parts?: MoveParts;        // who the player gave each part to (see moves.ts); absent when somebody else picked the men
 }
 
