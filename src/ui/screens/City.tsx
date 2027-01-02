@@ -65,30 +65,52 @@ function Outfits({ list }: { list: OutfitRow[] }) {
   return <ul className="cy-key">{list.map((o) => <li key={o.id} className={o.mine ? 'yours' : ''}><Swatch pattern={o.pattern} /><b><OutfitName id={o.id}>{cap(o.name)}</OutfitName></b><span className={o.atWarWithYou ? 'blood' : ''}>{o.atWarWithYou ? 'at war with you' : o.venues ? places(o.venues) : `${o.members} ${o.members === 1 ? 'man' : 'men'}`}</span></li>)}</ul>;
 }
 function Town({ m, city, onGo }: { m: MapView; city?: CityView; onGo: (hood: number, op?: number) => void }) {
-  const nav = useNav(), all = m.outfits.slice().sort((a, b) => Number(b.mine) - Number(a.mine) || b.venues - a.venues), top = all.filter((o, i) => o.mine || o.atWarWithYou || (o.venues > 0 && i < 9)), rest = all.filter((o) => !top.includes(o));
-  const feuds = city?.feuds ?? [], n = m.wars.length + feuds.length;
+  const all = m.outfits.slice().sort((a, b) => Number(b.mine) - Number(a.mine) || b.venues - a.venues), top = all.filter((o, i) => o.mine || o.atWarWithYou || (o.venues > 0 && i < 9)), rest = all.filter((o) => !top.includes(o));
+  const held = (
+    <Section title="Who holds what" tip="Every outfit has a hatch of its own, and yours is the red. A gang that answers to one of them wears its colours. The harder it holds a neighbourhood, the darker the hatch. A dashed red edge means the precinct is under pressure there, and raids follow."><Outfits list={top} />
+      {rest.length > 0 && <Fold id="city.rest" title="The rest" aside={rest.length} shut><Outfits list={rest} /></Fold>}</Section>
+  );
+  if (edition.streetsElsewhere) return held;
+  const n = warCount(m, city);
   return (
     <>
       <div className="cy-two">
         <Section title="This month" tip={SIGNS}><ThisMonth m={m} onGo={(t) => onGo(t.hood, t.op)} /></Section>
-        <Section title="Who holds what" tip="Every outfit has a hatch of its own, and yours is the red. A gang that answers to one of them wears its colours. The harder it holds a neighbourhood, the darker the hatch. A dashed red edge means the precinct is under pressure there, and raids follow."><Outfits list={top} />
-          {rest.length > 0 && <Fold id="city.rest" title="The rest" aside={rest.length} shut><Outfits list={rest} /></Fold>}</Section>
+        {held}
       </div>
-      {n > 0 && <Fold id="city.wars" title="Wars and feuds" aside={n} shut>
-        <ul className="cy-rows">
-          {m.wars.map((x) => <li key={x.id}><span>{typo(cap(x.aName))} against {typo(x.bName)}, over {typo(x.cause)}.</span><time>since {x.started}, {x.losses} dead</time></li>)}
-          {feuds.map((f, i) => <li key={`f${i}`}><span>The <button type="button" className="plink" onClick={() => nav.go('house', f.aId)}>{f.a}s</button> and the <button type="button" className="plink" onClick={() => nav.go('house', f.bId)}>{f.b}s</button>, a <T k="feud">blood feud</T>.</span><time>since {f.started}{f.deaths ? `, ${f.deaths} dead` : ''}</time></li>)}
-        </ul>
-      </Fold>}
+      {n > 0 && <Fold id="city.wars" title="Wars and feuds" aside={n} shut><Wars m={m} city={city} /></Fold>}
       {m.times && <Times t={m.times} />}
     </>
   );
 }
+const warCount = (m: MapView, city?: CityView) => m.wars.length + (city?.feuds.length ?? 0);
+function Wars({ m, city }: { m: MapView; city?: CityView }) {
+  const nav = useNav();
+  return (
+    <ul className="cy-rows">
+      {m.wars.map((x) => <li key={x.id}><span>{typo(cap(x.aName))} against {typo(x.bName)}, over {typo(x.cause)}.</span><time>since {x.started}, {x.losses} dead</time></li>)}
+      {(city?.feuds ?? []).map((f, i) => <li key={`f${i}`}><span>The <button type="button" className="plink" onClick={() => nav.go('house', f.aId)}>{f.a}s</button> and the <button type="button" className="plink" onClick={() => nav.go('house', f.bId)}>{f.b}s</button>, a <T k="feud">blood feud</T>.</span><time>since {f.started}{f.deaths ? `, ${f.deaths} dead` : ''}</time></li>)}
+    </ul>
+  );
+}
+/** What the city is doing, where an edition gives it a home of its own (Who's Who) and the City page leaves it to the map. */
+export function CityNews() {
+  const nav = useNav(), m = useQuery<MapView>({ q: 'map' }), c = useQuery<CityView>({ q: 'city' });
+  if (!m) return <Loading what="Asking around" />;
+  const n = warCount(m, c ?? undefined);
+  return (
+    <div className="cy-news">
+      <Section title="This month" tip={SIGNS}><ThisMonth m={m} onGo={(t) => nav.map(t.hood)} /></Section>
+      {n > 0 && <Section title="Wars and feuds" aside={n} tip="A war is between two outfits, over something, until one of them stops. A blood feud is between two houses, and outlasts both."><Wars m={m} city={c ?? undefined} /></Section>}
+      {m.times && <Times t={m.times} open />}
+    </div>
+  );
+}
 /** The era, what it changed, and how every outfit in the city has chosen to meet it. */
-function Times({ t }: { t: TimesView }) {
+function Times({ t, open }: { t: TimesView; open?: boolean }) {
   const stances = [...new Map(t.stances.map((x) => [x.key, x])).values()];
   return (
-    <Fold id="city.times" title="The times" aside={`${t.name}, ${t.from} to ${t.to}`} shut>
+    <Fold id={open ? 'outfits.times' : 'city.times'} title="The times" aside={`${t.name}, ${t.from} to ${t.to}`} shut={!open}>
       <p className="cy-line">{typo(t.line)}</p>
       <ul className="cy-rows">{t.changes.map((c, i) => <li key={i}><span>{typo(c)}</span></li>)}</ul>
       <Sub>How each outfit means to meet them</Sub>
