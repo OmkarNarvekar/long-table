@@ -5,6 +5,7 @@ import { cap, era, isAlive, leads, lim, me, mine, orgOf, P, yearOf, type Person,
 import { payOf } from '../openly';
 import { BOARD, PLACES, USE } from './data/homes';
 import { def, ownOf, place, useOf, wearing } from './state';
+import { looksOf } from './wears';
 import type { Item } from './types';
 
 export interface Seen { t: string; n: number }
@@ -14,6 +15,7 @@ export const shows = (x: Item) => def(x).show + (def(x).show ? Math.min(5, (x.ha
 export function seenOf(w: World): Seen[] {
   const o = ownOf(w), out: Seen[] = wearing(w).map((x) => ({ t: cap(def(x).n), n: shows(x) }));
   out.push({ t: PLACES[place(w)].label, n: PLACES[place(w)].show }); for (const u of Object.values(o.rooms)) if (USE[u!]?.show) out.push({ t: USE[u!].label, n: USE[u!].show! });
+  for (const l of looksOf(o, () => true).done) out.push({ t: l.label, n: 5 });
   out.push({ t: 'What your family eats', n: BOARD[o.board].show }); return out.filter((x) => x.n > 0).sort((p, q) => q.n - p.n);
 }
 export const show = (w: World) => lim(seenOf(w).reduce((n, x) => n + x.n, 0));

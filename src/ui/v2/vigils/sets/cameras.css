@@ -12,7 +12,7 @@
 .cm-set .folded { fill: var(--pic-white); stroke: var(--pic-soot); stroke-width: 2; }
 .cm-set .exhibit .cloth { fill: var(--pic-cloth); stroke: var(--pic-soot); stroke-width: 2.5; } .cm-set .exhibit .cheese { fill: var(--pic-gold); stroke: var(--pic-soot); stroke-width: 2.5; } .cm-set .exhibit .top { fill: var(--pic-straw); stroke: var(--pic-soot); stroke-width: 2.5; } .cm-set .exhibit .knife { fill: none; stroke: var(--pic-stone); stroke-width: 7; }
 .cm-set .set .case { fill: var(--pic-wood-2); stroke: var(--pic-black); stroke-width: 4; } .cm-set .set .screen { fill: var(--pic-shadow); stroke: var(--pic-black); stroke-width: 5; } .cm-set .set .screen.on { fill: var(--pic-ash); } .cm-set .set .lines { stroke: var(--pic-shadow); stroke-width: 1.4; opacity: .4; fill: none; animation: cm-roll 3.2s linear infinite; } .cm-set .set .knob { fill: var(--pic-gold); stroke: var(--pic-black); stroke-width: 2.5; }
-.cm-set .grey { --pt-ink: var(--pic-black); --pt-paper: var(--pic-ash); }
+.cm-set .grey { --pt-ink: var(--pic-black); --pt-paper: var(--pic-ash); --pt-tint: grayscale(1) brightness(.85); }
 .cm-set .shelf { fill: none; stroke: var(--pic-wood); stroke-width: 8; } .cm-set .bottle { stroke: var(--pic-black); stroke-width: 1.5; } .cm-set .b0 { fill: var(--pic-green); } .cm-set .b1 { fill: var(--pic-brick); } .cm-set .b2 { fill: var(--pic-stone); } .cm-set .b3 { fill: var(--pic-gold); }
 .cm-set .slate rect { fill: var(--pic-black); stroke: var(--pic-wood); stroke-width: 6; } .cm-set .slate text { font: 600 48px var(--cond); fill: var(--pic-white); text-anchor: middle; }
 .cm-set .glassy { fill: var(--pic-straw); stroke: var(--pic-soot); stroke-width: 2.5; opacity: .85; }

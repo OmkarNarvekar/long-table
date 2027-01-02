@@ -8,7 +8,8 @@ import { Hover, Loading, money, typo, useNav } from '../../components';
 import { Face, Faces, Name, PersonCard, PersonRow } from '../../people';
 import type { Act } from '../../../sim/v2/kit';
 import { Acts, cap, Gauge, KV, Nothing, Notice, PageHead, Section, Tabs, usePage, useTab, W } from '../bits';
-import { Glyph, RoomGlyph } from './Glyph';
+import { Glass, Hand, useMirror, type Tried } from './Glass';
+import { RoomGlyph, Thing as Picture } from './Glyph';
 import { Where } from './Where';
 import './own.css';
 
@@ -19,17 +20,17 @@ type Tab = 'things' | 'home' | 'where' | 'shops';
 const Quals = ({ list }: { list: (keyof typeof QUALS)[] }) => (list.length ? <p className="own-quals">{list.map((q) => <Hover key={q} tip={<><h5>{QUALS[q].label}</h5><div>{QUALS[q].tip}</div></>}>{QUALS[q].label}</Hover>)}</p> : null);
 
 /** A ticket. Shut, it is what the thing is; open, its story and what can be done with it. */
-function Tag({ sort, k, name, under, end, show, on, best, flag, children }: { sort: Thing['sort']; k: string; name: string; under: ReactNode; end?: ReactNode; show: number; on?: boolean; best?: boolean; flag?: ReactNode; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+function Tag({ sort, k, fits, sex, size, name, under, end, show, on, best, flag, children }: { sort: Thing['sort']; k: string; fits: boolean; sex?: string; size?: number; name: string; under: ReactNode; end?: ReactNode; show: number; on?: boolean; best?: boolean; flag?: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false), m = useMirror(), it: Tried = { k, n: name, sort, fits, sex };
   return (
-    <article className={`own-tag${on ? ' on' : ''}${open ? ' open' : ''}${best ? ' best' : ''}`}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Glyph sort={sort} k={k} /><span className="is"><b>{typo(name)}</b><small>{under}</small></span>
+    <article onPointerEnter={(e) => { if (e.pointerType === 'mouse') m?.point(it); }} onPointerLeave={() => m?.point(undefined)} className={`own-tag${on ? ' on' : ''}${open ? ' open' : ''}${best ? ' best' : ''}`}>
+      <button type="button" aria-expanded={open} onClick={() => { m?.hold(it, !open); setOpen(!open); }}>
+        <Picture sort={sort} k={k} size={size} /><span className="is"><b>{typo(name)}</b><small>{under}</small></span>
         {end !== undefined && <span className="own-price">{end}</span>}
         {show > 0 && <Hover className="own-n" tip={`It adds ${show} to what you show, where people can see it.`}>+{show}</Hover>}
       </button>
       {flag && <p className="own-flag">{flag}</p>}
-      {open && <div className="own-in">{children}</div>}
+      {open && <div className="own-in"><Hand x={it} />{children}</div>}
     </article>
   );
 }
@@ -37,7 +38,7 @@ const History = ({ rows }: { rows: { y: number; t: string }[] }) => <ol classNam
 
 function Mine({ x, sort, v }: { x: Thing; sort: Thing['sort']; v: V }) {
   return (
-    <Tag sort={sort} k={x.k} name={x.n} show={x.show} on={x.on} under={typo(x.state)}
+    <Tag sort={sort} k={x.k} fits={x.fits} sex={x.sex} name={x.n} show={x.show} on={x.on} under={typo(x.state)}
       flag={(x.hot || x.seen || x.fake) && <>{x.fake && <><W k="owncopy">It’s a copy</W>. </>}{x.hot && <><W k="ownhot">It was somebody else’s</W>. </>}{x.seen && <><W k="ownseen">{x.seen}</W>.</>}</>}>
       <p className="line">{typo(x.line)}</p><Quals list={x.quals} />
       <KV rows={[!!x.pawn && { k: <W k="ownpawn">On the ticket</W>, v: `${money(x.pawn.owed)}, by ${x.pawn.due}` }, x.owners.length > 1 && { k: <W k="ownhad">Who has had it</W>, v: x.owners.map((o) => o.n).join(', then ') }, { k: <W k="ownworth">It would fetch</W>, v: `about ${money(x.worth)}` }]} />
@@ -109,7 +110,7 @@ function Dealers({ v }: { v: V }) {
     <div className="shop-pick" role="tablist" aria-label="Which shop">{v.shops.map((x) => <button key={x.key} type="button" role="tab" aria-selected={x === d} onClick={() => setAt(x.key)}><b>{x.label}</b><span className={x.owes ? 'blood' : ''}>{x.owes ? `You owe ${money(x.owes.n)}` : x.stock.length ? `${x.stock.length} to look at` : 'Sold out'}</span></button>)}</div>
     <PersonCard p={p} top={<Hover tip={d.tip}>{d.label}</Hover>} line={<>{typo(cap(d.place))}. <W k="owndealer">{cap(d.word)}</W>.</>} quirk={d.line} flag={d.owes && <span className="all"><W k="owntick">On account</W>: {money(d.owes.n)} for the {typo(d.owes.what)}, by {d.owes.due}.</span>} open deeds={d.settle.length ? <Acts list={d.settle} refs={v.refs} art="envelope" /> : undefined}>{no && <p className="line">Nothing on account. {typo(no)}</p>}</PersonCard>
     {d.stock.length ? <div className="own-tags own-stock">{d.stock.map((x) => (
-      <Tag key={x.id} sort={x.sort} k={x.k} name={x.n} show={x.show} best={x.best} end={money(x.price)} under={x.best ? 'Kept back for you' : x.log ? 'It has a story' : 'New'}>
+      <Tag key={x.id} sort={x.sort} k={x.k} fits={x.fits} sex={x.sex} size={88} name={x.n} show={x.show} best={x.best} end={money(x.price)} under={x.best ? 'Kept back for you' : x.log ? 'It has a story' : 'New'}>
         <p className="line">{typo(x.line)}{x.log ? ` ${typo(x.log)}` : ''}</p><Quals list={x.quals} />
         <Acts list={x.acts.filter(keep)} refs={v.refs} art="envelope" />
       </Tag>))}</div> : <Nothing>There’s nothing left this month.</Nothing>}
@@ -156,10 +157,10 @@ export function V2Own() {
       <PageHead line={v.corner.t} art="vault" tabs={<Tabs label="What you own" on={tab} set={setTab} list={[{ key: 'things', label: 'Your things' }, { key: 'home', label: 'Where you live' }, { key: 'where', label: 'Who lives where' }, { key: 'shops', label: 'The shops' }]} />} />
       {tab !== 'where' && <div className="own-two"><Shows v={v} /><Says v={v} /></div>}
       {v.say.n > 35 && <Notice>People have started to ask where it comes from.</Notice>}
-      {tab === 'things' && <Things v={v} shop={() => setTab('shops')} />}
+      {tab === 'things' && <Glass v={v}><Things v={v} shop={() => setTab('shops')} /></Glass>}
       {tab === 'home' && <Home v={v} move={() => setTab('where')} />}
       {tab === 'where' && <Where house={() => setTab('home')} />}
-      {tab === 'shops' && <Dealers v={v} />}
+      {tab === 'shops' && <Glass v={v}><Dealers v={v} /></Glass>}
       {tab === 'things' && <p className="own-none">Who owes you, and who you owe, is all in <button type="button" className="plink" onClick={() => nav.go('ledger', undefined, ['owed'])}>The Ledger</button>.</p>}
     </div>
   );

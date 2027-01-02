@@ -34,8 +34,8 @@ sim/epilogue.ts [508] The last chapter, and the Chronicle bound as a book. Both 
 sim/era.ts [62] How the era, and each outfit's stance toward it, bends the rules. Pure lookups with no side effects, so that the
 sim/eras.ts [664] The century turns. The era engine keeps which era the city is in and how every outfit chose to meet it, writes
 sim/events.ts [165] Decisions put in front of the player. Two to four options; none obviously right; costs visible, outcomes not.
-sim/ext.ts [197] The seam for a version of the game built on top of this one. An extension registers here once, at startup, and the
-sim/face.ts [270] Faces. What a person looks like comes from the blood and from the life.
+sim/ext.ts [200] The seam for a version of the game built on top of this one. An extension registers here once, at startup, and the
+sim/face.ts [272] Faces. What a person looks like comes from the blood and from the life.
 sim/facegenes.ts [4] The order of a face's genes, shared by the simulation (which works them out) and the screens (which draw them).
 sim/factionview.ts [78] What a man in the outfit is told about its factions. The street hears what a faction says it is about, whose crowd it is,
 sim/family.ts [1411] The Family: crews and kick-ups, recruiting, the Sunday table, factions, splits, and the birth and death
@@ -231,7 +231,7 @@ ui/Deeds.tsx [33] Deeds that the base game answers itself, in the shape that <Ac
 ui/DoorCard.tsx [50] What a door on the street picture (StreetScene.tsx) says when somebody asks. Pointing at it opens a small helper; pressing it,...
 ui/Paper.tsx [245] The Morning Paper: the column down the right of the screen, and on a small one the sheet behind the button in the masthead. What
 ui/PenScene.tsx [167] The two pictures of the Yard page while the player is inside: the prison cut open so that you can see into every room, and the
-ui/Settings.tsx [19] Everything about the book itself and not about the story: how it looks, how it sounds, and how to put it away.
+ui/Settings.tsx [22] Everything about the book itself and not about the story: how it looks, how it sounds, and how to put it away.
 ui/StreetScene.tsx [142] The player's street, drawn from the state of it: what is lit, what is boarded up, who is out, which doors are his, what is parked
 ui/art.tsx [347] Vignette drawings for letters (ArtKey, Vignette, LETTER_ART)
 ui/citymap.tsx [348] The street map: the engraved plate with the neighbourhoods laid over it, hatched for whoever holds each.
@@ -250,13 +250,14 @@ ui/mapops.tsx [33] What the player can do about something he has heard of, from 
 ui/people.css [258] Everybody in the game (people.tsx), and the pages that are only about people: The Dossier and The Threads.
 ui/people.tsx [163] Everybody in the game is drawn by one of these (docs/UI.md, "People"). A name or a face opens the file and has the same hover c...
 ui/plan.tsx [304] The plan of a place, drawn the way a careful man would ink it from memory: walls, doors, what is locked and what is worth
-ui/portrait.tsx [1738] Engraved portraits.
+ui/portrait.tsx [1691] Engraved portraits.
+ui/portraitstyle.ts [19] How the faces are printed: in colour, or as the engravings they used to be. One setting for the whole game, kept with the other...
 ui/room.css [73] An evening (screens/Room.tsx): the room as a caterer would draw it, with the people standing in it, and the list before the doo...
 ui/save.ts [111] Saves live in the browser's IndexedDB, with export and import as a file.
 ui/sheet.css [147] The sheet, the letter and the answer (sheet.tsx).
 ui/sheet.tsx [213] Everything that opens over the page, short of a play, is one of these (docs/UI.md, "Things that open").
 ui/sound.ts [149] A very little sound, off by default. Everything is made in the browser out of noise and a few sine waves: a sheet of
-ui/styles.css [1378] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue. Sizes, spaces and colours are in toke...
+ui/styles.css [1379] The Long Table. The paper world of the period: ledgers, case files, the newspaper morgue. Sizes, spaces and colours are in toke...
 ui/talk.css [46] Two people at a table (Talk.tsx), and what he weighs. `.tk-said` is the room's as well.
 ui/tokens.css [91] Every size, space and colour in the game. No other sheet may name a hex, a font size or a palette (scripts/css-lint.mjs).
 ui/war.css [139] The War Room, in both editions: the board, the smaller wars, the state's, and the ones that are over.
@@ -316,6 +317,7 @@ scripts/check-letters.sh [14] Everything about letters, side by side: the gate, 
 scripts/css-lint.mjs [43] The rules of docs/UI.md that a machine can check. Run: node scripts/css-lint.mjs
 scripts/filemap.mjs [128] Writes docs/FILEMAP.md: every source file with its size and the one-line purpose from its header comment, and every
 scripts/quick.mjs [14] Runs one of the headless checks without the five seconds that tsx takes to get out of bed: the script and everything it imports...
+scripts/shot.cjs [3] A picture of a page on disk, to look at. Usage: node scripts/shot.cjs page.html out.png [width] [height] [scroll down]
 scripts/voice-lint.mjs [75] The blacklist from docs/VOICE.md, as a grep. It reads the game's text (src/sim, src/ui) and counts the tics
 
 ## scripts/stand
@@ -821,7 +823,7 @@ sim/v2/gangs.ts [303] The four sizes of outfit in one city: making them, naming 
 sim/v2/gear.ts [8] What he has brought along on a night. Whoever keeps his things for him says here what they do to a load; the night never asks w...
 sim/v2/heard.ts [182] Where work comes from. Every lead has somebody who told you, somebody who loses by it, and a neighbourhood that you know well or
 sim/v2/hunt.ts [141] A crew that was robbed wants to know who. It gives one of its own men the job, and he has a list and a day. Trails that were
-sim/v2/index.ts [106] The second edition of the sim, put together. Each system is a `Part`; this file only lists them and passes the clock, the
+sim/v2/index.ts [107] The second edition of the sim, put together. Each system is a `Part`; this file only lists them and passes the clock, the
 sim/v2/inherit.ts [179] Handing it on, at every size. Money can be left to somebody. What is owed passes only to whoever was told about it, and the
 sim/v2/kit.ts [170] What every part of v2 shares: the state, the outfits by size, money, and the one way that anything the player can press is
 sim/v2/law.ts [147] The law in v2. What you do brings it, and how big you are decides how well you come through. A loud small outfit is the easiest
@@ -1222,28 +1224,46 @@ sim/v2/owed/data/tins.ts [55] Why somebody would leave their money with him, and
 ## src/sim/v2/own
 sim/v2/own/cards.ts [147] The letters that come of having things, and of not having them. Which of them there's a reason for is worked out here; whether...
 sim/v2/own/cards2.ts [62] The letters that come of a picture, an animal and a place to go: a race that somebody would like lost, a bird that repeats thin...
-sim/v2/own/dealers.ts [91] Buying and selling. The money goes to somebody. A good customer is shown things first; one who beats people down is shown last...
+sim/v2/own/dealers.ts [92] Buying and selling. The money goes to somebody. A good customer is shown things first; one who beats people down is shown last...
 sim/v2/own/home.ts [73] The house: where it is, what each room is for, and what the family lives on. And dinner, when somebody comes to look at all of it.
 sim/v2/own/levers.ts [28] The Back Room's levers for what he owns.
 sim/v2/own/own.ts [83] What he owns, month by month: the part that plugs into the second edition, and the sub-director for the letters that come of it.
 sim/v2/own/pastimes.ts [66] What the things are for that aren't worn or driven: a bottle that's opened with somebody, a day out of town, an animal that has...
-sim/v2/own/show.ts [51] The two figures that everybody carries: what people can see him spending, and how much of it he could explain. Every other rule...
+sim/v2/own/show.ts [53] The two figures that everybody carries: what people can see him spending, and how much of it he could explain. Every other rule...
+sim/v2/own/spots.ts [9] Where a thing goes in a portrait. One thing to a place: he can only hold one thing in one hand, and there's one nail on each si...
 sim/v2/own/state.ts [69] What he owns: finding it, adding to it, writing down what happens to it, and telling the base game, which knows only a car, a g...
-sim/v2/own/things.ts [88] What can be done with a thing once it's his: worn, given, cleaned up, got rid of. And what a night's work does to it.
-sim/v2/own/types.ts [49] What the player owns, as the save keeps it (`w.v2.own`).
-sim/v2/own/view.ts [44] What the page about his own things shows.
+sim/v2/own/things.ts [92] What can be done with a thing once it's his: worn, given, cleaned up, got rid of. And what a night's work does to it.
+sim/v2/own/types.ts [55] What the player owns, as the save keeps it (`w.v2.own`).
+sim/v2/own/view.ts [45] What the page about his own things shows.
+sim/v2/own/wears.ts [74] What people are seen to have on, for the portraits. The player has on what he put on, and whatever else of his he would like in...
 
 ## src/sim/v2/own/data
 sim/v2/own/data/company.ts [42] Who might come to dinner, what each would like to see when they do, and what comes of it. Everybody is found in the city.
-sim/v2/own/data/dealers.ts [27] Who sells it. Each is a real person in the city with a small stock that changes by the month. Good customers get the first look.
+sim/v2/own/data/dealers.ts [32] Who sells it. Each is a real person in the city with a small stock that changes by the month. Good customers get the first look.
 sim/v2/own/data/eyes.ts [39] What people make of it. Each kind of person looks at one thing, says something about it, and does something small because of it.
 sim/v2/own/data/homes.ts [63] Where he lives, and what the rooms can be used for. There are always more uses than rooms. `base` is what the base game knows i...
 sim/v2/own/data/keep.ts [100] Everything that isn't worn, driven or carried: what hangs on the wall, what is poured, what has to be fed, where he goes to get...
+sim/v2/own/data/looks.ts [20] Things that go together. Put the whole of one on, and people see more than the things: they see somebody. Every row of `need` i...
 sim/v2/own/data/quals.ts [23] What a thing is like, in a word, and what that does. Nothing is only a percentage.
 sim/v2/own/data/row.ts [13] What one thing is, as a row in a table. The tables are things.ts (worn, driven and carried) and keep.ts (everything else).
 sim/v2/own/data/stories.ts [27] What can be said about money that nobody saw arrive. Each covers so much, costs something, and wears out if it's used too often.
-sim/v2/own/data/things.ts [223] Everything that can be bought, worn, driven, given away and left to somebody. One row for each. Rules ask a thing what it is like
+sim/v2/own/data/things.ts [232] Everything that can be bought, worn, driven, given away and left to somebody. One row for each. Rules ask a thing what it is like
 sim/v2/own/data/wants.ts [29] What the family would like. It's asked for once, on paper, and it's never only about the thing. A new one is a new row.
+
+## src/sim/v2/own/data/more
+sim/v2/own/data/more/barber.ts [164] More of: hair, eyes, smoke.
+sim/v2/own/data/more/beasts.ts [60] More of: beast.
+sim/v2/own/data/more/cellar.ts [51] More of: drink.
+sim/v2/own/data/more/coats.ts [77] More of: coat. Wool, fur, leather, nylon, and a few that had another life first.
+sim/v2/own/data/more/counter.ts [119] More of: gun, tool, gift. What's in the hatboxes, what's in the ironmonger's other drawer, and what's in the window with the tr...
+sim/v2/own/data/more/haber.ts [134] More of: neck, lapel.
+sim/v2/own/data/more/hats.ts [92] More of: hat.
+sim/v2/own/data/more/index.ts [14] Everything else that the shops have, a file for each of them.
+sim/v2/own/data/more/jewels.ts [107] More of: watch, ring.
+sim/v2/own/data/more/motor.ts [98] More of: car, place. A car's bill is its kit's; one with no kit is no help on a night's work, and is paid for here.
+sim/v2/own/data/more/rooms.ts [51] More of: room.
+sim/v2/own/data/more/tailor.ts [68] More of: suit.
+sim/v2/own/data/more/walls.ts [50] More of: art.
 
 ## src/sim/v2/plays
 sim/v2/plays/hold.ts [66] Holding a line until it gets light. There are places to stand and not enough men, and every hour somebody comes to one of them....
@@ -1441,6 +1461,16 @@ sim/yard/index.ts [71] The men inside, and what is done for them from the street
 sim/yard/view.ts [88] The Yard, seen from the street: the player's men inside, what each of them wants, and the people who hold the keys.
 sim/yard/wants.ts [460] What the men inside want from the man outside. A prisoner has a great deal of time and one or two things on his mind: a lawyer
 
+## src/ui/litho
+ui/litho/colour.ts [57] The plate that prints in colour: a period lithograph, flat rich inks with a dark warm line round them. It answers the same call...
+ui/litho/face.ts [293] A face in colour. The engraver builds one out of lines; this is how a commercial artist did it for a magazine cover: a base col...
+ui/litho/inks.ts [213] The colours of a person: his skin, hair and eyes from his genes, what he wears from the decade, his station and his taste, and...
+ui/litho/litho.css [4] A portrait in colour. Its inks are its own and don't follow the page, so where the light is low the whole print is let down ins...
+ui/litho/plate.tsx [199] What a portrait is drawn with: curves, the crop, and the plate that collects its marks.
+
+## src/ui/props
+ui/props/kit.tsx [167] Things you can buy, drawn. Each thing is a Prop: how it looks by itself (`still`, in a shop window or on a shelf) and, if it ca...
+
 ## src/ui/screens/corner
 ui/screens/corner/Lines.tsx [218] Supply lines, on the Corner: every line drawn from one end to the other, with what goes between, who takes it and what it's wor...
 ui/screens/corner/Night.tsx [20] A night behind his own bar, an hour at a time: the money on the table, and what would happen if he stayed.
@@ -1484,7 +1514,7 @@ ui/v2/Work.tsx [141] The Work: what somebody has told you about, what is under w
 ui/v2/bits.tsx [87] The small pieces that every v2 page is made of: fetching a page, a person's card, a list of things to press, a gauge.
 ui/v2/family.css [97] The Family: the house cut open, the card under it, and the lists behind the other tabs.
 ui/v2/high.css [9] The top of the ladder and the bottom of it (High.tsx).
-ui/v2/index.tsx [31] The second edition's screens. What is not listed here is the base game's own page.
+ui/v2/index.tsx [32] The second edition's screens. What is not listed here is the base game's own page.
 ui/v2/menu.ts [65] The side menu of v2, in the order that a day asks for it. To add a page, add a row.
 ui/v2/odds.ts [1] (no description)
 ui/v2/office.tsx [30] What the talk of the town knows about somebody in office, and what can be done with it, for their card on Seats of Power and Th...
@@ -1492,7 +1522,7 @@ ui/v2/outfits.css [68] Who's Who: the room (Outfits.tsx), the chairs (Chairs.tsx
 ui/v2/table.css [37] A table with people round it (Table.tsx).
 ui/v2/town.css [37] The Talk (Town.tsx), and the Trades and Remarks tabs of The Work (Known.tsx).
 ui/v2/v2.css [39] The second edition. The same paper and ink; the dark rooms are the street scene's own palette.
-ui/v2/words.ts [370] The words that v2 adds, explained. They join the base game's glossary, so <T k="cred"> works on any page.
+ui/v2/words.ts [372] The words that v2 adds, explained. They join the base game's glossary, so <T k="cred"> works on any page.
 ui/v2/work.css [130] The Work: a lead, a case, a trade (Work.tsx, Lead.tsx, Trail.tsx, Craft.tsx).
 
 ## src/ui/v2/annex
@@ -1574,15 +1604,118 @@ ui/v2/owed/Owed.tsx [38] Who has the player's money, who has lent him some, and 
 ui/v2/owed/owed.css [5] Who owes what (Owed.tsx), a part of The Ledger.
 
 ## src/ui/v2/own
-ui/v2/own/Glyph.tsx [80] One ink drawing for each sort of thing, as a shop would put it on a bill, and a few for things that don't look like the rest of...
-ui/v2/own/Own.tsx [166] What You Own: what he shows and what he can't explain, and then his things, the house cut open, and the shops. A thing is the s...
+ui/v2/own/Glass.tsx [46] The mirror: the player as he is, or in whatever he's pointing at, before he has paid for it. Something cut for somebody else is...
+ui/v2/own/Glyph.tsx [90] One ink drawing for each sort of thing, as a shop would put it on a bill, and a few for things that don't look like the rest of...
+ui/v2/own/Own.tsx [167] What You Own: what he shows and what he can't explain, and then his things, the house cut open, and the shops. A thing is the s...
 ui/v2/own/Where.tsx [70] Who lives where: a plan of the city with a mark for each neighbourhood, the one that's been picked close up, and the player's o...
-ui/v2/own/own.css [79] What You Own (Own.tsx): tickets, the house cut open, and the shops.
+ui/v2/own/own.css [94] What You Own (Own.tsx): tickets, the house cut open, and the shops.
 
 ## src/ui/v2/practice
 ui/v2/practice/Practice.tsx [61] The page for somebody who practises law: who is on the stairs, who else is in it, a month of it, and what's in the drawer.
 ui/v2/practice/Table.tsx [111] The room over the bakery, with people in it: an agreement being argued over, one being read out years afterwards, or nine peopl...
 ui/v2/practice/practice.css [5] The lawyer's table: the lines of a paper, each with what it is about over it. Whoever is across the table is in the set.
+
+## src/ui/v2/props
+ui/v2/props/barber.tsx [8] What they look like: hair, eyes, smoke. The barber's drawings are in barber/men, women and beards, the optician's in barber/eye...
+ui/v2/props/beasts.tsx [8] What they look like: beast. Dogs, cats, birds, horses and the rest each have a file in beasts/.
+ui/v2/props/cellar.tsx [95] What they look like: drink. Bottles, and what they come in, and what they are poured into: made in cellar/glass.ts, and put tog...
+ui/v2/props/coats.tsx [7] What they look like: coat. The cutting is in coats/: the table (rack), how a coat goes together (cut), the hair on it (fur), an...
+ui/v2/props/counter.tsx [8] What they look like: gun, tool, gift. Each shop's own are in counter/: the hatboxes, what hides a face, the other drawer, the t...
+ui/v2/props/haber.tsx [7] What they look like: neck, lapel.
+ui/v2/props/hands.tsx [136] Hands. A portrait is a bust and has none, so whoever has a ring or a watch to show is given one, low in the picture and in fron...
+ui/v2/props/hats.tsx [6] What they look like: hat. The block that they're all made on is hats/block.tsx.
+ui/v2/props/index.ts [15] What everything in the shops looks like, in colour, and on whoever has it.
+ui/v2/props/jewels.tsx [6] What they look like: watch, ring. The bench is jewels/bits.tsx, and the hands that they're seen on are hands.tsx.
+ui/v2/props/motor.tsx [12] What they look like: car, place. The coachwork is in garage/.
+ui/v2/props/rooms.tsx [6] What they look like: room. What has a plug or a spring is in rooms/works, and what only stands there is in rooms/best.
+ui/v2/props/tailor.tsx [6] What they look like: suit. How things are cut is in tailor/cut.tsx (jackets, collars, ties), gown.tsx and top.tsx; what there i...
+ui/v2/props/walls.tsx [8] What they look like: art. The pictures with beards and gold on them are in walls/old, the ones that somebody laughed at are in...
+
+## src/ui/v2/props/barber
+ui/v2/props/barber/beards.tsx [86] The barber's, from the nose down. Each is drawn on him, and in the shop in a shaving mirror.
+ui/v2/props/barber/eyes.tsx [129] The optician's. A pair of glasses is a shape for the lens, a rim, what the glass is like, a bridge and two arms.
+ui/v2/props/barber/lib.tsx [201] What a barber needs: a head to practise on, and ways of making hair lie down. Points are in heads: [0, 0] is the top of the skull,
+ui/v2/props/barber/men.tsx [58] The barber's, for men: what's done to the top, and the things that are bought by people with nothing on the top.
+ui/v2/props/barber/smoke.tsx [106] The tobacconist's, and what people have instead. Each thing is drawn lying along a line: [0, 0] is in the teeth, and x runs out...
+ui/v2/props/barber/women.tsx [70] The barber's, for women: a century of sitting still under something hot. And two that anybody can have.
+
+## src/ui/v2/props/beasts
+ui/v2/props/beasts/birds.ts [83] Birds: most of them are one bird, on a perch or on a shoulder, with another beak and another tail. The peacock and the rooster...
+ui/v2/props/beasts/cats.ts [86] Cats, the small ones and the two that were sold as small ones. One way of sitting, and everything else is the coat.
+ui/v2/props/beasts/dogs.ts [167] Dogs: a head and a way of sitting, and everything that makes one breed unlike the next as numbers.
+ui/v2/props/beasts/horses.ts [69] Horses: by themselves, and looking in over somebody's shoulder.
+ui/v2/props/beasts/odd.ts [84] The rest of the shop: everything that isn't a dog, a cat, a bird or a horse.
+ui/v2/props/beasts/pelt.ts [55] What every animal is drawn with: fur, feathers, a light from the upper left, a collar, and the hand of whoever is holding it.
+
+## src/ui/v2/props/cellar
+ui/v2/props/cellar/glass.ts [104] What bottles, glasses, labels, crates and cigars are made of. Everything stands on (0, 0) and a tall bottle is about 88 high.
+
+## src/ui/v2/props/coats
+ui/v2/props/coats/cut.ts [206] How a coat goes together: two fronts, two sleeves, something round the neck, and then whatever was sewn on.
+ui/v2/props/coats/fur.ts [74] Fur. Each animal has its own colour, its own length and its own way of lying, so that nobody could take a mink for a beaver.
+ui/v2/props/coats/furs.ts [66] The cold room: everything that was once wearing it itself, and one or two that never were.
+ui/v2/props/coats/rack.ts [70] The cutting table: what every coat is cut with. A coat is drawn once, round the collar button (0, 0), in the portrait's units,...
+ui/v2/props/coats/rare.ts [52] Evenings, parades, weddings and mistakes: capes, wraps and things with gold on.
+ui/v2/props/coats/short.ts [53] Jackets: leather, nylon, knitting, and things with writing on.
+ui/v2/props/coats/town.ts [53] Coats for going about in: wool, rain, and whatever the Army let go of.
+
+## src/ui/v2/props/counter
+ui/v2/props/counter/bits.ts [36] What the gun, tool and toy drawings share: a solid shape with the light on its upper left, and a few small parts that turn up e...
+ui/v2/props/counter/faces.tsx [104] Things that hide a face, and how they look on somebody who has pushed them up, or pulled them down, to have his picture taken.
+ui/v2/props/counter/guns.tsx [124] What's in the hatboxes. They're drawn as a catalogue would: from the side, on a slant, pointing at nobody.
+ui/v2/props/counter/presents.tsx [50] The other side of the same shop: for whoever somebody married, and for people who have got everything.
+ui/v2/props/counter/tools.tsx [73] What's in the ironmonger's other drawer, by itself, and sticking out of somebody's breast pocket.
+ui/v2/props/counter/toys.tsx [59] The window with the train going round: everything that's for a child. Tin is bright, and a little chipped.
+
+## src/ui/v2/props/garage
+ui/v2/props/garage/after.tsx [104] Cars since the war: chrome, then fins, then flat, then loud, then square, then round again.
+ui/v2/props/garage/away.tsx [62] Posters for the places that are out of the way.
+ui/v2/props/garage/away2.tsx [59] More posters for the places that are out of the way.
+ui/v2/props/garage/before.tsx [73] Cars from before the war: upright, then long, then round.
+ui/v2/props/garage/haul.tsx [38] Everything that carries something: vans, trucks, a fire engine and a tram.
+ui/v2/props/garage/late.tsx [52] Cars from the end of the century and after, and the cab, which has always been there.
+ui/v2/props/garage/odd.tsx [35] Two wheels, three wheels, and everything that doesn't go by road.
+ui/v2/props/garage/parts.tsx [131] What the coachbuilder has in his shed: wheels, wings, glass and chrome, and the two ways of putting them together. Cars face le...
+ui/v2/props/garage/poster.tsx [39] The travel agent's printer: a poster with a picture on it, and the things that go in the picture. A picture is 72 across and 78...
+ui/v2/props/garage/seen.tsx [56] Posters for the places where everybody goes.
+ui/v2/props/garage/seen2.tsx [69] More posters for the places where everybody goes: the ones with a door, and somebody standing at it.
+
+## src/ui/v2/props/haber
+ui/v2/props/haber/chains.tsx [103] Chains, beads, pearls and stones: everything that closes at the back of a neck, and what hangs from it.
+ui/v2/props/haber/core.tsx [109] What the haberdasher draws with: a small picture set into a big one, ways to go round a neck, chains, beads, stones and petals.
+ui/v2/props/haber/lapels.tsx [144] What goes in a buttonhole or is pinned beside it. Each is one small picture, drawn bigger than life, since it's the one bright...
+ui/v2/props/haber/scarves.tsx [142] Things that go round a neck and are warm, or are meant to look it.
+ui/v2/props/haber/ties.tsx [197] Ties, bow ties and everything that is tied in front of a shirt. All of it is drawn the size that it is on a man; in the shop wi...
+
+## src/ui/v2/props/hats
+ui/v2/props/hats/block.tsx [182] The hatter's block: every hat is drawn once, on a wooden head, and the block puts it in the window or on somebody.
+ui/v2/props/hats/caps.tsx [196] Caps, hats without a brim, and hats that came with a job.
+ui/v2/props/hats/felts.tsx [94] Hats with a brim all the way round: felts, straws, bowlers and toppers.
+ui/v2/props/hats/finery.tsx [175] The ladies' side of the shop: cloches, tilts, feathers, veils, flowers, and things that sit on the hair and call themselves hats.
+
+## src/ui/v2/props/jewels
+ui/v2/props/jewels/bits.tsx [93] What a jeweller has on the bench: metals, stones cut in facets, dials, chains.
+ui/v2/props/jewels/rings.tsx [86] Rings. Each is a band and a head, and the head is drawn about its own middle (about 20 across each way), so the same drawing go...
+ui/v2/props/jewels/small.tsx [125] Small things for a hand or a pocket: lighters, cases, cufflinks, sticks, umbrellas, clips and telephones.
+ui/v2/props/jewels/watches.tsx [255] Watches: the kind that goes in a pocket, which a hand holds up on its chain, and the kind that goes on a wrist.
+
+## src/ui/v2/props/rooms
+ui/v2/props/rooms/best.tsx [82] Things for the front room that only have to stand there: furniture, lamps, clocks, and what is for children.
+ui/v2/props/rooms/works.tsx [62] Things for the front room that have a plug on them, or a spring.
+
+## src/ui/v2/props/tailor
+ui/v2/props/tailor/both.tsx [52] Shirts, knitted things, work clothes, and some that were made for a stage.
+ui/v2/props/tailor/cut.tsx [244] The cutting table: how a jacket, its lapels, a shirt, a collar and a tie are made. Everything is drawn round the collar button,...
+ui/v2/props/tailor/gown.tsx [125] Dresses: a neckline, sleeves, and a shape down to the floor. Where there's no cloth her own shoulders are drawn.
+ui/v2/props/tailor/men.tsx [59] The men's side of the shop, and what hangs between the two.
+ui/v2/props/tailor/top.tsx [54] Shirts, knitted things, track suits, tunics: whatever is worn without a jacket over it.
+ui/v2/props/tailor/women.tsx [63] The women's side of the shop.
+
+## src/ui/v2/props/walls
+ui/v2/props/walls/hang.tsx [126] How a picture is framed, and how a thing stands in the room behind whoever owns it.
+ui/v2/props/walls/new.tsx [87] Pictures that somebody laughed at, and paid for: squares, drips, tins, photographs and posters.
+ui/v2/props/walls/old.tsx [178] Pictures by men with beards: oils, gold grounds and engravings.
+ui/v2/props/walls/solid.tsx [91] Art that stands on the floor or a shelf, and can fall on somebody: bronzes, heads, masks, armour, a bear.
 
 ## src/ui/v2/road
 ui/v2/road/Road.tsx [48] The expressway on the street map: a dashed line while it's only in pencil, and two ruled lines from the day of the ribbon. It l...
@@ -1705,7 +1838,7 @@ npm run check:favours | headless/favours.ts [152] Favours: a favour answers a re
 npm run check:feared | headless/feared.ts [185] The men who hold a place, and what comes of crossing one. Part A sets the city's names and reads them; part B crosses each kind of
 npm run check:force | headless/force.ts [306] The Department: the captains and their terms, what they can be given and asked for, a dead policeman, the fight for the chair, and
 npm run check:fronts | headless/fronts.ts [89] Places with a front and a back (sim/places, and v2/honest/back.ts). Part A puts a shop in front of a racket, reads every word o...
-(no npm script) | headless/gallery.tsx [118] A sheet of portraits for looking at: every decade, station, age and mark, at every size, on both papers.
+(no npm script) | headless/gallery.tsx [129] A sheet of portraits for looking at: every decade, station, age and mark, at every size, on both papers.
 (no npm script) | headless/galleryworld.ts [40] Real families from a simulated world, for the portrait gallery: a grandfather, his sons and their sons, side by side.
 npm run check:gather | headless/gather.ts [211] Weddings, wakes, feasts and the boss's table. Part A: every memory an evening leaves has a line. Part B: open every kind of
 npm run check:gender | headless/gender.ts [59] "Is she a he?" Plays the city and reads every clipping and letter the game writes: a sentence that names only women and
@@ -1733,6 +1866,7 @@ npm run playtest | headless/playtest.ts [158] A robot player: makes a new game i
 npm run check:poach | headless/poach.ts [140] Whose work it was: crews of one outfit doing each other's jobs. Part A sets a family of several crews up by hand: another crew
 npm run check:precautions | headless/precautions.ts [133] The Law: ways to keep your head down that you can pay for and leave running. Each one has a monthly price, gets dearer as
 npm run check:prison | headless/prison.ts [340] The prison as a small city. Sections held like turf, cars, guards, juice that cannot be farmed, and the resolver
+npm run check:props | headless/props.tsx [38] A sheet of things you can buy, for looking at: each by itself, and on a few people, in colour and engraved.
 npm run check:rackets | headless/rackets.ts [118] The rackets (sim/data/rackets): is each sheet whole, is everything about a racket on its sheet and nowhere else, and can a new...
 npm run check:ranks | headless/ranks.ts [12] Does a letter told to a capo or above ever say "your capo"? The words go through notYourCapo (text.ts, via ownWords) on their w...
 npm run read | headless/reading.ts [16] Runs another check with the reader on (truth.ts), and says what it found: `npm run read -- street 4242 3`. The check does what it

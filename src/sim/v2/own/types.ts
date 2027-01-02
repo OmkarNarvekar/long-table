@@ -1,13 +1,15 @@
 // What the player owns, as the save keeps it (`w.v2.own`).
 import type { Act } from '../kit';
 
-export type Sort = 'coat' | 'suit' | 'hat' | 'watch' | 'ring' | 'room' | 'car' | 'gun' | 'art' | 'drink' | 'beast' | 'place' | 'tool' | 'gift';
+export type Sort = 'coat' | 'suit' | 'hat' | 'watch' | 'ring' | 'room' | 'car' | 'gun' | 'art' | 'drink' | 'beast' | 'place' | 'tool' | 'gift' | 'neck' | 'lapel' | 'eyes' | 'smoke' | 'hair' | 'beard';
 export type Quality = 'plain' | 'known' | 'fine' | 'warm' | 'fast' | 'roomy' | 'hidden' | 'quiet' | 'rises' | 'races' | 'company' | 'talks' | 'away' | 'public' | 'masks' | 'opens' | 'listens' | 'child' | 'love';
 /** One thing, with everything that has happened to it. */
 export interface Item {
   id: number; k: string;
   /** What was paid for it. */
   paid: number;
+  /** He asked to have it in his portrait: the day that he did. */
+  pose?: number;
   /** It's on him, or in use. */
   on?: boolean;
   /** Whose it was before it was stolen, and whether they have been met. */
@@ -43,7 +45,11 @@ export interface OwnV2 {
   talk: { d: number; id: number; t: string; good: boolean }[];
   wants: Record<string, { who: number; since: number; asked?: boolean }>; had: Record<string, number>;
   last?: number;
+  /** What he has given to people that they can be seen with, by the key of each thing. */
+  given?: Record<number, string[]>;
+  /** What each of those who had all this before him had on, the last time anybody saw them. */
+  sat?: Record<number, string[]>;
   /** Somebody of his who is lying low in the house. */
   hid?: number;
 }
-export interface ThingRow { id: number; k: string; sort: Sort; n: string; line: string; on: boolean; state: string; fake: boolean; show: number; worth: number; quals: Quality[]; past: { y: number; t: string }[]; owners: { y?: string; n: string }[]; hot: boolean; seen?: string; pawn?: { owed: number; due: string }; acts: Act[] }
+export interface ThingRow { id: number; k: string; fits: boolean; sex?: 'm' | 'f'; sort: Sort; n: string; line: string; on: boolean; state: string; fake: boolean; show: number; worth: number; quals: Quality[]; past: { y: number; t: string }[]; owners: { y?: string; n: string }[]; hot: boolean; seen?: string; pawn?: { owed: number; due: string }; acts: Act[] }
