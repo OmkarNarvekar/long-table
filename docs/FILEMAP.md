@@ -147,6 +147,7 @@ sim/data/beattraits.ts [76] Ways out in the middle of a job that only some men h
 sim/data/cautions.ts [59] What a man can do while he plans, to bring the heat down. None of it is free: each one costs money, days, hours, a slice of the
 sim/data/eras.ts [372] The century, in eight eras. Each changes the rules the whole city plays by, opens with a short chapter, and asks
 sim/data/gloss.ts [30] Plain-English explanations for the period words the game uses. The stance names are the way the men at the table
+sim/data/holdings.ts [304] Clean money, put somewhere and left to get on with it. Each is a kind of holding that somebody in the street can put in front o...
 sim/data/houses.ts [196] What a place that is run properly has to choose from (sim/house.ts): who it is for, the posts in it, what can be put into it,
 sim/data/houses2.ts [104] The finer points of a place in hand (sim/house.ts): how each trade is worked, what is earned on the side, what can be put on for a
 sim/data/jobs.ts [385] The work: the shape of a job a crew can pull, and the things that go wrong in the middle of them. The kinds of work themselves are
@@ -289,7 +290,7 @@ ui/screens/PastWars.tsx [79] The wars that are over: all of them, by the decade,
 ui/screens/Pen.tsx [244] The Yard page while the player is doing time. It is one prison: the yard and who holds it, the rooms and who runs them, his lif...
 ui/screens/Place.tsx [46] One of the player's places, for the map and the racket's own sheet: who minds it, what it runs, and letting it go.
 ui/screens/PlaceBooks.tsx [366] One racket, opened: what it takes and why, who is in it, how it's run and what it could be. Every way into a place's books lead...
-ui/screens/Rackets.tsx [34] The rackets, on the Corner: who wants something, every place that the player answers for, and the ones that he thought of himse...
+ui/screens/Rackets.tsx [48] The rackets, on the Corner: who wants something, every place that the player answers for, and the ones that he thought of himse...
 ui/screens/Room.tsx [238] An evening. The room is drawn as a plan, the way a caterer would draw it, with the people standing about in it; beside it is
 ui/screens/Rooms.tsx [120] What there is to do where he's standing in a prison, with whom, and what he has going in there. Pen.tsx puts these beside the d...
 ui/screens/Score.tsx [321] A big score, from the file on it to the money on the table: the days before, the night itself on the plan of the place, the
@@ -504,10 +505,11 @@ sim/corner/court.ts [340] His table. Once a month the people of his neighbourhoo
 sim/corner/doors.ts [50] What is behind the doors of a street, for the picture on the Corner page: whose each place is, what goes on in the back, what h...
 sim/corner/envelope.ts [27] The envelope. What goes up out of the player's places used to go by itself; now he can fill it as he likes. Leave it alone and
 sim/corner/formulas.ts [169] The formulas of the stories that are told at the table. A formula is a kind of story: who has to be in it, what makes sense, who
-sim/corner/index.ts [23] The corner, month by month. What it is made of is in docs/CORNER.md.
+sim/corner/holdings.ts [256] Clean money, put somewhere and left to get on with it. Somebody in the street brings him a way to put a sum where it earns by i...
+sim/corner/index.ts [27] The corner, month by month. What it is made of is in docs/CORNER.md.
 sim/corner/kit.ts [65] The small things every part of the corner uses: the state, money of the day, what the street remembers.
-sim/corner/letterkit.ts [98] What the corner's letters are made with (letters.ts): the card that they are, the people and things that their callers name, th...
-sim/corner/letters.ts [403] The letters of the corner: somebody is waiting, somebody is coming, somebody has noticed. A letter that only says that there is
+sim/corner/letterkit.ts [123] What the corner's letters are made with (letters.ts): the card that they are, the people and things that their callers name, th...
+sim/corner/letters.ts [437] The letters of the corner: somebody is waiting, somebody is coming, somebody has noticed. A letter that only says that there is
 sim/corner/life.ts [112] What it is all for: the dream he is putting money by for, the small signs that he is somebody on that street, the thing he is t...
 sim/corner/money.ts [194] Money that the old man may or may not hear about: what comes of the envelope each month, the angles (a person, a place and a need,
 sim/corner/name.ts [158] What the street calls him. Every month what he is and what he has done pull at a few lines (love, fear, money and the rest), the
@@ -515,9 +517,9 @@ sim/corner/places.ts [301] What goes on inside his places: the work each buildup
 sim/corner/raids.ts [422] Somebody comes for one of the player's places. A takeover takes a rival about three months to get ready (ops.ts), so what
 sim/corner/reach.ts [8] Two questions about what is his that would make circles if they were asked anywhere else.
 sim/corner/rules.ts [3] Is there a rule about it? Asked from all over, so it stands on its own.
-sim/corner/types.ts [46] What the save keeps about the player's corner. All of it is plain JSON, and every part is optional.
+sim/corner/types.ts [52] What the save keeps about the player's corner. All of it is plain JSON, and every part is optional.
 sim/corner/types2.ts [158] The kinds of man the street says he is. Nobody picks one. What he does adds up along a few lines (kit.ts `deed`), and the type
-sim/corner/view.ts [190] The Corner page, read out of everything in this folder, and the one door that all its buttons come in by. People are shown on the
+sim/corner/view.ts [232] The Corner page, read out of everything in this folder, and the one door that all its buttons come in by. People are shown on the
 
 ## src/sim/data/crimes
 sim/data/crimes/index.ts [113] Every kind of crime. Each has a file of its own, in the folder of its formula, and what a sheet can say is in kit.ts. A new one...
@@ -1799,7 +1801,7 @@ ui/v2/vigils/sets/woods.tsx [106] The ground at Alder Falls, a picture for each 
 npm run check:aims | headless/aims.ts [26] The season's aim (crews.ts): plays worlds as a soldier and as a capo and counts how often each kind of aim is met. An aim that
 npm run check:backroom | headless/backroom.ts [292] The Back Room, every lever once: builds a game, lets some years pass, then pulls each cheat by the screen's command
 (no npm script) | headless/brought/blood.ts [33] What the letters about blows, plots and killings are brought with (sim/cards/blood), as acts.ts, schemes.ts, mind.ts and table....
-(no npm script) | headless/brought/corner.ts [50] What the corner brings its letters with (corner/name.ts, money.ts, places.ts, raids.ts), for npm run check:cards.
+(no npm script) | headless/brought/corner.ts [65] What the corner brings its letters with (corner/name.ts, money.ts, places.ts, raids.ts), for npm run check:cards.
 (no npm script) | headless/brought/crew.ts [93] What brings each of the crew's letters, for the check of the cards (cards.ts): the same keys that the real callers give.
 (no npm script) | headless/brought/dry.ts [29] The chapters of a headline story, for the check of the cards (cards.ts): each is told to somebody who has got that far, by any...
 (no npm script) | headless/brought/eras.ts [50] (no description)
@@ -1852,7 +1854,7 @@ npm run check:chain | headless/chain.ts [149] Whose word it was (hands.ts, chain
 npm run check:chair | headless/chair.ts [261] The chair, the cell and the match. Rank comes before standing when a chair falls empty; the man who takes it is not
 npm run check:city | headless/city.ts [223] The city as a hub: click a neighbourhood and see who matters there. The law and whose pocket it is in, every outfit with a
 npm run check:coolheat | headless/coolheat.ts [73] Putting out the fire: every way to cool heat on the spot, once. Each must cost money, take heat off the thing it names, keep its
-npm run check:corner | headless/corner.ts [189] The corner (src/sim/corner). Part A puts every person who could come to the table in the chair and reads all that can be said to
+npm run check:corner | headless/corner.ts [227] The corner (src/sim/corner). Part A puts every person who could come to the table in the chair and reads all that can be said to
 npm run check:crews | headless/crews.ts [352] Crews, places and the work between them: moves the player plans, men of his own, how tight a crew is, how a place is run, and
 npm run check:crimes | headless/crimes.ts [143] The crimes (sim/data/crimes): is each sheet whole, does everything it points at exist, is everything about a crime on its sheet...
 npm run check:deaths | headless/deaths.ts [99] The dead are written down once, with where and how they went. Checks: a hitman shot by the man he came for is reported at the

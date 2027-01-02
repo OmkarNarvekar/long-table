@@ -31,7 +31,7 @@ export function CornerScreen({ step, line, under, wish = true }: CornerProps) {
   useEffect(() => { if (spot?.some((x) => x === 'corner.raids' || x === 'corner.court')) setTab('court'); else if (spot?.includes('rackets.wants')) setTab('wants'); }, [spot]);
   if (!v) return <Loading what="Walking down the street" />;
   const past = v.street.years.find((y) => y.y === year), h = v.hoods.find((x) => x.id === v.hood)!, mine = v.street.places.filter((p) => p.yours);
-  const calls = v.court.seats > 0 ? v.court.cards.length : 0, table = !v.none || v.court.left || v.raids.length > 0 || v.lost.length > 0, holds = v.hoods.some((x) => x.places > 0) || v.angles.length > 0;
+  const calls = v.court.seats > 0 ? v.court.cards.length : 0, table = !v.none || v.court.left || v.raids.length > 0 || v.lost.length > 0, holds = v.hoods.some((x) => x.places > 0) || v.angles.length > 0 || v.quiet.holds.length > 0 || v.quiet.offers.length > 0;
   const tabs = [
     step && { key: 'step' as const, label: step.label },
     table && { key: 'court' as const, label: 'Table', n: calls + v.raids.length, soon: v.court.cards.some((c) => c.flag?.soon) || v.raids.some((r) => r.known >= 3) },
@@ -60,7 +60,7 @@ export function CornerScreen({ step, line, under, wish = true }: CornerProps) {
       <Tabs<Tab> label="The Corner" on={now} set={setTab} list={tabs} />
       {now === 'step' && step?.body}
       {now === 'court' && <TableTab v={v} />}
-      {now === 'wants' && <RacketsBody onPick={setVenue} angles={v.angles} off={!!v.locked} />}
+      {now === 'wants' && <RacketsBody onPick={setVenue} angles={v.angles} quiet={v.quiet} off={!!v.locked} />}
       {now === 'street' && <Street v={v} />}
       {now === 'name' && <Name v={v} wish={wish} />}
       {venue !== undefined && <RacketSheet key={venue} id={venue} onClose={() => setVenue(undefined)} />}
