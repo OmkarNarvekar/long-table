@@ -22,7 +22,9 @@ export interface SupplyLine {
   load?: { at: number; worth: number; stake: number; said: string[] };
   /** The day that another can go down it. */
   rest?: number;
-  /** It has been said once that people talk about it. */
+  /** It was said, in an old save, that people talk about it. */
   famed?: string;
 }
+/** A name that one of his lines has, or had: how many months of it there are, the best that it got to, and when it can make its move again. */
+export interface NameBook { m: number; best: number; since: number; next?: number }
 export interface Supply { lines: SupplyLine[]; next: number; /** Places that came off a line, and that he may not have the eyes for by themselves. */ loose?: number[] }
