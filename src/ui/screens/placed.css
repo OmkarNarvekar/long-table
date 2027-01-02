@@ -1,0 +1,31 @@
+/* Your people inside the system (Placed.tsx): six ladders side by side, and somebody standing on a rung of one. */
+.pl-ladders { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s5); align-items: end; margin: var(--s5) 0 var(--s6); }
+.pl-l { min-width: 0; }
+.pl-l h3 { margin: 0; font: 600 var(--f5)/1.1 var(--serif); }
+.pl-l-hold, .pl-l-club { margin: var(--s1) 0 var(--s3); font: 500 var(--f2)/1.3 var(--cond); color: var(--ink-2); }
+.pl-l.mine .pl-l-hold { color: var(--brass); }
+.pl-l-club { margin: var(--s3) 0 0; }
+.pl-l ol { list-style: none; margin: 0; padding: var(--s4) 0 var(--s3); border-inline: 2px solid var(--rule-2); }
+.pl-l.mine ol { border-color: var(--ink); }
+.pl-l li { padding-top: var(--s3); }
+.pl-l li.pl-held { padding-top: var(--s3); }
+.pl-l .pl-on { display: flex; flex-wrap: wrap; justify-content: center; align-items: end; gap: var(--s2); padding: 0 var(--s2); }
+.pl-l .pl-rung { border-top: 2px solid var(--rule-2); padding: var(--s1) var(--s2) 0; text-align: center; font: 500 var(--f2)/1.15 var(--cond); color: var(--ink-2); min-height: calc(var(--f2) * 1.5); }
+.pl-l.mine .pl-rung { border-top-color: var(--ink); }
+.pl-l .pl-held .pl-rung { border-top-color: var(--brass); border-top-width: var(--edge); color: var(--ink); }
+.pl-about { margin-bottom: var(--s6); }
+.pl-about > .desk { padding: var(--s4) var(--s5); }
+.pl-about .gauge { margin: 0; }
+.pl-why { list-style: none; margin: var(--s2) 0; padding: 0; }
+.pl-why li { display: flex; justify-content: space-between; gap: var(--s5); }
+.pl-in { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: var(--s6); align-items: start; }
+.pl-who { max-height: 560px; overflow-y: auto; }
+.pl-where { position: sticky; top: var(--s5); }
+.pl-where .choices { grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr)); }
+.pl-where .choice.on { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .pl-ladders { grid-template-columns: repeat(6, 150px); overflow-x: auto; padding-bottom: var(--s3); }
+  .pl-in { display: block; }
+  .pl-who { max-height: 320px; margin-bottom: var(--s5); }
+  .pl-where { position: static; }
+}

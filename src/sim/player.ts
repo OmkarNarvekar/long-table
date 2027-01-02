@@ -7,6 +7,7 @@ import { executeScheme } from './schemes';
 import { approachActions, axFor, familyActions, runApproach, runFamily } from './approaches';
 import { insideWhy } from './insidewhy';
 import './approaches2';   // more verbs, added to the list in approaches.ts
+import './placed/verb';   // putting somebody in the system
 import './approaches3';   // the slice of life: at home, with the crew, between the families
 import { INSIDE_VERBS, insideName, onTheTier, REACHES_OUT } from './approachesInside';   // what a man in a cell can do
 import { his, he, nm } from './text';

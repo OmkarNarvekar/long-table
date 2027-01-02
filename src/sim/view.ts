@@ -1,4 +1,5 @@
 // What the player can see. Information is the scarce resource; this is where the fog lives.
+import { placedAs, rungOf, yours, yoursWord } from './placed/kit';
 import { rules } from './ext';
 import { ERA } from './data/eras';
 import { castLine, whoIn, whoInClip } from './who';
@@ -280,6 +281,7 @@ export function dossier(w: World, id: number): Dossier | undefined {
   if (pl && isAlive(pl) && p.id !== pl.id && L >= 1) d.knows = knowsView(ctxOf(w), p);
   d.actions = pl && isAlive(pl) && isAlive(p) && pl.id !== p.id ? playerActions(w, pl, p) : [];
   if (pl && isAlive(pl) && isAlive(p) && pl.id !== p.id) { const why = freeEvening(w, pl, p); if (why) d.freeEvening = FREE_WORDS[why]; }
+  const set = placedAs(w, id); if (set) { const r = rungOf(set).is; d.placed = { line: `${p.sex === 'm' ? 'He' : 'She'}’s ${r}, and ${yoursWord(yours(w, set))}.`, list: set.list !== undefined }; }
   d.chronicle = visibleChronicle(w, { person: id, limit: 30 });
   return d;
 }

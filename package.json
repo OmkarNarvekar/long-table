@@ -92,6 +92,7 @@
     "check:bigday": "tsx src/headless/v2bigday.ts 77 5",
     "check:shops": "tsx src/headless/shops.ts",
     "check:livings": "tsx src/headless/livings.ts",
+    "check:placed": "tsx src/headless/placed.ts",
     "check:lists": "tsx src/headless/lists.ts",
     "check:work": "tsx src/headless/work.ts 4242",
     "check:fronts": "tsx src/headless/fronts.ts 4242",

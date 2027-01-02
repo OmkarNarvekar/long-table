@@ -5,6 +5,7 @@ import { members } from './outfits';
 import { gripesMonthly } from './gripes';
 import { hatMonthly } from './hat';
 import { poachMonthly } from './poach';
+import { placedMonthly } from './placed/month';
 import { tradesMonthly } from './trades';
 import { myTurnings } from './turnings';
 import type { Ctx } from './world';
@@ -97,6 +98,8 @@ export function layerThreeMonthly(c: Ctx, month: number) {
   seatsMonthly(c);
   lawMonthly(c);
   precautionsMonthly(c);
+  // his own people inside the system: how they are getting on, and whose name is on a list (placed/)
+  placedMonthly(c);
   tradesMonthly(c, month);
   myTurnings(c);
   spendMonthly(c);

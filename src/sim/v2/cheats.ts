@@ -35,6 +35,9 @@ import { rate } from './regard';
 import { robbedBy } from './robbed';
 import { claimVenue } from '../street';
 import { nm, him } from '../text';
+import { nextOf, placed, placedAs, rungOf } from '../placed/kit';
+import { chairFor, rise } from '../placed/climb';
+import { settle as settleList } from '../placed/month';
 import { patronOf, strike, under } from './affiliates';
 import { doors } from './joining/joining';
 import { joiningOf, sitDown } from './joining/talk';
@@ -111,6 +114,7 @@ function grow(c: Ctx, o: Outfit, tier: Tier) {
   setTier(c, o, tier);
 }
 
+const someInside = (z: Z) => (placed(z.w).length ? undefined : 'You have nobody inside.');
 const GROUPS: Group[] = [
   { key: 'yours', label: 'YOUR OUTFIT', tip: 'Its size, its people and its name. What it becomes still has to be held: the city treats it as it would any other outfit of that size.', cheats: {
     start: { label: 'Start an outfit of your own', hint: 'You and a few boys from your street, with a name you can change.', can: (z) => (z.o ? '' : !free(z.w, z.me) ? 'Not from where you are.' : undefined), run: (z) => { const o = foundGang(z.c, { hood: z.me.hood, tier: 4, boss: z.me, name: nameIdeas(z.w, z.me.hood, z.me)[0] }); orgOf(z.w, o).named = true; for (const p of members(z.w, o)) if (p.id !== z.me.id && !gameOf(z.w).friends.some((f) => f.id === p.id)) addFriend(z.c, p); return `You have ${o.name}: ${members(z.w, o).length} of you, and a step to sit on.`; } },
@@ -177,6 +181,13 @@ const GROUPS: Group[] = [
     pencil: { label: 'Make him the Pencil', hint: 'Whoever is chosen below. No vote, and no hard feelings.', can: (z, t) => own(z, t) ?? (pencilOf(z.w, z.o!) === t ? 'He is the Pencil.' : undefined), run: (z, _a, t) => { seat(z.w, z.o!, t!, 'vote'); officeOf(z.w, z.o!).vote = undefined; return `${nm(t!)} is the Pencil.`; } },
     up: { label: 'Send him Upstairs', hint: 'Whoever is chosen below comes off the street.', can: (z, t) => own(z, t) ?? (t!.rank === 'capo' ? 'He has a crew to run.' : isUp(z.w, t!) ? 'He is up there already.' : upstairs(z.w, z.o!).length >= TIERS[orgOf(z.w, z.o!).tier].up ? 'There is no chair left up there.' : undefined), run: (z, _a, t) => { goUp(z.w, z.o!, t!); return `${nm(t!)} has a coat hook Upstairs.`; } },
     down: { label: 'Bring him back down', hint: 'Whoever is chosen below, and as a stand-up guy.', can: (z, t) => own(z, t) ?? (isUp(z.w, t!) ? undefined : 'He is not Upstairs.'), run: (z, _a, t) => { comeDown(z.w, z.o!, t!, true); return `${nm(t!)} is back on the street, and they were glad to see ${him(t!)}.`; } },
+  } },
+  { key: 'inside', label: 'YOUR PEOPLE INSIDE', tip: 'Whoever you have put in the police, the courts, City Hall, the unions, the papers and the prisons. They are on Seats of Power.', cheats: {
+    up: { label: 'Send one of them up', hint: 'A rung, today, and no list.', can: someInside, subs: (z) => placed(z.w).filter((m) => nextOf(m) && (!nextOf(m)!.seat || chairFor(z.w, m))).map((m) => ({ key: String(m.who), label: nm(z.w.people[m.who]), hint: `To be ${nextOf(m)!.is}` })), run: (z, a) => { const m = placedAs(z.w, a)!; rise(z.c, m); return `${nm(z.w.people[m.who])} is ${rungOf(m).is}.`; } },
+    lists: { label: 'Have the lists read today', hint: 'For everybody whose name is on one.', can: (z) => someInside(z) ?? (placed(z.w).some((m) => m.list !== undefined) ? undefined : 'Nobody is on a list.'), run: (z) => { for (const m of placed(z.w)) if (m.list !== undefined) settleList(z.c, m); return 'They have read them out.'; } },
+    hush: { label: 'Nobody has noticed', hint: 'No talk about any of them, and nothing to be found.', can: someInside, run: (z) => { for (const m of placed(z.w)) { m.talk = 0; m.bent = 0; } return 'You would think that they had never met you.'; } },
+    owe: { label: 'They remember who did it', hint: 'Every one of them is yours, and good at the work.', can: someInside, run: (z) => { for (const m of placed(z.w)) { m.tie = 95; m.record = 90; m.cool = undefined; } return 'They would all do most things for you.'; } },
+    seen: { label: 'Send round the two men with the ledger', hint: 'For whoever is talked about the most.', can: someInside, run: (z) => { const m = placed(z.w).sort((a, b) => b.talk - a.talk)[0]; raise(z.c, 'placed_seen', { who: m.who }); return `They have asked ${nm(z.w.people[m.who])} for a room with a door.`; } },
   } },
   { key: 'law', label: 'THE LAW', tip: 'What the police have heard of your outfit. Jobs and rackets are two different files.', cheats: {
     quiet: { label: 'Empty both files', hint: 'Nobody has heard of any jobs, or of any rackets.', can: outfit, run: (z) => { orgOf(z.w, z.o!).noise = { jobs: 0, rackets: 0 }; return 'Two drawers at the precinct are empty.'; } },
