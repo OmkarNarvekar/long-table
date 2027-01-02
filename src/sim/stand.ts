@@ -12,7 +12,7 @@ import { members } from './outfits';
 import { outNow, sendOut } from './out';
 import { addHeat, moveSentiment, sentiment } from './street';
 import { first, He, he, him, his, nm } from './text';
-import type { OpIntel, Operation, Outfit, Person, Venue, World } from './types';
+import type { OpIntel, Operation, Outfit, Person, Rank, Venue, World } from './types';
 import { chron, isAlive, isInside, loyalty, P, remember, skill, type Ctx } from './world';
 
 export type StandKey = 'ask' | 'parley' | 'trap' | 'turn' | 'street' | 'ruling' | 'guns' | 'first' | 'kill' | 'burn' | 'more';
@@ -39,33 +39,40 @@ export function standPlace(w: World, op: Operation): Venue | undefined {
 
 // ---------------------------------------------------------------- an outfit that keeps away for a while
 export const shyOf = (w: World, a: Outfit, b: number | undefined): boolean => b !== undefined && (a.shy?.[b] ?? 0) > w.day && !atWar(w, a.id, b);
-const keepAway = (w: World, a: Outfit, b: number, days: number) => { (a.shy ??= {})[b] = Math.max(a.shy[b] ?? 0, w.day + days); };
+/** It keeps away, and drops whatever else it had coming for them outside a war. `but` is the move being settled now, which ends by itself. */
+function keepAway(w: World, a: Outfit, b: number, days: number, but?: Operation) {
+  (a.shy ??= {})[b] = Math.max(a.shy[b] ?? 0, w.day + days);
+  for (const x of w.ops) if (x !== but && !x.done && x.outfit === a.id && x.war === undefined && (x.kind === 'takeover' || x.kind === 'bombing') && w.venues.find((v) => v.id === x.venue)?.owner === b) callOff(w, x);
+}
 
 // ---------------------------------------------------------------- on the night
-/** What was got ready for the night, line by line, as corner/raids.ts shows it. */
-export function standLines(op: Operation | undefined): { t: string; n: number; how: string }[] {
-  const s = op?.stand, out: { t: string; n: number; how: string }[] = [];
+const up = (w: World, p: Person | undefined): p is Person => isAlive(p) && !isInside(w, p);
+/** Still on his feet, and still one of the player's own. */
+const ours = (w: World, id: number | undefined): boolean => { const p = P(w, id); return up(w, p) && p.outfitId === me(w)?.outfitId; };
+/** What was got ready for the night, line by line, as corner/raids.ts shows it. A man's help lasts as long as the man does. */
+export function standLines(w: World, op: Operation | undefined): { t: string; n: number; how: string }[] {
+  const s = op?.stand, out: { t: string; n: number; how: string }[] = [], men = (s?.men ?? []).filter((id) => ours(w, id)).length;
   if (s?.trap) out.push({ t: 'You are waiting for them', n: s.trap, how: 'the welcome you had waiting for them' });
-  if (s?.guns) out.push({ t: 'You are waiting for them with guns', n: s.guns, how: 'the shotguns on the other side of the door' });
-  if (s?.more) out.push({ t: s.men?.length === 1 ? 'One more of yours is sleeping there' : 'Two more of yours are sleeping there', n: s.more, how: 'the extra men you had sent over' });
-  if (s?.turned) out.push({ t: 'One of theirs has been bought', n: BOUGHT, how: 'the man of theirs who stayed home that night' });
+  if (s?.guns && ours(w, s.gunner)) out.push({ t: 'You are waiting for them with guns', n: s.guns, how: 'the shotguns on the other side of the door' });
+  if (s?.more && men) out.push({ t: men === 1 ? 'One more of yours is sleeping there' : 'Two more of yours are sleeping there', n: Math.round(s.more * men / s.men!.length), how: men === 1 ? 'the extra man you had sent over' : 'the extra men you had sent over' });
+  if (s?.turned !== undefined && up(w, P(w, s.turned))) out.push({ t: 'One of theirs has been bought', n: BOUGHT, how: 'the man of theirs who stayed home that night' });
   if (s?.street) out.push({ t: 'The street is standing with you', n: s.street, how: 'the neighbours sitting up with their lamps lit' });
   return out;
 }
-export const standBonus = (op: Operation | undefined) => standLines(op).reduce((n, x) => n + x.n, 0);
+export const standBonus = (w: World, op: Operation | undefined) => standLines(w, op).reduce((n, x) => n + x.n, 0);
 /** A bomb is hard to stop, and only somebody who got ready for it has a chance. */
-export const bombStopped = (op: Operation) => { const n = standBonus(op) - 3 * (op.stand?.doubled ?? 0); return n > 0 ? lim(0.15 + n / 16, 0, 0.85) : 0; };
+export const bombStopped = (w: World, op: Operation) => { const n = standBonus(w, op) - 3 * (op.stand?.doubled ?? 0); return n > 0 ? lim(0.15 + n / 16, 0, 0.85) : 0; };
 /** What came of it on the night: the trap, the guns, and the extra men he may never have heard about. Called before the place changes hands or
  *  after it, and it says so in a line or three. */
 export function standNight(c: Ctx, op: Operation, leader: Person, v: Venue, holder: number, lost: boolean): string {
   const { w, rng } = c, s = op.stand, pl = me(w), o = w.outfits[op.outfit];
   if (!s) return '';
   const n = s.doubled ?? 0, late = n && !s.seen ? ` There ${n === 1 ? 'was one more of them' : 'were two more of them'} than anybody had told you about. They'd known that you were ready.` : '';
-  const up = (p: Person | undefined): p is Person => isAlive(p) && !isInside(w, p), mine = [s.gunner, ...(s.men ?? []), runner(w, v)?.id].map((id) => P(w, id)).filter((p): p is Person => up(p) && (p.id === pl.id || p.outfitId === holder));
-  if (!s.guns) {
+  const mine = [s.gunner, ...(s.men ?? []), runner(w, v)?.id].map((id) => P(w, id)).filter((p): p is Person => up(w, p) && (p.id === pl.id || p.outfitId === holder));
+  if (!s.guns || !ours(w, s.gunner)) {
     if (lost || !s.trap) return late;
     remember(w, leader.id, pl.id, { kind: 'humiliation', act: 'walked_into_trap', w: 12 });
-    keepAway(w, o, holder, YEAR);
+    keepAway(w, o, holder, YEAR, op);
     return `${late} You'd been expecting them. ${cap(o.name)} will keep away from your places for a year.`;
   }
   addHeat(w, v.hood, 25); v.heat = Math.min(100, v.heat + 25);
@@ -75,10 +82,10 @@ export function standNight(c: Ctx, op: Operation, leader: Person, v: Venue, hold
     murder(c, leader, man, { reason: 'business', place: `inside ${v.name}`, scene: 'hit' });
     return `${late} There was shooting, and it didn't stop them.${isAlive(man) ? '' : ` ${nm(man)} is dead. They found ${him(man)} behind the bar with one shoe off.`}`;
   }
-  const shooter = mine[0] ?? freeMen(w)[0], floor: Person[] = [], team = op.team.map((id) => P(w, id)).filter(up), them = team.length ? rng.shuffle(team) : [leader];
+  const shooter = mine[0], floor: Person[] = [], team = op.team.map((id) => P(w, id)).filter((p): p is Person => up(w, p)), them = team.length ? rng.shuffle(team) : [leader];
   if (shooter) for (const x of them.slice(0, 2)) if (rng.chance(floor.length ? 0.4 : 0.85)) { murder(c, shooter, x, { reason: 'business', place: `on the floor of ${v.name}`, scene: 'hit' }); if (!isAlive(x)) floor.push(x); }
   if (isAlive(leader)) remember(w, leader.id, pl.id, { kind: 'humiliation', act: 'walked_into_trap', w: 12 });
-  keepAway(w, o, holder, 2 * YEAR);
+  keepAway(w, o, holder, 2 * YEAR, op);
   for (const x of liveOutfits(w)) if (x.id !== holder && x.id !== o.id) keepAway(w, x, holder, Math.round(YEAR / 2));
   return `${late} You were waiting for them with guns. ${floor.length ? `${floor.map(nm).join(' and ')} ${floor.length === 1 ? 'is' : 'are'} dead, on your floor, and there are detectives measuring it.` : 'The ceiling will have to be done again, and nobody was killed.'} ${cap(o.name)} will keep away from your places for two years, and everybody else has heard about it.`;
 }
@@ -90,7 +97,7 @@ export function doublesUp(c: Ctx, op: Operation): boolean {
   if (!s?.noticed || s.doubled || !lead || !standPlace(w, op)) return false;
   const cun = skill(lead, 'cunning'), out = outNow(w);
   if (cun < THINKS || !rng.chance(lim(0.4 + (cun - THINKS) * 0.06, 0, 0.9))) return false;
-  const men = members(w, o).filter((p) => p.id !== lead.id && p.id !== w.player.charId && p.tier === 'full' && p.rank !== 'boss' && p.rank !== 'underboss' && !isInside(w, p) && !out.has(p.id) && !op.team.includes(p.id))
+  const men = members(w, o).filter((p) => p.id !== lead.id && p.id !== w.player.charId && p.tier === 'full' && p.rank !== 'boss' && p.rank !== 'underboss' && !isInside(w, p) && !out.has(p.id) && p.id !== s.turned && !op.team.includes(p.id))
     .sort((a, b) => skill(b, 'nerve') - skill(a, 'nerve') || a.id - b.id).slice(0, 2);
   if (!men.length) return false;
   op.team.push(...men.map((p) => p.id)); s.doubled = men.length;
@@ -111,9 +118,13 @@ export function holdMen(w: World, op: Operation) {
 }
 
 // ---------------------------------------------------------------- the answers
+const ORDER: Rank[] = ['none', 'associate', 'soldier', 'capo', 'consigliere', 'underboss', 'boss'];
+/** The men he can send: nobody above him (the same rule as in cards/rivals/met.ts). */
 function freeMen(w: World): Person[] {
-  const pl = me(w), o = w.outfits[pl.outfitId!], out = outNow(w);
-  return members(w, o).filter((p) => p.id !== pl.id && p.tier === 'full' && (pl.rank === 'boss' || (p.rank !== 'boss' && p.rank !== 'underboss')) && !isInside(w, p) && !out.has(p.id) && !((p.tiedUntil ?? 0) > w.day));
+  const pl = me(w), o = pl?.outfitId === null || pl?.outfitId === undefined ? undefined : w.outfits[pl.outfitId];
+  if (!o) return [];
+  const out = outNow(w), under = (p: Person) => pl.rank === 'boss' || ORDER.indexOf(p.rank) <= ORDER.indexOf(pl.rank);
+  return members(w, o).filter((p) => p.id !== pl.id && p.tier === 'full' && under(p) && !isInside(w, p) && !out.has(p.id) && !((p.tiedUntil ?? 0) > w.day));
 }
 /** The strongest boss with no war on with either side. */
 function judge(w: World, a: number, b: number): Person | undefined {
@@ -196,9 +207,10 @@ export function standAnswers(w: World, op: Operation, it: OpIntel): Answer[] {
       const fine = !old || c.rng.chance(lim(0.2 + pl.standing / 110 + loyalty(w, old.id, pl.id) / 130, 0.05, 0.9));
       if (old && !fine) { pl.standing = Math.max(0, pl.standing - 5); remember(w, old.id, pl.id, { kind: 'slight', act: 'shrugged_off', w: 14 }); }
       const word = old && !fine ? ` ${nm(old)} sent for you. ${He(old)} wanted to know since when you decide a thing like that by yourself.` : '', at = `behind a garage in ${w.hoods[lead.hood].name}`;
-      if (!ok) { remember(w, lead.id, pl.id, { kind: 'wound', act: 'tried_to_kill', w: 40 }); addHeat(w, lead.hood, 15); return `${nm(lead)} bent down to tie ${his(lead)} shoe, and the window behind ${him(lead)} went instead.${wrong(c, man!, 30, 20, 18)} ${He(lead)} knows who sent ${him(man!)}, and ${he(lead)}'s coming sooner.${word}`; }
+      if (ok) murder(c, man!, lead, { reason: 'business', place: at, sanctioned: fine });
+      const lives: boolean = isAlive(lead);
+      if (lives) { remember(w, lead.id, pl.id, { kind: 'wound', act: 'tried_to_kill', w: 40 }); addHeat(w, lead.hood, 15); return `${nm(lead)} bent down to tie ${his(lead)} shoe, and the window behind ${him(lead)} went instead.${wrong(c, man!, 30, 20, 18)} ${He(lead)} knows who sent ${him(man!)}, and ${he(lead)}'s coming sooner.${word}`; }
       callOff(w, op); sour(20); addHeat(w, lead.hood, 20); manHeat(man!, 12);
-      murder(c, man!, lead, { reason: 'business', place: at, sanctioned: fine });
       return `${nm(lead)} was found ${at}, with ${his(lead)} hat on ${his(lead)} chest. Nobody is coming for ${v.name}. There are four detectives on ${v.street}, and ${rival.name} has ordered a great many flowers.${word}`;
     },
   });
@@ -223,7 +235,7 @@ export function standAnswers(w: World, op: Operation, it: OpIntel): Answer[] {
     });
   }
   if (seesDouble(w, op)) {
-    const two = brave.filter((p) => p.id !== runner(w, v)?.id).slice(0, 2), n = Math.round(two.reduce((t, p) => t + 1 + skill(p, 'nerve') / 4, 0)), extra = op.stand!.doubled === 1 ? 'one more man' : 'two more men';
+    const there = new Set([runner(w, v)?.id, op.stand!.gunner, ...(op.stand!.men ?? []), ...Object.values(v.book?.posts ?? {})]), two = brave.filter((p) => !there.has(p.id)).slice(0, 2), n = Math.round(two.reduce((t, p) => t + 1 + skill(p, 'nerve') / 4, 0)), extra = op.stand!.doubled === 1 ? 'one more man' : 'two more men';
     out.push({
       key: 'more', label: 'Send more men', blurb: `They know that you're ready, and they're sending ${extra} than they were. ${two.length === 1 ? 'One of yours' : 'Two of yours'} could sleep there until it's over, and would be good for nothing else meanwhile.`, men: two.length || 2, why: two.length ? undefined : 'You have nobody free.',
       tip: two.length ? `The nerve of ${two.map(nm).join(' and ')} decides what it's worth: ${n} on the night, where each man of theirs is worth 3. Nothing is rolled until they come.` : 'The nerve of the two best men you have free decides what it\'s worth on the night.',
@@ -260,9 +272,9 @@ export function standAnswers(w: World, op: Operation, it: OpIntel): Answer[] {
     tip: `Your standing and your presence decide it, and what ${nm(boss)} thinks of you.`,
     p: lim(0.2 + pl.standing / 180 + (pres - 8) / 36 + loyalty(w, boss.id, pl.id) / 150, 0.06, 0.88),
     run: (c, ok) => {
-      if (!ok) return `${nm(boss)} heard you out and sent you home with a salami. ${He(boss)} says a man who can't look after ${v.name} should get a smaller one.`;
+      if (!ok) return `${nm(boss)} heard you out and sent you home with a salami. ${He(boss)} says somebody who can't look after ${v.name} should get a smaller one.`;
       callOff(w, op); keepAway(w, rival, mine.id, Math.round(YEAR * 1.5));
-      grantFavour(c, boss, pl, 'large', `spoke for him when somebody came for ${v.name}`);
+      grantFavour(c, boss, pl, 'large', `spoke for him when somebody came for ${v.name}`);   // a debt is always written "him": bookWords puts it right for a woman, and for the reader
       return `${nm(boss)} sent for ${nm(lead)} and kept ${him(lead)} standing. ${cap(v.name)} stays yours, and ${rival.name} will keep away for eighteen months. ${first(boss)} walked you to the door and said that ${he(boss)}'d think of something you could do for ${him(boss)}.`;
     },
   });
@@ -273,7 +285,8 @@ export function standAnswers(w: World, op: Operation, it: OpIntel): Answer[] {
 const LOUD: ReadonlySet<StandKey> = new Set<StandKey>(['parley', 'turn', 'first', 'kill', 'burn']);
 /** Carries one out. It can be tried once for each operation, and a man who was sent is busy for a month. */
 export function standAct(c: Ctx, a: Answer, opId: number): { ok: boolean; text: string } {
-  const ok = a.p === undefined || c.rng.chance(a.p), text = a.run(c, ok), op = c.w.ops.find((x) => x.id === opId);
+  const hit = a.p === undefined || c.rng.chance(a.p), text = a.run(c, hit), op = c.w.ops.find((x) => x.id === opId);
+  const ok = hit && !(a.key === 'kill' && op && !op.done);   // the shot was good, and the man got up again
   if (op && !op.done && (a.key === 'street' || (!ok && LOUD.has(a.key)))) (op.stand ??= {}).noticed = true;
   if (a.by && a.by.id !== c.w.player.charId) a.by.tiedUntil = c.w.day + 30;
   return { ok, text };

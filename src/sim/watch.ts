@@ -284,6 +284,9 @@ const TIP: Record<Key, string> = {
   tip: 'The police decide it, and they listen better where you hold dominion. Your own cunning keeps your name out of it.',
   cut: 'They nearly always pay. It costs you a little respect on the street.',
 };
+/** On his own place no favour is counted, but he gets one rolled answer a month for each operation. What needs no roll, and asking who it is, are free. */
+const MOVED = 'You have made your move this month. See what comes of it.';
+const ONE_A_MONTH = ' You get one try of this kind a month.';
 const oddsWord = (p: number): FavourOption['odds'] => (p >= 0.62 ? 'good' : p >= 0.4 ? 'fair' : 'long');
 
 /** Can the player get in the way of this operation now? Everything the buttons and the command both check. */
@@ -316,19 +319,22 @@ export function favourView(w: World, opId: number): FavourView | undefined {
   const pool = bestMen(w, g.hood, 2);
   const them = P(w, op.leader);
   const tried = (key: string) => g.own && !!op.tried?.includes(key);
+  const moved = g.own && op.rolled === monthNo(w);
   const mk = (key: Key, label: string, blurb: string, canCut = true): FavourOption => {
     const need = NEED[key];
     const men = pool.slice(0, need);
     let ok = g.own || left > 0, why: string | undefined = ok ? undefined : 'You have done what you can this month.';
     if (ok && tried(key)) { ok = false; why = 'You have tried that.'; }
+    if (ok && moved && key !== 'cut') { ok = false; why = MOVED; }
     if (ok && men.length < need) { ok = false; why = 'You have not the men free.'; }
     if (ok && !canCut) { ok = false; why = key === 'cut' && againstYou(w, op) ? 'It is aimed at your own people. You cannot sell that.' : 'Nobody sells a killing.'; }
     const p = odds(w, op, key, men, g.grade);
-    return { key, label, blurb, odds: oddsWord(p), men: need, ok, why, tip: TIP[key] + (g.own && key === 'break' ? WARNED_OF : '') };
+    return { key, label, blurb, odds: oddsWord(p), men: need, ok, why, tip: TIP[key] + (g.own && key === 'break' ? WARNED_OF : '') + (g.own && key !== 'cut' ? ONE_A_MONTH : '') };
   };
   const stand: FavourOption[] = g.own ? standAnswers(w, op, g.it).map((a) => {
-    const why = tried(a.key) ? 'You have tried that.' : a.why;
-    return { key: a.key, label: a.label, blurb: a.blurb, odds: a.p === undefined ? 'good' : oddsWord(a.p), men: a.men ?? (a.by && a.by.id !== w.player.charId ? 1 : 0), ok: !why, why, tip: a.tip, price: a.price, sure: a.p === undefined ? true : undefined };
+    const rolled = a.p !== undefined && a.key !== 'ask';
+    const why = tried(a.key) ? 'You have tried that.' : a.why ?? (rolled && moved ? MOVED : undefined);
+    return { key: a.key, label: a.label, blurb: a.blurb, odds: a.p === undefined ? 'good' : oddsWord(a.p), men: a.men ?? (a.by && a.by.id !== w.player.charId ? 1 : 0), ok: !why, why, tip: a.tip + (rolled ? ONE_A_MONTH : ''), price: a.price, sure: a.p === undefined ? true : undefined };
   }) : [];
   if (g.own && g.it.stage === 'rumour') return { op: opId, left, window: WINDOW.dominion, options: stand, own: true };
   const options: FavourOption[] = [
@@ -341,8 +347,8 @@ export function favourView(w: World, opId: number): FavourView | undefined {
   return { op: opId, left, window: g.own ? WINDOW.dominion : WINDOW[g.grade], options, ...(g.own ? { own: true } : {}) };
 }
 
-/** Does a successful favour shift the street? The winner may take one small place from the other, and the loser may lose one. */
-function shift(c: Ctx, hood: number, rival: Outfit, win: boolean, grade: Grade): string | undefined {
+/** Does a successful favour shift the street? The winner may take one small place from the other, and the loser may lose one, though never `except`, the place they were fighting over. */
+function shift(c: Ctx, hood: number, rival: Outfit, win: boolean, grade: Grade, except?: number): string | undefined {
   const { w, rng } = c;
   const mine = mineOf(w);
   if (mine === undefined) return undefined;
@@ -360,7 +366,7 @@ function shift(c: Ctx, hood: number, rival: Outfit, win: boolean, grade: Grade):
   if (!rng.chance(0.15)) return undefined;
   const sh = hoodShares(w, hood);
   if ((sh.get(rival.id) ?? 0) <= 0) return undefined;
-  const v = venuesOf(w, o).filter((x) => x.hood === hood).sort((a, b) => a.tier - b.tier)[0];
+  const v = venuesOf(w, o).filter((x) => x.hood === hood && x.id !== except).sort((a, b) => a.tier - b.tier)[0];
   if (!v || v.tier > 1) return undefined;
   claimVenue(c, v, rival);
   return `${v.name} on ${v.street} went to ${rival.name} while you were looking the other way.`;
@@ -413,6 +419,7 @@ export function cmdInterfere(c: Ctx, opId: number, k: string): { ok: boolean; te
   if (!rival || !leader) return { ok: false, text: 'There is nobody to deal with.' };
   if (g.own) {
     (op.tried ??= []).push(k);
+    if (!opt.sure && k !== 'ask') op.rolled = monthNo(w);
     const a = standAnswers(w, op, g.it).find((x) => x.key === k);
     if (a) {
       const r = standAct(c, a, op.id), blind = k === 'ask' && !r.ok, at = w.venues.find((x) => x.id === op.venue)!.name;   // he can't be told whose it was when he hasn't found out
@@ -455,7 +462,7 @@ export function cmdInterfere(c: Ctx, opId: number, k: string): { ok: boolean; te
       remember(w, leader.id, pl.id, { kind: 'wound', act: 'broke_up_job', w: 10 });
       addHeat(w, hood, 8);
       text = `Your men met ${nm(leader)}'s crew at ${place} and came off worse. They had more men than you were told, and the job goes on.${hurt(c, men, 22)}`;
-      stake = shift(c, hood, rival, false, grade);
+      stake = shift(c, hood, rival, false, grade, op.venue);
       startSkirmish(c, pl, men, leader, rival, mineO);
     }
   } else if (key === 'spoil') {

@@ -27,7 +27,7 @@ export function OpBox({ mk, box, picked }: { mk: MapMark; box?: FavourBox; picke
   return (
     <div className={`cy-op${mk.sure ? '' : ' talk'}${mk.against ? ' against' : ''}${picked ? ' picked' : ''}`}>
       <p>{typo(mk.text.replace(' (against you)', ''))} <span className={mk.against ? 'blood' : 'ink2'}>{mk.against ? 'It’s aimed at you, and ' : ''}{mk.against ? STAGE[mk.stage] ?? mk.stage : `${(STAGE[mk.stage] ?? mk.stage).replace(/^./, (x) => x.toUpperCase())}`}.</span></p>
-      {box?.own && box.options.length > 0 && <p className="ink2"><Hover tip="Nobody counts favours when it’s a place of yours. You can answer this as often as you’ve the men and the money, until it’s over.">Your own door</Hover>, so it doesn’t count as a favour.</p>}
+      {box?.own && box.options.length > 0 && <p className="ink2"><Hover tip="Nobody counts favours when it’s a place of yours. You can get ready as often as you like, but you get one try a month at stopping them.">Your own door</Hover>, so it doesn’t count as a favour.</p>}
       {box && box.options.length > 0 && <Deeds list={box.options.map((o) => ({ key: o.key, label: o.label, hint: o.blurb, off: o.ok ? undefined : o.why ?? 'Not now.', tip: o.tip ?? TIPS[o.key], money: o.price || undefined, odds: o.sure ? undefined : ODDS[o.odds] }))} run={act} />}
       {box && box.options.length === 0 && box.reason && mk.op !== undefined && <p className="ink2">{typo(box.reason)}</p>}
     </div>

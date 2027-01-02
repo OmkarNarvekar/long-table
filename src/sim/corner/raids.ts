@@ -66,7 +66,7 @@ export function defence(w: World, v: Venue, by: number | undefined, r?: Raid): {
   for (const id of r?.men ?? []) { const p = P(w, id); if (p && isAlive(p) && !isInside(w, p)) add(`${nm(p)}, sleeping there`, 1 + skill(p, 'nerve') / 4, `${nm(p)} on a cot`); }
   if (r?.copper) add('A policeman outside', 5, 'the policeman outside');
   if (r?.bluff === 'weak' && ((r.men?.length ?? 0) > 0 || r.self)) add('They think that it is empty', 5, 'men where there weren\'t supposed to be any');
-  for (const x of r ? standLines(w.ops.find((q) => q.id === r.op)) : []) add(x.t, x.n, x.how);
+  for (const x of r ? standLines(w, w.ops.find((q) => q.id === r.op)) : []) add(x.t, x.n, x.how);
   const o = v.owner !== undefined ? w.outfits[v.owner] : undefined;
   if (o) { add(`The name of ${o.name}`, outfitStrength(w, o) / 6); if (o.mattresses && o.mattresses > w.day) add('Everybody is sleeping with his shoes on', 3); }
   if (by !== undefined && v.weak && v.weak.by === by && v.weak.until > w.day) add('Somebody has been softening it up', -GUARD, 'somebody had been softening it up for weeks');

@@ -578,6 +578,8 @@ export interface Operation {
   noted?: boolean;          // the watch has had its say about how it ended
   tonight?: boolean;        // gone in the same night, while the man who minds the place was out
   tried?: string[];         // what the player has already tried about it, when it is a place of his own (see stand.ts)
+  /** The month he last rolled an answer to a move on his own place: one a month for each operation (watch.ts). */
+  rolled?: number;
   stand?: { trap?: number; turned?: number; street?: number;   // what he has got ready for the night: how good the trap is, the man of theirs he bought, the street's help
     guns?: number; gunner?: number;     // the trap with guns in it: how good it is, and who is behind them
     noticed?: boolean;                  // the other side has seen that he knows, so they may answer it

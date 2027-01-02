@@ -113,7 +113,7 @@ for (let n = 0; n < worlds; n++) {
   say(['parley', 'trap', 'turn', 'street', 'ruling', 'spoil', 'tip'].every((k) => got.includes(k)), 'the stand is offered past the month\'s limit', got.join(' '));
   for (const o of favourView(w, op.id)!.options) { lint(slips, `stand:${o.key}`, `${o.label}. ${o.blurb}`); lint(slips, `stand:${o.key}`, o.tip ?? ''); say(!!o.tip, `${o.key} says what decides it`); }
   const raid = { op: op.id, venue: v.id, why: 'greed' as const, since: w.day, known: 2 as const }, before = defence(w, v, rival.id, raid).n;
-  say(act(op.id, 'trap').ok && standBonus(op) >= 4 && defence(w, v, rival.id, raid).n > before, 'a trap raises the defence', `${before.toFixed(1)} to ${defence(w, v, rival.id, raid).n.toFixed(1)}`);
+  say(act(op.id, 'trap').ok && standBonus(w, op) >= 4 && defence(w, v, rival.id, raid).n > before, 'a trap raises the defence', `${before.toFixed(1)} to ${defence(w, v, rival.id, raid).n.toFixed(1)}`);
   say(!act(op.id, 'trap').ok, 'and is set once');
   // each answer, until it has gone both ways or had its chances
   const won: Record<string, number> = {};
@@ -145,7 +145,7 @@ for (let n = 0; n < worlds; n++) {
   pl.skills.cunning = SEES; w.pending = []; watchMonthly(c);
   say(keys(op.id).includes('more') && !!op.stand!.seen && w.pending.length > 0, 'a clever one is, and can send more of his own');
   for (const d of w.pending) if (typeof d.ctx.text === 'string') lint(slips, 'stand:more', d.ctx.text);
-  const b0 = standBonus(op); act(op.id, 'more'); say(standBonus(op) > b0 && op.stand!.men!.every((id) => (w.people[id].tiedUntil ?? 0) > w.day), 'and they are there on the night');
+  const b0 = standBonus(w, op); act(op.id, 'more'); say(standBonus(w, op) > b0 && op.stand!.men!.every((id) => (w.people[id].tiedUntil ?? 0) > w.day), 'and they are there on the night');
   for (const k of ['first', 'burn', 'kill']) for (let i = 0; i < 25 && !(won[k] > 0); i++) {
     for (const x of w.venues) if (x.owner === rival.id) x.closedUntil = undefined;
     for (const p of members(w, w.outfits[mine])) { p.skills.nerve = 18; p.prisonUntil = undefined; }
