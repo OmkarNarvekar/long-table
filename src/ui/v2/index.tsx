@@ -1,6 +1,7 @@
 // The second edition's screens. What is not listed here is the base game's own page.
 import type { Edition } from '../../edition/ui';
 import './words';
+import './props';
 import './v2.css';
 import { V2War } from './Board';
 import { V2Family } from './Family';

@@ -113,6 +113,8 @@ export function bumpy(pts: Pt[], amp: number, every = 2.6): Pt[] {
 /** How much of the sitter the frame takes in. A small picture is nearly all face, because that is all it has room for. */
 export const lodOf = (size: number): 0 | 1 | 2 => (size >= 128 ? 2 : size >= 64 ? 1 : 0);
 export const CROP = [{ x: 20, y: 15.5, w: 60 }, { x: 16.5, y: 13.5, w: 67 }, { x: 9.5, y: 9, w: 81 }] as const;
+/** In colour a small picture stands further back, so that there's room in it for a hat and a collar. */
+export const cropOf = (lod: 0 | 1 | 2, colour: boolean) => (colour && lod < 2 ? [{ x: 17, y: 12.5, w: 66 }, { x: 13, y: 11, w: 74 }][lod] : CROP[lod]);
 
 // ---------------------------------------------------------------- the plate
 

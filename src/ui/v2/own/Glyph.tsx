@@ -1,4 +1,6 @@
 // One ink drawing for each sort of thing, as a shop would put it on a bill, and a few for things that don't look like the rest of their sort.
+import { propOf, Still } from '../../props/kit';
+import { useColour } from '../../portraitstyle';
 import type { Sort } from '../../../sim/v2/own/types';
 const D: Record<Sort, string> = {
   coat: 'M17 6 9 11 5 25l5 1 1-6v23h26V20l1 6 5-1-4-14-8-5-7 6zM24 12v31M20 6l-4 9 8 8 8-8-4-9M28 25h1M28 32h1',
@@ -18,6 +20,7 @@ const D: Record<Sort, string> = {
   lapel: 'M24 18q-4-10 4-10 8 2 4 9 7 4 1 9-6 4-9-2-6 5-9-1-2-7 9-5zM24 20v24M24 34q8 0 9-7M24 38q-7 0-9-6',
   eyes: 'M4 20h40M6 20q0 13 8 13t8-13M26 20q0 13 8 13t8-13M22 22q2-2 4 0M4 20l3-7M44 20l-3-7',
   smoke: 'M5 20h13v12q0 8-7 8t-7-8v-8M18 30q8 0 12-10l13-5 1 4-11 5q-5 12-15 12M8 15q-3-4 0-8',
+  beard: 'M8 22q8-8 16-2 8-6 16 2-4 8-11 7-4 0-5-4-1 4-5 4-7 1-11-7zM18 36q6 6 12 0',
   hair: 'M10 6l20 24M38 6 18 30M14 30a6 6 0 1 0 .1 0M34 30a6 6 0 1 0 .1 0',
   gift: 'M7 20h34v23H7zM5 13h38v7H5zM21 13v30M27 13v30M24 13q-12 0-11-6 5-5 11 6 6-11 11-6 1 6-11 6',
 };
@@ -59,6 +62,8 @@ const OWN: Record<string, string> = {
 };
 /** What looks like something else that's been drawn already. */
 const LIKE: Record<string, string> = { mongrel: 'dog', bulldog: 'dog', poodle: 'dog', greyhound: 'dog', pony: 'racehorse', trotter: 'racehorse', bronze: 'racehorse', canary: 'pigeons', spectacles: 'glasses', recliner: 'sofa', bust: 'head', marble: 'head', cuban: 'cigars', case: 'cigars', flat: 'tv', video: 'tv', game: 'tv', cigarette: 'launch', ball: 'cap', necklace: 'pearls' };
+/** In its own colours, or engraved, as the portraits are. */
+export function Thing({ sort, k, size = 72 }: { sort: Sort; k: string; size?: number }) { const colour = useColour(); return propOf(k) ? <Still k={k} size={size} classic={!colour} /> : <Glyph sort={sort} k={k} size={Math.min(size, 56)} />; }
 export const Glyph = ({ sort, k = '', size = 48 }: { sort: Sort; k?: string; size?: number }) => <svg className="own-glyph" viewBox="0 0 48 48" width={size} height={size} aria-hidden="true"><path d={OWN[LIKE[k] ?? k] ?? D[sort]} /></svg>;
 
 /** What a room is used for, drawn with the same pen. The floor is at 56. */

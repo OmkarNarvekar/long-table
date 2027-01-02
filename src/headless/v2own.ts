@@ -44,7 +44,7 @@ for (const t of THINGS) {
   if (t.sort === 'beast' && !t.lives) no(`the ${t.n} would live for ever`);
   for (const q of t.quals ?? []) if (!QUALS[q]) no(`nobody can say what "${q}" is`);
 }
-for (const y of [1920, 1935, 1950, 1970, 1990, 2010]) for (const sex of ['m', 'f'] as const) for (const k of Object.keys(SORTS) as (keyof typeof SORTS)[]) { const n = THINGS.filter((t) => t.sort === k && (t.from ?? 0) <= y && (t.to ?? 9999) >= y && (!t.sex || t.sex === sex)).length; if (n < (LEAST[k] ?? 6)) no(`in ${y} there are only ${n} under "${SORTS[k].label}" (${sex})`); }
+for (const y of [1920, 1935, 1950, 1970, 1990, 2010]) for (const sex of ['m', 'f'] as const) for (const k of Object.keys(SORTS) as (keyof typeof SORTS)[]) { const n = THINGS.filter((t) => t.sort === k && (t.from ?? 0) <= y && (t.to ?? 9999) >= y && (!t.sex || t.sex === sex)).length; if (k === 'beard' && sex === 'f') continue; if (n < (LEAST[k] ?? 6)) no(`in ${y} there are only ${n} under "${SORTS[k].label}" (${sex})`); }
 
 for (let n = 0; n < lives; n++) {
   const h = new SimHost(), how = HOW[n % 4];

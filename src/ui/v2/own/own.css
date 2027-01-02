@@ -12,6 +12,15 @@
 .own-who { margin: 0 0 var(--s3); font-size: var(--f3); }
 .v2-own .pe-faces { margin-bottom: var(--s4); gap: var(--s3); }
 
+/* The glass: him, in whatever he's pointing at. */
+.own-room { display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: var(--s6); align-items: start; margin-top: var(--s4); }
+.own-glass { position: sticky; top: var(--s4); margin: 0; padding: 0; }
+.own-glass .portrait { border: 1px solid var(--ink); }
+.own-glass.trying .portrait { border-color: var(--brass); outline: 3px solid var(--brass); }
+.own-glass figcaption { margin-top: var(--s3); min-height: 2.6em; font: 500 var(--f4)/1.3 var(--cond); }
+.own-look { margin: var(--s2) 0 0; font-size: var(--f3); } .own-look.near { color: var(--ink-2); }
+.own-hand { display: none; margin: 0; }
+.own-tag .still { flex: none; display: block; }
 .own-tags { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--s4); align-items: start; }
 .own-tag { background: var(--card); border: 1px solid var(--rule-2); }
 .own-tag.on { border-left: var(--edge) solid var(--brass); }
@@ -55,6 +64,12 @@
 .shop-pick > button b { display: block; font: 600 var(--f4)/1.2 var(--cond); } .shop-pick > button span { display: block; font: 500 var(--f3)/1.3 var(--cond); } .shop-pick > button[aria-selected=true] .blood { color: inherit; }
 .own-stock { margin-top: var(--s4); }
 
+@media (max-width: 1000px) {
+  .own-room { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+  .own-glass { position: static; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--s4); align-content: start; } .own-glass .portrait { width: 132px; height: auto; grid-row: 1 / span 4; }
+  .own-glass figcaption { margin: 0; min-height: 0; }
+  .own-hand { display: block; margin: 0 0 var(--s4); } .own-hand figcaption { margin-top: var(--s2); font: 500 var(--f3)/1.3 var(--cond); }
+}
 @media (max-width: 760px) {
   .own-two { grid-template-columns: minmax(0, 1fr); }
   .own-house .room { min-height: 96px; flex-direction: column; align-items: center; justify-content: flex-end; }

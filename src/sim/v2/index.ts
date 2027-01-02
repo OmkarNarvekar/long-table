@@ -24,6 +24,7 @@ import { BOARD_MEMORY, idea, installWork, premise } from './work';
 import { follows, jobOver } from './after';
 import { sentOver } from './high/stand';
 import { jobLapsed, jobMade, knows } from './heard';
+import { wears } from './own/wears';
 import { rulesOfChairs } from './chairs/page';
 import { castNow, named as namedScene } from './casting';
 import { answered } from './outing';
@@ -97,7 +98,7 @@ export function installV2() {
     scene: (w, job, beat, text) => (w.v2 ? namedScene(w, job, beat, text) : text),
     reach: (w, p, hood, near) => (w.v2 && p.id === w.player.charId ? Math.max(near, 0.12 + knows(w, hood) * 0.005) : near),
     boardMemory: BOARD_MEMORY, table: { fresh: [1, 2], most: 7 }, premise: (c, def, hood, usual, told) => (c.w.v2 ? premise(c, def, hood, usual, told) : undefined), idea: (w, def, month) => (w.v2 ? idea(w, def, month) : undefined),
-    ...rulesOfChairs, successor, reads, colours: (w: World) => (w.v2 ? coloursOf(w) : undefined), lightTarget: () => 3300, fullBudget: () => 520, ownGangs: (w: World) => !w.v2, ownQuarrels: (w: World) => !w.v2, guarded: (w, t, by) => guarded(w, t, by), above: (w) => (w.v2 ? above(w) : undefined), mayTake, income: (w, o, racket, hood) => income(w, o, racket, hood) * roadIncome(w, racket, hood), offCrew: (w, p) => !!w.v2 && isUp(w, p),
+    ...rulesOfChairs, wears, successor, reads, colours: (w: World) => (w.v2 ? coloursOf(w) : undefined), lightTarget: () => 3300, fullBudget: () => 520, ownGangs: (w: World) => !w.v2, ownQuarrels: (w: World) => !w.v2, guarded: (w, t, by) => guarded(w, t, by), above: (w) => (w.v2 ? above(w) : undefined), mayTake, income: (w, o, racket, hood) => income(w, o, racket, hood) * roadIncome(w, racket, hood), offCrew: (w, p) => !!w.v2 && isUp(w, p),
     // the oath belongs to the two bigger sizes: a street gang has friends, and nobody in it is made
     mayMake: (w, o) => !w.v2 || orgOf(w, o).tier <= 2,
     keep: (w) => (w.v2 ? PARTS.flatMap((p) => [...(p.keep?.(w) ?? [])]) : []),

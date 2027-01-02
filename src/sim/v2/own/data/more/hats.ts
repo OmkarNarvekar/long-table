@@ -45,17 +45,17 @@ export const HATS: ThingDef[] = [
   // furs, and things tied on
   hat('htastra', 'grey astrakhan hat', 95, 8, 'Presidents of small countries wear it on balconies. You have a fire escape.', { quals: ['warm', 'fine'] }),
   hat('htcoon', 'raccoon hat with the tail on', 6, 2, 'Every boy in the country had one for a year. The raccoons still talk about it.', { from: 1954, to: 1964, quals: ['warm', 'known', 'child'] }),
-  hat('htbandana', 'red bandanna', 1, 1, 'It has been a hat, a sling, a napkin and a mask, and it only needed washing twice.', { from: 1964, quals: ['known', 'masks'] }),
+  hat('htbandana', 'red bandanna', 1, 1, 'It has been a hat, a sling, a napkin and a mask, and it only needed washing twice.', { from: 1964, quals: ['known'] }),
   hat('htdurag', 'blue satin durag', 3, 2, 'You put it on at night for the sake of the morning, and then it looked too good for bed.', { from: 1979, quals: ['known'] }),
 
   // from somebody else's job
-  hat('htaviator', 'flying helmet and goggles', 32, 6, 'The pilot who sold it to you had been up once, and didn\'t want to talk about it.', { to: 1955, quals: ['warm', 'known', 'masks'] }),
+  hat('htaviator', 'flying helmet and goggles', 32, 6, 'The pilot who sold it to you had been up once, and didn\'t want to talk about it.', { to: 1955, quals: ['warm', 'known'] }),
   hat('htpith', 'sun helmet', 18, 4, 'It\'s good against lions, which attack from above only in the advertisement.', { to: 1962, quals: ['known'] }),
   hat('htfez', 'red fez from a lodge', 12, 4, 'You know the handshake, the song, and how much is in the burial fund.', { to: 1985, quals: ['known'] }),
   hat('htshade', 'green eyeshade', 2, 1, 'It was left behind by a bookkeeper, who was in a hurry, and so was everybody behind him.', { to: 1976, quals: ['plain'] }),
-  hat('hthard', 'yellow hard hat with stickers', 5, 1, 'Put it on and carry a plank, and you can go into any building in the city.', { from: 1950, quals: ['plain', 'opens'] }),
+  hat('hthard', 'yellow hard hat with stickers', 5, 1, 'Put it on and carry a plank, and you can go into any building in the city.', { from: 1950, quals: ['plain'] }),
   hat('htfire', 'fireman\'s leather helmet, number four', 85, 7, 'It has been in eleven fires, and the insurance on two of them was very good.', { quals: ['known', 'rises'] }),
-  hat('hthelmet', 'orange crash helmet with stars', 38, 5, 'You\'ve never come off in it. You\'ve walked into a door, and the door is in two pieces.', { from: 1958, to: 1994, quals: ['known', 'masks'] }),
+  hat('hthelmet', 'orange crash helmet with stars', 38, 5, 'You\'ve never come off in it. You\'ve walked into a door, and the door is in two pieces.', { from: 1958, to: 1994, quals: ['known'] }),
   hat('htchef', 'chef\'s tall hat', 4, 2, 'It has a pleat for every way to cook an egg. You know three.', { quals: ['known'] }),
   hat('htsanta', 'red hat with a white bobble', 2, 1, 'It was for one night. It\'s July, and nobody wants to be the one to say so.', { from: 1932, quals: ['known'] }),
   hat('htparty', 'paper crown', 1, 1, 'It came out of a cracker, with a whistle and a riddle. You\'ve ruled for an hour and a half.', { quals: ['child', 'known'] }),

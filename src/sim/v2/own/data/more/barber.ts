@@ -1,6 +1,6 @@
 // More of: hair, eyes, smoke.
 import { row, type ThingDef } from '../row';
-const hair = row('hair'), eyes = row('eyes'), smoke = row('smoke');
+const hair = row('hair'), beard = row('beard'), eyes = row('eyes'), smoke = row('smoke');
 const m = { sex: 'm' as const }, f = { sex: 'f' as const };
 export const BARBER: ThingDef[] = [
   hair('hrside', 'slick back with a side parting', 1, 2, 'He finds the parting with a comb and one eye shut. It\'s straighter than the street outside.', { ...m, to: 1964, quals: ['plain'] }),
@@ -35,20 +35,20 @@ export const BARBER: ThingDef[] = [
   hair('hrafro', 'Afro', 6, 6, 'You\'ve lost two combs in it, and a cinema ticket. The row behind never saw the film.', { from: 1966, to: 1984, quals: ['known'] }),
   hair('hrcrest', 'scarlet crest with the sides shaved', 16, 7, 'It\'s held up with sugar and water. You can\'t be out in the rain, and in August there are wasps.', { from: 1977, quals: ['known'] }),
 
-  hair('hrhot', 'hot towel shave', 0.5, 1, 'You lie back with your throat out, and a man who hears everything leans over you with a razor. It\'s very relaxing.', { ...m, quals: ['fine', 'plain'] }),
-  hair('hrstache', 'pencil moustache', 1, 3, 'It\'s done with a razor and a held breath. If he sneezes you\'re clean-shaven.', { ...m, to: 1962, quals: ['known'] }),
-  hair('hrlamp', 'moustache like a lampshade', 1, 3, 'It looks as though your nose is keeping it dry.', { ...m, to: 1952 }),
-  hair('hrhandle', 'waxed handlebar moustache', 3, 5, 'The ends go up by themselves in warm rooms. You sleep in a little net.', { ...m, quals: ['known'] }),
-  hair('hrwalrus', 'walrus moustache', 1, 3, 'It remembers soup.', { ...m, quals: ['known'] }),
-  hair('hrthick', 'thick moustache to the corners of the mouth', 2, 3, 'Everybody who has one thinks that you\'re a policeman. So do the policemen.', { ...m, from: 1964, to: 1994 }),
-  hair('hrshoe', 'horseshoe moustache', 2, 4, 'It points at the floor. People move their motorcycles for you.', { ...m, from: 1967, quals: ['known'] }),
-  hair('hrgoatee', 'goatee', 3, 2, 'You stroke it while people talk. They talk more.', { ...m, from: 1988 }),
-  hair('hrpoint', 'beard trimmed to a point', 4, 5, 'You look like a portrait of somebody who was poisoned.', { ...m, quals: ['fine', 'known'] }),
-  hair('hrfull', 'full beard cut square', 3, 4, 'You\'ve been given a seat on the tram by a man older than you.', { ...m, quals: ['known'] }),
-  hair('hrmutton', 'pair of mutton chops', 2, 4, 'They stop a good inch short of meeting. It\'s over an old quarrel, people say.', { ...m, quals: ['known'] }),
-  hair('hrstubble', 'three days of stubble, kept at three days', 9, 3, 'It takes a special machine and twenty minutes every morning to look as if you didn\'t bother.', { ...m, from: 1984 }),
-  hair('hroiled', 'very long beard with its own oil', 24, 5, 'It smells of cedar. Somebody asked what you were building, and you weren\'t.', { ...m, from: 2010, quals: ['known'] }),
-  hair('hrfalse', 'false red beard on hooks', 5, 2, 'Every witness remembered the beard. Nobody could say what was behind it.', { ...m, quals: ['known'] }),
+  beard('hrhot', 'hot towel shave', 0.5, 1, 'You lie back with your throat out, and a man who hears everything leans over you with a razor. It\'s very relaxing.', { ...m, quals: ['fine', 'plain'] }),
+  beard('hrstache', 'pencil moustache', 1, 3, 'It\'s done with a razor and a held breath. If he sneezes you\'re clean-shaven.', { ...m, to: 1962, quals: ['known'] }),
+  beard('hrlamp', 'moustache like a lampshade', 1, 3, 'It looks as though your nose is keeping it dry.', { ...m, to: 1952 }),
+  beard('hrhandle', 'waxed handlebar moustache', 3, 5, 'The ends go up by themselves in warm rooms. You sleep in a little net.', { ...m, quals: ['known'] }),
+  beard('hrwalrus', 'walrus moustache', 1, 3, 'It remembers soup.', { ...m, quals: ['known'] }),
+  beard('hrthick', 'thick moustache to the corners of the mouth', 2, 3, 'Everybody who has one thinks that you\'re a policeman. So do the policemen.', { ...m, from: 1964, to: 1994 }),
+  beard('hrshoe', 'horseshoe moustache', 2, 4, 'It points at the floor. People move their motorcycles for you.', { ...m, from: 1967, quals: ['known'] }),
+  beard('hrgoatee', 'goatee', 3, 2, 'You stroke it while people talk. They talk more.', { ...m, from: 1988 }),
+  beard('hrpoint', 'beard trimmed to a point', 4, 5, 'You look like a portrait of somebody who was poisoned.', { ...m, quals: ['fine', 'known'] }),
+  beard('hrfull', 'full beard cut square', 3, 4, 'You\'ve been given a seat on the tram by a man older than you.', { ...m, quals: ['known'] }),
+  beard('hrmutton', 'pair of mutton chops', 2, 4, 'They stop a good inch short of meeting. It\'s over an old quarrel, people say.', { ...m, quals: ['known'] }),
+  beard('hrstubble', 'three days of stubble, kept at three days', 9, 3, 'It takes a special machine and twenty minutes every morning to look as if you didn\'t bother.', { ...m, from: 1984 }),
+  beard('hroiled', 'very long beard with its own oil', 24, 5, 'It smells of cedar. Somebody asked what you were building, and you weren\'t.', { ...m, from: 2010, quals: ['known'] }),
+  beard('hrfalse', 'false red beard on hooks', 5, 2, 'Every witness remembered the beard. Nobody could say what was behind it.', { ...m, quals: ['known'] }),
 
   hair('hrbob', 'bob with a straight fringe', 3, 5, 'You walked in with a plait, and out without one. They asked if you wanted to keep it.', { ...f, to: 1934, quals: ['known'] }),
   hair('hrshingle', 'shingle', 3, 4, 'It\'s shaved at the back like a boy\'s. You keep putting a hand up to see who\'s there.', { ...f, from: 1923, to: 1935 }),

@@ -54,12 +54,12 @@ export const COATS: ThingDef[] = [
   coat('ctsatin', 'sailor\'s satin jacket with two dragons', 26, 5, 'He had it sewn in Yokosuka, in four days, for a carton of cigarettes. It says something under the collar, and nobody will tell you what.', { from: 1947, quals: ['known', 'rises'] }),
   coat('ctdenim', 'denim jacket', 6, 1, 'It was stiff for a year. Now it has your elbows in it, even when you\'re out.', { from: 1950, quals: ['plain'] }),
   coat('ctgolf', 'pale blue jacket for golf', 19, 2, 'It has two little clubs on the chest. Nobody who wears one on your street has ever been asked what he goes round in.', { from: 1956, to: 1999, quals: ['plain'] }),
-  coat('ctnylon', 'green nylon jacket with an orange lining', 24, 2, 'You turn it inside out if you crash, and then they can find you. You can also turn it inside out round a corner, and then they can\'t.', { from: 1962, quals: ['warm', 'masks'] }),
-  coat('ctparka', 'parka with fur round the hood', 32, 3, 'With the hood up you can see one person at a time. Nobody can see who\'s in there.', { from: 1954, quals: ['warm', 'masks', 'plain'] }),
+  coat('ctnylon', 'green nylon jacket with an orange lining', 24, 2, 'You turn it inside out if you crash, and then they can find you. You can also turn it inside out round a corner, and then they can\'t.', { from: 1962, quals: ['warm'] }),
+  coat('ctparka', 'parka with fur round the hood', 32, 3, 'With the hood up you can see one person at a time. Nobody can see who\'s in there.', { from: 1954, quals: ['warm', 'plain'] }),
   coat('ctvest', 'padded coat with no arms', 48, 2, 'Your middle is in the Alps. Your arms are still in New Harrow.', { from: 1980, quals: ['warm', 'plain'] }),
   coat('ctpuffer', 'silver padded jacket', 130, 6, 'You can\'t put your arms down. In a doorway you have to be let out of it a bit.', { from: 1992, quals: ['warm', 'known'] }),
   coat('ctarctic', 'orange coat made for the South Pole', 480, 8, 'It\'s good down to seventy below. You wear it to the corner for milk, and you have to lie down afterwards.', { from: 1986, quals: ['warm', 'known'] }),
-  coat('cthivis', 'bright yellow waistcoat with silver bands', 4, 0, 'You can walk into any building in the city in it. You\'ve come out of one with the photocopier, and somebody held the door.', { from: 1994, quals: ['plain', 'opens'] }),
+  coat('cthivis', 'bright yellow waistcoat with silver bands', 4, 0, 'You can walk into any building in the city in it. You\'ve come out of one with the photocopier, and somebody held the door.', { from: 1994, quals: ['plain'] }),
 
   // ---- round the shoulders
   coat('ctshawl', 'black crocheted shawl', 3, 1, 'It has sat on a great many kitchen chairs and heard all of it.', { ...f, to: 1972, quals: ['warm', 'plain'] }),

@@ -226,6 +226,7 @@ export const SORTS: Record<Sort, SortDef> = {
   lapel: { label: 'On the lapel', one: 'thing for the lapel', tip: 'A flower, a pin, a ribbon. Anybody who shakes your hand is looking straight at it.', worn: true, inside: true },
   eyes: { label: 'Over your eyes', one: 'pair', tip: 'Glasses, dark or plain. People remember those, and not what was behind them.', worn: true, inside: true },
   smoke: { label: 'In the corner of your mouth', one: 'smoke', tip: 'A pipe, a holder, a cigar that\'s never lit. It gives you something to do while the other person talks.', worn: true, inside: true },
-  hair: { label: 'At the barber\'s', one: 'cut', tip: 'How your hair is done, and what\'s on your lip. It\'s kept up for you until you ask for something else.', worn: true, inside: true, self: true, put: 'Have it done that way again', back: 'Let it grow out', out: 'It\'s on your head' },
+  hair: { label: 'At the barber\'s', one: 'cut', tip: 'How your hair is done. It\'s kept up for you until you ask for something else.', worn: true, inside: true, self: true, put: 'Have it done that way again', back: 'Let it grow out', out: 'It\'s on your head' },
+  beard: { label: 'On your face', one: 'shave', tip: 'What\'s on your lip and your chin. It\'s kept up for you until you ask for something else.', worn: true, inside: true, self: true, put: 'Have it done that way again', back: 'Let it go', out: 'It\'s on your face' },
   gift: { label: 'To give away', one: 'present', tip: 'It\'s in a cupboard, in its paper. It means more to somebody that it suits: a child, or whoever you married.', most: () => 0, again: true },
 };

@@ -40,7 +40,7 @@ export const HABER: ThingDef[] = [
   neck('hbhome', 'scarf in the home side\'s colours', 3, 1, 'They\'ve lost in it since the day you bought it. You can\'t take it off now.', { from: 1932, quals: ['warm', 'plain'] }),
   neck('hbnine', 'striped scarf nine feet long', 2, 1, 'She was knitting it in front of a serial, and the serial went on.', { from: 1926, quals: ['warm', 'known'] }),
   neck('hbbridle', 'silk square with bridles on it', 60, 7, 'You were shown eleven ways to tie it. You know one, and you\'re sticking to it.', { ...f, from: 1937, quals: ['fine'] }),
-  neck('hbbandana', 'red cotton neckerchief', 1, 0, 'It was over your nose for about ten minutes once. There was a lot of dust.', { quals: ['masks', 'plain'] }),
+  neck('hbbandana', 'red cotton neckerchief', 1, 0, 'It was over your nose for about ten minutes once. There was a lot of dust.', { quals: ['plain'] }),
   neck('hbboa', 'pink feather boa', 14, 7, 'It sheds. You can be followed home by anybody with a broom.', { ...f, quals: ['known'] }),
   neck('hbfox', 'fox to wear round your neck, with his face on', 75, 9, 'The eyes are glass. He looks at whoever you\'re not talking to.', { ...f, to: 1958, quals: ['warm', 'fine', 'known'] }),
   neck('hbshawl', 'cashmere shawl with a red border', 130, 8, 'It took a family the whole of one winter. It has been left behind in three cabs, and it came back from all of them.', { ...f, quals: ['warm', 'fine'] }),
@@ -62,7 +62,7 @@ export const HABER: ThingDef[] = [
   neck('hbclock', 'kitchen clock on a chain', 48, 6, 'It works. People come up close to see if they\'re late.', { from: 1986, to: 1998, quals: ['known'] }),
   neck('hbchamp', 'necklace that says Champ', 52, 5, 'It came with the pawn ticket still on it, and nobody has asked what you won.', { from: 1982, quals: ['known'] }),
   neck('hbice', 'flat-link chain covered in diamonds', 9800, 19, 'It\'s cold when it goes on. It has been valued, photographed and followed.', { from: 1997, quals: ['known', 'fine'] }),
-  neck('hbpass', 'pass on a ribbon that says All Areas', 40, 2, 'It\'s from a concert. It has worked in a hospital, a bank and the back of two kitchens.', { from: 1988, quals: ['opens', 'plain'] }),
+  neck('hbpass', 'pass on a ribbon that says All Areas', 40, 2, 'It\'s from a concert. It has worked in a hospital, a bank and the back of two kitchens.', { from: 1988, quals: ['plain'] }),
   neck('hbmayor', 'mayor\'s chain of office', 2600, 18, 'It\'s from a town up the river. They\'re looking for the chain. They\'ve stopped looking for the mayor.', { quals: ['fine', 'known', 'rises'] }),
   // pearls and stones
   neck('hbchoker', 'velvet choker with a cameo', 11, 4, 'You can\'t nod in it. People take you for somebody who doesn\'t agree.', { ...f, quals: ['fine'] }),
@@ -105,7 +105,7 @@ export const HABER: ThingDef[] = [
   lapel('hbfour', 'four small badges of bands', 2, 2, 'You\'ve heard one of them. You didn\'t stay.', { from: 1977, quals: ['known'] }),
   lapel('hbred', 'red ribbon on a pin', 1, 2, 'You were given it at a church door with a list of names. You kept both.', { from: 1991, quals: ['plain'] }),
   lapel('hbcrape', 'black crape bow', 1, 1, 'It lives in the top drawer. You\'ve stopped putting it at the back.', { quals: ['plain'] }),
-  lapel('hbpens', 'five pens in a plastic sleeve', 2, 0, 'Nobody stops anybody with five pens. You\'ve measured a bank in it.', { from: 1952, to: 2005, quals: ['opens', 'plain'] }),
+  lapel('hbpens', 'five pens in a plastic sleeve', 2, 0, 'Nobody stops anybody with five pens. You\'ve measured a bank in it.', { from: 1952, to: 2005, quals: ['plain'] }),
   // medals
   lapel('hbribbons', 'two rows of medal ribbons', 16, 5, 'You got them all on one afternoon, from one pawnbroker.', { quals: ['known'] }),
   lapel('hbgallant', 'medal for gallantry', 45, 7, 'There\'s a name on the back, and you\'ve filed off as much of it as you could stand to.', { quals: ['known', 'rises'] }),
