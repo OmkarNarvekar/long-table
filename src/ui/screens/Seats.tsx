@@ -1,5 +1,5 @@
 // Seats of Power: the directory in the hall of a big building. Black felt, white letters pressed into it, a line for each office and who has it.
-// Yours are in brass, somebody else's have their owner's hatch, and a letter hangs crooked where somebody wants something of him.
+// Yours are in brass, somebody else's have their owner's hatch, and a letter hangs crooked, with the name ringed in chalk, where somebody wants something of him.
 import { useState, type ReactNode } from 'react';
 import type { SeatsView } from '../../sim/view3';
 import type { PersonRef } from '../../sim/viewtypes';
@@ -26,7 +26,7 @@ const Slipped = ({ text }: { text: string }) => { const at = [...text].map((c, i
 function Line({ id, title, who, d, on, turn, children }: { id: number; title: string; who?: PersonRef; d?: OfficeDesk; on: boolean; turn: (to: boolean) => void; children: ReactNode }) {
   const box = useCome(deskId(id), () => turn(true)), name = short(title), day = document.documentElement.dataset.theme !== 'dark';
   return (
-    <div ref={box} className={`dir-line${d?.yours ? ' yours' : ''}${d ? '' : ' far'}${on ? ' on' : ''}`}>
+    <div ref={box} className={`dir-line${d?.yours ? ' yours' : ''}${d ? '' : ' far'}${on ? ' on' : ''}${d?.flag ? ' due' : ''}`}>
       <button type="button" aria-expanded={on} onClick={() => turn(!on)}>
         <span className="of">{d?.flag ? <Slipped text={typo(name)} /> : typo(name)}</span><span className="dots" aria-hidden="true" />
         <span className="who">{who ? typo(fullName(who)) : 'vacant'}</span><span className="mark">{d?.whose && <Swatch pattern={d.whose.pattern} size={14} />}</span>
@@ -46,11 +46,12 @@ export function SeatsScreen({ extra }: { extra?: (seat: number) => Extra | undef
   return (
     <div className="dir">
       <PageHead title="Seats of Power" art="stage" line={waiting ? `${waiting === 1 ? 'One of them wants' : `${WORD[waiting] ?? waiting} of them want`} something of you.` : mine ? `${mine === 1 ? 'One of these names is' : `${WORD[mine] ?? mine} of these names are`} yours.` : 'None of these names is yours.'}
-        tip="Everybody in an office wants something. See to it and they remember. Pay them and they work for you by the month. Leave them alone and somebody else won’t. A name in brass is yours, a hatched square is somebody else’s, and a letter hangs crooked where somebody wants something of you."
+        tip="Everybody in an office wants something. See to it and they remember. Pay them and they work for you by the month. Leave them alone and somebody else won’t. A name in brass is yours, a hatched square is somebody else’s, and a letter hangs crooked, with the name ringed in chalk, where somebody wants something of you."
         tabs={<Tabs label="Seats of Power" on={tab} set={setTab} list={[{ key: 'offices', label: 'The offices', n: waiting || undefined }, { key: 'people', label: 'Your people' }]} />} />
       {tab === 'people' ? <PlacedScreen /> : <>
       {o.shut && !extra && <Notice tone="calm">{o.shut}</Notice>}
       {(o.fees > 0 || o.gain > 0) && <Strip items={[{ k: 'Costs you', v: `${money(o.fees)} a month`, tip: 'What your arrangements here come to. The police aren’t counted.' }, { k: 'Brought you', v: money(o.gain), word: 'last month', tip: 'What they were worth to you last month, as near as money can say it.' }]} />}
+      <svg className="dir-defs" aria-hidden="true"><filter id="dir-chalk" x="-5%" y="-30%" width="110%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" result="d" /><feComponentTransfer in="n" result="g"><feFuncA type="discrete" tableValues="0 .55 1 1 .8 1" /></feComponentTransfer><feComposite in="d" in2="g" operator="in" /></filter></svg>
       <div className="dir-board night">
         {floors.map((f, i) => { const word = v.cover.find((c) => c.label === COVER[f.key])?.word; return (
           <section key={f.key} aria-label={f.label}>
