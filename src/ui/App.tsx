@@ -370,7 +370,7 @@ export function App() {
         {narrow && paperOpen && <PaperSheet shut={shutPaper} covered={covered}>{paper}</PaperSheet>}
         {story ? <StoryCard l={story} onClose={closeStory} /> : s?.talk ? <TalkCard /> : s?.room ? <RoomCard /> : s?.hour ? <HourCard /> : held && edition.Overlay ? <edition.Overlay /> : score !== undefined ? <ScoreOverlay key={score} id={score} note={due === score && first?.kind === 'score_tonight' ? first.text : undefined} onClose={closeScore} /> : (decision || answered) && (aside && !answered ? <div className="letter-aside" role="region" aria-label="A letter is waiting"><span>A letter is waiting for your answer: <i>{decision!.title}</i></span><button type="button" className="btn primary" onClick={() => setAside(false)}>Back to the letter</button></div> : <DecisionCard d={(decision ?? answered?.d)!} done={answered} setDone={setAnswered} />)}
         {epiOpen && !decision && !answered && !story && !s?.talk && !s?.room && !s?.hour && !held && <EpilogueBook onAct={endEpilogue} />}
-        {settings && <Settings look={{ theme, contrast, scale, sound }} set={setLook} save={() => save()} exporting={exportSave} title={() => void toTitle()} shut={shutSettings} />}
+        {settings && <Settings look={{ theme, contrast, scale, sound }} set={setLook} you={s?.player} save={() => save()} exporting={exportSave} title={() => void toTitle()} shut={shutSettings} />}
         {toast && <div className="toast" role="status" onClick={() => setToast(undefined)}>{toast}</div>}
       </TipProvider>
       </PlacesCtx.Provider>

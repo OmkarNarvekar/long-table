@@ -50,6 +50,7 @@
   --blood: #7b1e1e; --blood-soft: #ead4cc; --law: #3d4b70; --law-soft: #d8dbe4; --brass: #76540f; --yes: #3d5a3a; --yes-soft: #e0e4d2;
   --pick: #e4d09a;
   --pt-paper: #efe9dc; --pt-ink: #221d17; --pt-tint: none; /* the two inks of an engraved portrait, and how far one in colour is let down */
+  --pt-mount: #f8f4ea; --pt-line: #3a3026; --pt-rule: #c9b98f; /* the card that a portrait in colour is mounted on, the line round the picture, and the one ruled on the card */
   --shadow: 0 1px 0 rgba(28, 25, 21, .06), 0 10px 30px -18px rgba(28, 25, 21, .45);
   --lift: 0 1px 0 rgba(28, 25, 21, .08), 0 2px 4px -1px rgba(28, 25, 21, .12), 0 14px 28px -16px rgba(28, 25, 21, .5);
   --oc0: #7b1e1e; --oc1: #3f5f8a; --oc2: #3e6b4b; --oc3: #a5731c; --oc4: #6e3f6e; --oc5: #2f7777; --oc6: #b0562b; --oc7: #6e7a2c; --oc8: #a64d6c; --oc9: #6a4b30; --oc10: #5f6872; --oc11: #6f6c92; --oc12: #a99f88;
@@ -62,6 +63,7 @@
   --blood: #dc7a69; --blood-soft: #3d221d; --law: #93a3cf; --law-soft: #262b3a; --brass: #e3b75a; --yes: #8fae7f; --yes-soft: #263022;
   --pick: #4a4023;
   --pt-paper: #b7ac95; --pt-ink: #1b1712; --pt-tint: brightness(.9) saturate(.92);
+  --pt-mount: #59503f; --pt-line: #14110d; --pt-rule: #85775a;
   --shadow: 0 10px 30px -18px rgba(0, 0, 0, .8);
   --lift: 0 1px 0 rgba(255, 240, 210, .04), 0 18px 34px -16px rgba(0, 0, 0, .85);
   --oc0: #cf6656; --oc1: #7fa2d6; --oc2: #7fb68c; --oc3: #dba94a; --oc4: #bd8cbd; --oc5: #6fc0c0; --oc6: #e08f62; --oc7: #b5c45e; --oc8: #dc8fae; --oc9: #bd9468; --oc10: #a7b0ba; --oc11: #aeabd6; --oc12: #57503f;

@@ -12,6 +12,7 @@ import { Acts, cap, Gauge, KV, Nothing, Notice, PageHead, Section, Tabs, usePage
 import { Glass, Hand, useMirror, type Tried } from './Glass';
 import { RoomGlyph, Thing as Picture } from './Glyph';
 import { Round } from './Round';
+import { useLooks } from '../../portraitstyle';
 import { Where } from './Where';
 import './own.css';
 
@@ -105,7 +106,7 @@ function Home({ v, move }: { v: V; move: () => void }) {
 /** Why nothing can be had on account, when it is the same for all of it: said once, by the man himself. */
 const refused = (d: Dealer): string | undefined => { const w = d.stock.map((x) => x.acts.find((a) => a.key.startsWith('ob.tick'))?.block); return w.length > 1 && w[0] && w.every((b) => b === w[0]) ? w[0] : undefined; };
 function Dealers({ v }: { v: V }) {
-  const [at, setAt] = useTab<string>('own-shop', v.shops[0]?.key ?? ''), d = v.shops.find((x) => x.key === at) ?? v.shops[0];
+  const town = useLooks().town === 'show', [at, setAt] = useTab<string>('own-shop', v.shops[0]?.key ?? ''), d = v.shops.find((x) => x.key === at) ?? v.shops[0];
   if (!d) return <Nothing>The shops have their shutters down. They’ll be up again next month.</Nothing>;
   const p = v.refs[d.who], no = refused(d), keep = (a: Act) => !(no && a.key.startsWith('ob.tick'));
   return <>
@@ -116,7 +117,7 @@ function Dealers({ v }: { v: V }) {
         <p className="line">{typo(x.line)}{x.log ? ` ${typo(x.log)}` : ''}</p><Quals list={x.quals} />
         <Acts list={x.acts.filter(keep)} refs={v.refs} art="envelope" />
       </Tag>))}</div> : <Nothing>There’s nothing left this month.</Nothing>}
-    {d.sold.length > 0 && <Section title={<W k="ownsold">Gone this month</W>}>{d.sold.map((x, i) => v.refs[x.who] && <div key={i} className="own-news"><Picture sort={x.sort} k={x.k} size={52} /><PersonRow p={v.refs[x.who]} line={`${cap(x.n)}.`} end={money(x.price)} /></div>)}</Section>}
+    {town && d.sold.length > 0 && <Section title={<W k="ownsold">Gone this month</W>}>{d.sold.map((x, i) => v.refs[x.who] && <div key={i} className="own-news"><Picture sort={x.sort} k={x.k} size={52} /><PersonRow p={v.refs[x.who]} line={`${cap(x.n)}.`} end={money(x.price)} /></div>)}</Section>}
   </>;
 }
 
@@ -152,12 +153,12 @@ function Says({ v }: { v: V }) {
 }
 
 export function V2Own() {
-  const nav = useNav(), v = usePage<V>('own') as V | null | undefined, [tab, setTab] = useTab<Tab>('own', 'things');
+  const nav = useNav(), v = usePage<V>('own') as V | null | undefined, [at, setTab] = useTab<Tab>('own', 'things'), town = useLooks().town === 'show', tab = at === 'town' && !town ? 'things' : at;
   if (v === undefined) return <Loading what="Looking for the key" />;
   if (v === null) return null;
   return (
     <div className="v2-own">
-      <PageHead line={v.corner.t} art="vault" tabs={<Tabs label="What you own" on={tab} set={setTab} list={[{ key: 'things', label: 'Your things' }, { key: 'home', label: 'Where you live' }, { key: 'where', label: 'Who lives where' }, { key: 'shops', label: 'The shops' }, { key: 'town', label: 'What others have' }]} />} />
+      <PageHead line={v.corner.t} art="vault" tabs={<Tabs label="What you own" on={tab} set={setTab} list={[{ key: 'things', label: 'Your things' }, { key: 'home', label: 'Where you live' }, { key: 'where', label: 'Who lives where' }, { key: 'shops', label: 'The shops' }, ...(town ? [{ key: 'town' as const, label: 'What others have' }] : [])]} />} />
       {tab !== 'where' && tab !== 'town' && <div className="own-two"><Shows v={v} /><Says v={v} /></div>}
       {v.say.n > 35 && <Notice>People have started to ask where it comes from.</Notice>}
       {tab === 'things' && <Glass v={v}><Things v={v} shop={() => setTab('shops')} /></Glass>}

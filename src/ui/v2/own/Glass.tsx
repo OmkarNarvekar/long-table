@@ -32,7 +32,7 @@ export function Glass({ v, children }: { v: V; children: ReactNode }) {
     <Ctx.Provider value={m}>
       <div className="own-room">
         <figure className={`own-glass${p ? ' trying' : ''}`}>
-          {m.me && <Portrait p={p ?? m.me} size={264} />}
+          {m.me && <Portrait p={p ?? m.me} size={264} show={p && now ? [now.k] : undefined} />}
           <figcaption aria-live="polite">{p && now ? typo(said(m, now, p)) : <W k="ownglass">As you are</W>}</figcaption>
           {l.done.map((x) => <p key={x.label} className="own-look"><Hover tip={<><h5>{x.label}</h5><div>{typo(x.tip)}</div><div>It adds 5 to what you show.</div></>}>{x.label}</Hover></p>)}
           {!l.done.length && l.near.map((x) => <p key={x.label} className="own-look near"><W k="ownlook">One thing short of</W> {typo(x.label.charAt(0).toLowerCase() + x.label.slice(1))}: a {typo(x.want)}</p>)}
@@ -43,4 +43,4 @@ export function Glass({ v, children }: { v: V; children: ReactNode }) {
   );
 }
 /** The same mirror, inside the ticket, where the screen is too narrow for the big one to be in sight. */
-export function Hand({ x }: { x: Tried }) { const m = useMirror(), p = m && on(m, x); return m && p ? <figure className="own-hand"><Portrait p={p} size={160} /><figcaption>{typo(said(m, x, p))}</figcaption></figure> : null; }
+export function Hand({ x }: { x: Tried }) { const m = useMirror(), p = m && on(m, x); return m && p ? <figure className="own-hand"><Portrait p={p} size={160} show={[x.k]} /><figcaption>{typo(said(m, x, p))}</figcaption></figure> : null; }

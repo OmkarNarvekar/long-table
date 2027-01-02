@@ -1,4 +1,7 @@
 /* A portrait in colour. Its inks are its own and don't follow the page, so where the light is low the whole print is let down instead:
-   a scene sets --pt-tint (any CSS filter) on whatever the portraits are in. */
+   a scene sets --pt-tint (any CSS filter) on whatever the portraits are in. With the soft inks,
+   which a player can choose, the print has faded as well. */
 svg.portrait.litho { background: none; isolation: isolate; filter: var(--pt-tint); }
+:root[data-inks='soft']:not([data-theme='dark']), :root[data-inks='soft'] :is(.lit, .ct) { --pt-tint: brightness(1); }
+:root[data-inks='soft'] svg.portrait.litho:not(.gone) { filter: var(--pt-tint) saturate(.62) sepia(.14); }
 svg.portrait.litho.gone { filter: saturate(.62) sepia(.18) contrast(.92) brightness(1.03); }
