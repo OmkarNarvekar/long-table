@@ -13,6 +13,8 @@ import { corner, loudness, show } from '../sim/v2/own/show';
 import { STORIES } from '../sim/v2/own/data/stories';
 import { EXTRAS } from '../sim/v2/own/data/homes';
 import { listOf } from '../sim/v2/own/theirs';
+import { circle, natures, worth } from '../sim/v2/story/people';
+import { remember } from '../sim/world';
 import { die } from '../sim/life';
 import { lint, report, type Slips } from './slips';
 
@@ -113,6 +115,18 @@ for (let n = 0; n < lives; n++) {
     const sorts: Record<string, number> = {}; for (const y of had) { const t = THINGS.find((q) => q.key === y.k)!; sorts[t.sort] = (sorts[t.sort] ?? 0) + 1; }
     console.log(`   others: ${lists.length} people, ${had.length} things, ${paid.length} bought, ${had.filter((y) => y.how === 'left').length} left, ${had.filter((y) => y.how === 'gift').length} given, ${Math.round(JSON.stringify(lists).length / 1024)} KB, dearest $${Math.max(...paid.map((y) => y.paid))}`, JSON.stringify(sorts));
     for (const x of (ownOf(h.w!).town ?? []).slice(0, 12)) { const q = h.w!.people[x.who]; console.log(`     ${q?.first} ${q?.last} (${q?.rank}, $${Math.round(q?.wealth ?? 0)}, ${q?.traits.join(' ')}): ${x.k} $${x.price}${x.like ? ' like his' : ''}${x.gone ? ' gone' : ''}${x.to ? ' for a wife' : ''}`); }
+  }
+  // things are not the story: presents, praise and dinners put nobody in it, and nobody who was only in a letter about a hat is any nearer to it
+  {
+    const w = h.w!, you = me(w), near = new Set(circle(w).map((p) => p.id)), far = Object.values(w.people).filter((p) => isAlive(p) && p.id !== you.id && !near.has(p.id) && p.houseId !== you.houseId).slice(0, 12), was = natures(w).join(), before = far.map((p) => worth(w, p, []));
+    const gifts = ['v2_o_gave', 'v2_o_praised', 'v2_o_table', 'v2_o_dined'], back = structuredClone(w.rels);
+    far.forEach((p, i) => remember(w, p.id, you.id, { kind: 'bond', act: gifts[i % gifts.length], w: 25, what: 'hat' }));
+    const now = circle(w).filter((p) => far.includes(p)).length; if (now) no(`${now} people are in the story because of a present`);
+    if (natures(w).join() !== was) no(`presents have changed what he is known for: ${was || 'nothing'}, now ${natures(w).join()}`);
+    // being liked for it still counts, and that is all that does
+    far.forEach((p, i) => { const more = worth(w, p, []) - before[i]; if (more > 6) no(`a present is worth ${more.toFixed(1)} to the story`); });
+    w.rels = back; bumpGen(w);
+    for (const t of w.director?.told ?? []) if (t.kind.startsWith('v2_o_') && t.kind !== 'v2_o_tax' && t.who?.length) no(`${t.kind} has made somebody part of the story`);
   }
   const w = h.w!, o = ownOf(w), plain = JSON.stringify(o);
   if (plain.includes('null') || plain.includes('NaN')) no('the save isn\'t plain');

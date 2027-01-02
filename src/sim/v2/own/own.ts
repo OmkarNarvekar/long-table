@@ -27,7 +27,7 @@ const DAY = 30.44;
 class Belongings extends SubDirector {
   readonly name = 'what he owns';
   readonly claim = 1;
-  scenes(): Scene[] { return [...SCENES, ...MORE, ...OTHERS]; }
+  scenes(): Scene[] { const all: Scene[] = [...SCENES, ...MORE, ...OTHERS]; for (const s of all) s.aside = true; return all; }
   ready({ w }: Ctx) { return !!w.v2?.own && free(w, me(w)) && w.day - (ownOf(w).last ?? -99) > 75; }
   pitches(c: Ctx): Pitch[] { return [...reasons(c), ...moreReasons(c), ...othersReasons(c)]; }
   chosen(c: Ctx, p: Pitch) { const o = ownOf(c.w); o.last = c.w.day; o.had[p.scene.id] = c.w.day; }

@@ -143,7 +143,7 @@ export class Director {
     d.quietSince = w.day;
     d.shown.push(w.day);
     if (d.shown.length > 24) d.shown.shift();
-    const who = scene.who(cast).filter((x) => x !== w.player.charId);
+    const who = scene.aside ? [] : scene.who(cast).filter((x) => x !== w.player.charId);
     (d.told ??= []).push({ kind: scene.id, day: w.day, tone: scene.tone, size: scene.size, ...(scene.like.length ? { like: [...scene.like] } : {}), ...(who.length ? { who } : {}) });
     if (d.told.length > 40) d.told.shift();
   }
