@@ -203,6 +203,19 @@ const truth = h0.filter((h) => Object.values(w.people).some((p) => isAlive(p) &&
 say(there.length === truth.length && there.every((h) => truth.some((t) => t.id === h.id)), 'asking for one neighbourhood\'s families is exact', `${there.length}`);
 say(h0.every((h) => !BAD.test(h.name + h.shops.join('') + h.outfits.join(''))), 'and reads cleanly');
 say(new Set(h0.map((h) => h.id)).size === h0.length, 'no family is listed twice');
+
+// ---------------------------------------------------------------- the model of a neighbourhood: who lives where
+
+const own = hoodView(w, pl.hood)!.block;
+say(own.homes.filter((x) => x.tone === 'you').length === 1 && own.homes[0].tone === 'you' && own.homes[0].people[0].id === pl.id, 'his own door is on the model of his own neighbourhood, and comes first', own.homes[0]?.at);
+const blocks = w.hoods.map((h) => ({ h, b: hoodView(w, h.id)!.block }));
+say(blocks.every(({ h, b }) => b.homes.every((x) => x.people.length > 0 && x.people.every((p) => w.people[p.id].hood === h.id))), 'everybody behind a door lives in that neighbourhood');
+say(blocks.every(({ b }) => b.homes.every((x) => b.streets.includes(x.street) && x.at.includes(x.street) && x.grade >= 0 && x.grade <= 3)), 'every door is on one of its streets, and is a room, a flat, a house or a big house');
+say(blocks.every(({ b }) => new Set(b.homes.map((x) => x.key)).size === b.homes.length && new Set(b.homes.flatMap((x) => x.people.map((p) => p.id))).size === b.homes.flatMap((x) => x.people).length), 'no door and nobody is there twice');
+say(blocks.every(({ b }) => b.homes.length <= 44) && blocks.some(({ b }) => b.others > 0), 'the doors he knows nothing about are counted, not shown', `${blocks.reduce((n, { b }) => n + b.homes.length, 0)} shown, ${blocks.reduce((n, { b }) => n + b.others, 0)} counted`);
+const strangers = blocks.flatMap(({ b }) => b.homes.filter((x) => x.tone === 'theirs').map((x) => w.people[x.people[0].id]));
+say(strangers.every((p) => p.outfitId !== null && p.outfitId !== pl.outfitId && (['boss', 'underboss', 'consigliere', 'capo'].includes(p.rank) || p.standing >= reach(pl.rank) || intelOn(w, p.id).level >= 1)), 'another outfit\'s man has a door only if the player could know him', `${strangers.length}`);
+say(blocks.every(({ b }) => b.homes.every((x) => !BAD.test(x.at))), 'and every address reads cleanly');
 void age;
 void ({} as Person);
 

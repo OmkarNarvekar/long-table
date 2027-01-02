@@ -1,18 +1,23 @@
 /* The City (City.tsx, and mapops.tsx beside it). How the plate itself is drawn, .citymap, is in styles.css. */
-.cy-plate { display: grid; gap: var(--s5); }
-.cy-map { border: 1px solid var(--rule-2); background: var(--paper-2); min-width: 0; }
-.cy-map .map-stage { height: clamp(520px, calc(100vh - 290px), 760px); }
-.cy-map .map-modes { background: none; border: 0; padding: 0; }
+.cy-map { position: relative; border: 1px solid var(--rule-2); background: var(--paper-2); min-width: 0; height: 70vh; }
+.cy-map .map-stage { height: 100%; }
+.cy-map .map-modes { background: none; border: 0; padding: 0; left: auto; right: 54px; }
 .cy-map .map-modes .seg { background: var(--paper); }
 .cy-map .map-zoom .btn { background: var(--card); min-height: 0; }
-.cy-map .map-key { flex-direction: row; gap: var(--s4); background: var(--card); font: 500 var(--f3)/1.2 var(--cond); }
+.cy-map .map-key { left: auto; right: 10px; bottom: 10px; flex-direction: row; gap: var(--s4); background: var(--card); font: 500 var(--f3)/1.2 var(--cond); }
 .cy-map .map-key span { display: flex; align-items: center; gap: var(--s2); }
-.cy.in .cy-plate { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--s6); align-items: start; }
-.cy.in .cy-map { position: sticky; top: var(--s5); }
-.cy.in .cy-map .map-stage { height: clamp(520px, calc(100vh - 130px), 900px); }
+.cy-legend { left: 10px; top: 10px; width: 264px; max-height: calc(100% - 20px); overflow-y: auto; overscroll-behavior: contain; background: color-mix(in srgb, var(--card) 92%, transparent); border: 1px solid var(--rule-2); padding: 0 var(--s4) var(--s2); box-shadow: var(--lift); }
+.cy-legend.shut { width: auto; padding-bottom: 0; }
+.cy-legend-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s5); width: 100%; border: 0; border-bottom: 1px solid var(--ink); background: none; padding: var(--s3) 0 var(--s2); font: 400 var(--f1)/1.4 var(--type); letter-spacing: var(--track-type); text-transform: uppercase; color: var(--ink); }
+.cy-legend.shut .cy-legend-head { border-bottom: 0; }
+.cy-legend-head > span:last-child { font: 500 var(--f2)/1.3 var(--cond); letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.cy-legend .cy-key li { padding: var(--s2) 0; gap: var(--s3); font-size: var(--f3); }
+.cy-legend .cy-key b { font-size: var(--f3); }
+.cy-legend-rest { display: block; padding: var(--s3) 0 var(--s2); font: 500 var(--f2)/1.3 var(--cond); }
+.cy-more { left: 10px; bottom: 10px; }
+.cy-more .btn { background: var(--card); }
 .cy-panel { min-width: 0; }
-.cy-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s7); align-items: start; }
-.cy-two > .section > .tab-label { margin-top: 0; }
+.cy-news { max-width: 60em; }
 
 .cy-key, .cy-month, .cy-rows { list-style: none; margin: 0; padding: 0; }
 .cy-key li, .cy-rows li { display: flex; align-items: baseline; gap: var(--s4); padding: var(--s3) 0; border-bottom: 1px dotted var(--rule-2); font-size: var(--f4); line-height: 1.35; }
@@ -51,17 +56,17 @@
 .cy-place .note { color: var(--ink); }
 .cy-place.shut { border-bottom-style: dashed; }
 .cy-place .choices { margin: var(--s4) 0 var(--s3); }
-@media (max-width: 1180px) { .cy.in .cy-plate { grid-template-columns: minmax(0, 1fr); } .cy.in .cy-map { position: static; } .cy.in .cy-map .map-stage { height: clamp(420px, 60vh, 620px); } .cy-panel { scroll-margin-top: var(--s5); } }
+.cy-door { margin-left: auto; font: 500 var(--f2)/1.3 var(--cond); color: var(--ink-2); white-space: nowrap; }
+.cy-door.blood { color: var(--blood); }
+.cy-home .pe-row { margin-top: var(--s2); }
 @media (max-width: 760px) {
-  .cy-map .map-stage, .cy.in .cy-map .map-stage { height: 58dvh; }
   .cy-map .map-modes { left: 0; right: 0; top: 0; }
   .cy-map .map-modes .seg { display: flex; width: 100%; }
-  .cy-panel { scroll-margin-top: 60px; }
   .cy-map .map-modes .seg button { flex: 1; min-height: 44px; padding: 0 var(--s1); }
   .cy-map .map-zoom { top: 56px; }
   .cy-map .map-key { display: flex; }
-  .cy-two { grid-template-columns: minmax(0, 1fr); }
-  .cy-two > .section + .section > .tab-label { margin-top: var(--s7); }
-  .cy-place .btn, .cy-head .btn, .cy-panel .pe-row .btn { min-height: 44px; }
+  .cy-legend { top: 56px; width: min(264px, calc(100% - 74px)); max-height: calc(100% - 66px); }
+  .cy-legend-head { min-height: 44px; align-items: center; }
+  .cy-place .btn, .cy-panel .pe-row .btn { min-height: 44px; }
   .cy-key li { min-height: 44px; }
 }

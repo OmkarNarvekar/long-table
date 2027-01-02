@@ -51,7 +51,7 @@ sim/ground.ts [319] Places, run your way, and the work that changes them. How ha
 sim/hands.ts [149] Whose word it was. A serious order comes down through somebody, and each man on the way can name only the one who spoke to him:
 sim/hat.ts [65] Passing the hat. When an outfit is leaned on, wanted or hunted, and the till cannot carry the Department, a boss may ask the ma...
 sim/heirs.ts [326] Who comes after the player. He names somebody, sends him to learn from one of the men at the table, and brings him round
-sim/hoodview.ts [99] One neighbourhood, in full: the law and whose pocket it is in, every outfit with a stake and the men based on the spot (as much
+sim/hoodview.ts [100] One neighbourhood, in full: the law and whose pocket it is in, every outfit with a stake and the men based on the spot (as much
 sim/hoodwork.ts [49] What the player can do for his name in a neighbourhood: stand the street a feast, send round coal, or let it be known who is not
 sim/host.ts [480] The host owns the world and its clock. It runs inside a Web Worker, or on the main thread as a fallback.
 sim/hostility.ts [213] From grudge to rival to nemesis; and blood feuds between houses.
@@ -128,7 +128,7 @@ sim/view.ts [539] What the player can see. Information is the scarce resource; t
 sim/view2.ts [254] Layer 2 views: the street map, the Family, the Ledger. Filtered through the fog like everything else.
 sim/view3.ts [475] Views for the work, the seats of power, the law and the yard. Filtered through the fog like everything else.
 sim/viewfavours.ts [92] The book of debts and the word going round, as the player reads them: the Ledger, the House page and a person's own page.
-sim/viewtypes.ts [608] Shapes the simulation hands to the screens. Everything here has already been filtered through the fog.
+sim/viewtypes.ts [632] Shapes the simulation hands to the screens. Everything here has already been filtered through the fog.
 sim/war.ts [336] Wars as campaigns: the neighbourhoods fought over and the skirmishes in them, how each side means to fight, the men
 sim/warbook.ts [94] The book of a war, written while it is fought: what each side had when it began and when it stopped, whose seat fell empty and
 sim/warpast.ts [334] Past wars, as a man in New Harrow could tell them afterwards: what it was over, who died on each side and who is said to have
@@ -234,7 +234,7 @@ ui/PenScene.tsx [167] The two pictures of the Yard page while the player is insi
 ui/Settings.tsx [108] Everything about the book itself and not about the story: how it looks, how it sounds, and how to put it away. The portraits ha...
 ui/StreetScene.tsx [142] The player's street, drawn from the state of it: what is lit, what is boarded up, who is out, which doors are his, what is parked
 ui/art.tsx [347] Vignette drawings for letters (ArtKey, Vignette, LETTER_ART)
-ui/citymap.tsx [348] The street map: the engraved plate with the neighbourhoods laid over it, hatched for whoever holds each.
+ui/citymap.tsx [351] The street map: the engraved plate with the neighbourhoods laid over it, hatched for whoever holds each.
 ui/client.ts [80] Talks to the simulation: in a Web Worker where possible, on the main thread if the browser refuses.
 ui/components.tsx [531] Shared UI parts and the Screen and Nav types
 ui/engraving.tsx [415] The engraved plate under the street map: water-lining off every shore, the street grid, parks and marsh,
@@ -267,7 +267,7 @@ ui/screens/BackRoom.tsx [192] The Back Room: one search over every lever there i
 ui/screens/Between.tsx [277] What there is between the player and one other person, and what he can do about it: how the man stands, what he is after, what has
 ui/screens/Board.tsx [95] The Board: everybody who matters, pinned up, and the strings between them. His friends on one side, his enemies on the other, h...
 ui/screens/Chronicle.tsx [150] The Chronicle: the book of the house, the record of the city, and what it all came to.
-ui/screens/City.tsx [205] The City: the map, and one panel. With nothing picked the panel says what has moved this month and who holds what; with a neigh...
+ui/screens/City.tsx [235] The City: the map, and nothing in its way. Who holds what floats at its side. A neighbourhood opens as a model of its streets (...
 ui/screens/Corner.tsx [224] The Corner: what is the player's own. His street drawn as it is tonight, who is waiting to see him, his rackets, the people rou...
 ui/screens/Debts.tsx [45] The favour book and word of trouble, as rows of The Ledger.
 ui/screens/Decision.tsx [89] The letter on the desk: title, text, options
@@ -302,7 +302,7 @@ ui/screens/Work.tsx [387] The Work: jobs, approach, crew and split
 ui/screens/Yard.tsx [69] The Yard. From the street: his people in there, what each is asking for, and whoever holds the keys. From inside it's Pen.tsx.
 ui/screens/backroom.css [25] The Back Room.
 ui/screens/chronicle.css [39] The Chronicle and the last chapter. The frame of the book is in styles.css; here is what the two of them share, in the book's o...
-ui/screens/city.css [67] The City (City.tsx, and mapops.tsx beside it). How the plate itself is drawn, .citymap, is in styles.css.
+ui/screens/city.css [72] The City (City.tsx, and mapops.tsx beside it). How the plate itself is drawn, .citymap, is in styles.css.
 ui/screens/corner.css [93] The Corner, and a racket opened. The picture of the street and its figure are in styles.css.
 ui/screens/desk.css [31] The card of somebody with a desk (Desk.tsx). Open, it takes the whole row: who he is at the left, what can be done at the right.
 ui/screens/law.css [91] The Department (Law.tsx, and the second edition's v2/Law.tsx, the annex and the court's list)
@@ -1842,7 +1842,7 @@ npm run check:cautions | headless/cautions.ts [142] Planning a job: what a man c
 npm run century | headless/century.ts [183] Headless century runs: 100 years in minutes, with health metrics and story samples.
 npm run check:chain | headless/chain.ts [149] Whose word it was (hands.ts, chain.ts): right hands, the case that climbs one man at a time, and the ways to break it.
 npm run check:chair | headless/chair.ts [261] The chair, the cell and the match. Rank comes before standing when a chair falls empty; the man who takes it is not
-npm run check:city | headless/city.ts [210] The city as a hub: click a neighbourhood and see who matters there. The law and whose pocket it is in, every outfit with a
+npm run check:city | headless/city.ts [223] The city as a hub: click a neighbourhood and see who matters there. The law and whose pocket it is in, every outfit with a
 npm run check:coolheat | headless/coolheat.ts [73] Putting out the fire: every way to cool heat on the spot, once. Each must cost money, take heat off the thing it names, keep its
 npm run check:corner | headless/corner.ts [189] The corner (src/sim/corner). Part A puts every person who could come to the table in the chair and reads all that can be said to
 npm run check:crews | headless/crews.ts [319] Crews, places and the work between them: moves the player plans, men of his own, how tight a crew is, how a place is run, and
